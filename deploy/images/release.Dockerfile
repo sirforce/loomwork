@@ -36,9 +36,17 @@ WORKDIR /repo
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY api/package.json api/
 COPY admin/package.json admin/
+# Workspace packages the API and Admin UI depend on (@loomwork/forms, @loomwork/mcp and what it uses)
+COPY packages/client/package.json packages/client/
+COPY packages/forms/package.json packages/forms/
+COPY packages/mcp/package.json packages/mcp/
 RUN \
-    pnpm install --frozen-lockfile --filter api --filter admin
+    pnpm install --frozen-lockfile --filter "api..." --filter "admin..."
 
+COPY packages/client/ packages/client/
+COPY packages/forms/ packages/forms/
+COPY packages/mcp/ packages/mcp/
+RUN pnpm --filter @loomwork/client --filter @loomwork/forms build && pnpm --filter @loomwork/mcp build
 COPY api/ api/
 COPY admin/ admin/
 RUN cd api && pnpm exec prisma generate && pnpm build
