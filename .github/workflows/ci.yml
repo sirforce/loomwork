@@ -51,7 +51,7 @@ jobs:
 
       - name: Build workspace packages (the API and Admin UI import their dist)
         run: |
-          pnpm --filter @loomwork/client build
+          pnpm --filter @loomwork/client --filter @loomwork/forms build
           pnpm --filter @loomwork/forms build
           pnpm --filter @loomwork/mcp build
 
@@ -118,7 +118,7 @@ jobs:
       - name: Build the sample sets and the client
         run: |
           pnpm samples:build
-          pnpm --filter @loomwork/client build
+          pnpm --filter @loomwork/client --filter @loomwork/forms build
       - name: Type check
         run: pnpm --filter './starters/*' --if-present typecheck
       - name: Unit tests (all five sample sets, no API needed)
