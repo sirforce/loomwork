@@ -1,4 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 // Mock prisma
 vi.mock('../../../src/lib/db', () => ({
@@ -27,6 +31,10 @@ vi.mock('../../../src/lib/db', () => ({
   },
 }));
 
+// Email goes through the email module (never the network in tests)
+const sendEmail = vi.fn();
+vi.mock('../../../src/lib/email/send', () => ({ sendEmail: (...a: unknown[]) => sendEmail(...a) }));
+
 // Mock hasMinimumRole
 vi.mock('../../../src/lib/permissions', () => ({
   hasMinimumRole: vi.fn(),
@@ -49,6 +57,8 @@ import {
 describe('Team Service', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    sendEmail.mockResolvedValue({ status: 'sent', id: 'em_1' });
+    vi.stubEnv('BETTER_AUTH_URL', 'https://cms.example.com');
   });
 
   describe('listMembers', () => {
@@ -132,6 +142,50 @@ describe('Team Service', () => {
       expect(prisma.invite.create).toHaveBeenCalled();
     });
 
+    it('emails the invitation with the accept link, tenant, inviter and role', async () => {
+      const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+      vi.mocked(prisma.tenantMember.findFirst).mockResolvedValue(null);
+      vi.mocked(prisma.invite.findFirst).mockResolvedValue(null);
+      vi.mocked(prisma.invite.create).mockResolvedValue({
+        id: 'invite-1',
+        email: 'new@test.com',
+        role: 'EDITOR',
+        token: 'secure-token',
+        tenantId: 'tenant-1',
+        expiresAt: new Date('2026-12-24T12:00:00Z'),
+        tenant: { name: 'Test Tenant' },
+        sender: { name: 'Owner', email: 'owner@test.com' },
+        environmentAccess: [],
+      } as never);
+
+      const result = await inviteMember('tenant-1', 'user-1', { email: 'new@test.com', role: 'EDITOR' });
+
+      expect(sendEmail).toHaveBeenCalledTimes(1);
+      const msg = sendEmail.mock.calls[0][0];
+      expect(msg).toMatchObject({ kind: 'invitation', to: 'new@test.com', tenantId: 'tenant-1' });
+      expect(msg.text).toContain('https://cms.example.com/invite/secure-token');
+      expect(msg.text).toContain('Test Tenant');
+      expect(msg.text).toContain('Owner');
+      expect(msg.text).toContain('Editor');
+      expect(result.emailDelivery).toBe('sent');
+      expect(JSON.stringify(log.mock.calls)).not.toContain('secure-token');
+      log.mockRestore();
+    });
+
+    it('still creates the invite when the email fails, and says so', async () => {
+      sendEmail.mockResolvedValue({ status: 'failed' });
+      vi.mocked(prisma.tenantMember.findFirst).mockResolvedValue(null);
+      vi.mocked(prisma.invite.findFirst).mockResolvedValue(null);
+      vi.mocked(prisma.invite.create).mockResolvedValue({
+        id: 'invite-1', email: 'new@test.com', role: 'VIEWER', token: 't', tenantId: 'tenant-1',
+        expiresAt: new Date(), tenant: { name: 'T' }, sender: { name: null, email: 'o@test.com' }, environmentAccess: [],
+      } as never);
+
+      const result = await inviteMember('tenant-1', 'user-1', { email: 'new@test.com', role: 'VIEWER' });
+      expect(result.id).toBe('invite-1');
+      expect(result.emailDelivery).toBe('failed');
+    });
+
     it('throws if user is already a member', async () => {
       vi.mocked(prisma.tenantMember.findFirst).mockResolvedValue({
         id: 'member-1',
@@ -203,6 +257,19 @@ describe('Team Service', () => {
 
       expect(result.email).toBe('test@test.com');
       expect(prisma.invite.update).toHaveBeenCalled();
+    });
+
+    it('emails the new link', async () => {
+      vi.mocked(prisma.invite.findFirst).mockResolvedValue({ id: 'invite-1', tenantId: 'tenant-1', acceptedAt: null } as never);
+      vi.mocked(prisma.invite.update).mockResolvedValue({
+        id: 'invite-1', email: 'test@test.com', role: 'ADMIN', token: 'fresh-token', tenantId: 'tenant-1',
+        expiresAt: new Date(), tenant: { name: 'Test' }, sender: { name: 'Owner', email: 'owner@test.com' },
+      } as never);
+
+      const result = await resendInvite('tenant-1', 'invite-1');
+      expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({ kind: 'invitation', to: 'test@test.com' }));
+      expect(sendEmail.mock.calls[0][0].text).toContain('https://cms.example.com/invite/fresh-token');
+      expect(result.emailDelivery).toBe('sent');
     });
   });
 

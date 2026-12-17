@@ -120,7 +120,7 @@ export async function POST(
       resourceId: invite.id,
       resourceName: email,
       tenantId,
-      metadata: { role, environments: Array.isArray(environmentAccess) ? environmentAccess.length : 0 },
+      metadata: { role, environments: Array.isArray(environmentAccess) ? environmentAccess.length : 0, emailDelivery: invite.emailDelivery },
     });
 
     return NextResponse.json({ invite }, { status: 201 });

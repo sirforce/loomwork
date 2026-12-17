@@ -205,7 +205,8 @@ The following credentials need to be configured (see `.env.example` files):
 - [ ] **Media storage** (production): Azure Blob (`AZURE_STORAGE_CONNECTION_STRING`) or S3-compatible (`S3_*`); locally Azurite needs nothing (spec 041)
 - [ ] **Provisioning and key encryption**: `PROVISIONING_SECRET` (API + Admin, same value), `KEY_ENCRYPTION_SECRET` (Admin) (spec 049)
 - [ ] **Google OAuth**: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`
-- [ ] **Resend**: `RESEND_API_KEY`
+- [ ] **Resend**: `RESEND_API_KEY` and `EMAIL_FROM` (Admin: password reset, email verification, invitations; sender
+  domain verified in Resend; without them production logs a warning and sends nothing). API: `RESEND_API_KEY`, `FORMS_FROM`
 - [ ] **BetterAuth**: `BETTER_AUTH_SECRET` (generate with `openssl rand -base64 32`)
 
 ## Theming

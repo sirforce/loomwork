@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/select';
 import { EnvironmentBadge } from '@/components/layout/environment-badge';
 import type { TenantRole } from '@prisma/client';
+import { announceInviteDelivery } from './invite-delivery';
 
 interface Environment {
   id: string;
@@ -86,6 +87,9 @@ export function InviteDialog({
         setError(data.error || 'Failed to send invite');
         return;
       }
+
+      const { invite } = await response.json();
+      if (invite) announceInviteDelivery(invite);
 
       // Reset form and close
       setEmail('');

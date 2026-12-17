@@ -49,6 +49,7 @@ export async function POST(
       resourceId: inviteId,
       resourceName: invite.email,
       tenantId,
+      metadata: { emailDelivery: invite.emailDelivery },
     });
 
     return NextResponse.json({ invite });

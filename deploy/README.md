@@ -132,7 +132,7 @@ in the platform's secret store; never commit it.
 | `HOSTNAME` | Listen address | no | `0.0.0.0` (image) |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google sign-in | secret: **yes** | unset |
 | `ENABLE_GOOGLE_AUTH` | Documented flag; not read by the current code | no | `false` |
-| `EMAIL_PROVIDER`, `RESEND_API_KEY`, `EMAIL_FROM` | Documented email settings; email sending is not implemented yet (emails are logged) | API key: **yes** | `console` |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Admin UI email through Resend (password reset, email verification, invitations); the sender's domain must be verified in Resend. Without both, nothing is sent and production logs only a warning (never links). `EMAIL_PROVIDER` is no longer needed | API key: **yes** | unset |
 | `PRISMA_LOG_QUERIES` | Log SQL queries | no | `false` in production |
 | `AUDIT_RETENTION_UNSCOPED` | `audit:prune` only: how long to keep Admin audit entries without a tenant (failed sign-ins, super admin actions) | no | unset (kept) |
 

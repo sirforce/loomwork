@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { InviteDialog } from './invite-dialog';
 import { EditMemberDialog } from './edit-member-dialog';
+import { announceInviteDelivery } from './invite-delivery';
+import { Toaster } from '@/components/ui/toaster';
 import type { TenantRole } from '@prisma/client';
 
 interface Environment {
@@ -92,6 +94,8 @@ export function TeamList({
       if (!response.ok) {
         throw new Error('Failed to resend invite');
       }
+      const { invite } = await response.json();
+      if (invite) announceInviteDelivery(invite);
       fetchTeam();
     } catch {
       setError('Failed to resend invite');
@@ -182,6 +186,7 @@ export function TeamList({
 
   return (
     <>
+      <Toaster />
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle>Team Members</CardTitle>

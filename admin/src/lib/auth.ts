@@ -5,6 +5,7 @@ import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/a
 import { createRateLimiter, visitorAuthGuard, VISITOR_SESSION_BLOCKED } from './demo-visitor-auth';
 import { audit } from './audit/audit-service';
 import { authAuditEvent, accountLinkedEvent, requestContextFromHeaders, type AuthAuditEntry } from './audit/auth-events';
+import { authEmailOptions } from './email/auth-emails';
 
 /** Spec 056: write an auth event; never let auditing break sign-in. */
 function recordAuthEvent(entry: AuthAuditEntry | null, headers: Headers | undefined): void {
@@ -39,20 +40,18 @@ export const auth = betterAuth({
     },
   },
 
-  // Email/Password authentication
+  // Email/Password authentication. Reset links are emailed (src/lib/email), never logged in production.
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 12,
-    requireEmailVerification: false, // Set to true in production with email configured
-    sendResetPassword: async ({ user, url }) => {
-      // In production, use Resend to send password reset email
-      // For now, log the reset URL
-      console.log(`[Auth] Password reset requested for ${user.email}`);
-      console.log(`[Auth] Reset URL: ${url}`);
-      // TODO: Implement with Resend
-      // await sendPasswordResetEmail(user.email, url);
-    },
+    // Stays off: accounts made before email worked (and by bootstrap) may be unverified, and
+    // requiring verification would lock them out. Sign-ups get a verification email regardless.
+    requireEmailVerification: false,
+    ...authEmailOptions.emailAndPassword,
   },
+
+  // Email verification: sent on sign-up through the HTTP endpoint, and on request from the profile page
+  emailVerification: authEmailOptions.emailVerification,
 
   // OAuth Providers
   socialProviders: {

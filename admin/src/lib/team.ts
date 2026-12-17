@@ -1,6 +1,12 @@
 import { randomBytes } from 'crypto';
 import { prisma } from './db';
 import type { TenantRole } from '@prisma/client';
+import { sendEmail } from './email/send';
+import { appUrl } from './email/config';
+import { invitationEmail } from './email/templates';
+
+/** What happened to the invitation email: sent, logged (development), not_configured or failed */
+export type InviteEmailDelivery = 'sent' | 'logged' | 'not_configured' | 'failed';
 
 export interface InviteMemberInput {
   email: string;
@@ -33,6 +39,47 @@ function addDays(date: Date, days: number): Date {
   const result = new Date(date);
   result.setDate(result.getDate() + days);
   return result;
+}
+
+interface InviteForEmail {
+  email: string;
+  role: string;
+  token: string;
+  tenantId: string;
+  expiresAt: Date;
+  tenant: { name: string };
+  sender: { name: string | null; email: string };
+}
+
+/** The accept link in invitation emails */
+export function inviteUrl(token: string): string {
+  return `${appUrl()}/invite/${encodeURIComponent(token)}`;
+}
+
+/** Email an invitation; never throws (the invite exists either way). */
+async function sendInvitationEmail(invite: InviteForEmail): Promise<InviteEmailDelivery> {
+  try {
+    return (await sendEmail(invitationMessage(invite))).status;
+  } catch (error) {
+    console.error('[Team] Could not build the invitation email:', error instanceof Error ? error.message : error);
+    return 'failed';
+  }
+}
+
+function invitationMessage(invite: InviteForEmail) {
+  return {
+    kind: 'invitation',
+    to: invite.email,
+    tenantId: invite.tenantId,
+    ...invitationEmail({
+      url: inviteUrl(invite.token),
+      tenantName: invite.tenant.name,
+      inviterName: invite.sender.name,
+      inviterEmail: invite.sender.email,
+      role: invite.role,
+      expiresAt: invite.expiresAt,
+    }),
+  } as const;
 }
 
 /**
@@ -144,11 +191,8 @@ export async function inviteMember(
     },
   });
 
-  // In production, send email via Resend
-  console.log(`[Team] Invite sent to ${data.email} for tenant ${tenantId}`);
-  console.log(`[Team] Invite URL: /invite/${invite.token}`);
-
-  return invite;
+  const emailDelivery = await sendInvitationEmail(invite);
+  return { ...invite, emailDelivery };
 }
 
 /**
@@ -200,10 +244,8 @@ export async function resendInvite(tenantId: string, inviteId: string) {
     },
   });
 
-  console.log(`[Team] Invite resent to ${updated.email}`);
-  console.log(`[Team] New invite URL: /invite/${updated.token}`);
-
-  return updated;
+  const emailDelivery = await sendInvitationEmail(updated);
+  return { ...updated, emailDelivery };
 }
 
 /**

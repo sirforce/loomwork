@@ -41,7 +41,7 @@ Only the API (for your sites) and the Admin UI (for editors) need public HTTPS e
 | `CORS_ORIGINS` | API | Origins allowed to call the API from browsers |
 | `STORAGE_DRIVER` and storage settings | API, worker | See [Media and storage](/docs/media-storage/) |
 | `AUDIT_RETENTION_UNSCOPED` | API, worker, Admin UI | Optional: how long to keep audit entries that belong to no tenant (`30d` … `730d`); unset keeps them |
-| Email (`RESEND_API_KEY`) and Google sign-in (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`) | Admin UI | Optional |
+| Email (`RESEND_API_KEY`, `EMAIL_FROM`: password reset, verification, invitations) and Google sign-in (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`) | Admin UI | Optional |
 
 Generate secrets with `openssl rand -hex 32`.
 

@@ -94,7 +94,9 @@ BETTER_AUTH_URL=https://${{admin.RAILWAY_PUBLIC_DOMAIN}}
 BETTER_AUTH_SECRET=${{shared.BETTER_AUTH_SECRET}}
 PROVISIONING_SECRET=${{shared.PROVISIONING_SECRET}}
 KEY_ENCRYPTION_SECRET=${{shared.KEY_ENCRYPTION_SECRET}}
-EMAIL_PROVIDER=console
+# Email for password reset, verification and invitations (sender domain verified in Resend)
+RESEND_API_KEY=
+EMAIL_FROM=Loomwork <no-reply@your-verified-domain>
 ENABLE_GOOGLE_AUTH=false
 ```
 

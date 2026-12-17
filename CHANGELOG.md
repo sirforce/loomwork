@@ -96,6 +96,12 @@ When implementing specifications:
 - **Marketing videos** in `marketing/videos/` (editing a page, blogging, forms and pipeline, shopping, site settings, media, trust and operations, overview reel), each in 16:9, 1:1 and 9:16 with a poster and `.srt` captions, and `pnpm marketing:videos` to re-record them from the local showcase.
 - `scripts/publish-public.sh` leaves out the paths in `scripts/public-exclude.txt` (the video files for now).
 
+- **Admin UI email through Resend** (`RESEND_API_KEY`, `EMAIL_FROM`; HTTP API, no new dependency): password reset, email verification (on sign-up and from the profile page), team invitations and resends, with branded HTML and text templates. Without a key, development logs the message and production logs only a warning. Failed sends are logged without secrets and audited as `email.send_failed`; the forgot-password answer is the same whether or not the account exists or the send fails.
+- Team page: invite responses report `emailDelivery`, and the page offers the invite link to copy when the email wasn't sent.
+- **Changed:** `EMAIL_PROVIDER` is no longer used; `requireEmailVerification` stays off so existing unverified accounts can still sign in.
+- **Fixed:** Admin password reset. The forgot-password page called `/forget-password`, which BetterAuth 1.4 doesn't have (404); it now calls `/request-password-reset`, and the link is emailed instead of printed to the server log.
+- **Security:** reset links, verification links and invite tokens are no longer written to logs in production.
+
 #### Spec 061 - Notification banners
 
 - **The `site.banners` site setting:** up to 10 ordered banners. Each has:

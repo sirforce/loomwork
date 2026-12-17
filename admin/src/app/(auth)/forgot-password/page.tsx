@@ -20,8 +20,8 @@ export default function ForgotPasswordPage() {
     setIsLoading(true);
 
     try {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const result = await (authClient as any).forgetPassword({
+      // BetterAuth's endpoint is /request-password-reset (there is no /forget-password)
+      const result = await authClient.requestPasswordReset({
         email,
         redirectTo: '/reset-password',
       });
@@ -44,7 +44,7 @@ export default function ForgotPasswordPage() {
         <CardHeader className="space-y-1">
           <CardTitle className="text-2xl">Check your email</CardTitle>
           <CardDescription>
-            We&apos;ve sent a password reset link to {email}
+            If an account exists for {email}, we&apos;ve sent it a password reset link.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">

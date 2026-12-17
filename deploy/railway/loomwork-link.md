@@ -506,7 +506,14 @@ For `loomwork-release bootstrap` from the worker's shell, also the bootstrap var
 | `GOOGLE_CLIENT_SECRET` | Google OAuth client | secret |
 | `SAMPLES_INDEX_URL` | `https://www.loomwork.link/samples/index.json` (the default) | |
 | `SAMPLES_DIR` | unset in production (offline installs only) | |
-| `EMAIL_PROVIDER`, `RESEND_API_KEY`, `EMAIL_FROM` | documented, but the Admin UI does not send email yet (see [../README.md](../README.md#app-changes-that-would-help)) | key is secret |
+| `RESEND_API_KEY` | `${{api.RESEND_API_KEY}}` (or a separate Resend key with sending access). **Required** for password reset, email verification and invitations | secret |
+| `EMAIL_FROM` | `Loomwork <no-reply@updates.brentferree.com>`: any sender on a domain verified in Resend (the API's `FORMS_FROM` domain already is). **Required** with the key | |
+| `EMAIL_PROVIDER` | not needed (ignored once the key and sender are set) | |
+
+Without `RESEND_API_KEY` and `EMAIL_FROM` the Admin UI sends no email: forgot-password answers as usual but nothing
+arrives, and the log only says `[email] Email is not configured` (it never prints reset links). Failed sends are logged
+with the Resend status (`[email] password_reset email to a***@example.com failed: Resend returned 403 …`) and recorded
+in the audit log as `email.send_failed`. A `403` usually means the `EMAIL_FROM` domain isn't verified in Resend.
 
 Nightly backups are run by the worker and api (`BACKUP_S3_*` there); the Admin UI lists and restores them through
 the API.

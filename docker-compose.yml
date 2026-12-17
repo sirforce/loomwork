@@ -58,7 +58,10 @@ x-admin-env: &admin-env
   BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-loomwork-local-insecure-better-auth-secret}
   PROVISIONING_SECRET: ${PROVISIONING_SECRET:-loomwork-local-insecure-provisioning-secret}
   KEY_ENCRYPTION_SECRET: ${KEY_ENCRYPTION_SECRET:-loomwork-local-insecure-key-encryption-secret}
-  EMAIL_PROVIDER: console
+  # Email (password reset, verification, invitations): off unless you set
+  # RESEND_API_KEY and EMAIL_FROM (a sender on a domain verified in Resend) in .env
+  RESEND_API_KEY: ${RESEND_API_KEY:-}
+  EMAIL_FROM: ${EMAIL_FROM:-}
   ENABLE_GOOGLE_AUTH: "false"
 
 x-api-build: &api-build

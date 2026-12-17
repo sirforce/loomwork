@@ -11,6 +11,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { authClient } from '@/lib/auth-client';
 
 interface UserProfile {
   id: string;
@@ -31,6 +32,7 @@ export default function ProfilePage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [verificationState, setVerificationState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
 
   // Profile form state
   const [name, setName] = useState('');
@@ -242,6 +244,30 @@ export default function ProfilePage() {
                       </Badge>
                     )}
                   </div>
+                  {!profile.emailVerified && (
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-11"
+                        disabled={verificationState === 'sending' || verificationState === 'sent'}
+                        onClick={async () => {
+                          setVerificationState('sending');
+                          const result = await authClient
+                            .sendVerificationEmail({ email: profile.email, callbackURL: '/profile' })
+                            .catch(() => ({ error: true }));
+                          setVerificationState(result?.error ? 'error' : 'sent');
+                        }}
+                      >
+                        {verificationState === 'sending' ? 'Sending...' : 'Send verification email'}
+                      </Button>
+                      <span className="text-sm text-muted-foreground" aria-live="polite">
+                        {verificationState === 'sent' && 'Check your inbox for the link.'}
+                        {verificationState === 'error' && 'Could not send it. Try again later.'}
+                      </span>
+                    </div>
+                  )}
                 </div>
               </div>
 
