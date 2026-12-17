@@ -5,3 +5,4 @@ packages:
   - 'website'
   - 'starters/*'
   - 'e2e/showcase'
+  - 'marketing/videos/scripts'

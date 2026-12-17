@@ -304,10 +304,13 @@ Each provider loads only when its setting is present; with none set, no analytic
 
 | Provider | Settings | Cookies | Consent |
 |---|---|---|---|
-| PostHog | `POSTHOG_KEY`, `POSTHOG_HOST` | none (`persistence: 'memory'`, `person_profiles: 'identified_only'`) | not needed |
+| PostHog | `POSTHOG_KEY`, `POSTHOG_HOST` | none (`cookieless_mode: 'always'`, `person_profiles: 'identified_only'`) | not needed |
 | Plausible | `PLAUSIBLE_DOMAIN`, `PLAUSIBLE_SRC` | none | not needed |
 | Google Analytics 4 | `GA4_MEASUREMENT_ID` | `_ga…` | required |
 | Google Tag Manager | `GTM_CONTAINER_ID` | depends on your tags | required |
+
+PostHog runs in its cookieless mode: nothing is stored in the browser, and PostHog counts unique visitors and
+sessions on its servers from a hash of the IP address and user agent with a salt that changes every day. The PostHog project must have Settings → Web analytics → Cookieless tracking turned on, or PostHog drops the events.
 
 ```bash
 # PostHog only (what the live demos run)

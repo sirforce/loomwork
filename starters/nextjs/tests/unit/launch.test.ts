@@ -647,10 +647,11 @@ describe('analytics providers', () => {
     expect(t.providers()).toEqual(['a', 'b', 'c']);
   });
 
-  it('configures posthog-js cookieless, with no person profiles and navigation page views', () => {
+  it('configures posthog-js in cookieless mode, with no person profiles and navigation page views', () => {
     const c = analyticsConfig(ALL).posthog!;
     expect(posthogOptions(c)).toEqual({
       api_host: 'https://eu.i.posthog.com',
+      cookieless_mode: 'always',
       persistence: 'memory',
       person_profiles: 'identified_only',
       capture_pageview: 'history_change',
@@ -674,7 +675,10 @@ describe('privacy page', () => {
     const t = text(privacyDoc({ siteName: 'Ember & Oak', demo: true, analytics: analyticsConfig({ POSTHOG_KEY: ALL.POSTHOG_KEY }), turnstile: true }));
     expect(t).toMatch(/PostHog/);
     expect(t).not.toMatch(/Google|Plausible/);
-    expect(t).toMatch(/without cookies/);
+    expect(t).toMatch(/without cookies or browser storage/);
+    expect(t).toMatch(/one-way hash of your IP address and browser string/);
+    expect(t).toMatch(/salt that changes every day/);
+    expect(t).toMatch(/No profile is created/);
     expect(t).toMatch(/Cloudflare Turnstile/);
     expect(t).toMatch(/emailed to the Loomwork team/);
     expect(t).toMatch(/No advertising trackers/);

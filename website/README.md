@@ -100,7 +100,7 @@ demos as cards or in detail), `plan`, `roadmap_list`, `link_cards`, `try_cms` an
 | `LOOMWORK_WEBHOOK_SECRET` | Secret of the revalidation webhook |
 | `LOOMWORK_CACHE_TTL` | Seconds content stays cached (default 300) |
 | `LOOMWORK_ADMIN_URL`, `SHOWCASE_VISITOR_EMAIL`, `SHOWCASE_VISITOR_PASSWORD_PUBLIC` | "Try the CMS": the read-only visitor login. Without the password the block says "Ask for access" |
-| `POSTHOG_KEY`, `POSTHOG_HOST`, `LOOMWORK_SITE_ID` | PostHog (cookieless); `site` property on every event (`www`) |
+| `POSTHOG_KEY`, `POSTHOG_HOST`, `LOOMWORK_SITE_ID` | PostHog in its cookieless mode (`cookieless_mode: 'always'`; the PostHog project needs Settings → Web analytics → Cookieless tracking on, or PostHog drops the events); `site` property on every event (`www`) |
 | `PLAUSIBLE_DOMAIN`, `GA4_MEASUREMENT_ID`, `GTM_CONTAINER_ID` | Other analytics providers (GA4 and GTM show a cookie banner) |
 | `TURNSTILE_SITE_KEY` | Cloudflare Turnstile on forms |
 | `PORT`, `HOST` | The server (default 4321, `0.0.0.0` in Docker) |

@@ -3,7 +3,7 @@
  *
  * | Provider | Variables | Cookies | Consent |
  * |---|---|---|---|
- * | PostHog (posthog-js) | POSTHOG_KEY, POSTHOG_HOST | none (memory persistence) | not needed |
+ * | PostHog (posthog-js) | POSTHOG_KEY, POSTHOG_HOST | none (cookieless mode) | not needed |
  * | Plausible | PLAUSIBLE_DOMAIN, PLAUSIBLE_SRC | none | not needed |
  * | Google Analytics 4 | GA4_MEASUREMENT_ID | yes | banner, Consent Mode v2 |
  * | Google Tag Manager | GTM_CONTAINER_ID | yes | banner, Consent Mode v2 |
@@ -88,7 +88,7 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
     name: 'PostHog',
     cookies: false,
     privacy:
-      'PostHog counts page views and a few events (for example, that a form was opened or sent). It runs without cookies or local storage: the id it uses is kept in memory and forgotten when you leave, so you are not followed between visits.',
+      'PostHog counts page views and a few events (for example, that a form was opened or sent) without cookies or browser storage. To count unique visitors it uses a one-way hash of your IP address and browser string with a salt that changes every day, so visits on different days cannot be linked together. No profile is created for you.',
   },
   plausible: {
     id: 'plausible',
@@ -157,10 +157,16 @@ export function allowedProviders(c: AnalyticsConfig, consent: Consent): Provider
     .map((p) => p.id);
 }
 
-/** posthog-js options for a cookieless setup: memory persistence, no person profiles, page views on navigation. */
+/**
+ * posthog-js options: cookieless mode (no cookies or browser storage; PostHog counts unique visitors and sessions on
+ * its servers from a daily-salted hash), no person profiles, page views on navigation. Cookieless mode already turns
+ * posthog-js persistence off; `persistence: 'memory'` is kept as a second guard. The PostHog project must have
+ * Settings → Web analytics → Cookieless tracking on, or PostHog drops the events.
+ */
 export function posthogOptions(c: PostHogConfig) {
   return {
     api_host: c.host,
+    cookieless_mode: 'always' as const,
     persistence: 'memory' as const,
     person_profiles: 'identified_only' as const,
     capture_pageview: 'history_change' as const,

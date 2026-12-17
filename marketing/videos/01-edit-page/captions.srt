@@ -1,0 +1,39 @@
+1
+00:00:00,000 --> 00:00:03,500
+Change a page, see the site update
+Typed fields, autosave, search and share previews, and a webhook that refreshes the site.
+
+2
+00:00:03,907 --> 00:00:09,757
+Pages
+every page of the Ember & Oak site, each with its own type and fields
+
+3
+00:00:09,757 --> 00:00:15,107
+A landing page
+headline, text, hero image and buttons come from the page type
+
+4
+00:00:15,107 --> 00:00:21,392
+Change the headline
+changes save automatically as you type
+
+5
+00:00:21,392 --> 00:00:29,598
+Search and share preview
+how the page looks in search results and when it is shared
+
+6
+00:00:29,598 --> 00:00:34,447
+Save
+the page is live, so the change is published straight away
+
+7
+00:00:34,447 --> 00:00:40,549
+On the site
+a webhook tells the Next.js site to refresh the page; no rebuild, no deploy
+
+8
+00:00:40,867 --> 00:00:44,867
+Loomwork — open-source headless CMS
+loomwork.link

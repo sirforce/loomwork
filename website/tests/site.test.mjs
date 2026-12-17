@@ -542,6 +542,8 @@ test('analytics config and the privacy page follow the environment', async () =>
   assert.equal(config.analytics.posthog.key, 'phc_testprojectkey0123456789');
   assert.equal(config.analytics.site, 'www');
   assert.match(responses.get('/privacy/').text, /PostHog/);
+  assert.match(responses.get('/privacy/').text, /one-way hash of your IP address and browser string/);
+  assert.match(responses.get('/privacy/').text, /salt that changes every day/);
   assert.match(responses.get('/privacy/').text, /info@loomwork\.link/);
 });
 

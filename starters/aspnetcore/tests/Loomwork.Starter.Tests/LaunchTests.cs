@@ -104,15 +104,18 @@ public sealed class LaunchTests
     }
 
     [Fact]
-    public void The_analytics_script_sets_consent_defaults_to_denied_and_posthog_to_memory()
+    public void The_analytics_script_sets_consent_defaults_to_denied_and_posthog_to_cookieless_mode()
     {
         var js = File.ReadAllText(Path.Combine(SampleSet.RepoRoot(), "starters/aspnetcore/src/Loomwork.Starter/wwwroot/js/analytics.js"));
         Assert.Contains("gtag('consent', 'default'", js);
         foreach (var storage in new[] { "ad_storage", "ad_user_data", "ad_personalization", "analytics_storage" })
             Assert.Matches($"{storage}: 'denied'", js);
+        Assert.Contains("cookieless_mode: 'always'", js);
         Assert.Contains("persistence: 'memory'", js);
         Assert.Contains("person_profiles: 'identified_only'", js);
         Assert.Contains("capture_pageview: true", js);
+        Assert.Contains("disable_session_recording: true", js);
+        Assert.Contains("autocapture: false", js);
         Assert.Contains("register({ site: site })", js);
         // GA and GTM scripts are only requested from loadGoogle(), which runs after consent.
         var loadGoogle = js.IndexOf("function loadGoogle", StringComparison.Ordinal);
@@ -352,6 +355,8 @@ public sealed class LaunchTests
             "stored in the site's content management system, Loomwork, and emailed to the Loomwork team",
             "No advertising trackers", "We never sell", "strictly necessary cookie", "up to 12 months",
             "info@loomwork.link", "Brent Ferree, for the Loomwork project", "Northlight Studio is a fictitious business",
+            "without cookies or browser storage", "one-way hash of your IP address and browser string",
+            "salt that changes every day", "No profile is created",
         })
             Assert.Contains(text, demo);
 

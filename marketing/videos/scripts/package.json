@@ -1,0 +1,16 @@
+{
+  "name": "@loomwork/marketing-videos",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "description": "Scripted marketing videos of the local loomwork.link showcase (Playwright + ffmpeg)",
+  "type": "module",
+  "scripts": {
+    "record": "node run.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/inter": "5.3.2",
+    "@fontsource/space-grotesk": "5.3.1",
+    "@playwright/test": "^1.58.1"
+  }
+}

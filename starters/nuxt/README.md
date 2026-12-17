@@ -106,7 +106,8 @@ messages go to the Loomwork team.
 Each provider turns on only when its variable is set; with none set, no analytics code loads at all.
 
 ```bash
-# PostHog, cookieless (persistence: 'memory', person_profiles: 'identified_only', SPA page views)
+# PostHog, cookieless mode (cookieless_mode: 'always', person_profiles: 'identified_only', SPA page views)
+# The PostHog project needs Settings → Web analytics → Cookieless tracking on, or PostHog drops the events.
 POSTHOG_KEY=phc_xxxxxxxx
 POSTHOG_HOST=https://eu.i.posthog.com      # optional
 

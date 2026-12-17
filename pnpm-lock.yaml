@@ -338,6 +338,18 @@ importers:
         specifier: ^1.58.1
         version: 1.58.1
 
+  marketing/videos/scripts:
+    devDependencies:
+      '@fontsource/inter':
+        specifier: 5.3.2
+        version: 5.3.2
+      '@fontsource/space-grotesk':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@playwright/test':
+        specifier: ^1.58.1
+        version: 1.58.1
+
   packages/cli:
     devDependencies:
       '@types/node':

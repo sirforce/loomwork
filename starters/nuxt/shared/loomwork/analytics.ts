@@ -1,7 +1,7 @@
 /**
  * Pluggable analytics. Each provider is enabled only when its variable is set, and nothing loads otherwise:
  *
- *   POSTHOG_KEY (+ POSTHOG_HOST)        PostHog, cookieless (persistence: 'memory')
+ *   POSTHOG_KEY (+ POSTHOG_HOST)        PostHog, cookieless mode (cookieless_mode: 'always')
  *   PLAUSIBLE_DOMAIN (+ PLAUSIBLE_SRC)  Plausible, cookieless
  *   GA4_MEASUREMENT_ID                  Google Analytics 4 (gtag.js), sets cookies: needs consent
  *   GTM_CONTAINER_ID                    Google Tag Manager, sets cookies: needs consent
@@ -237,18 +237,25 @@ export function pageView(cfg: AnalyticsConfig, win: Win, url: string, title: str
   if (cfg.gtm) (win.dataLayer ??= []).push({ event: 'page_view', page_location: u.href, page_path: u.pathname, page_title: title, ...(cfg.site && { site: cfg.site }) });
 }
 
-/** PostHog init options: cookieless, no person profiles for anonymous visitors, SPA page views. */
+/**
+ * PostHog init options: cookieless mode (no cookies or browser storage; PostHog counts unique visitors and sessions
+ * on its servers from a daily-salted hash), no person profiles, SPA page views, no replay or autocapture. Cookieless
+ * mode already turns posthog-js persistence off; `persistence: 'memory'` is kept as a second guard. The PostHog
+ * project must have Settings → Web analytics → Cookieless tracking on, or PostHog drops the events.
+ */
 export function posthogOptions(cfg: AnalyticsConfig) {
   if (!cfg.posthog) return null;
   return {
     key: cfg.posthog.key,
     options: {
       api_host: cfg.posthog.host,
+      cookieless_mode: 'always' as const,
       persistence: 'memory' as const,
       person_profiles: 'identified_only' as const,
       capture_pageview: 'history_change' as const,
       capture_pageleave: true,
       disable_session_recording: true,
+      autocapture: false,
       disable_surveys: true,
     },
     superProperties: cfg.site ? { site: cfg.site } : {},
@@ -272,7 +279,7 @@ export function analyticsProviders(cfg: AnalyticsConfig): ProviderNote[] {
     out.push({
       name: 'PostHog',
       cookies: false,
-      text: 'PostHog counts page views and basic events (such as a form being viewed, started or sent). It runs without cookies or local storage, so each page load is anonymous and you are not recognised between visits.',
+      text: 'PostHog counts page views and a few events (for example, that a form was opened or sent) without cookies or browser storage. To count unique visitors it uses a one-way hash of your IP address and browser string with a salt that changes every day, so visits on different days cannot be linked together. No profile is created for you.',
     });
   if (cfg.plausible)
     out.push({

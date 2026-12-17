@@ -546,6 +546,8 @@ From `.showcase/railway-vars.env` (written by provisioning) unless a value is gi
 | `POSTHOG_KEY` | PostHog project key (`phc_…`, public by design) | |
 | `POSTHOG_HOST` | `https://us.i.posthog.com` | |
 
+The sites run posthog-js in its cookieless mode (`cookieless_mode: 'always'`). The PostHog project must have Settings → Web analytics → Cookieless tracking turned on, or PostHog drops the events.
+
 Per starter (see [starters.md](starters.md)): Next.js `LOOMWORK_MEDIA_ORIGINS`, `LOOMWORK_PRERENDER`; Astro
 `LOOMWORK_MEDIA_ORIGINS`, `LOOMWORK_CACHE_TTL`; ASP.NET Core `PORT=8080`. The Next.js and Astro Dockerfiles also
 read the API variables at build time (declared `ARG`s), so set them before the first build.

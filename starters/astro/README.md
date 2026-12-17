@@ -106,7 +106,7 @@ On demo sites the contact page says messages go to the Loomwork team, not the fi
 a small pluggable layer. Each provider loads only when its variable is set:
 
 ```bash
-# PostHog (posthog-js): memory persistence, so no cookies or storage; no person profiles
+# PostHog (posthog-js): cookieless mode, so no cookies or storage; no person profiles
 POSTHOG_KEY=phc_xxx LOOMWORK_SITE_ID=coffee
 # Plausible: no cookies
 PLAUSIBLE_DOMAIN=coffee.example.com
@@ -129,9 +129,12 @@ GTM_CONTAINER_ID=GTM-XXXXXXX
   whether it sets cookies, its privacy text), and a block to `setUp()` in `analytics-client.ts`
   that loads it and registers a `tracker.add()` sink. Nothing else changes. Raw HTML from the
   environment is deliberately not supported.
-- PostHog uses the `posthog-js` package, imported only when `POSTHOG_KEY` is set, with
-  `persistence: 'memory'`, `person_profiles: 'identified_only'`, `capture_pageview: 'history_change'`
-  and the `site` super property (`posthogOptions()` in `analytics.ts`).
+- PostHog uses the `posthog-js` package, imported only when `POSTHOG_KEY` is set, in its cookieless
+  mode: `cookieless_mode: 'always'` (plus `persistence: 'memory'` as a second guard),
+  `person_profiles: 'identified_only'`, `capture_pageview: 'history_change'`, no session recording or
+  autocapture, and the `site` super property (`posthogOptions()` in `analytics.ts`). Nothing is stored in
+  the browser; PostHog counts unique visitors and sessions on its servers from a hash of the IP address and
+  user agent with a salt that changes every day. The PostHog project must have Settings → Web analytics → Cookieless tracking turned on, or PostHog drops the events.
 
 ## Commerce
 

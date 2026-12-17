@@ -1,0 +1,64 @@
+1
+00:00:00,000 --> 00:00:03,500
+A catalog, a cart and hosted checkout
+Products with variants, SKUs and stock in the CMS; variant pickers and a cart on the site; payment on the provider’s page.
+
+2
+00:00:03,902 --> 00:00:08,751
+The catalog
+products are a collection: typed fields, editable like any content
+
+3
+00:00:08,751 --> 00:00:13,102
+A product
+origin, roast, tasting notes, price and a category
+
+4
+00:00:13,102 --> 00:00:17,701
+Product images
+each with alt text for screen readers and search
+
+5
+00:00:17,701 --> 00:00:24,428
+Variants
+size and grind, each with its own SKU, price and stock
+
+6
+00:00:24,428 --> 00:00:29,528
+Checkout happens on the payment provider’s hosted page
+card data never touches Loomwork
+
+7
+00:00:29,528 --> 00:00:34,877
+Test mode
+this demo server refuses live keys, so no real payment is possible
+
+8
+00:00:34,877 --> 00:00:39,228
+On the site
+the shop, rendered from the same catalog
+
+9
+00:00:39,228 --> 00:00:45,286
+Pick a variant
+price, stock and SKU follow the choice, and the URL can be shared
+
+10
+00:00:45,286 --> 00:00:49,635
+Add to cart
+the cart badge in the header updates
+
+11
+00:00:49,635 --> 00:00:54,236
+The cart
+quantities, a server-checked subtotal and the hand-off to checkout
+
+12
+00:00:54,236 --> 00:01:00,336
+A demo store
+checkout would continue on the provider’s test page; here it stops before any payment
+
+13
+00:01:00,633 --> 00:01:04,633
+Loomwork — open-source headless CMS
+loomwork.link

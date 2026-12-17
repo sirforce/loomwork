@@ -1,8 +1,8 @@
 # How Loomwork is verified, and what that says about the framework
 
-Written 17 December 2026, during the review build of the eight-site showcase (www plus seven demos on five
-frameworks). This is input for the portfolio brief's "How it was built" section: every number below was
-measured that day, on the local showcase, before any public deployment.
+Written 17 December 2026, during the review and launch of the eight-site showcase (www plus seven demos on five
+frameworks). This is input for the portfolio brief's "How it was built" section. Every number below was
+measured that day: on the local showcase, through the remote preview, and on the live sites.
 
 ## The loop
 
@@ -52,23 +52,38 @@ Every item here had passing unit tests at the time.
   test that expected "Select Workspace". The loop tells a product regression and an outdated test apart, because
   each failure comes with evidence: the URL, the observed value and a screenshot.
 
+## What only remote preview and production caught
+
+Running the same end-to-end suite through public HTTPS tunnels, and then deploying to Railway, found bugs that
+no localhost run could, because they only appear behind a TLS-terminating proxy or in production images:
+
+- **Admin sign-in looped back to the login page over HTTPS.** Over HTTPS the session cookie gets a `__Secure-`
+  prefix, and the middleware only looked for the plain name. Every HTTPS deployment would have been affected.
+- **Forms could leak what a visitor typed into the URL.** A form submitted before its script loaded did a GET,
+  putting the name, email and message in the address bar and server logs. Every form now posts, with a
+  no-JavaScript fallback that validates on the server.
+- **Astro refused form posts behind a proxy**, because it compared the browser's `https` origin with the `http`
+  request it saw behind the proxy.
+- **Proxies dropped form submissions now and then.** Node closes idle connections after 5 seconds; a proxy that
+  reused one just as it closed got an incomplete response. Proxies retry GETs but not POSTs, so only
+  submissions failed, and only under load. The fix is a longer keep-alive.
+- **On the first Railway deploy:** the worker's release image predated the shared forms package
+  (`ERR_MODULE_NOT_FOUND`), Railway's builder rejected the Dockerfiles' build-cache mounts, and the Next.js
+  image couldn't write its page cache.
+
 ## Measured results from the day
 
-- **End-to-end:** the first full runs found 16 defects that reproduced in every run, plus 3 smaller ones. After
-  the fixes, the next run had 16 failing checks out of 8,828, in three causes, all fixed the same day.
-- **Responsive audit:** 8 sites × 31 device setups × up to 15 pages each. Before the responsive pass, every site
-  had thousands of issues, for example about 12,000 on the coffee demo and about 16,700 on the travel demo, mostly
-  small tap targets. After it, there were none on every site.
-  - The final check covered 12 devices per site.
-  - The menu passed on all 96 site-and-device runs.
-  - The audit held at zero with each demo's theme applied.
-- **Lighthouse baseline** (home pages, local and uncached, so performance is indicative):
-  - SEO 100 on every site.
-  - Accessibility 96–100.
-  - No layout shift on every site except www's desktop.
-  - The one real performance problem: www's mobile hero, at 71. Fixed by loading the main image first and
-    reserving image space.
-  - Published scores will come only from the deployed sites.
+- **End-to-end:** the first full runs found 16 defects that reproduced in every run, plus 3 smaller ones. The
+  final pair over the remote preview passed with **9,720 and 9,714 checks and no failures**, and a comparison
+  of the two runs found no flaky checks.
+- **Responsive audit:** 8 sites × 31 device setups × up to 15 pages each. Before the responsive pass, every
+  site had thousands of issues, for example about 12,000 on the coffee demo and about 16,700 on the travel
+  demo, mostly small tap targets. After it, there were none on every site, and it stayed at zero with each
+  demo's theme, the banners and the share bars applied.
+- **Lighthouse on the live sites** (Railway, 17 December 2026, all eight sites):
+  - accessibility, best practices and SEO are 100 on every site, mobile and desktop;
+  - desktop performance is 100 on seven sites and 99 on the restaurant demo;
+  - mobile performance: agency 100, coffee 99, travel 99, dj 96, launch 94, saas 93, restaurant 92, www 87.
 
 ## How it was organised
 

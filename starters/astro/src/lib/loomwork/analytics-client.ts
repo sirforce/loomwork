@@ -103,7 +103,7 @@ function setUp(c: AnalyticsConfig, consent: Consent) {
     });
     void import('posthog-js')
       .then(({ default: posthog }) => {
-        // memory persistence: no cookies, no localStorage; page views include history navigations
+        // cookieless mode: no cookies or browser storage, visitors counted by PostHog; page views include history navigations
         posthog.init(ph.key, posthogOptions(ph));
         if (c.site) posthog.register({ site: c.site });
         capture = (event, props) => void posthog.capture(event, props);

@@ -274,7 +274,15 @@ describe('analytics providers', () => {
     expect(posthogOptions({})).toBeNull();
     const ph = posthogOptions(analyticsConfig({ POSTHOG_KEY: 'phc_abcdefgh123', LOOMWORK_SITE_ID: 'saas' }))!;
     expect(ph.key).toBe('phc_abcdefgh123');
-    expect(ph.options).toMatchObject({ api_host: 'https://us.i.posthog.com', persistence: 'memory', person_profiles: 'identified_only', capture_pageview: 'history_change' });
+    expect(ph.options).toMatchObject({
+      api_host: 'https://us.i.posthog.com',
+      cookieless_mode: 'always',
+      persistence: 'memory',
+      person_profiles: 'identified_only',
+      capture_pageview: 'history_change',
+      disable_session_recording: true,
+      autocapture: false,
+    });
     expect(ph.superProperties).toEqual({ site: 'saas' });
   });
 });
@@ -379,6 +387,10 @@ describe('site settings and built-in pages', () => {
     expect(none).toContain('info@loomwork.link');
     const ph = privacySections({ siteName: 'Harbor Table', demo: true, analytics: analyticsConfig({ POSTHOG_KEY: 'phc_abcdefgh123' }), turnstile: true });
     expect(text(ph)).toContain('PostHog');
+    expect(text(ph)).toContain('without cookies or browser storage');
+    expect(text(ph)).toContain('one-way hash of your IP address and browser string');
+    expect(text(ph)).toContain('salt that changes every day');
+    expect(text(ph)).toContain('No profile is created');
     expect(text(ph)).toContain('Cloudflare Turnstile');
     expect(text(ph)).toContain('run by Brent Ferree for the Loomwork project');
     expect(text(ph)).toContain('emailed to the Loomwork team');

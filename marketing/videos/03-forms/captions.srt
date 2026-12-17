@@ -1,0 +1,69 @@
+1
+00:00:00,000 --> 00:00:03,500
+Forms with logic, and a pipeline behind them
+Drag-and-drop fields, steps, calculations and conditional endings; then branch, assign and notify every entry.
+
+2
+00:00:03,903 --> 00:00:08,752
+The form builder
+Harbor Table’s catering inquiry: 12 questions on 3 steps
+
+3
+00:00:08,752 --> 00:00:15,795
+Drag a field in
+25 field types, from short text to ratings, files and calculations
+
+4
+00:00:15,795 --> 00:00:20,396
+Undo is one keystroke
+nothing reaches the site until you publish
+
+5
+00:00:20,396 --> 00:00:25,746
+Calculations and steps
+the estimate is guests × budget, worked out as people type
+
+6
+00:00:25,746 --> 00:00:30,345
+Preview
+try the form step by step before it goes live
+
+7
+00:00:30,345 --> 00:00:35,026
+The pipeline
+what happens to every entry: branch, tag, assign, notify
+
+8
+00:00:35,026 --> 00:00:43,255
+Branches
+40 guests or more goes to the events team, with a 24-hour deadline
+
+9
+00:00:43,255 --> 00:00:54,522
+On the site
+the same form, step by step, on Harbor Table’s Nuxt site
+
+10
+00:00:54,522 --> 00:01:07,991
+The estimate updates as you type
+60 guests × $85
+
+11
+00:01:07,991 --> 00:01:12,341
+A conditional ending
+large parties hear from the events team
+
+12
+00:01:12,341 --> 00:01:17,442
+The inbox
+the entry is in, spam-checked, scored, tagged and assigned
+
+13
+00:01:17,442 --> 00:01:21,578
+Status and disposition
+track every inquiry to an outcome
+
+14
+00:01:21,867 --> 00:01:25,867
+Loomwork — open-source headless CMS
+loomwork.link

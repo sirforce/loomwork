@@ -74,7 +74,11 @@ public sealed partial class AnalyticsOptions
     [GeneratedRegex("^[a-z0-9.-]+(,[a-z0-9.-]+)*$")] internal static partial Regex Domains();
 }
 
-/// <summary>PostHog, cookieless: <c>persistence: 'memory'</c>, profiles only for identified people. POSTHOG_KEY, POSTHOG_HOST.</summary>
+/// <summary>
+/// PostHog in its cookieless mode (<c>cookieless_mode: 'always'</c>): no cookies or browser storage, unique visitors
+/// counted on PostHog's servers from a daily-salted hash; profiles only for identified people. POSTHOG_KEY, POSTHOG_HOST.
+/// The PostHog project must have Settings → Web analytics → Cookieless tracking on, or PostHog drops the events.
+/// </summary>
 public sealed record PostHogProvider(string Key, string Host) : IAnalyticsProvider
 {
     public const string DefaultHost = "https://us.i.posthog.com";
@@ -101,8 +105,9 @@ public sealed record PostHogProvider(string Key, string Host) : IAnalyticsProvid
     }
 
     public string PrivacyHtml =>
-        "<strong>PostHog</strong> counts page views and a few events (such as a form being started or sent) without cookies or local " +
-        "storage. Its identifiers live in memory for one page load only, so visits aren't linked together and no profile is created for you.";
+        "<strong>PostHog</strong> counts page views and a few events (for example, that a form was opened or sent) without cookies or " +
+        "browser storage. To count unique visitors it uses a one-way hash of your IP address and browser string with a salt that changes " +
+        "every day, so visits on different days cannot be linked together. No profile is created for you.";
 }
 
 /// <summary>Google Analytics 4 with gtag.js and Consent Mode v2. GA4_MEASUREMENT_ID. Loads only after consent.</summary>

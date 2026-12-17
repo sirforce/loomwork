@@ -1,0 +1,74 @@
+1
+00:00:00,000 --> 00:00:03,500
+One CMS behind seven very different sites
+Pages, posts, forms, shopping, theming, media and an audit trail: self-hosted and open source.
+
+2
+00:00:03,500 --> 00:00:09,500
+Edit a page
+typed fields, autosave
+
+3
+00:00:09,500 --> 00:00:14,500
+Save, and the site refreshes itself
+
+4
+00:00:14,500 --> 00:00:20,000
+Write in a rich-text editor
+
+5
+00:00:20,000 --> 00:00:24,000
+Share links with no tracking scripts
+
+6
+00:00:24,000 --> 00:00:28,000
+Images open in a lightbox
+
+7
+00:00:28,000 --> 00:00:34,000
+Build forms by drag and drop
+
+8
+00:00:34,000 --> 00:00:40,000
+Branch, assign and notify every entry
+
+9
+00:00:40,000 --> 00:00:46,000
+Multi-step forms with live calculations
+
+10
+00:00:46,000 --> 00:00:51,000
+Entries arrive scored, tagged and assigned
+
+11
+00:00:51,000 --> 00:00:58,000
+Variants, stock and a cart on the site
+
+12
+00:00:58,000 --> 00:01:02,000
+Hosted checkout; card data never touches the CMS
+
+13
+00:01:02,000 --> 00:01:08,000
+Theme the site with a live preview
+
+14
+00:01:08,000 --> 00:01:13,000
+Contrast checked against WCAG AA, fixed in a click
+
+15
+00:01:13,000 --> 00:01:18,000
+Galleries from the media library
+
+16
+00:01:18,000 --> 00:01:23,000
+An audit trail of every change, never the values
+
+17
+00:01:23,000 --> 00:01:27,500
+A read-only demo login with personal data masked
+
+18
+00:01:27,500 --> 00:01:31,500
+Loomwork — open-source headless CMS
+loomwork.link

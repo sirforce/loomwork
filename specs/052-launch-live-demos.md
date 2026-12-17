@@ -17,7 +17,7 @@ repository becomes public.
 | Demos | coffee (Ember & Oak, Next.js), travel (Wayfarer Journal, Astro), restaurant (Harbor Table, Nuxt), saas (Relay, SvelteKit), agency (Northlight Studio, ASP.NET Core). Indexed by search engines, with a clear demo notice. |
 | www | Marketing content (home, features, pricing, blog, community) lives in a "Loomwork" tenant. The developer guide stays Markdown in the repo, versioned with the code. |
 | Contact | Every site: a form, Cloudflare Turnstile, delivered by Resend to info@loomwork.link. |
-| Analytics | One PostHog project, "Loomwork", cookieless (`persistence: 'memory'`), so no consent banner is needed. A `site` property on every event. |
+| Analytics | One PostHog project, "Loomwork", in PostHog's cookieless mode (`cookieless_mode: 'always'`, with Cookieless tracking on in the project settings), so no consent banner is needed. A `site` property on every event. |
 | Notices | Demo banner and footer on demos; on every site, "Built with Loomwork", the AGPL-3.0 source link, and a link to https://brentferree.com/loomwork. |
 | Repo | The private repo is renamed `sirforce/loomwork-archive`. `sirforce/loomwork` is published fresh, starting from one initial commit. |
 
@@ -115,7 +115,7 @@ Server-side env vars, all optional (unset means the feature is off):
 - **`/privacy`:** what is collected (cookieless PostHog page views and basic events, contact submissions stored in
   the CMS and emailed, Turnstile), what isn't (no cookies, no ad tracking, no selling), retention, and the contact
   address info@loomwork.link.
-- **PostHog:** loaded only when `POSTHOG_KEY` is set, with `persistence: 'memory'`, `person_profiles:
+- **PostHog:** loaded only when `POSTHOG_KEY` is set, with `cookieless_mode: 'always'`, `persistence: 'memory'`, `person_profiles:
   'identified_only'`, `capture_pageview: true` (client-side navigations too), and a `site` super property.
 - **Astro** gains the Node adapter for the one on-demand contact route. Pages stay prerendered.
 

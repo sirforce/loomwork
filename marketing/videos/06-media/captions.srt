@@ -1,0 +1,39 @@
+1
+00:00:00,000 --> 00:00:03,500
+A media library that feeds every site
+Upload to your own storage, then galleries and a lightbox with captions and credits on the site.
+
+2
+00:00:03,907 --> 00:00:09,007
+The media library
+every image, video and file of the Wayfarer Journal site
+
+3
+00:00:09,007 --> 00:00:15,107
+Upload
+drop a file or import from a URL; storage can be local, Azure Blob or S3-compatible
+
+4
+00:00:15,107 --> 00:00:19,457
+Uploaded
+the new photo is in the library straight away
+
+5
+00:00:19,457 --> 00:00:24,307
+Details
+type, size and dimensions; files are served from your own storage
+
+6
+00:00:24,307 --> 00:00:28,907
+On the site
+a destination gallery on Wayfarer Journal’s Astro site
+
+7
+00:00:28,907 --> 00:00:36,534
+The lightbox
+captions, credits, previous and next, and the keyboard
+
+8
+00:00:36,833 --> 00:00:40,833
+Loomwork — open-source headless CMS
+loomwork.link

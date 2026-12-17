@@ -1,0 +1,64 @@
+1
+00:00:00,000 --> 00:00:03,500
+Theme, banners and social, without a developer
+Presets with a live preview and contrast checks, scheduled notices, social links and share buttons.
+
+2
+00:00:03,902 --> 00:00:09,253
+The theme editor
+colours, fonts and layout for the site, with a live preview
+
+3
+00:00:09,253 --> 00:00:23,493
+Start from a preset
+every field fills in, the preview follows
+
+4
+00:00:23,493 --> 00:00:30,337
+Contrast checks
+every text colour is tested against WCAG AA as you edit
+
+5
+00:00:30,337 --> 00:00:35,243
+Fix
+nudges the colour’s lightness, keeping its hue, until the pair passes
+
+6
+00:00:35,243 --> 00:00:40,842
+Banners
+notices across the whole site or on chosen pages, with start and end times
+
+7
+00:00:40,842 --> 00:00:45,691
+Tone and wording
+the preview updates as you edit; colours stay readable
+
+8
+00:00:45,691 --> 00:00:51,292
+Scheduling
+a time zone, a start and an end; it switches itself on and off
+
+9
+00:00:51,292 --> 00:00:57,949
+On the site
+the notice sits under the header; visitors can dismiss it
+
+10
+00:00:57,949 --> 00:01:02,050
+Dismissed for good
+remembered in the browser, no cookie
+
+11
+00:01:02,050 --> 00:01:08,832
+Social
+profiles for the footer, and which share buttons posts get
+
+12
+00:01:08,832 --> 00:01:13,931
+In the footer
+named links with rel="me", no tracking scripts from the networks
+
+13
+00:01:14,233 --> 00:01:18,233
+Loomwork — open-source headless CMS
+loomwork.link

@@ -88,6 +88,14 @@ When implementing specifications:
 
 
 
+#### Launch follow-ups
+
+- **PostHog cookieless mode:** every starter (Next.js, Astro, Nuxt, SvelteKit, ASP.NET Core) and loomwork.link start posthog-js with `cookieless_mode: 'always'`. Nothing is stored in the browser, and PostHog counts unique visitors and sessions on its servers from a daily-salted hash of IP address and user agent, instead of counting every page load as a new visitor. The PostHog project needs Settings → Web analytics → Cookieless tracking turned on.
+- Session recording and autocapture are now off in the Nuxt, SvelteKit and ASP.NET Core starters too, matching Next.js and Astro.
+- Generated privacy pages explain the one-way hash, the daily salt and that no profile is created.
+- **Marketing videos** in `marketing/videos/` (editing a page, blogging, forms and pipeline, shopping, site settings, media, trust and operations, overview reel), each in 16:9, 1:1 and 9:16 with a poster and `.srt` captions, and `pnpm marketing:videos` to re-record them from the local showcase.
+- `scripts/publish-public.sh` leaves out the paths in `scripts/public-exclude.txt` (the video files for now).
+
 #### Spec 061 - Notification banners
 
 - **The `site.banners` site setting:** up to 10 ordered banners. Each has:
