@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
 import { headers } from 'next/headers';
 import { prisma } from '@/lib/db';
-import { hasMinimumRole } from '@/lib/permissions';
+import { checkPermission, hasMinimumRole } from '@/lib/permissions';
 import {
   getEnvironmentById,
   updateEnvironment,
@@ -59,6 +59,12 @@ export async function GET(
       );
     }
 
+    // Key names and prefixes are for Owners, Admins and super admins only
+    const canSeeKeys = (await checkPermission(session.user.id, tenantId, environmentId, 'ADMIN')).allowed;
+    if (!canSeeKeys) {
+      const { apiKeys: _apiKeys, ...rest } = environment;
+      return NextResponse.json({ environment: rest });
+    }
     return NextResponse.json({ environment });
   } catch (error) {
     console.error('Error fetching environment:', error);

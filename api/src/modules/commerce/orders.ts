@@ -392,6 +392,8 @@ function whereFor(organizationId: string, query: unknown): Prisma.OrderWhereInpu
         { email: { contains: q.q, mode: 'insensitive' as const } },
         { name: { contains: q.q, mode: 'insensitive' as const } },
         { providerRef: { contains: q.q } },
+        // A SKU on any line, as typed or in upper case (JSON containment: lines @> [{"sku": q}])
+        ...[...new Set([q.q, q.q.toUpperCase()])].map((sku) => ({ lines: { array_contains: [{ sku }] } })),
       ],
     }),
   };

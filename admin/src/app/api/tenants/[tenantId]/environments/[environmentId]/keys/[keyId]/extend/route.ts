@@ -4,6 +4,7 @@ import { prisma } from '@/lib/db';
 import { extendSecondaryKey } from '@/lib/api-key-rotation';
 import { logAuditEvent } from '@/lib/audit';
 import { refuseDemoVisitor } from '@/lib/demo-visitor-guard';
+import { refuseUnlessKeyManager } from '@/lib/key-access';
 
 interface RouteParams {
   params: Promise<{
@@ -27,18 +28,9 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
 
   const { tenantId, environmentId, keyId } = await params;
 
-  // Verify user has access
-  const member = await prisma.tenantMember.findFirst({
-    where: {
-      tenantId,
-      userId: session.user.id,
-      role: { in: ['OWNER', 'ADMIN'] },
-    },
-  });
-
-  if (!member && !session.user.isSuperAdmin) {
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-  }
+  // Owners, Admins and super admins, in an environment of this tenant
+  const forbidden = await refuseUnlessKeyManager(session.user.id, tenantId, environmentId);
+  if (forbidden) return forbidden;
 
   // Verify key belongs to this environment
   const key = await prisma.apiKey.findFirst({

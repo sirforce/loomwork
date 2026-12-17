@@ -42,3 +42,24 @@ export function canExportContent(access: ViewerAccess): boolean {
   if (!access.role) return true;
   return ADMIN_ROLES.has(access.role);
 }
+
+/** Admin-or-better while the role is known; shown while it loads (the server still decides). */
+function adminOrUnknown(access: ViewerAccess): boolean {
+  if (access.isDemoVisitor) return false;
+  if (access.isSuperAdmin) return true;
+  if (!access.role) return true;
+  return ADMIN_ROLES.has(access.role);
+}
+
+/**
+ * Site SEO settings and the theme (`PUT admin/seo/site`): the content proxy needs Admin, except that Editors may
+ * save banners and social links. Settings → SEO and Settings → Theme are read-only for everyone else.
+ */
+export function canChangeSiteSettings(access: ViewerAccess): boolean {
+  return adminOrUnknown(access);
+}
+
+/** Deleting a form (and its responses): the forms proxy needs Admin. */
+export function canDeleteForms(access: ViewerAccess): boolean {
+  return adminOrUnknown(access);
+}

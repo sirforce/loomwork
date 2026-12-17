@@ -13,11 +13,15 @@ role in any environment. Sites and scripts don't use people's accounts; they use
 | Role | In short |
 |---|---|
 | Owner | Everything, including creating environments and choosing how long audit entries are kept |
-| Admin | Members, API keys, webhooks, backups, export and import, commerce settings, SEO settings, theme and the audit log |
-| Editor | Create, edit and publish content; build and publish forms; work form responses and orders |
+| Admin | Members, API keys, webhooks, backups, export and import, content types and schemas, commerce settings, SEO settings, theme and the audit log |
+| Editor | Create, edit and publish content; build and publish forms; work form responses and orders; redirects, banners and social links |
 | Viewer | Read content, forms, responses, reports and orders |
 
 Roles are ordered (Viewer < Editor < Admin < Owner); each can do everything the roles below it can.
+
+The Admin UI enforces this table on every request it makes for you, including the content, forms and commerce
+proxies, and hides the settings your role can't change. API keys are not people: a write key can do everything an Admin can in
+its environment.
 
 | Task | Viewer | Editor | Admin | Owner |
 |---|:-:|:-:|:-:|:-:|
@@ -29,8 +33,10 @@ Roles are ordered (Viewer < Editor < Admin < Owner); each can do everything the 
 | Read orders | ✓ | ✓ | ✓ | ✓ |
 | Set fulfilment status and order notes | | ✓ | ✓ | ✓ |
 | Commerce settings and provider credentials | | | ✓ | ✓ |
-| Redirects and the SEO audit | | ✓ | ✓ | ✓ |
+| Create and edit authors | | ✓ | ✓ | ✓ |
+| Redirects and the SEO audit; banners and social links | | ✓ | ✓ | ✓ |
 | Site SEO settings and the site theme | | | ✓ | ✓ |
+| Change content types, collection schemas, locales; delete authors | | | ✓ | ✓ |
 | Invite, change and remove members | | | ✓ | ✓ |
 | API keys, webhooks, backups, export and import | | | ✓ | ✓ |
 | Read the audit log | | | ✓ | ✓ |

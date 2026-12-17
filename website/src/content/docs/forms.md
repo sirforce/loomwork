@@ -256,7 +256,7 @@ Form email goes through [Resend](https://resend.com) from the API. Set on the AP
 | `RESEND_API_KEY` | Resend API key |
 | `FORMS_FROM` | Sender address, on a domain verified in Resend |
 | `FORMS_NOTIFY_TO` | Optional: who gets notifications when neither the form nor the environment names anyone |
-| `ADMIN_PUBLIC_URL` | The Admin UI's public URL, for links in review emails |
+| `ADMIN_PUBLIC_URL` | The Admin UI's public URL, for links in review and mention emails. They open the response at `/open/<environment id>/content/forms/<form id>/entries/<response id>`, which selects the environment for the signed-in member first |
 
 Notify steps email your team; auto-reply steps email the respondent; review steps email reviewers and send reminders;
 note mentions email the person mentioned; save-and-continue emails a resume link when the respondent asks for one.

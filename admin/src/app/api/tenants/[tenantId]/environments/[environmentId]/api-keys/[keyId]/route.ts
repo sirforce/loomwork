@@ -5,6 +5,7 @@ import { headers } from 'next/headers';
 import { deleteApiKey } from '@/lib/api-key';
 import { recordAudit } from '@/lib/audit';
 import { refuseDemoVisitor } from '@/lib/demo-visitor-guard';
+import { refuseUnlessKeyManager } from '@/lib/key-access';
 
 // DELETE - Revoke an API key
 export async function DELETE(
@@ -26,41 +27,9 @@ export async function DELETE(
 
     const { tenantId, environmentId, keyId } = await params;
 
-    // Check if user is super admin
-    const user = await prisma.user.findUnique({
-      where: { id: session.user.id },
-      select: { isSuperAdmin: true },
-    });
-
-    // Verify user has access (super admin or owner/admin)
-    if (!user?.isSuperAdmin) {
-      const membership = await prisma.tenantMember.findFirst({
-        where: {
-          tenantId,
-          userId: session.user.id,
-          role: { in: ['OWNER', 'ADMIN'] },
-        },
-      });
-
-      if (!membership) {
-        return NextResponse.json(
-          { error: 'Only owners and admins can revoke API keys' },
-          { status: 403 }
-        );
-      }
-    }
-
-    // Verify environment belongs to tenant
-    const environment = await prisma.environment.findUnique({
-      where: { id: environmentId },
-    });
-
-    if (!environment || environment.tenantId !== tenantId) {
-      return NextResponse.json(
-        { error: 'Environment not found' },
-        { status: 404 }
-      );
-    }
+    // Owners, Admins and super admins, in an environment of this tenant
+    const forbidden = await refuseUnlessKeyManager(session.user.id, tenantId, environmentId);
+    if (forbidden) return forbidden;
 
     // Verify key exists and belongs to this environment
     const apiKey = await prisma.apiKey.findUnique({

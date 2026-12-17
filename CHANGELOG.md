@@ -109,6 +109,18 @@ When implementing specifications:
 - **Fixed:** `create-loomwork-site` drops repo-only steps from chained scripts, so scaffolded Nuxt and SvelteKit sites build.
 - **CI:** the database tests build the sample packages first.
 
+- **Website videos:** the product videos on www.loomwork.link as CMS media: the overview reel on the home page, each feature's video on /features/, and a new /tour/ page; a `videos` collection and `video` section type in the loomwork-site sample; a native, lazy video player with transcripts; VideoObject JSON-LD and video sitemap entries; `pnpm marketing:web-cuts` (720p web cuts).
+- **`pnpm showcase:provision --merge [--only <set>]`:** imports a sample over existing Production content without deleting anything.
+- **Fixed:** merge and skip-existing imports matched collection items from another environment by number and added copies; they now match by `slug`.
+- **Developer guide:** new pages for Forms, Products, Orders, Themes, Analytics, Audit log, Team and roles, and CLI tools; Commerce split into Products, Checkout and payments (same URL) and Orders; the sidebar is grouped by feature area.
+- **Fixed:** Admin repeater rows are labelled by their content ("Size: 250 g", a variant's title or SKU) instead of "Item 1", and the add button names the item.
+- **Security:** the Admin's pending-invites list no longer includes invite tokens (any member could list them, and a token is enough to join).
+
+- **Security:** the Admin content proxy enforces the team-roles table: Editors can no longer change content types, collection schemas, locales, organization or SEO settings, the theme, delete authors or forms, or change commerce credentials; unknown `admin/*` areas are Admin-only. Editors can still save banners and social links.
+- **Security:** Admin API key routes are for Owners, Admins and super admins only, by role in that environment, and only for an environment of the tenant in the URL (an Admin of one tenant could manage another tenant's keys). Environment details leave keys out below Admin.
+- **Fixed:** form review and mention emails link to the response in the Admin (`/open/<environment>/content/forms/<form>/entries/<response>`); sign-in returns to `callbackUrl` when it is a path on this site.
+- **Added:** the orders search also matches an exact SKU on any order line.
+
 #### Spec 061 - Notification banners
 
 - **The `site.banners` site setting:** up to 10 ordered banners. Each has:

@@ -252,7 +252,7 @@ export async function adminCommerceRoutes(fastify: FastifyInstance): Promise<voi
     data: await installCatalog(org(request)),
   }));
 
-  fastify.get('/orders/', { preHandler: write, schema: s('List orders', 'Newest first. Filters: `status`, `fulfillment_status`, `provider`, `test_mode`, `from`, `to` (dates or date-times), `q` (id, email, name or provider reference). Pages: `page`, `page_size` (max 100).') }, async (request) =>
+  fastify.get('/orders/', { preHandler: write, schema: s('List orders', 'Newest first. Filters: `status`, `fulfillment_status`, `provider`, `test_mode`, `from`, `to` (dates or date-times), `q` (part of the id, email, name or provider reference, or an exact SKU on any line). Pages: `page`, `page_size` (max 100).') }, async (request) =>
     listOrders(org(request), request.query as Record<string, unknown>, await formatContext(org(request)))
   );
 

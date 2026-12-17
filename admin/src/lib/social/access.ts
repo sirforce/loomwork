@@ -1,6 +1,7 @@
 /**
  * Who may change the site's social links and share buttons (spec 062): the same rules as Settings → Banners.
- * Editors and above edit (the CMS proxy lets EDITOR+ write `admin/seo/site`); viewers see everything read-only;
+ * Editors and above edit (the CMS proxy lets Editors save `admin/seo/site` when only banners, social links and
+ * sharing changed); viewers see everything read-only;
  * the read-only showcase visitor (spec 058) never edits, whatever its role says.
  */
 export interface SocialAccessInput {

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { signIn } from '@/lib/auth-client';
+import { safeCallbackUrl } from '@/lib/safe-callback';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -15,6 +16,9 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+
+  // Back to the page that sent you here (e.g. a link in an email), when it is on this site
+  const afterSignIn = () => safeCallbackUrl(new URLSearchParams(window.location.search).get('callbackUrl'));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -30,7 +34,7 @@ export default function LoginPage() {
       if (result.error) {
         setError(result.error.message || 'Invalid credentials');
       } else {
-        router.push('/dashboard');
+        router.push(afterSignIn());
       }
     } catch {
       setError('An error occurred. Please try again.');
@@ -46,7 +50,7 @@ export default function LoginPage() {
     try {
       await signIn.social({
         provider: 'google',
-        callbackURL: '/dashboard',
+        callbackURL: afterSignIn(),
       });
     } catch {
       setError('Failed to sign in with Google');

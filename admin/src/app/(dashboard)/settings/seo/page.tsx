@@ -11,6 +11,7 @@ import { Switch } from '@/components/ui/switch';
 import { CharCounter } from '@/components/seo/char-counter';
 import { AI_CRAWLERS, seoApi, type SiteSettings } from '@/lib/seo';
 import { useTenant } from '@/lib/tenant-context';
+import { canChangeSiteSettings, useViewerAccess } from '@/lib/viewer-access';
 
 const textareaClass =
   'flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
@@ -36,6 +37,8 @@ export default function SeoSettingsPage() {
   const { currentEnvironment } = useTenant();
   const envName = currentEnvironment?.name ?? 'this environment';
   const isProduction = currentEnvironment?.type === 'PRODUCTION';
+  // The content proxy refuses site settings changes below Admin
+  const canEdit = canChangeSiteSettings(useViewerAccess());
 
   const [site, setSite] = useState<SiteSettings>({});
   const [loading, setLoading] = useState(true);
@@ -102,12 +105,18 @@ export default function SeoSettingsPage() {
               <ClipboardCheck className="mr-2 h-4 w-4" /> SEO audit
             </Link>
           </Button>
-          <Button onClick={save} disabled={saving}>
+          <Button onClick={save} disabled={saving || !canEdit}>
             {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
             Save
           </Button>
         </div>
       </div>
+
+      {!canEdit && (
+        <p className="rounded-md border p-3 text-sm text-muted-foreground">
+          Only admins and owners can change the SEO settings. You can look at them and run the SEO audit.
+        </p>
+      )}
 
       {message && (
         <p className={`rounded-md border p-3 text-sm ${message.kind === 'error' ? 'border-destructive/40 text-destructive' : 'text-muted-foreground'}`}>{message.text}</p>

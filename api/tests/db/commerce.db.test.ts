@@ -476,6 +476,14 @@ describe('Commerce (database)', () => {
     expect((await adminReq('GET', 'orders/?q=ADA@')).json().meta.count).toBe(1);
     expect((await adminReq('GET', 'orders/?status=bogus')).statusCode).toBe(422);
 
+    // Search also finds a SKU on any line (exact, or typed in lower case)
+    const sku = await mk({ status: 'paid', email: null, lines: [{ sku: 'X', quantity: 1 }, { sku: 'EO-GUJI-340-WB', title: 'Guji', quantity: 1, unit_price: 2100, total: 2100 }] });
+    const bySku = (q: string) => adminReq('GET', `orders/?q=${encodeURIComponent(q)}`).then((r) => r.json().data.map((o: { id: string }) => o.id));
+    expect(await bySku('EO-GUJI-340-WB')).toEqual([sku.id]);
+    expect(await bySku('eo-guji-340-wb')).toEqual([sku.id]);
+    expect(await bySku('EO-GUJI')).toEqual([]);
+    await prisma.order.delete({ where: { id: sku.id } });
+
     const detail = (await adminReq('GET', `orders/${a.id}/`)).json().data;
     expect(detail).toMatchObject({ id: a.id, status: 'paid', fulfillment_status: 'unfulfilled', item_count: 2, provider_url: 'https://dashboard.stripe.com/test/payments', lines: [{ sku: 'A', quantity: 2, unit_price: 900, total: 1800 }], events: [] });
     const upd = await adminReq('PATCH', `orders/${a.id}/`, { fulfillment_status: 'fulfilled', notes: 'Shipped with UPS' });

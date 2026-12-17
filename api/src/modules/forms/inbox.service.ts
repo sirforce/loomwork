@@ -3,6 +3,7 @@
  * the timeline, review decisions, reruns, resending notifications, reports, exports and pipeline dry runs.
  * Every change is a timeline event with its actor.
  */
+import { adminBaseUrl, formEntryLink } from './admin-links.js';
 import type { Prisma, FormSubmission } from '@prisma/client';
 import { cleanAnswers, score as scoreOf, type FormDefinition } from '@loomwork/forms';
 import { z } from 'zod';
@@ -337,7 +338,8 @@ export async function addNote(organizationId: string, id: string, body: unknown,
   await emitTimelineWebhooks(organizationId, await formRefOf(s), s, [{ type: 'note', data: { mentions } }], actor);
   const env = runnerIo.env();
   if (mentions.length && env.resendApiKey && env.from) {
-    const link = s.formId ? liveDeps({ id: s.formId, settings: {} }, {}).reviewLink?.(id) : null;
+    const org = await prisma.organization.findUnique({ where: { id: organizationId }, select: { externalId: true } });
+    const link = formEntryLink({ base: adminBaseUrl(), environmentId: org?.externalId, formId: s.formId, submissionId: id });
     await sendEmail(
       {
         apiKey: env.resendApiKey,
@@ -379,7 +381,7 @@ export async function reviewSubmission(organizationId: string, id: string, body:
 async function loadForPipeline(organizationId: string, id: string) {
   const s = await getSubmissionOrThrow(organizationId, id);
   if (!s.formId) throw ApiError.conflict('Plain contact submissions have no pipeline');
-  const form = await prisma.form.findUniqueOrThrow({ where: { id: s.formId }, include: { organization: { select: { settings: true } } } });
+  const form = await prisma.form.findUniqueOrThrow({ where: { id: s.formId }, include: { organization: { select: { settings: true, externalId: true } } } });
   return { s, form, steps: stepsFor(form, form.organization.settings) };
 }
 
@@ -413,7 +415,7 @@ export async function resendNotifications(organizationId: string, id: string, ac
 /** A dry run of the pipeline (saved, or the steps given) for a sample entry: nothing is sent or saved. */
 export async function testPipeline(organizationId: string, formId: string, body: unknown) {
   const form = await getFormOrThrow(organizationId, formId);
-  const org = await prisma.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { settings: true } });
+  const org = await prisma.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { settings: true, externalId: true } });
   const b = z
     .object({
       answers: z.record(z.unknown()).default({}),
@@ -431,7 +433,7 @@ export async function testPipeline(organizationId: string, formId: string, body:
   const hidden = b.data.hidden ?? {};
   const answers = cleanAnswers(def, b.data.answers, hidden);
   const deps: PipelineDeps = {
-    ...liveDeps(form, org.settings),
+    ...liveDeps({ ...form, organization: org }, org.settings),
     dryRun: true,
     sendEmail: async () => {},
     postWebhook: async () => ({ status: 200 }),

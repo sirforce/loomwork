@@ -1,6 +1,6 @@
 /**
- * Who may change the site's banners (spec 061): editors and above, like the other site settings editors
- * reach through the CMS proxy (which lets EDITOR+ write `admin/seo/site`). Viewers see everything read-only;
+ * Who may change the site's banners (spec 061): editors and above. The CMS proxy lets Editors save
+ * `admin/seo/site` only when nothing but banners, social links and sharing changed. Viewers see everything read-only;
  * the read-only showcase visitor (spec 058) never edits, whatever its role says.
  */
 export interface BannerAccessInput {

@@ -3,6 +3,7 @@
  * steps with real email (Resend) and HTTP, and saves the changes, the execution state and the timeline.
  * In queue mode, runs, failed-step retries and delays go through BullMQ; otherwise they run inline.
  */
+import { adminBaseUrl, formEntryLink } from './admin-links.js';
 import type { Prisma } from '@prisma/client';
 import type { FormDefinition } from '@loomwork/forms';
 import { prisma } from '../../shared/database/client.js';
@@ -44,7 +45,7 @@ type LoadedSubmission = NonNullable<Awaited<ReturnType<typeof load>>>;
 async function load(submissionId: string) {
   return prisma.formSubmission.findUnique({
     where: { id: submissionId },
-    include: { formRef: { include: { organization: { select: { name: true, settings: true } } } } },
+    include: { formRef: { include: { organization: { select: { name: true, settings: true, externalId: true } } } } },
   });
 }
 
@@ -99,7 +100,11 @@ export function stepsFor(form: { settings: unknown }, orgSettings: unknown, env:
 }
 
 /** Real dependencies: Resend for email, fetch for webhooks. */
-export function liveDeps(form: { id: string; settings: unknown }, orgSettings: unknown, env: FormsEnv = runnerIo.env()): PipelineDeps {
+export function liveDeps(
+  form: { id: string; settings: unknown; organization?: { externalId?: string | null } | null },
+  orgSettings: unknown,
+  env: FormsEnv = runnerIo.env()
+): PipelineDeps {
   const org = (orgSettings ?? {}) as OrgSettings;
   const settings = settingsOf(form.settings);
   const defaultTo = settings.notify?.to?.length ? settings.notify.to : org.forms?.notify_to ? [org.forms.notify_to] : env.notifyTo ? [env.notifyTo] : [];
@@ -128,10 +133,8 @@ export function liveDeps(form: { id: string; settings: unknown }, orgSettings: u
     sleep: (ms) => runnerIo.sleep(ms),
     roundRobinIndex: async () =>
       prisma.formSubmissionEvent.count({ where: { type: 'assigned', actor: PIPELINE_ACTOR, submission: { formId: form.id } } }),
-    reviewLink: (id) => {
-      const base = process.env.ADMIN_PUBLIC_URL || process.env.ADMIN_URL;
-      return base ? `${base.replace(/\/+$/, '')}/content/forms/submissions/${id}` : null;
-    },
+    reviewLink: (id) =>
+      formEntryLink({ base: adminBaseUrl(), environmentId: form.organization?.externalId, formId: form.id, submissionId: id }),
   };
 }
 

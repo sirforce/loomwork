@@ -13,7 +13,7 @@ canceled or refunded; your team marks it fulfilled. This page covers orders afte
 
 **Commerce → Orders** lists orders, newest first, with:
 
-- filters for status, fulfilment, provider and date, and a search (order id, email, name or provider reference);
+- filters for status, fulfilment, provider and date, and a search (order id, email, name, provider reference, or the exact SKU of any item);
 - a **Test mode** badge on test orders;
 - **Export CSV** for the current filters.
 
@@ -55,7 +55,7 @@ Orders hold personal data, so these endpoints need a **write key**. They are und
 
 | Method and path | Purpose |
 |---|---|
-| `GET orders/` | List, newest first. Filters: `status`, `fulfillment_status`, `provider`, `test_mode`, `from`, `to` (dates or date-times), `q` (id, email, name or provider reference). Pages: `page`, `page_size` (max 100). |
+| `GET orders/` | List, newest first. Filters: `status`, `fulfillment_status`, `provider`, `test_mode`, `from`, `to` (dates or date-times), `q` (part of the id, email, name or provider reference, or an exact SKU on any line; SKUs also match when typed in lower case). Pages: `page`, `page_size` (max 100). |
 | `GET orders/{id}/` | One order with lines, totals, customer, shipping address, `provider_url` and the timeline (`events`) |
 | `PATCH orders/{id}/` | `{ "fulfillment_status": "fulfilled", "notes": "…" }`; both optional. `fulfilled` fires `order.fulfilled`. |
 | `GET orders/export.csv` | The same filters as the list, up to 10,000 orders. Amounts are minor units. |

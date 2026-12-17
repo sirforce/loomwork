@@ -67,7 +67,7 @@ describe('Form builder (database)', () => {
   beforeEach(async () => {
     add.mockClear();
     orgId = (await createOrganization('fb')).id;
-    await prisma.organization.update({ where: { id: orgId }, data: { settings: { site: { name: 'Harbor Table' }, forms: { notify_to: 'info@harbor.test' } } } });
+    await prisma.organization.update({ where: { id: orgId }, data: { externalId: 'env-harbor', settings: { site: { name: 'Harbor Table' }, forms: { notify_to: 'info@harbor.test' } } } });
     read = await token(orgId, 'READ');
     write = await token(orgId, 'WRITE');
     calls = [];
@@ -76,6 +76,7 @@ describe('Form builder (database)', () => {
     vi.stubEnv('RESEND_API_KEY', 'k');
     vi.stubEnv('FORMS_FROM', 'Forms <forms@loomwork.test>');
     vi.stubEnv('FORMS_TOKEN_SECRET', 'test-secret');
+    vi.stubEnv('ADMIN_PUBLIC_URL', 'https://admin.harbor.test/');
     vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
       calls.push({ url: String(url), ...(init && { init }) });
       if (String(url).includes('turnstile')) {
@@ -560,6 +561,8 @@ describe('Form builder (database)', () => {
       expect(row.status).toBe('in_review');
       expect(row.pipeline).toMatchObject({ status: 'paused', waiting: 'review', current: 'review' });
       expect(emails()[0].to).toEqual(['chef@harbor.test']);
+      // The link opens the entry in the Admin UI, in this environment
+      expect(emails()[0].text).toContain(`Approve or reject it here: https://admin.harbor.test/open/env-harbor/content/forms/${form.id}/entries/${row.id}`);
 
       const decided = await request(app.server)
         .post(`/v2/admin/forms/submissions/${row.id}/review/`)
@@ -646,7 +649,9 @@ describe('Form builder (database)', () => {
 
       const note = await admin.post(`/submissions/${id}/notes/`, { body: 'Ask @sam@harbor.test about the menu' });
       expect(note.status).toBe(201);
-      expect(emails().some((e) => e.to.includes('sam@harbor.test'))).toBe(true);
+      const mention = emails().find((e) => e.to.includes('sam@harbor.test'));
+      expect(mention.text).toContain(`https://admin.harbor.test/open/env-harbor/content/forms/`);
+      expect(mention.text).toContain(`/entries/${id}`);
 
       const events = await admin.get(`/submissions/${id}/events/`);
       const types = events.body.data.map((e: { type: string }) => e.type);

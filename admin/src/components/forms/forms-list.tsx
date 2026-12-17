@@ -30,6 +30,7 @@ import { downloadFile, formsApi, parseImportFile, toExportFile } from '@/lib/for
 import type { FormSummary, FormTemplate } from '@/lib/forms/types';
 import { EmptyState, FieldRow, NativeSelect, StatusBadge, relativeTime } from './ui';
 import { cn } from '@/lib/utils';
+import { canDeleteForms, useViewerAccess } from '@/lib/viewer-access';
 
 /** Form keys, as the API accepts them (spec 052): 1-40 lowercase letters, digits or dashes. */
 const KEY = /^[a-z0-9-]{1,40}$/;
@@ -48,6 +49,8 @@ export function FormsList() {
   const [status, setStatus] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
   const [toDelete, setToDelete] = useState<FormSummary | null>(null);
+  // The forms proxy refuses deletion below Admin
+  const canDelete = canDeleteForms(useViewerAccess());
   const fileRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
@@ -231,10 +234,14 @@ export function FormsList() {
                         <DropdownMenuItem onSelect={() => void exportForm(f)}>
                           <Download className="mr-2 h-4 w-4" /> Export JSON
                         </DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setToDelete(f)}>
-                          <Trash2 className="mr-2 h-4 w-4" /> Delete
-                        </DropdownMenuItem>
+                        {canDelete && (
+                          <>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => setToDelete(f)}>
+                              <Trash2 className="mr-2 h-4 w-4" /> Delete
+                            </DropdownMenuItem>
+                          </>
+                        )}
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </div>

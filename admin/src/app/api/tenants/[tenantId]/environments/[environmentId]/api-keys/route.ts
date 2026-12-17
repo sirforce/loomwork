@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
-import { prisma } from '@/lib/db';
 import { headers } from 'next/headers';
 import { createApiKey, listApiKeys } from '@/lib/api-key';
 import { recordAudit } from '@/lib/audit';
 import { refuseDemoVisitor } from '@/lib/demo-visitor-guard';
+import { refuseUnlessKeyManager } from '@/lib/key-access';
 
 // GET - List API keys for an environment
 export async function GET(
@@ -26,40 +26,9 @@ export async function GET(
 
     const { tenantId, environmentId } = await params;
 
-    // Check if user is super admin
-    const user = await prisma.user.findUnique({
-      where: { id: session.user.id },
-      select: { isSuperAdmin: true },
-    });
-
-    // Verify user has access (super admin or tenant member)
-    if (!user?.isSuperAdmin) {
-      const membership = await prisma.tenantMember.findFirst({
-        where: {
-          tenantId,
-          userId: session.user.id,
-        },
-      });
-
-      if (!membership) {
-        return NextResponse.json(
-          { error: 'You do not have access to this tenant' },
-          { status: 403 }
-        );
-      }
-    }
-
-    // Verify environment belongs to tenant
-    const environment = await prisma.environment.findUnique({
-      where: { id: environmentId },
-    });
-
-    if (!environment || environment.tenantId !== tenantId) {
-      return NextResponse.json(
-        { error: 'Environment not found' },
-        { status: 404 }
-      );
-    }
+    // Owners, Admins and super admins, in an environment of this tenant
+    const forbidden = await refuseUnlessKeyManager(session.user.id, tenantId, environmentId);
+    if (forbidden) return forbidden;
 
     const keys = await listApiKeys(environmentId);
 
@@ -93,41 +62,9 @@ export async function POST(
 
     const { tenantId, environmentId } = await params;
 
-    // Check if user is super admin
-    const user = await prisma.user.findUnique({
-      where: { id: session.user.id },
-      select: { isSuperAdmin: true },
-    });
-
-    // Verify user has access (super admin or owner/admin)
-    if (!user?.isSuperAdmin) {
-      const membership = await prisma.tenantMember.findFirst({
-        where: {
-          tenantId,
-          userId: session.user.id,
-          role: { in: ['OWNER', 'ADMIN'] },
-        },
-      });
-
-      if (!membership) {
-        return NextResponse.json(
-          { error: 'Only owners and admins can create API keys' },
-          { status: 403 }
-        );
-      }
-    }
-
-    // Verify environment belongs to tenant
-    const environment = await prisma.environment.findUnique({
-      where: { id: environmentId },
-    });
-
-    if (!environment || environment.tenantId !== tenantId) {
-      return NextResponse.json(
-        { error: 'Environment not found' },
-        { status: 404 }
-      );
-    }
+    // Owners, Admins and super admins, in an environment of this tenant
+    const forbidden = await refuseUnlessKeyManager(session.user.id, tenantId, environmentId);
+    if (forbidden) return forbidden;
 
     const body = await request.json();
     const { name, type, expiresInDays } = body;
