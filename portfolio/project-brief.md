@@ -268,24 +268,43 @@ shown are the production names.
 
 `marketing/videos/README.md` has a fuller description of each and draft post copy.
 
-**Screenshots** in `portfolio/media/` (1440 × 900 JPEG, light and dark where `-dark` is listed), captured earlier
-on 17 Dec 2026 by `portfolio/capture.mjs` with the Ember & Oak sample data. They predate the forms, commerce,
-themes and banners work; the videos cover those.
+**Screenshots** in `portfolio/media/` (1440 × 900 JPEG; a `-dark` copy where listed), all recaptured on 17 Dec 2026
+by `portfolio/capture.mjs` from a local stack running the current code. Data is fictional sample data: Ember & Oak
+(Development) for content, commerce and settings, Harbor Table (Staging) for forms; entries, orders (test mode),
+team members and the audit entry's editor are invented names on `example.com` addresses.
 
 | File | Shows |
 |---|---|
 | `admin-dashboard.jpg`, `-dark` | Content counts and recent activity |
-| `admin-pages.jpg`, `-dark` | Pages with status and filters |
-| `admin-page-editor.jpg`, `-dark` | Typed fields, sections and media on a page |
-| `admin-page-seo.jpg`, `-dark` | The SEO tab with search preview and checklist |
-| `admin-post-editor.jpg` | A blog post in the rich-text editor |
+| `admin-pages.jpg`, `-dark` | Pages with type, status and filters |
+| `admin-page-editor.jpg`, `-dark` | Typed fields and the hero image on a landing page |
+| `admin-page-seo.jpg`, `-dark` | The SEO tab: search preview, focus keyword and checklist |
+| `admin-post-editor.jpg` | A blog post in the rich-text editor, with author and category |
 | `admin-collections.jpg` | Collections with item counts |
-| `admin-media.jpg`, `-dark` | The media library |
-| `admin-environments.jpg` | Development, staging and production |
-| `admin-backups.jpg`, `-dark` | Backups, selective export and import |
+| `admin-media.jpg`, `-dark` | The media library grid |
+| `admin-media-credits.jpg`, `-dark` | Asset details with credit line, creator and licence fields |
+| `admin-products.jpg` | The products catalog (a collection) |
+| `admin-product-variants.jpg`, `-dark` | A product variant: SKU, options, price in minor units, stock |
+| `admin-orders.jpg`, `-dark` | Orders with payment and fulfilment status, test-mode badges, filters |
+| `admin-order.jpg` | One order: lines, totals, customer, fulfilment and timeline |
+| `admin-commerce-settings.jpg` | Payment provider settings (Stripe, not connected; write-only credentials) |
+| `admin-theme.jpg`, `-dark` | Theme presets with the live site preview |
+| `admin-banners.jpg`, `-dark` | A scheduled site banner with its live preview |
+| `admin-social.jpg` | Social profiles with footer and share-bar preview |
 | `admin-seo-settings.jpg`, `admin-redirects.jpg` | Site SEO settings and redirects |
+| `admin-environments.jpg` | Development, staging and production |
+| `admin-team.jpg`, `-dark` | Team members with per-environment roles |
+| `admin-audit-log.jpg`, `-dark` | Audit log filtered to one editor, an entry open showing field names only |
+| `admin-backups.jpg`, `-dark` | A labelled backup and the nightly backups list with restore |
+| `admin-samples.jpg`, `-dark` | The sample-content gallery |
+| `admin-forms.jpg` | Forms list with response counts |
+| `admin-form-builder.jpg`, `-dark` | The catering form in the step-by-step builder |
+| `admin-form-pipeline.jpg`, `-dark` | Its pipeline: branch on party size, tag, assign, round robin |
+| `admin-form-entries.jpg`, `-dark` | The entries inbox with status, disposition and assignee |
+| `admin-form-entry.jpg` | One entry: answers, workflow, tags and pipeline |
+| `admin-form-reports.jpg`, `-dark` | Form report: totals, submissions over time, funnel, by status |
 | `api-docs.jpg` | The API reference at `/docs` |
-| `website-home.jpg`, `website-guide.jpg` | The website and developer guide (local build, before themes) |
+| `website-home.jpg`, `website-guide.jpg` | The website and developer guide (local build) |
 | `mark-light.svg`, `mark-dark.svg`, `app-icon.svg` | The Loomwork mark and app icon |
 
 Also: per-starter screenshots in `starters/*/screenshots/`, demo screenshots and a Volta scroll-through video in

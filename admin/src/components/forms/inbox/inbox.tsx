@@ -19,6 +19,7 @@ import { DEFAULT_DISPOSITIONS, DEFAULT_STATUSES, type Submission, type Submissio
 import { useFormWorkspace } from '../form-workspace';
 import { EmptyState, NativeSelect, StatusBadge, formatDate, humanize, relativeTime } from '../ui';
 import { cn } from '@/lib/utils';
+import { canExportFormEntries, useViewerAccess } from '@/lib/viewer-access';
 
 const PAGE_SIZE = 25;
 
@@ -109,6 +110,8 @@ export function Inbox() {
   }
 
   const exportUrl = (format: 'csv' | 'json') => formsApi.exportUrl(form.id, format, filters);
+  // The read-only demo visitor can't export (the proxy refuses it), so don't offer it
+  const canExport = canExportFormEntries(useViewerAccess());
   const from = (page - 1) * PAGE_SIZE + 1;
   const to = Math.min(page * PAGE_SIZE, data?.count ?? 0);
 
@@ -131,6 +134,7 @@ export function Inbox() {
           <Button type="button" variant={activeFilters ? 'secondary' : 'outline'} className="h-11" aria-expanded={showFilters} aria-controls="inbox-filters" onClick={() => setShowFilters((v) => !v)}>
             <Filter className="mr-1.5 h-4 w-4" /> Filters{activeFilters ? ` (${activeFilters})` : ''}
           </Button>
+          {canExport && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button type="button" variant="outline" className="h-11">
@@ -150,6 +154,7 @@ export function Inbox() {
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+          )}
         </div>
       </div>
 

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Plus, Search, FileText } from 'lucide-react';
+import { Plus, Search, FileText, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/select';
 import { cmsApi, type Post, type Author, type Category } from '@/lib/cms-api';
 import { CreatePostDialog } from '@/components/content/create-post-dialog';
+import { DeleteConfirmDialog } from '@/components/shared/delete-confirm-dialog';
 
 export default function PostsListPage() {
   const router = useRouter();
@@ -31,6 +32,7 @@ export default function PostsListPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
+  const [toDelete, setToDelete] = useState<Post | null>(null);
 
   const pageSize = 10;
 
@@ -41,7 +43,7 @@ export default function PostsListPage() {
 
   useEffect(() => {
     fetchPosts();
-  }, [selectedAuthor, selectedCategory, selectedStatus, currentPage]);
+  }, [selectedAuthor, selectedCategory, currentPage]);
 
   async function fetchAuthors() {
     try {
@@ -70,7 +72,8 @@ export default function PostsListPage() {
         page_size: pageSize,
         author_slug: selectedAuthor === 'all' ? undefined : selectedAuthor,
         category_slug: selectedCategory === 'all' ? undefined : selectedCategory,
-        preview: selectedStatus === 'draft' ? 1 : undefined,
+        // Editors see every post, drafts and scheduled ones too (preview uses the write key)
+        preview: 1,
       });
       setPosts(response.data);
       setTotalCount(response.meta.count);
@@ -82,7 +85,18 @@ export default function PostsListPage() {
     }
   }
 
+  async function handleDelete(post: Post) {
+    try {
+      await cmsApi.deletePost(post.slug);
+      await fetchPosts();
+    } catch (err) {
+      console.error('Failed to delete post:', err);
+      setError(`Failed to delete "${post.title}".`);
+    }
+  }
+
   const filteredPosts = posts.filter((post) => {
+    if (selectedStatus !== 'all' && post.status !== selectedStatus) return false;
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
       if (!post.title.toLowerCase().includes(query)) return false;
@@ -209,6 +223,18 @@ export default function PostsListPage() {
                     >
                       {post.status}
                     </Badge>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-11 w-11"
+                      aria-label={`Delete ${post.title}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setToDelete(post);
+                      }}
+                    >
+                      <Trash2 className="h-4 w-4 text-destructive" />
+                    </Button>
                   </div>
                 </div>
               ))}
@@ -243,6 +269,14 @@ export default function PostsListPage() {
           )}
         </CardContent>
       </Card>
+
+      <DeleteConfirmDialog
+        open={toDelete !== null}
+        onOpenChange={(open) => !open && setToDelete(null)}
+        onConfirm={() => toDelete && void handleDelete(toDelete)}
+        title="Delete Post"
+        description={`This deletes the post "${toDelete?.title ?? ''}". Sites stop showing it, and its slug can be used again.`}
+      />
 
       <CreatePostDialog
         open={createOpen}

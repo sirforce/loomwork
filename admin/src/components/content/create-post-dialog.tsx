@@ -21,7 +21,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { cmsApi, type Author, type Category } from '@/lib/cms-api';
+import { cmsApi, CMSApiError, type Author, type Category } from '@/lib/cms-api';
+
+const NO_AUTHORS = 'Every post needs an author, and this environment has none yet. Import a sample or add an author through the API first.';
 
 interface CreatePostDialogProps {
   open: boolean;
@@ -60,9 +62,16 @@ export function CreatePostDialog({
     }
   }
 
+  // Every post has an author (the API requires one): default to the first
+  const author = authorSlug || authors[0]?.slug || '';
+
   async function handleCreate() {
     if (!title || !slug) {
       setError('Title and slug are required');
+      return;
+    }
+    if (!author) {
+      setError(NO_AUTHORS);
       return;
     }
 
@@ -74,8 +83,8 @@ export function CreatePostDialog({
         title,
         slug,
         status: 'draft',
-        author_slug: authorSlug || undefined,
-        category_slugs: categorySlug ? [categorySlug] : undefined,
+        author,
+        ...(categorySlug && { categories: [categorySlug] }),
       });
 
       onPostCreated?.();
@@ -90,8 +99,12 @@ export function CreatePostDialog({
       setCategorySlug('');
       onOpenChange(false);
     } catch (err) {
-      console.error('Failed to create post:', err);
-      setError('Failed to create post. Please try again.');
+      // The API says why (a slug that is taken, an unknown author): show it
+      setError(
+        err instanceof CMSApiError && err.status < 500
+          ? err.message
+          : 'Failed to create post. Please try again.'
+      );
     } finally {
       setCreating(false);
     }
@@ -139,12 +152,12 @@ export function CreatePostDialog({
 
           <div className="space-y-2">
             <Label>Author</Label>
-            <Select value={toSelectValue(authorSlug)} onValueChange={(v) => setAuthorSlug(fromSelectValue(v))}>
-              <SelectTrigger>
+            {authors.length === 0 && <p className="text-sm text-muted-foreground">{NO_AUTHORS}</p>}
+            <Select value={author || undefined} onValueChange={setAuthorSlug} disabled={authors.length === 0}>
+              <SelectTrigger aria-label="Author">
                 <SelectValue placeholder="Select an author" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={NONE}>No author</SelectItem>
                 {authors.map((author) => (
                   <SelectItem key={author.slug} value={author.slug}>
                     {author.first_name} {author.last_name}
@@ -176,7 +189,7 @@ export function CreatePostDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button onClick={handleCreate} disabled={creating}>
+          <Button onClick={handleCreate} disabled={creating || authors.length === 0}>
             {creating ? 'Creating...' : 'Create Post'}
           </Button>
         </DialogFooter>

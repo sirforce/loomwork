@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   DndContext,
   closestCenter,
@@ -32,16 +32,21 @@ import type { ComponentFieldProps } from './types';
 import type { FieldDefinition } from '@/lib/cms-api';
 import { renderField } from './index';
 
-interface ComponentItem {
-  id: string;
+/** A section as stored: { type, fields } (the shape the API, packages and starters use). */
+interface Section {
   type: string;
   fields: Record<string, unknown>;
+}
+
+interface ComponentItem extends Section {
+  /** In-memory id for drag-and-drop and React keys; never saved */
+  id: string;
 }
 
 interface SortableItemProps {
   item: ComponentItem;
   index: number;
-  componentSchema: { fields: FieldDefinition[] } | undefined;
+  componentSchema: { name?: string; fields: FieldDefinition[] } | undefined;
   onUpdate: (fields: Record<string, unknown>) => void;
   onRemove: () => void;
   disabled?: boolean;
@@ -73,6 +78,7 @@ function SortableComponentItem({
   };
 
   const fields = componentSchema?.fields || [];
+  const label = componentSchema?.name || item.type;
 
   return (
     <Card ref={setNodeRef} style={style} className="relative">
@@ -86,11 +92,12 @@ function SortableComponentItem({
           >
             <GripVertical className="h-4 w-4 text-muted-foreground" />
           </button>
-          <span className="font-medium flex-1">{item.type}</span>
+          <span className="font-medium flex-1">{label}</span>
           <Button
             variant="ghost"
             size="sm"
             onClick={() => setIsExpanded(!isExpanded)}
+            aria-label={isExpanded ? `Collapse ${label}` : `Expand ${label}`}
           >
             {isExpanded ? (
               <ChevronUp className="h-4 w-4" />
@@ -103,6 +110,7 @@ function SortableComponentItem({
             size="sm"
             onClick={onRemove}
             disabled={disabled}
+            aria-label={`Remove ${label}`}
           >
             <Trash2 className="h-4 w-4 text-destructive" />
           </Button>
@@ -141,6 +149,20 @@ function generateId(): string {
   return Math.random().toString(36).substring(2, 9);
 }
 
+const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+
+/**
+ * Sections are stored as { type, fields }. Also read the single-key shape
+ * ({ rich_text: { … } }) and older { id, type, fields } rows; edits save { type, fields }.
+ */
+export function toSection(entry: unknown): Section {
+  if (!isObject(entry)) return { type: 'unknown', fields: {} };
+  if (typeof entry.type === 'string') return { type: entry.type, fields: isObject(entry.fields) ? entry.fields : {} };
+  const keys = Object.keys(entry);
+  if (keys.length === 1 && isObject(entry[keys[0]!])) return { type: keys[0]!, fields: entry[keys[0]!] as Record<string, unknown> };
+  return { type: 'unknown', fields: {} };
+}
+
 export function ComponentPickerField({
   field,
   value,
@@ -149,9 +171,15 @@ export function ComponentPickerField({
   disabled,
   schema,
 }: ComponentFieldProps) {
-  const items = (value as ComponentItem[]) || [];
+  const sections = (Array.isArray(value) ? value : []).map(toSection);
   const allowedComponents = field.components || schema?.allowedComponents || [];
   const componentSchemas = schema?.components || {};
+
+  // Stable ids for drag-and-drop and React keys; kept in memory, never saved
+  const ids = useRef<string[]>([]);
+  while (ids.current.length < sections.length) ids.current.push(generateId());
+  if (ids.current.length > sections.length) ids.current = ids.current.slice(0, sections.length);
+  const items: ComponentItem[] = sections.map((s, i) => ({ ...s, id: ids.current[i]! }));
 
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -162,32 +190,25 @@ export function ComponentPickerField({
 
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
-    if (active.id !== over?.id) {
-      const oldIndex = items.findIndex((i) => i.id === active.id);
-      const newIndex = items.findIndex((i) => i.id === over?.id);
-      const newItems = arrayMove(items, oldIndex, newIndex);
-      onChange(newItems);
-    }
+    if (!over || active.id === over.id) return;
+    const oldIndex = ids.current.indexOf(String(active.id));
+    const newIndex = ids.current.indexOf(String(over.id));
+    ids.current = arrayMove(ids.current, oldIndex, newIndex);
+    onChange(arrayMove(sections, oldIndex, newIndex));
   }
 
   function handleAdd(componentType: string) {
-    const newItem: ComponentItem = {
-      id: generateId(),
-      type: componentType,
-      fields: {},
-    };
-    onChange([...items, newItem]);
+    ids.current = [...ids.current, generateId()];
+    onChange([...sections, { type: componentType, fields: {} }]);
   }
 
   function handleUpdate(index: number, fields: Record<string, unknown>) {
-    const newItems = [...items];
-    newItems[index] = { ...newItems[index], fields };
-    onChange(newItems);
+    onChange(sections.map((s, i) => (i === index ? { ...s, fields } : s)));
   }
 
   function handleRemove(index: number) {
-    const newItems = items.filter((_, i) => i !== index);
-    onChange(newItems);
+    ids.current = ids.current.filter((_, i) => i !== index);
+    onChange(sections.filter((_, i) => i !== index));
   }
 
   return (
@@ -237,7 +258,7 @@ export function ComponentPickerField({
                 key={componentType}
                 onClick={() => handleAdd(componentType)}
               >
-                {componentType}
+                {componentSchemas[componentType]?.name || componentType}
               </DropdownMenuItem>
             ))}
           </DropdownMenuContent>

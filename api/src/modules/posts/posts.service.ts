@@ -1,6 +1,7 @@
 import { Prisma, VersionStatus } from '@prisma/client';
 import { prisma } from '../../shared/database/client.js';
 import { ApiError } from '../../shared/errors/api-error.js';
+import { conflictOnDuplicateSlug, releaseDeletedSlug } from '../../shared/database/slug-release.js';
 import { localizationService } from '../localization/localization.service.js';
 import { versionsService } from '../versions/versions.service.js';
 import {
@@ -128,8 +129,10 @@ export class PostsService {
     organizationId: string,
     slug: string,
     locale: string,
-    options: { seo?: boolean | undefined } = {}
+    options: { seo?: boolean | undefined; preview?: boolean | undefined } = {}
   ): Promise<PostWithNavigation> {
+    // Preview (write keys only, checked by the route) reads drafts and the latest unpublished edits
+    const preview = options.preview === true;
     // Get organization locale settings for fallback
     const localeSettings = await localizationService.getLocaleSettings(organizationId);
     const defaultLocale = localeSettings.default_locale;
@@ -146,7 +149,7 @@ export class PostsService {
       include: {
         author: true,
         versions: {
-          where: { locale: { in: localesToFetch }, isDraft: false },
+          where: preview ? { locale: { in: localesToFetch } } : { locale: { in: localesToFetch }, isDraft: false },
           orderBy: { createdAt: 'desc' },
         },
         categories: {
@@ -169,7 +172,7 @@ export class PostsService {
 
     if (options.seo) {
       const seoCtx = await withMedia(await loadSeoContext(organizationId), organizationId, post.versions);
-      const locales = await localesById(seoCtx, 'post', [post.id], false);
+      const locales = await localesById(seoCtx, 'post', [post.id], preview);
       this.attachSeo(data, seoCtx, post as never, locales.get(post.id) ?? [data.locale ?? locale]);
     }
 
@@ -390,16 +393,23 @@ export class PostsService {
       tagIds.push(tag.id);
     }
 
+    // Slugs are unique per organization: a live post keeps its slug, a deleted one gives it up
+    const existing = await prisma.post.findFirst({ where: { organizationId, slug, deletedAt: null }, select: { id: true } });
+    if (existing) throw ApiError.alreadyExists('Post', 'slug', slug);
+    await releaseDeletedSlug('post', organizationId, slug);
+
     // Create the post
-    const post = await prisma.post.create({
-      data: {
-        slug,
-        status: status.toUpperCase() as 'DRAFT' | 'PUBLISHED',
-        publishedAt: status === 'published' ? new Date() : null,
-        authorId: authorRecord.id,
-        organizationId,
-      },
-    });
+    const post = await conflictOnDuplicateSlug('Post', slug, () =>
+      prisma.post.create({
+        data: {
+          slug,
+          status: status.toUpperCase() as 'DRAFT' | 'PUBLISHED',
+          publishedAt: status === 'published' ? new Date() : null,
+          authorId: authorRecord.id,
+          organizationId,
+        },
+      })
+    );
 
     // Determine version status
     const versionStatus: VersionStatus = status === 'published' ? 'PUBLISHED' : 'DRAFT';
@@ -527,15 +537,18 @@ export class PostsService {
 
     const newSlug = input.slug && input.slug !== post.slug ? input.slug : null;
     if (newSlug) {
-      const taken = await prisma.post.findFirst({ where: { organizationId, slug: newSlug } });
+      const taken = await prisma.post.findFirst({ where: { organizationId, slug: newSlug, deletedAt: null } });
       if (taken) throw ApiError.alreadyExists('Post', 'slug', newSlug);
+      await releaseDeletedSlug('post', organizationId, newSlug);
       updateData.slug = newSlug;
     }
 
-    await prisma.post.update({
-      where: { id: post.id },
-      data: updateData,
-    });
+    await conflictOnDuplicateSlug('Post', newSlug ?? post.slug, () =>
+      prisma.post.update({
+        where: { id: post.id },
+        data: updateData,
+      })
+    );
 
     // A published post that moves keeps its old URLs working (spec 039)
     if (newSlug && post.status === 'PUBLISHED') {

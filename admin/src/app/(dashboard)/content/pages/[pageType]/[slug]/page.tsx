@@ -253,7 +253,11 @@ export default function PageEditorPage() {
                     {renderField(
                       field,
                       fields[field.key],
-                      (value) => handleFieldChange(field.key, value)
+                      (value) => handleFieldChange(field.key, value),
+                      undefined,
+                      false,
+                      // Components (sections of a component picker) are defined once per page type
+                      { components: pageTypeSchema?.components ?? {} }
                     )}
                   </div>
                 ))}

@@ -10,7 +10,8 @@ export interface FieldProps {
 
 export interface ComponentFieldProps extends FieldProps {
   schema?: {
-    components: Record<string, { fields: FieldDefinition[] }>;
+    /** Components keyed by name, as in a page type's schema */
+    components: Record<string, { name?: string; fields: FieldDefinition[] }>;
     allowedComponents?: string[];
   };
 }

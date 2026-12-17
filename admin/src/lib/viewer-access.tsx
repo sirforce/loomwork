@@ -1,0 +1,44 @@
+'use client';
+
+/**
+ * Who is looking, for client components that hide actions the server would
+ * refuse: the read-only demo visitor (spec 058) and the user's role in the
+ * active environment. The dashboard layout provides it; the proxies still
+ * enforce every rule, this only keeps buttons that can't work out of sight.
+ */
+import { createContext, useContext, type ReactNode } from 'react';
+
+export interface ViewerAccess {
+  /** Role in the active tenant (OWNER, ADMIN, EDITOR, VIEWER, SUPER_ADMIN); unknown while loading */
+  role?: string | null;
+  isSuperAdmin?: boolean;
+  isDemoVisitor?: boolean;
+}
+
+const Ctx = createContext<ViewerAccess>({});
+
+export function ViewerAccessProvider({ value, children }: { value: ViewerAccess; children: ReactNode }) {
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useViewerAccess(): ViewerAccess {
+  return useContext(Ctx);
+}
+
+const ADMIN_ROLES = new Set(['ADMIN', 'OWNER', 'SUPER_ADMIN']);
+
+/** Form entry exports (CSV, JSON): any member (the forms proxy reads with Viewer), never the visitor. */
+export function canExportFormEntries(access: ViewerAccess): boolean {
+  return !access.isDemoVisitor;
+}
+
+/**
+ * Content exports (packages): the content proxy needs Admin for /admin/export, and refuses the
+ * visitor. While the role is unknown the button shows; the server still decides.
+ */
+export function canExportContent(access: ViewerAccess): boolean {
+  if (access.isDemoVisitor) return false;
+  if (access.isSuperAdmin) return true;
+  if (!access.role) return true;
+  return ADMIN_ROLES.has(access.role);
+}

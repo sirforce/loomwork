@@ -79,13 +79,13 @@ A **component picker** is an ordered list where each entry is one of several com
 
 ```json
 "sections": [
-  { "feature_grid": { "title": "Why teams switch", "items": [] } },
-  { "testimonial": { "quote": "…", "author": "…" } },
-  { "cta_block": { "text": "Start free", "url": "/signup" } }
+  { "type": "feature_grid", "fields": { "title": "Why teams switch", "items": [] } },
+  { "type": "testimonial", "fields": { "quote": "…", "author": "…" } },
+  { "type": "cta_block", "fields": { "text": "Start free", "url": "/signup" } }
 ]
 ```
 
-Render a picker by switching on each entry's single key. When you update a picker through the API, send the whole array: partial updates replace it.
+Each entry's `type` names a component in the page type's `components`, and `fields` holds its values. Render a picker by switching on `type`. When you update a picker through the API, send the whole array: partial updates replace it.
 
 ## Repeaters
 

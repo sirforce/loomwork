@@ -14,6 +14,7 @@ const getQuerySchema = z.object({
   locale: z.string().default('en'),
   seo: seoFlag,
   format: z.enum(['json', 'md']).default('json'),
+  preview: z.coerce.number().optional().transform((val) => val === 1),
 });
 const authorsService = new AuthorsService();
 const categoriesService = new CategoriesService();
@@ -195,6 +196,7 @@ export async function postsRoutes(fastify: FastifyInstance): Promise<void> {
           locale: { type: 'string', default: 'en' },
           seo: { type: 'string', enum: ['0', '1', 'true', 'false'], description: 'seo=0 omits seo and seo_fields' },
           format: { type: 'string', enum: ['json', 'md'], description: 'md returns the post as Markdown' },
+          preview: { type: 'integer', enum: [0, 1], description: 'preview=1 returns drafts and unpublished edits (write key)' },
         },
       },
     },
@@ -206,10 +208,10 @@ export async function postsRoutes(fastify: FastifyInstance): Promise<void> {
         errors: validation.error.flatten().fieldErrors,
       });
     }
-    const { locale, seo, format } = validation.data;
+    const { locale, seo, format, preview } = validation.data;
     const organizationId = request.organization!.id;
 
-    const result = await postsService.get(organizationId, slug, locale, { seo: seo || format === 'md' });
+    const result = await postsService.get(organizationId, slug, locale, { seo: seo || format === 'md', preview });
     if (format === 'md') {
       return reply.type('text/markdown; charset=utf-8').send(postsService.markdown(result.data));
     }

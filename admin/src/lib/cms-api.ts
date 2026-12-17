@@ -44,6 +44,13 @@ export interface PageType {
   slug: string;
   name: string;
   fields: FieldDefinition[];
+  /** Components that component and component_picker fields use, keyed by name */
+  components?: Record<string, ComponentSchema>;
+}
+
+export interface ComponentSchema {
+  name?: string;
+  fields: FieldDefinition[];
 }
 
 // Post types
@@ -124,6 +131,8 @@ export interface FieldDefinition {
   options?: Array<{ label: string; value: string } | string>; // strings or label/value pairs
   allowedTypes?: string[]; // For media fields
   reference?: string; // For reference fields
+  multiple?: boolean; // Media and reference fields that hold a list (a gallery)
+  component?: string; // For component fields: the component's name in the schema's components
   components?: string[]; // For component picker
   fields?: FieldDefinition[]; // Sub-fields of a repeater (each item) or inline component
   format?: 'money' | (string & {}); // Display hint: "money" = integer minor units (spec 057)
@@ -148,9 +157,10 @@ export type FieldType =
 export class CMSApiError extends Error {
   constructor(
     public status: number,
-    public data: { error?: string; detail?: string }
+    public data: { error?: string; detail?: string; message?: string; code?: string }
   ) {
-    super(data.error || data.detail || `API Error: ${status}`);
+    // The proxy answers { error }, the CMS API { code, message }
+    super(data.error || data.detail || data.message || `API Error: ${status}`);
     this.name = 'CMSApiError';
   }
 }
@@ -170,16 +180,17 @@ export interface UpdatePageInput {
   seo?: SeoFields;
 }
 
-// Create Post Input
+// Create Post Input: the API's POST /v2/posts/ body (author, categories and tags are slugs)
 export interface CreatePostInput {
   slug: string;
   title: string;
   body?: string;
   summary?: string;
   status?: 'draft' | 'published';
-  author_slug?: string;
-  category_slugs?: string[];
-  tag_slugs?: string[];
+  /** Author slug (or email); required by the API */
+  author: string;
+  categories?: string[];
+  tags?: string[];
   featured_image?: string;
   featured_image_alt?: string;
 }
@@ -189,9 +200,9 @@ export interface UpdatePostInput {
   body?: string;
   summary?: string;
   status?: 'draft' | 'published';
-  author_slug?: string;
-  category_slugs?: string[];
-  tag_slugs?: string[];
+  author?: string;
+  categories?: string[];
+  tags?: string[];
   featured_image?: string;
   featured_image_alt?: string;
   seo?: SeoFields;
@@ -289,10 +300,11 @@ class CMSApiClient {
     };
   }
 
+  /** The editor's view of a page: the latest version, draft or not (preview uses the write key). */
   async getPage(pageType: string, slug: string): Promise<Page> {
     const path =
       pageType === '*' ? `/pages/*/${slug}/` : `/pages/${pageType}/${slug}/`;
-    const response = await this.request<{ data: Page }>(path);
+    const response = await this.request<{ data: Page }>(`${path}?preview=1`);
     return response.data;
   }
 
@@ -327,11 +339,16 @@ class CMSApiClient {
   async listPageTypes(): Promise<PageType[]> {
     // Page type schemas live on the CMS API's admin routes; fields are nested under `schema`
     const response = await this.request<{
-      data: Array<Omit<PageType, 'fields'> & { schema?: { fields?: FieldDefinition[] } }>;
+      data: Array<
+        Omit<PageType, 'fields' | 'components'> & {
+          schema?: { fields?: FieldDefinition[]; components?: Record<string, ComponentSchema> };
+        }
+      >;
     }>('/admin/page-types/');
     return response.data.map(({ schema, ...pageType }) => ({
       ...pageType,
       fields: schema?.fields ?? [],
+      components: schema?.components ?? {},
     }));
   }
 
@@ -353,8 +370,9 @@ class CMSApiClient {
     return this.request<PaginatedResponse<Post>>(`/posts/?${query.toString()}`);
   }
 
+  /** The editor's view of a post: drafts and scheduled posts too (preview uses the write key). */
   async getPost(slug: string): Promise<Post> {
-    const response = await this.request<{ data: Post }>(`/posts/${slug}/`);
+    const response = await this.request<{ data: Post }>(`/posts/${slug}/?preview=1`);
     return response.data;
   }
 

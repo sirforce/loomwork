@@ -38,7 +38,7 @@ export default function PagesListPage() {
 
   useEffect(() => {
     fetchPages();
-  }, [selectedPageType, selectedStatus, currentPage]);
+  }, [selectedPageType, currentPage]);
 
   async function fetchPageTypes() {
     try {
@@ -58,7 +58,8 @@ export default function PagesListPage() {
       const response = await cmsApi.listPages(pageType, {
         page: currentPage,
         page_size: pageSize,
-        preview: selectedStatus === 'draft' ? 1 : undefined,
+        // Editors see every page, drafts too (preview uses the write key)
+        preview: 1,
       });
       setPages(response.data);
       setTotalCount(response.meta.count);
@@ -71,6 +72,8 @@ export default function PagesListPage() {
   }
 
   const filteredPages = pages.filter((page) => {
+    const status = page.status ?? (page.published ? 'published' : 'draft');
+    if (selectedStatus !== 'all' && status !== selectedStatus) return false;
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
       const name = (page.name || page.slug).toLowerCase();

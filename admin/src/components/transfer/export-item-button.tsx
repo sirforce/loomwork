@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Download, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { exportContent, downloadPackage } from '@/lib/transfer-client';
+import { canExportContent, useViewerAccess } from '@/lib/viewer-access';
 
 /**
  * Downloads one item as a Loomwork package (with its page type or collection,
@@ -13,6 +14,8 @@ import { exportContent, downloadPackage } from '@/lib/transfer-client';
 export function ExportItemButton({ selector, label = 'Export' }: { selector: string; label?: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Hidden where the server would refuse it: the demo visitor and roles below Admin
+  const allowed = canExportContent(useViewerAccess());
 
   async function handleExport() {
     setBusy(true);
@@ -25,6 +28,8 @@ export function ExportItemButton({ selector, label = 'Export' }: { selector: str
       setBusy(false);
     }
   }
+
+  if (!allowed) return null;
 
   return (
     <span className="inline-flex items-center gap-2">

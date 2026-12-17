@@ -4,7 +4,7 @@ import { NONE, toSelectValue, fromSelectValue } from '@/lib/select-value';
 import { ExportItemButton } from '@/components/transfer/export-item-button';
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { ArrowLeft, Save, ExternalLink, Loader2 } from 'lucide-react';
+import { ArrowLeft, Save, ExternalLink, Loader2, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -17,7 +17,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { cmsApi, type Post, type Author, type Category } from '@/lib/cms-api';
+import { cmsApi, type Post, type Author, type Category, type Tag } from '@/lib/cms-api';
+import { TagsInput } from '@/components/content/tags-input';
+import { DeleteConfirmDialog } from '@/components/shared/delete-confirm-dialog';
 import { WysiwygField } from '@/components/content/fields/wysiwyg-field';
 import { MediaField } from '@/components/content/fields/media-field';
 import { useAutoSave } from '@/hooks/use-auto-save';
@@ -31,8 +33,10 @@ interface PostData {
   summary: string;
   featured_image: string | null;
   featured_image_alt: string;
-  author_slug: string;
-  category_slugs: string[];
+  /** Slugs, as the API takes them */
+  author: string;
+  categories: string[];
+  tags: string[];
   seo: SeoFields;
 }
 
@@ -44,14 +48,17 @@ export default function PostEditorPage() {
   const [post, setPost] = useState<Post | null>(null);
   const [authors, setAuthors] = useState<Author[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [tags, setTags] = useState<Tag[]>([]);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [postData, setPostData] = useState<PostData>({
     title: '',
     body: '',
     summary: '',
     featured_image: null,
     featured_image_alt: '',
-    author_slug: '',
-    category_slugs: [],
+    author: '',
+    categories: [],
+    tags: [],
     seo: {},
   });
   const [status, setStatus] = useState<'draft' | 'published'>('draft');
@@ -63,6 +70,7 @@ export default function PostEditorPage() {
     fetchPost();
     fetchAuthors();
     fetchCategories();
+    fetchTags();
   }, [slug]);
 
   async function fetchPost() {
@@ -77,8 +85,9 @@ export default function PostEditorPage() {
         summary: data.summary,
         featured_image: data.featured_image,
         featured_image_alt: data.featured_image_alt,
-        author_slug: data.author?.slug || '',
-        category_slugs: data.categories.map((c) => c.slug),
+        author: data.author?.slug || '',
+        categories: data.categories.map((c) => c.slug),
+        tags: (data.tags ?? []).map((t) => t.slug),
         seo: data.seo_fields ?? {},
       });
       setStatus(data.status);
@@ -108,6 +117,26 @@ export default function PostEditorPage() {
     }
   }
 
+  async function fetchTags() {
+    try {
+      setTags(await cmsApi.listTags());
+    } catch (err) {
+      console.error('Failed to fetch tags:', err);
+    }
+  }
+
+  async function handleDelete() {
+    setSaving(true);
+    try {
+      await cmsApi.deletePost(slug);
+      router.push('/content/posts');
+    } catch (err) {
+      console.error('Failed to delete:', err);
+      setError('Failed to delete post.');
+      setSaving(false);
+    }
+  }
+
   async function handleSave(dataToSave: PostData) {
     try {
       await cmsApi.updatePost(slug, {
@@ -116,8 +145,9 @@ export default function PostEditorPage() {
         summary: dataToSave.summary,
         featured_image: dataToSave.featured_image || undefined,
         featured_image_alt: dataToSave.featured_image_alt,
-        author_slug: dataToSave.author_slug || undefined,
-        category_slugs: dataToSave.category_slugs,
+        author: dataToSave.author || undefined,
+        categories: dataToSave.categories,
+        tags: dataToSave.tags,
         seo: cleanSeo(dataToSave.seo),
       });
     } catch (err) {
@@ -140,8 +170,9 @@ export default function PostEditorPage() {
         summary: postData.summary,
         featured_image: postData.featured_image || undefined,
         featured_image_alt: postData.featured_image_alt,
-        author_slug: postData.author_slug || undefined,
-        category_slugs: postData.category_slugs,
+        author: postData.author || undefined,
+        categories: postData.categories,
+        tags: postData.tags,
         seo: cleanSeo(postData.seo),
         status: 'published',
       });
@@ -267,6 +298,10 @@ export default function PostEditorPage() {
                 Unpublish
               </Button>
             )}
+            <Button variant="destructive" onClick={() => setDeleteOpen(true)} disabled={saving}>
+              <Trash2 className="h-4 w-4 mr-2" />
+              Delete
+            </Button>
           </div>
         </div>
       </div>
@@ -406,14 +441,13 @@ export default function PostEditorPage() {
               </CardHeader>
               <CardContent>
                 <Select
-                  value={toSelectValue(postData.author_slug)}
-                  onValueChange={(value) => handleChange('author_slug', fromSelectValue(value))}
+                  value={postData.author || undefined}
+                  onValueChange={(value) => handleChange('author', value)}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Author">
                     <SelectValue placeholder="Select an author" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value={NONE}>No author</SelectItem>
                     {authors.map((author) => (
                       <SelectItem key={author.slug} value={author.slug}>
                         {author.first_name} {author.last_name}
@@ -430,10 +464,10 @@ export default function PostEditorPage() {
               </CardHeader>
               <CardContent>
                 <Select
-                  value={toSelectValue(postData.category_slugs[0])}
+                  value={toSelectValue(postData.categories[0])}
                   onValueChange={(value) => {
                     const slug = fromSelectValue(value);
-                    handleChange('category_slugs', slug ? [slug] : []);
+                    handleChange('categories', slug ? [slug] : []);
                   }}
                 >
                   <SelectTrigger>
@@ -448,6 +482,15 @@ export default function PostEditorPage() {
                     ))}
                   </SelectContent>
                 </Select>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Tags</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <TagsInput value={postData.tags} onChange={(next) => handleChange('tags', next)} tags={tags} />
               </CardContent>
             </Card>
 
@@ -466,6 +509,14 @@ export default function PostEditorPage() {
           </div>
         </div>
       </EditorTabs>
+
+      <DeleteConfirmDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        onConfirm={handleDelete}
+        title="Delete Post"
+        description={`This deletes the post "${postData.title || slug}". Sites stop showing it, and its slug can be used again.`}
+      />
     </div>
   );
 }

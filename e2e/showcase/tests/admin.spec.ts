@@ -124,6 +124,44 @@ test('super admin: tenants, content, forms, commerce, audit, samples', async ({ 
   void t;
 });
 
+test('super admin: create, open (draft) and delete a test post', async ({ page }) => {
+  test.setTimeout(120_000);
+  await login(page, ADMIN_EMAIL, adminPassword(), 'super admin');
+  await switchTo(page, TENANT);
+  // A draft never reaches the site; it is deleted at the end (and in finally if a step fails)
+  const slug = `e2e-test-post-${Date.now().toString(36)}`;
+  const title = `E2E test post (safe to delete) ${slug.slice(-6)}`;
+  const editorUrl = `${ADMIN_URL}/content/posts/${slug}`;
+  try {
+    await visit(page, 'super-admin', '/content/posts', /Blog Posts/);
+    await attempt('admin', 'super-admin', 'Create Post dialog creates a draft post and opens it', async () => {
+      await page.getByRole('button', { name: 'Create Post' }).first().click();
+      await page.getByLabel('Post Title').fill(title);
+      await page.getByLabel('URL Slug').fill(slug);
+      await page.getByRole('dialog').getByRole('button', { name: 'Create Post' }).click();
+      await page.waitForURL((u) => u.pathname === `/content/posts/${slug}`, { timeout: 15_000 });
+    }, `${ADMIN_URL}/content/posts`);
+    await attempt('admin', 'super-admin', 'post editor opens the draft', async () => {
+      if (!page.url().startsWith(editorUrl)) await page.goto(editorUrl);
+      await page.locator(`input[value="${title}"]`).first().waitFor({ timeout: 15_000 });
+      const main = await page.locator('main').innerText();
+      if (/Failed to load post|Post not found/.test(main)) throw new Error(main.replace(/\s+/g, ' ').slice(0, 200));
+      if (!/\bdraft\b/i.test(main)) throw new Error('no draft badge');
+    }, editorUrl);
+    await attempt('admin', 'super-admin', 'the editor deletes the test post', async () => {
+      await page.getByRole('button', { name: 'Delete' }).first().click();
+      await page.getByRole('alertdialog').getByRole('button', { name: /delete/i }).click();
+      await page.waitForURL((u) => u.pathname === '/content/posts', { timeout: 15_000 });
+      const r = await page.request.get(`${ADMIN_URL}/api/cms/posts/${slug}/?preview=1`);
+      if (r.status() !== 404) throw new Error(`after delete: HTTP ${r.status()}`);
+    }, editorUrl);
+  } finally {
+    // Leave nothing behind, whatever failed above
+    const left = await page.request.get(`${ADMIN_URL}/api/cms/posts/${slug}/?preview=1`).catch(() => null);
+    if (left?.ok()) await page.request.delete(`${ADMIN_URL}/api/cms/posts/${slug}/`).catch(() => {});
+  }
+});
+
 test('demo visitor: banner, masking, read-only, no Loomwork tenant', async ({ page, browser }) => {
   test.setTimeout(180_000);
   const mon = monitor(page);

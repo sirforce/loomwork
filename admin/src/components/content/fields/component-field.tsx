@@ -19,7 +19,12 @@ export function ComponentField({
   schema,
 }: ComponentFieldProps) {
   const componentValue = (value as ComponentValue) || {};
-  const componentFields = schema?.components?.[field.key]?.fields || [];
+  // The schema names the component (field.component), as the API reads it; inline fields also work
+  const componentFields =
+    (field.component ? schema?.components?.[field.component]?.fields : undefined) ??
+    field.fields ??
+    schema?.components?.[field.key]?.fields ??
+    [];
 
   function handleFieldChange(fieldKey: string, fieldValue: unknown) {
     onChange({

@@ -301,6 +301,26 @@ describe('Posts API Routes', () => {
       expect(response.body.meta.previous_post.slug).toBe('prev-post');
     });
 
+    it('refuses a draft preview of one post with a read key', async () => {
+      await request(app.server)
+        .get('/v2/posts/a-draft/')
+        .query({ auth_token: readToken, preview: 1 })
+        .expect(403);
+      expect(prisma.post.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('reads draft versions of one post in preview with a write key', async () => {
+      vi.mocked(prisma.post.findFirst).mockResolvedValue(null);
+      await request(app.server)
+        .get('/v2/posts/a-draft/')
+        .set('Authorization', `Bearer ${writeToken}`)
+        .query({ preview: 1 })
+        .expect(404);
+      const where = (vi.mocked(prisma.post.findFirst).mock.calls[0]![0] as { include: { versions: { where: Record<string, unknown> } } })
+        .include.versions.where;
+      expect(where).not.toHaveProperty('isDraft');
+    });
+
     it('requires trailing slash', async () => {
       await request(app.server)
         .get('/v2/posts/hello-world')
@@ -372,6 +392,7 @@ describe('Posts API Routes', () => {
         slug: 'test',
       } as never);
 
+      vi.mocked(prisma.post.findMany).mockResolvedValue([] as never);
       vi.mocked(prisma.post.create).mockResolvedValue({
         id: 'post-new',
         slug: 'new-post',
@@ -395,6 +416,18 @@ describe('Posts API Routes', () => {
         .expect(202);
 
       expect(response.body.status).toBe('accepted');
+    });
+
+    it('returns 409 (not 500) when a live post has the slug', async () => {
+      vi.mocked(prisma.author.findFirst).mockResolvedValue({ id: 'author-1', slug: 'jane-smith' } as never);
+      vi.mocked(prisma.post.findFirst).mockResolvedValue({ id: 'post-1' } as never);
+      const response = await request(app.server)
+        .post('/v2/posts/')
+        .set('Authorization', `Bearer ${writeToken}`)
+        .send({ title: 'Again', slug: 'hello-world', author: 'jane-smith' })
+        .expect(409);
+      expect(response.body.code).toBe('ALREADY_EXISTS');
+      expect(prisma.post.create).not.toHaveBeenCalled();
     });
 
     it('rejects with read token', async () => {

@@ -156,3 +156,66 @@ describe('cmsApi collection items', () => {
     await expect(cmsApi.getCollectionItem('faq', 99)).rejects.toMatchObject({ status: 404 });
   });
 });
+
+describe('cmsApi editors (drafts and the post contract)', () => {
+  const fetchMock = vi.fn();
+  const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+
+  beforeEach(() => {
+    fetchMock.mockReset();
+    vi.stubGlobal('fetch', fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('reads a post in preview so drafts and scheduled posts open in the editor', async () => {
+    fetchMock.mockResolvedValueOnce(json({ data: { slug: 'draft', title: 'Draft' } }));
+    await cmsApi.getPost('draft');
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/cms/posts/draft/?preview=1');
+  });
+
+  it('reads a page in preview too', async () => {
+    fetchMock.mockResolvedValueOnce(json({ data: { slug: 'home' } }));
+    await cmsApi.getPage('landing', 'home');
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/cms/pages/landing/home/?preview=1');
+  });
+
+  it('creates a post with the fields the API accepts: author, categories, tags', async () => {
+    fetchMock.mockResolvedValueOnce(json({ status: 'accepted' }, 202));
+    await cmsApi.createPost({ title: 'T', slug: 't', status: 'draft', author: 'jane', categories: ['news'], tags: ['a'] });
+    const body = JSON.parse(String((fetchMock.mock.calls[0][1] as RequestInit).body));
+    expect(body).toEqual({ title: 'T', slug: 't', status: 'draft', author: 'jane', categories: ['news'], tags: ['a'] });
+    expect(body).not.toHaveProperty('author_slug');
+    expect(body).not.toHaveProperty('category_slugs');
+  });
+
+  it('surfaces the API error message (for example a slug that is taken)', async () => {
+    fetchMock.mockResolvedValueOnce(json({ status: 409, code: 'ALREADY_EXISTS', message: "Post with slug 't' already exists" }, 409));
+    await expect(cmsApi.createPost({ title: 'T', slug: 't', author: 'jane' })).rejects.toMatchObject({
+      status: 409,
+      message: "Post with slug 't' already exists",
+    });
+  });
+
+  it('keeps component schemas of page types for component pickers', async () => {
+    fetchMock.mockResolvedValueOnce(
+      json({
+        data: [
+          {
+            id: 'pt-1',
+            name: 'Landing',
+            slug: 'landing',
+            schema: {
+              fields: [{ name: 'Sections', key: 'sections', type: 'component_picker', components: ['rich_text'] }],
+              components: { rich_text: { name: 'Rich text', fields: [{ name: 'Body', key: 'body', type: 'wysiwyg' }] } },
+            },
+          },
+        ],
+      })
+    );
+    const [type] = await cmsApi.listPageTypes();
+    expect(type.components?.rich_text?.fields.map((f) => f.key)).toEqual(['body']);
+  });
+});

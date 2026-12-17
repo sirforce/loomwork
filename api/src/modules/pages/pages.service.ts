@@ -3,6 +3,7 @@ import { prisma } from '../../shared/database/client.js';
 import { Prisma, VersionStatus, ContentStatus } from '@prisma/client';
 import { ApiError } from '../../shared/errors/api-error.js';
 import { excludeDeleted, getSoftDeleteTimestamp } from '../../shared/database/index.js';
+import { conflictOnDuplicateSlug, releaseDeletedSlug } from '../../shared/database/slug-release.js';
 import { localizationService } from '../localization/localization.service.js';
 import { isLocalizedFields } from '../localization/localization.types.js';
 import { versionsService } from '../versions/versions.service.js';
@@ -428,18 +429,19 @@ export class PagesService {
       pageTypeId = pageTypeRecord.id;
     }
 
-    // Check for duplicate slug
+    // Check for duplicate slug: slugs are unique per organization, whatever the page type
     const existingPage = await prisma.page.findFirst({
       where: excludeDeleted({
         organizationId,
         slug,
-        pageTypeId,
       }),
     });
 
     if (existingPage) {
       throw ApiError.alreadyExists('Page', 'slug', slug);
     }
+    // A deleted page gives its slug up to the new one
+    await releaseDeletedSlug('page', organizationId, slug);
 
     // Determine version status based on page status
     const versionStatus: VersionStatus = status === 'published' ? 'PUBLISHED' : 'DRAFT';
@@ -454,7 +456,7 @@ export class PagesService {
       }
 
       // Create page with versions for each locale
-      await prisma.page.create({
+      await conflictOnDuplicateSlug('Page', slug, () => prisma.page.create({
         data: {
           slug,
           status: toDbStatus(status),
@@ -479,14 +481,14 @@ export class PagesService {
             }),
           },
         },
-      });
+      }));
     } else {
       // Single locale - use provided locale or default
       const targetLocale = locale ?? localeSettings.default_locale;
       const title = (fields.title as string) ?? slug;
 
       // Create page with initial version
-      await prisma.page.create({
+      await conflictOnDuplicateSlug('Page', slug, () => prisma.page.create({
         data: {
           slug,
           status: toDbStatus(status),
@@ -507,7 +509,7 @@ export class PagesService {
             },
           },
         },
-      });
+      }));
     }
   }
 
@@ -574,15 +576,18 @@ export class PagesService {
 
     const newSlug = input.slug && input.slug !== page.slug ? input.slug : null;
     if (newSlug) {
-      const taken = await prisma.page.findFirst({ where: { organizationId, slug: newSlug } });
+      const taken = await prisma.page.findFirst({ where: excludeDeleted({ organizationId, slug: newSlug }) });
       if (taken) throw ApiError.alreadyExists('Page', 'slug', newSlug);
+      await releaseDeletedSlug('page', organizationId, newSlug);
       updateData.slug = newSlug;
     }
 
-    await prisma.page.update({
-      where: { id: page.id },
-      data: updateData,
-    });
+    await conflictOnDuplicateSlug('Page', newSlug ?? page.slug, () =>
+      prisma.page.update({
+        where: { id: page.id },
+        data: updateData,
+      })
+    );
 
     // A published page that moves keeps its old URLs working (spec 039)
     if (newSlug && toApiStatus(page.status) === 'published') {

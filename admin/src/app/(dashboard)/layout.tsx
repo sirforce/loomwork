@@ -7,7 +7,9 @@ import { Sidebar } from '@/components/layout/sidebar';
 import { Header } from '@/components/layout/header';
 import { DemoBanner } from '@/components/layout/demo-banner';
 import { TenantProvider } from '@/lib/tenant-context';
+import { ScopeRemount } from '@/components/layout/scope-remount';
 import { ThemeSync } from '@/components/providers';
+import { ViewerAccessProvider } from '@/lib/viewer-access';
 import type { SessionContext, TenantRole, EnvironmentType } from '@/types';
 
 interface ActiveContext {
@@ -79,12 +81,20 @@ export default function DashboardLayout({
     router.push('/select-tenant');
   };
 
-  const handleEnvironmentChange = (environment: { id: string; name: string; slug: string; type: EnvironmentType; color: string | null }) => {
+  const handleEnvironmentChange = async (environment: { id: string; name: string; slug: string; type: EnvironmentType; color: string | null }) => {
     setActiveContext((prev) => ({
       ...prev,
       environment,
     }));
-    // Force refresh to update TenantProvider
+    // The role can differ per environment: reload the whole context from the server.
+    try {
+      const res = await fetch('/api/session/context');
+      const data = res.ok ? await res.json() : null;
+      if (data) setActiveContext({ tenant: data.tenant, environment: data.environment, role: data.role });
+    } catch {
+      // Keep the optimistic environment; the next navigation reloads the context.
+    }
+    // Server components read the active selection from the session.
     router.refresh();
   };
 
@@ -128,7 +138,17 @@ export default function DashboardLayout({
             onSignOut={handleSignOut}
           />
           <main className="flex-1 overflow-y-auto bg-muted/30 p-6">
-            {children}
+            <ViewerAccessProvider
+              value={{
+                role: activeContext.role,
+                isSuperAdmin: sessionContext?.user?.isSuperAdmin === true,
+                isDemoVisitor: (session.user as { isDemoVisitor?: boolean }).isDemoVisitor === true,
+              }}
+            >
+              <ScopeRemount tenantId={activeContext.tenant?.id} environmentId={activeContext.environment?.id}>
+                {children}
+              </ScopeRemount>
+            </ViewerAccessProvider>
           </main>
         </div>
       </div>
