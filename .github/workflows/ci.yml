@@ -65,7 +65,10 @@ jobs:
         run: pnpm --filter api exec vitest run
 
       - name: Database tests (API, real PostgreSQL)
-        run: pnpm --filter api test:db
+        # The media-credits test imports a built sample package (samples/dist, gitignored).
+        run: |
+          pnpm samples:build
+          pnpm --filter api test:db
         env:
           TEST_DATABASE_URL: postgresql://cms:cms_dev_password@localhost:5480/cms_test
 
