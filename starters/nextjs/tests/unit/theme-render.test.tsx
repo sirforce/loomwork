@@ -96,3 +96,26 @@ describe('theme.css', () => {
     expect(readFileSync(astro, 'utf8')).toBe(css);
   });
 });
+
+describe('root <html> and the scripts that mark it before hydration', () => {
+  // /lw-banners.js (blocking, in the head) sets data-lw-banners-js on <html>, and the menu locks scrolling with a
+  // class on it, before or outside React. suppressHydrationWarning is React's documented switch for exactly that;
+  // it covers the element's own attributes only, never its children.
+  it('tells React to expect attributes added to <html> before hydration', async () => {
+    for (const theme of [ember, null]) {
+      state.theme = theme;
+      state.fail = false;
+      const el = (await RootLayout({ children: <main>Hi</main>, params: Promise.resolve({ lang: 'en' }) })) as React.ReactElement<Record<string, unknown>>;
+      expect(el.type).toBe('html');
+      expect(el.props.suppressHydrationWarning).toBe(true);
+    }
+  });
+
+  it('the theme attributes stay server-rendered, so client and server agree on them', async () => {
+    state.theme = ember;
+    const el = (await RootLayout({ children: <main>Hi</main>, params: Promise.resolve({ lang: 'en' }) })) as React.ReactElement<Record<string, unknown>>;
+    expect(el.props['data-theme-header']).toBe('centered');
+    expect(Object.keys(el.props).filter((k) => k.startsWith('data-'))).not.toContain('data-lw-banners-js');
+  });
+});
+

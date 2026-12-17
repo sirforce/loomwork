@@ -2,15 +2,25 @@
 import Logo from './Logo.astro';
 import ThemeToggle from './ThemeToggle.astro';
 import { NAV, SITE } from '../lib/site';
-import { navFit, navToggleAttrs } from '../lib/loomwork/nav';
+import { navFallbackAttrs, navFit, navToggleAttrs } from '../lib/loomwork/nav';
 const path = Astro.url.pathname;
 const current = (href: string) => path === href || (href !== '/' && path.startsWith(href));
 /** Estimated width for one row: CSS shows the menu button below it until the browser measures (lib/loomwork/nav.ts). */
 const fit = navFit('loomwork', NAV.map((n) => n.label), ['GitHub', 'Th']);
+/** Without JavaScript: a link to the header (opens the menu as the :target) and one to the menu (closes it). */
+const fallback = navFallbackAttrs('site-header', 'site-menu');
 ---
-<header class="site-header" data-lw-nav data-nav-fit={fit}>
+<header class="site-header" id="site-header" data-lw-nav data-nav-fit={fit}>
   <div class="container bar" data-lw-nav-row>
     <Logo />
+    <a class="nav-toggle" {...fallback.open}>
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path class="bars" d="M4 7h16M4 12h16M4 17h16"/><path class="cross" d="M6 6l12 12M18 6L6 18"/></svg>
+      <span class="nav-toggle__label">Menu</span>
+    </a>
+    <a class="nav-toggle" {...fallback.close}>
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path class="bars" d="M4 7h16M4 12h16M4 17h16"/><path class="cross" d="M6 6l12 12M18 6L6 18"/></svg>
+      <span class="nav-toggle__label">Menu</span>
+    </a>
     <button type="button" class="nav-toggle" data-lw-nav-toggle {...navToggleAttrs('site-menu')}>
       <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path class="bars" d="M4 7h16M4 12h16M4 17h16"/><path class="cross" d="M6 6l12 12M18 6L6 18"/></svg>
       <span class="nav-toggle__label">Menu</span>
@@ -123,15 +133,29 @@ const fit = navFit('loomwork', NAV.map((n) => n.label), ['GitHub', 'Th']);
     display: var(--nav-toggle-display);
     flex: none;
   }
-  .nav-toggle .cross,
-  .nav-toggle[aria-expanded='true'] .bars {
+  /* Without JavaScript (or before it runs) two links stand in for the button: "Menu" goes to the header (#site-header),
+     which opens the menu while the header is the :target, and "Close menu" goes to the menu, taking the target off
+     the header; nav.ts marks the header data-nav-enhanced and the button takes over in the same place. */
+  .site-header:not([data-nav-enhanced]) [data-lw-nav-toggle],
+  .site-header[data-nav-enhanced] .nav-toggle[data-lw-nav-fallback],
+  .nav-toggle[data-lw-nav-fallback='close'] {
     display: none;
   }
-  .nav-toggle[aria-expanded='true'] .cross {
+  .site-header:not([data-nav-enhanced]):target .nav-toggle[data-lw-nav-fallback='open'] {
+    display: none;
+  }
+  .site-header:not([data-nav-enhanced]):target .nav-toggle[data-lw-nav-fallback='close'] {
+    display: var(--nav-toggle-display);
+  }
+  .nav-toggle .cross,
+  .nav-toggle:is([aria-expanded='true'], [data-lw-nav-fallback='close']) .bars {
+    display: none;
+  }
+  .nav-toggle:is([aria-expanded='true'], [data-lw-nav-fallback='close']) .cross {
     display: inline;
   }
   /* The open menu: a panel under the header, scrolling on its own if it is taller than the screen. */
-  .site-header[data-nav-open] .site-nav {
+  .site-header:is(:where(:not([data-nav-enhanced]):target), [data-nav-open]) .site-nav {
     display: block;
     position: absolute;
     top: 100%;
@@ -145,12 +169,12 @@ const fit = navFit('loomwork', NAV.map((n) => n.label), ['GitHub', 'Th']);
     box-shadow: var(--shadow);
     padding: 0.5rem max(1.25rem, env(safe-area-inset-right)) 1rem max(1.25rem, env(safe-area-inset-left));
   }
-  .site-header[data-nav-open] .site-nav ul {
+  .site-header:is(:where(:not([data-nav-enhanced]):target), [data-nav-open]) .site-nav ul {
     flex-direction: column;
     width: min(100%, 72rem);
     margin-inline: auto;
   }
-  .site-header[data-nav-open] .site-nav a {
+  .site-header:is(:where(:not([data-nav-enhanced]):target), [data-nav-open]) .site-nav a {
     display: flex;
     min-height: 48px;
     font-size: 1.05rem;
@@ -166,7 +190,7 @@ const fit = navFit('loomwork', NAV.map((n) => n.label), ['GitHub', 'Th']);
       --nav-toggle-display: inline-flex;
       --nav-menu-display: none;
     }
-    .site-header[data-nav-open] .site-nav {
+    .site-header:is(:where(:not([data-nav-enhanced]):target), [data-nav-open]) .site-nav {
       height: calc(100dvh - var(--lw-nav-top, 69px));
     }
     .gh-label {

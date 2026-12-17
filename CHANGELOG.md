@@ -161,6 +161,17 @@ When implementing specifications:
 - **Sitemaps:** the API's page sitemaps and www's sitemap list images and videos.
 ### Showcase review build
 
+- **Added:** the header's Menu button works without JavaScript (switched off, blocked or not loaded yet) in every
+  starter and the website. "Menu" and "Close menu" links stand in for it with CSS `:target`, and the script hands
+  over to the real button with no layout shift.
+- **Fixed:** re-measuring the header while the menu was open closed it. A Next.js development hydration mismatch on
+  notification banners is gone.
+- **Fixed, deployment:**
+  - the release image includes and builds the workspace packages, so the worker no longer fails with
+    `ERR_MODULE_NOT_FOUND` for `@loomwork/forms`;
+  - the Dockerfiles have no build-cache mounts, which Railway's builder rejects.
+- **Added:** `scripts/publish-public.sh` publishes HEAD to the public repository as one clean commit.
+
 - **Changed:** demo sites end with a Loomwork panel after the footer, in Loomwork's own look on every theme. It has:
   - "This is a Loomwork demo", with a line saying the business is fictitious;
   - "Explore Loomwork →";

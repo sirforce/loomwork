@@ -6,7 +6,7 @@ import type { LanguageLink } from '@/lib/loomwork/routing';
 import type { ResolvedSeo } from '@/lib/loomwork/seo';
 import { CART_PATH } from '@/lib/loomwork/commerce';
 import { BANNERS_CONTAINER_ATTRS, bannersHtml, type Banner } from '@/lib/loomwork/banners';
-import { navFit, navToggleAttrs } from '@/lib/loomwork/nav';
+import { navFallbackAttrs, navFit, navToggleAttrs } from '@/lib/loomwork/nav';
 import { shareBarHtml, socialLinksHtml, type SocialLink } from '@/lib/loomwork/social';
 import type { ShareView } from '@/lib/loomwork/page-model';
 import { productMeta } from '@/lib/metadata';
@@ -20,7 +20,7 @@ export function Header({ name, logo, homeHref, nav, currentPath, commerce = fals
   const isCurrent = (href: string) => currentPath === href || (href !== '/' && currentPath.startsWith(`${href}/`));
   const fit = navFit(name, nav.map((l) => l.label), commerce ? ['Cart'] : []);
   return (
-    <header className="site-header" data-lw-nav="" data-nav-fit={fit}>
+    <header className="site-header" id="site-header" data-lw-nav="" data-nav-fit={fit}>
       <div className="container site-header__inner" data-lw-nav-row="">
         <Link href={homeHref} className="brand">
           {logo && (
@@ -30,10 +30,21 @@ export function Header({ name, logo, homeHref, nav, currentPath, commerce = fals
           <span>{name}</span>
         </Link>
         {nav.length > 0 && (
-          <button type="button" className="nav-toggle" data-lw-nav-toggle="" {...navToggleAttrs('site-menu')}>
-            <span className="nav-toggle__icon" aria-hidden="true" />
-            <span className="nav-toggle__label">Menu</span>
-          </button>
+          <>
+            {/* Without JavaScript: a link to the header (opens the menu as the :target) and one to the menu (closes it); nav.ts swaps in the button */}
+            <a className="nav-toggle" {...navFallbackAttrs('site-header', 'site-menu').open}>
+              <span className="nav-toggle__icon" aria-hidden="true" />
+              <span className="nav-toggle__label">Menu</span>
+            </a>
+            <a className="nav-toggle" {...navFallbackAttrs('site-header', 'site-menu').close}>
+              <span className="nav-toggle__icon" aria-hidden="true" />
+              <span className="nav-toggle__label">Menu</span>
+            </a>
+            <button type="button" className="nav-toggle" data-lw-nav-toggle="" {...navToggleAttrs('site-menu')}>
+              <span className="nav-toggle__icon" aria-hidden="true" />
+              <span className="nav-toggle__label">Menu</span>
+            </button>
+          </>
         )}
         {nav.length > 0 && (
           <nav aria-label="Main" className="site-nav" id="site-menu" data-lw-nav-menu="">
@@ -211,7 +222,8 @@ export function DemoPanel({ name, moreDemos = [] }: { name: string; moreDemos?: 
  */
 export function Banners({ banners }: { banners?: Banner[] }) {
   if (!banners?.length) return null;
-  return <div className={BANNERS_CONTAINER_ATTRS.class} data-lw-banners="" tabIndex={-1} dangerouslySetInnerHTML={{ __html: bannersHtml(banners) }} />;
+  // suppressHydrationWarning: the script has already rewritten this HTML when React hydrates (it keeps it as is).
+  return <div className={BANNERS_CONTAINER_ATTRS.class} data-lw-banners="" tabIndex={-1} dangerouslySetInnerHTML={{ __html: bannersHtml(banners) }} suppressHydrationWarning />;
 }
 
 export function DemoBanner({ name }: { name: string }) {

@@ -92,7 +92,7 @@
             <a href="/api/preview/exit?path=@Uri.EscapeDataString(Shell.Href(Shell.CurrentPath))">@Shell.T("exit_preview")</a>
         </div>
     }
-    <header class="site-header" data-lw-nav data-nav-fit="@navFit">
+    <header class="site-header" id="site-header" data-lw-nav data-nav-fit="@navFit">
         <div class="container header-inner" data-lw-nav-row>
             <a class="brand" href="@Shell.Href("/")">
                 @if (site.Logo is { } logo)
@@ -103,6 +103,9 @@
             </a>
             @if (Shell.Nav.Count > 0)
             {
+                @* Without JavaScript: a link to the header (opens the menu as the :target) and one to the menu (closes it); nav.js swaps in the button *@
+                <a class="nav-toggle" href="#site-header" data-lw-nav-fallback="open"><span class="nav-toggle__icon" aria-hidden="true"></span><span class="nav-toggle__label">@Shell.T("menu")</span></a>
+                <a class="nav-toggle" href="#site-menu" data-lw-nav-fallback="close" aria-label="@Shell.T("close_menu")"><span class="nav-toggle__icon" aria-hidden="true"></span><span class="nav-toggle__label">@Shell.T("menu")</span></a>
                 <button type="button" class="nav-toggle" data-lw-nav-toggle aria-expanded="false" aria-controls="site-menu"><span class="nav-toggle__icon" aria-hidden="true"></span><span class="nav-toggle__label">@Shell.T("menu")</span></button>
             }
             <nav class="site-nav" aria-label="Main" id="site-menu" data-lw-nav-menu>

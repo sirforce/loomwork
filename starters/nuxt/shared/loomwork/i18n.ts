@@ -3,6 +3,7 @@ const STRINGS = {
   en: {
     skip: 'Skip to content',
     menu: 'Menu',
+    closeMenu: 'Close menu',
     home: 'Home',
     blog: 'Blog',
     faq: 'FAQ',
@@ -47,6 +48,7 @@ const STRINGS = {
   fr: {
     skip: 'Aller au contenu',
     menu: 'Menu',
+    closeMenu: 'Fermer le menu',
     home: 'Accueil',
     blog: 'Blog',
     faq: 'FAQ',

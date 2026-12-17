@@ -1,10 +1,11 @@
 /**
  * The responsive header navigation (src/lib/loomwork/nav.ts): the size class from the labels, and the menu
- * button's behaviour (aria-expanded, Esc, click outside, links, focus, scroll lock, one row vs menu).
+ * button's behaviour (aria-expanded, Esc, click outside, links, focus, scroll lock, one row vs menu), and the hand-over
+ * from the no-JavaScript fallback (a link to the header, which opens the menu as the :target) to the button.
  * A tiny fake DOM keeps it free of browser dependencies. Identical in every JavaScript starter.
  */
 import { describe, expect, it } from 'vitest';
-import { enhanceNav, navFit, navToggleAttrs } from '../src/lib/loomwork/nav';
+import { enhanceNav, navFallbackAttrs, navFit, navToggleAttrs } from '../src/lib/loomwork/nav';
 
 type Listener = (e: any) => void;
 class FakeTarget {
@@ -87,20 +88,33 @@ class FakeEl extends FakeTarget {
     return { setProperty: (k: string, v: string) => this.props.set(k, v) };
   }
 }
+class FakeWin extends FakeTarget {
+  replaced: string[] = [];
+  location: { hash: string; pathname: string; search: string };
+  history = { state: { kept: true } as unknown, replaceState: (_s: unknown, _t: string, url: string) => this.replaced.push(url) };
+  constructor(hash: string) {
+    super();
+    this.location = { hash, pathname: '/about', search: '?a=1' };
+  }
+}
 class FakeDoc extends FakeTarget {
   activeElement: FakeEl | null = null;
   documentElement: FakeEl;
-  defaultView = null;
+  defaultView: FakeWin | null = null;
   constructor() {
     super();
     this.documentElement = new FakeEl(this, 'html');
   }
 }
 
-function setup({ fits = true } = {}) {
+function setup({ fits = true, hash = null as string | null, focusFallback = false } = {}) {
   const doc = new FakeDoc();
-  const header = new FakeEl(doc, 'header', { 'data-lw-nav': '' });
+  if (hash !== null) doc.defaultView = new FakeWin(hash);
+  const header = new FakeEl(doc, 'header', { id: 'site-header', 'data-lw-nav': '' });
   const row = new FakeEl(doc, 'div', { 'data-lw-nav-row': '' });
+  const fallback = navFallbackAttrs('site-header', 'site-menu');
+  const openLink = new FakeEl(doc, 'a', fallback.open);
+  const closeLink = new FakeEl(doc, 'a', fallback.close);
   const toggle = new FakeEl(doc, 'button', { 'data-lw-nav-toggle': '', ...navToggleAttrs('site-menu') });
   const menu = new FakeEl(doc, 'nav', { 'data-lw-nav-menu': '', id: 'site-menu' });
   const list = new FakeEl(doc, 'ul', { 'data-lw-nav-list': '' });
@@ -108,11 +122,12 @@ function setup({ fits = true } = {}) {
   const outside = new FakeEl(doc, 'main');
   list.append(link);
   menu.append(list);
-  row.append(toggle, menu);
+  row.append(openLink, closeLink, toggle, menu);
   header.append(row);
   if (!fits) list.scrollWidth = 900;
+  if (focusFallback) closeLink.focus();
   const cleanup = enhanceNav(header as unknown as HTMLElement);
-  return { doc, header, toggle, menu, list, link, outside, cleanup };
+  return { doc, header, toggle, menu, list, link, outside, openLink, closeLink, cleanup };
 }
 
 describe('navFit', () => {
@@ -196,5 +211,80 @@ describe('enhanceNav', () => {
     expect(doc.documentElement.classes.has('lw-nav-locked')).toBe(false);
     toggle.dispatch('click');
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  });
+});
+
+describe('without JavaScript (the fallback) and the hand-over to the button', () => {
+  it('the fallback is a link that targets the header (opens) and one that targets the menu (closes), named for screen readers', () => {
+    expect(navFallbackAttrs('site-header', 'site-menu')).toEqual({
+      open: { href: '#site-header', 'data-lw-nav-fallback': 'open' },
+      close: { href: '#site-menu', 'data-lw-nav-fallback': 'close', 'aria-label': 'Close menu' },
+    });
+    expect(navFallbackAttrs('h', 'm', 'Fermer le menu').close['aria-label']).toBe('Fermer le menu');
+  });
+
+  it('marks the header enhanced, so CSS hides the links and shows the button; cleanup undoes it', () => {
+    const { header, cleanup } = setup({ fits: false });
+    expect(header.hasAttribute('data-nav-enhanced')).toBe(true);
+    cleanup();
+    expect(header.hasAttribute('data-nav-enhanced')).toBe(false);
+  });
+
+  it('a menu the fallback opened (#site-header) stays open, now as the button, and the hash goes', () => {
+    const { doc, header, toggle } = setup({ fits: false, hash: '#site-header', focusFallback: true });
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(header.hasAttribute('data-nav-open')).toBe(true);
+    expect(doc.defaultView?.replaced).toEqual(['/about?a=1']);
+    expect(doc.activeElement).toBe(toggle);
+  });
+
+  it('on a one-row header the hash goes but nothing opens', () => {
+    const { doc, toggle } = setup({ fits: true, hash: '#site-header' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(doc.defaultView?.replaced).toEqual(['/about?a=1']);
+  });
+
+  it('re-measuring while the menu is open measures the one-row layout, not the open panel, so it stays open', () => {
+    const { doc, header, list, toggle } = setup({ fits: false, hash: '#site-header' });
+    // The open panel stacks the links, so they would "fit" if it were measured.
+    Object.defineProperty(list, 'scrollWidth', { get: () => (header.hasAttribute('data-nav-open') ? 100 : 900) });
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    doc.defaultView?.dispatch('resize');
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(header.hasAttribute('data-nav-open')).toBe(true);
+    expect(header.getAttribute('data-nav-compact')).toBe('true');
+  });
+
+  it('a theme that always shows the button (minimal header) gets the hand-over too, and re-measuring keeps it open', () => {
+    const doc = new FakeDoc();
+    doc.defaultView = new FakeWin('#site-header');
+    const header = new FakeEl(doc, 'header', { id: 'site-header', 'data-lw-nav': '' });
+    const toggle = Object.assign(new FakeEl(doc, 'button', { 'data-lw-nav-toggle': '', ...navToggleAttrs('site-menu') }), { getClientRects: () => [{}] });
+    const menu = new FakeEl(doc, 'nav', { 'data-lw-nav-menu': '', id: 'site-menu' });
+    header.append(new FakeEl(doc, 'div', { 'data-lw-nav-row': '' }).append(toggle, menu.append(new FakeEl(doc, 'ul', { 'data-lw-nav-list': '' }))));
+    enhanceNav(header as unknown as HTMLElement);
+    expect(header.getAttribute('data-nav-compact')).toBe('false'); // the links would fit, but CSS shows the button
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    doc.defaultView?.dispatch('resize');
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('the hand-over survives an immediate cleanup and re-run on the same header (React strict mode), once', () => {
+    const { doc, header, toggle, cleanup } = setup({ fits: false, hash: '#site-header' });
+    cleanup();
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(doc.defaultView?.replaced).toEqual(['/about?a=1']);
+    doc.defaultView!.location.hash = '';
+    const again = enhanceNav(header as unknown as HTMLElement);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    again();
+    enhanceNav(header as unknown as HTMLElement);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('leaves other hashes alone', () => {
+    const { doc, toggle } = setup({ fits: false, hash: '#site-menu' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(doc.defaultView?.replaced).toEqual([]);
   });
 });

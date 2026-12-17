@@ -1,7 +1,7 @@
 ---
 import type { Chrome } from '@/lib/loomwork/page-model';
 import { CART_PATH } from '@/lib/loomwork/commerce';
-import { navFit, navToggleAttrs } from '@/lib/loomwork/nav';
+import { navFallbackAttrs, navFit, navToggleAttrs } from '@/lib/loomwork/nav';
 interface Props {
   chrome: Chrome;
 }
@@ -15,8 +15,10 @@ const current = (href: string) => {
 const shop = !!chrome.commerce;
 /** Estimated width for one row (logo, links, cart): CSS shows the menu button below it until the browser measures. */
 const fit = navFit(chrome.name, chrome.nav.map((l) => l.label), shop ? ['Cart'] : []);
+/** Without JavaScript: a link to the header (opens the menu as the :target) and one to the menu (closes it). */
+const fallback = navFallbackAttrs('site-header', 'site-menu');
 ---
-<header class="site-header" data-lw-nav data-nav-fit={fit}>
+<header class="site-header" id="site-header" data-lw-nav data-nav-fit={fit}>
   <div class="container site-header__inner" data-lw-nav-row>
     <a href={chrome.homeHref} class="brand">
       {chrome.logo && <img src={chrome.logo} alt="" width="40" height="40" class="brand__logo" />}
@@ -24,10 +26,20 @@ const fit = navFit(chrome.name, chrome.nav.map((l) => l.label), shop ? ['Cart'] 
     </a>
     {
       chrome.nav.length > 0 && (
-        <button type="button" class="nav-toggle" data-lw-nav-toggle {...navToggleAttrs('site-menu')}>
-          <span class="nav-toggle__icon" aria-hidden="true" />
-          <span class="nav-toggle__label">Menu</span>
-        </button>
+        <>
+          <a class="nav-toggle" {...fallback.open}>
+            <span class="nav-toggle__icon" aria-hidden="true" />
+            <span class="nav-toggle__label">Menu</span>
+          </a>
+          <a class="nav-toggle" {...fallback.close}>
+            <span class="nav-toggle__icon" aria-hidden="true" />
+            <span class="nav-toggle__label">Menu</span>
+          </a>
+          <button type="button" class="nav-toggle" data-lw-nav-toggle {...navToggleAttrs('site-menu')}>
+            <span class="nav-toggle__icon" aria-hidden="true" />
+            <span class="nav-toggle__label">Menu</span>
+          </button>
+        </>
       )
     }
     {

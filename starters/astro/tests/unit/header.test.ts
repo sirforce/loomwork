@@ -1,4 +1,6 @@
 /** The responsive header rendered by Astro: one nav, a menu button wired to it, and the size estimate. */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { describe, expect, it } from 'vitest';
 import SiteHeader from '../../src/components/SiteHeader.astro';
@@ -32,3 +34,23 @@ describe('site header', () => {
     expect(none).not.toContain('<nav');
   });
 });
+
+describe('menu without JavaScript', () => {
+  it('links stand in for the button: one to the header (opens the menu as the :target), one to the menu (closes it), before the button', async () => {
+    const html = await render(chrome());
+    expect(html).toMatch(/<a class="nav-toggle" href="#site-header" data-lw-nav-fallback="open"[^>]*>\s*<span class="nav-toggle__icon" aria-hidden="true"[^>]*><\/span>\s*<span class="nav-toggle__label"[^>]*>Menu<\/span>\s*<\/a>/);
+    expect(html).toMatch(/<a class="nav-toggle" href="#site-menu" data-lw-nav-fallback="close" aria-label="Close menu"[^>]*>/);
+    expect(html.indexOf('data-lw-nav-fallback="close"')).toBeLessThan(html.indexOf('data-lw-nav-toggle'));
+    expect(html).toMatch(/<header class="site-header" id="site-header" data-lw-nav/);
+  });
+
+  const css = readFileSync(resolve(__dirname, '..', '..', 'src', 'styles', 'globals.css'), 'utf8');
+  const theme = readFileSync(resolve(__dirname, '..', '..', 'src', 'styles', 'theme.css'), 'utf8');
+  it('CSS shows the links until the script marks the header, and opens the panel for :target', () => {
+    expect(css).toMatch(/\.site-header:not\(\[data-nav-enhanced\]\) \[data-lw-nav-toggle\],\s*\.site-header\[data-nav-enhanced\] \.nav-toggle\[data-lw-nav-fallback\],\s*\.nav-toggle\[data-lw-nav-fallback='close'\] \{\s*display: none;/);
+    expect(css).toContain(".site-header:not([data-nav-enhanced]):target .nav-toggle[data-lw-nav-fallback='close'] {\n  display: var(--nav-toggle-display);");
+    expect(css).toContain('.site-header:is(:where(:not([data-nav-enhanced]):target), [data-nav-open]) .site-nav {');
+    for (const sheet of [css, theme]) expect(sheet).not.toMatch(/\.site-header\[data-nav-open\]/);
+  });
+});
+

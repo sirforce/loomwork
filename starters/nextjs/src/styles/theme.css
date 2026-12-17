@@ -339,7 +339,7 @@ html:is([data-theme-header='centered'], [data-theme-header='masthead']) .cart-li
   justify-self: end;
 }
 
-html:is([data-theme-header='centered'], [data-theme-header='masthead']) .site-header:not([data-nav-open]) .site-nav {
+html:is([data-theme-header='centered'], [data-theme-header='masthead']) .site-header:not(:where(:not([data-nav-enhanced]):target), [data-nav-open]) .site-nav {
   grid-column: 1 / -1;
   grid-row: 2;
   justify-content: center;
@@ -349,7 +349,7 @@ html[data-theme-header='centered'] .brand {
   font-size: 1.4rem;
 }
 
-html[data-theme-header='centered'] .site-header:not([data-nav-open]) .site-nav {
+html[data-theme-header='centered'] .site-header:not(:where(:not([data-nav-enhanced]):target), [data-nav-open]) .site-nav {
   border-top: 1px solid var(--lw-border);
 }
 
@@ -373,11 +373,11 @@ html[data-theme-header='masthead'] .brand {
   padding-block: 0.25rem 0.5rem;
 }
 
-html[data-theme-header='masthead'] .site-header:not([data-nav-open]) .site-nav {
+html[data-theme-header='masthead'] .site-header:not(:where(:not([data-nav-enhanced]):target), [data-nav-open]) .site-nav {
   border-top: 1px solid var(--lw-text);
 }
 
-html[data-theme-header='masthead'] .site-header:not([data-nav-open]) .site-nav a {
+html[data-theme-header='masthead'] .site-header:not(:where(:not([data-nav-enhanced]):target), [data-nav-open]) .site-nav a {
   text-transform: uppercase;
   letter-spacing: 0.14em;
   font-size: 0.78rem;
@@ -405,11 +405,11 @@ html[data-theme-header='minimal'] .nav-toggle {
   font-weight: 600;
 }
 
-html[data-theme-header='minimal'] .site-header[data-nav-open] .site-nav {
+html[data-theme-header='minimal'] .site-header:is(:where(:not([data-nav-enhanced]):target), [data-nav-open]) .site-nav {
   border-bottom-color: var(--lw-text);
 }
 
-html[data-theme-header='minimal'] .site-header[data-nav-open] .site-nav a {
+html[data-theme-header='minimal'] .site-header:is(:where(:not([data-nav-enhanced]):target), [data-nav-open]) .site-nav a {
   font-family: var(--font-heading);
   font-size: clamp(1.35rem, 3vw, 2rem);
   font-weight: var(--lw-heading-weight);

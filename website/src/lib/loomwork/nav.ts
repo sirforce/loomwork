@@ -11,8 +11,17 @@
  * labels, see navFit) and a media query; in the browser, enhanceNav measures the real row and sets
  * `data-nav-compact="true|false"`, which wins.
  *
+ * Without JavaScript (switched off, blocked, or not loaded yet) the button can't work, so the header also renders two
+ * links in its place (navFallbackAttrs): "Menu" goes to the header itself (#HEADER), and CSS opens the menu while the
+ * header is the :target; "Close menu" goes to the menu (#ID), which moves the target off the header. Targeting the
+ * header needs no :has() and doesn't scroll a sticky header's page. The links look exactly like the button, so
+ * nothing moves when enhanceNav marks the header `data-nav-enhanced` and CSS swaps the button in; a menu the links
+ * opened stays open as the button's.
+ *
  * Markup contract (every header follows it):
- *   <header data-lw-nav data-nav-fit="…">
+ *   <header id="HEADER" data-lw-nav data-nav-fit="…">
+ *     <a class="nav-toggle" href="#HEADER" data-lw-nav-fallback="open">Menu</a>
+ *     <a class="nav-toggle" href="#ID" data-lw-nav-fallback="close" aria-label="Close menu">Menu</a>
  *     <button type="button" data-lw-nav-toggle aria-expanded="false" aria-controls="ID">Menu</button>
  *     <nav id="ID" data-lw-nav-menu><ul data-lw-nav-list>…links…</ul></nav>
  *     <div data-lw-nav-row>…</div>    (optional: the element holding the one-row layout; default: the toggle's parent)
@@ -49,6 +58,18 @@ export function navToggleAttrs(menuId: string, open = false) {
   return { 'aria-expanded': open ? 'true' : 'false', 'aria-controls': menuId } as const;
 }
 
+/**
+ * The no-JavaScript stand-ins for the button: a link to the header that opens the menu (header:target) and one to
+ * the menu that closes it. Both show the button's icon and visible label; the close link's accessible name says what
+ * it does (`closeLabel`, translated by starters with interface strings).
+ */
+export function navFallbackAttrs(headerId: string, menuId: string, closeLabel = 'Close menu') {
+  return {
+    open: { href: `#${headerId}`, 'data-lw-nav-fallback': 'open' },
+    close: { href: `#${menuId}`, 'data-lw-nav-fallback': 'close', 'aria-label': closeLabel },
+  } as const;
+}
+
 type Cleanup = () => void;
 
 /** Wire up a header that follows the markup contract. Returns a cleanup function (for SPA unmounts). */
@@ -67,6 +88,9 @@ export function enhanceNav(header: HTMLElement): Cleanup {
   };
 
   const isOpen = () => toggle.getAttribute('aria-expanded') === 'true';
+  /** Is the button on screen? (A theme can show it even when the links would fit, e.g. the minimal header.) */
+  const toggleShown = () =>
+    typeof toggle.getClientRects === 'function' ? toggle.getClientRects().length > 0 : header.getAttribute('data-nav-compact') === 'true';
   const setOpen = (open: boolean, { focusToggle = false } = {}) => {
     toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
     if (open) {
@@ -81,14 +105,20 @@ export function enhanceNav(header: HTMLElement): Cleanup {
     }
   };
 
-  /** One row if everything fits, else the menu button. Measured with the one-row layout applied. */
+  /**
+   * One row if everything fits, else the menu button. Measured with the one-row layout applied, and with the menu
+   * closed (the open panel stacks the links, so they would always seem to fit); nothing is painted in between.
+   */
   const measure = () => {
     const was = header.getAttribute('data-nav-compact');
+    const open = header.hasAttribute('data-nav-open');
+    if (open) header.removeAttribute('data-nav-open');
     header.setAttribute('data-nav-compact', 'false');
     const fits = list.scrollWidth <= list.clientWidth + 1 && row.scrollWidth <= row.clientWidth + 1;
+    if (open) header.setAttribute('data-nav-open', '');
     const compact = !fits;
     header.setAttribute('data-nav-compact', compact ? 'true' : 'false');
-    if (!compact && isOpen()) setOpen(false);
+    if (isOpen() && !toggleShown()) setOpen(false);
     return was !== String(compact);
   };
 
@@ -112,7 +142,26 @@ export function enhanceNav(header: HTMLElement): Cleanup {
     if (isOpen() && next && !header.contains(next)) setOpen(false);
   });
 
+  // Take over from the no-JavaScript links: CSS now ignores :target. A menu they opened stays open, as ours.
+  const headerId = header.getAttribute('id');
+  const fromHash = !!win && !!headerId && win.location?.hash === `#${headerId}`;
+  // Remembered on the element for one re-run: React strict mode cleans up and enhances again straight away.
+  const opened = fromHash || header.hasAttribute('data-nav-handover');
+  if (fromHash) header.setAttribute('data-nav-handover', '');
+  else header.removeAttribute('data-nav-handover');
+  const fallbackFocused = (doc.activeElement as Element | null)?.hasAttribute?.('data-lw-nav-fallback') ?? false;
+  header.setAttribute('data-nav-enhanced', '');
+  cleanups.push(() => header.removeAttribute('data-nav-enhanced'));
   measure();
+  if (opened && toggleShown()) setOpen(true);
+  if (fromHash) {
+    try {
+      win.history.replaceState(win.history.state, '', win.location.pathname + win.location.search);
+    } catch {
+      // A sandboxed frame may refuse; the menu still works.
+    }
+  }
+  if (fallbackFocused) toggle.focus();
   let lastWidth = -1;
   const RO = (win as (Window & { ResizeObserver?: typeof ResizeObserver }) | null)?.ResizeObserver;
   if (RO) {

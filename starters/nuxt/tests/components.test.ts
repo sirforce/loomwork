@@ -2,6 +2,8 @@
  * Launch components rendered on the server: the demo banner and footer, notices, the form renderer with
  * every field type, and the built-in pages.
  */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { createSSRApp, h } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import { describe, expect, it } from 'vitest';
@@ -44,6 +46,26 @@ describe('responsive header', () => {
     const none = await render(SiteHeader, { chrome: { ...base, nav: [] }, currentPath: '/' });
     expect(none).not.toContain('nav-toggle');
     expect(none).not.toContain('<nav');
+  });
+});
+
+describe('menu without JavaScript', () => {
+  const nine = ['About us', 'Brew guides', 'Coffee subscriptions'].map((label, i) => ({ label, href: `/p${i}` }));
+  it('links stand in for the button: one to the header (opens the menu as the :target), one to the menu (closes it), named in the page language', async () => {
+    const html = await render(SiteHeader, { chrome: { ...base, nav: nine, t: { ...base.t, closeMenu: 'Fermer le menu' } }, currentPath: '/p1' });
+    expect(html).toMatch(/<a class="nav-toggle" href="#site-header" data-lw-nav-fallback="open"><span class="nav-toggle-icon" aria-hidden="true"><\/span>\s*<span class="nav-toggle-label">Menu<\/span><\/a>/);
+    expect(html).toMatch(/<a class="nav-toggle" href="#site-menu" data-lw-nav-fallback="close" aria-label="Fermer le menu"><span class="nav-toggle-icon" aria-hidden="true"><\/span>\s*<span class="nav-toggle-label">Menu<\/span><\/a>/);
+    expect(html.indexOf('data-lw-nav-fallback="close"')).toBeLessThan(html.indexOf('data-lw-nav-toggle'));
+    expect(html).toMatch(/<header id="site-header" class="site-header" data-lw-nav/);
+  });
+
+  it('CSS shows the links until the script marks the header, and opens the panel for :target', () => {
+    const css = readFileSync(resolve(__dirname, '..', 'app', 'assets', 'site.css'), 'utf8');
+    const theme = readFileSync(resolve(__dirname, '..', 'app', 'assets', 'theme.css'), 'utf8');
+    expect(css).toMatch(/\.site-header:not\(\[data-nav-enhanced\]\) \[data-lw-nav-toggle\],\s*\.site-header\[data-nav-enhanced\] \.nav-toggle\[data-lw-nav-fallback\],\s*\.nav-toggle\[data-lw-nav-fallback='close'\] \{\s*display: none;/);
+    expect(css).toContain(".site-header:not([data-nav-enhanced]):target .nav-toggle[data-lw-nav-fallback='close'] {\n  display: var(--nav-toggle-display);");
+    expect(css).toContain('.site-header:is(:where(:not([data-nav-enhanced]):target), [data-nav-open]) .site-nav {');
+    for (const sheet of [css, theme]) expect(sheet).not.toMatch(/\.site-header\[data-nav-open\]/);
   });
 });
 

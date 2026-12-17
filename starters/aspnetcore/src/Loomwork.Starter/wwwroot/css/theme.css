@@ -384,13 +384,13 @@ html:is([data-theme-header='centered'], [data-theme-header='masthead']) .header-
   justify-self: start;
 }
 
-html:is([data-theme-header='centered'], [data-theme-header='masthead']) .site-header:not([data-nav-open]) .site-nav {
+html:is([data-theme-header='centered'], [data-theme-header='masthead']) .site-header:not(:where(:not([data-nav-enhanced]):target), [data-nav-open]) .site-nav {
   grid-column: 1 / -1;
   grid-row: 2;
   justify-content: center;
 }
 
-html:is([data-theme-header='centered'], [data-theme-header='masthead']) .site-header:not([data-nav-open]) .site-nav ul {
+html:is([data-theme-header='centered'], [data-theme-header='masthead']) .site-header:not(:where(:not([data-nav-enhanced]):target), [data-nav-open]) .site-nav ul {
   justify-content: center;
   flex-wrap: wrap;
 }
@@ -399,7 +399,7 @@ html[data-theme-header='centered'] .brand {
   font-size: 1.4rem;
 }
 
-html[data-theme-header='centered'] .site-header:not([data-nav-open]) .site-nav {
+html[data-theme-header='centered'] .site-header:not(:where(:not([data-nav-enhanced]):target), [data-nav-open]) .site-nav {
   border-top: 1px solid var(--lw-border);
 }
 
@@ -419,7 +419,7 @@ html[data-theme-header='masthead'] .brand {
   padding-block: 0.25rem 0.5rem;
 }
 
-html[data-theme-header='masthead'] .site-header:not([data-nav-open]) .site-nav {
+html[data-theme-header='masthead'] .site-header:not(:where(:not([data-nav-enhanced]):target), [data-nav-open]) .site-nav {
   border-top: 1px solid var(--lw-text);
 }
 
@@ -451,14 +451,14 @@ html[data-theme-header='minimal'] .nav-toggle {
   font-weight: 600;
 }
 
-html[data-theme-header='minimal'] .site-header[data-nav-open] .site-nav {
+html[data-theme-header='minimal'] .site-header:is(:where(:not([data-nav-enhanced]):target), [data-nav-open]) .site-nav {
   background: var(--lw-bg);
   border-bottom: 1px solid var(--lw-text);
   box-shadow: none;
   padding-block: 1rem 1.5rem;
 }
 
-html[data-theme-header='minimal'] .site-header[data-nav-open] .site-nav a {
+html[data-theme-header='minimal'] .site-header:is(:where(:not([data-nav-enhanced]):target), [data-nav-open]) .site-nav a {
   font-family: var(--font-display);
   font-size: clamp(1.35rem, 3vw, 2rem);
   font-weight: var(--lw-heading-weight);

@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { BANNER_SCRIPT_PATH, bannersHtml } from '#lib/loomwork/banners';
   import { CART_PATH } from '#lib/loomwork/commerce';
-  import { enhanceNav, navFit, navToggleAttrs } from '#lib/loomwork/nav';
+  import { enhanceNav, navFallbackAttrs, navFit, navToggleAttrs } from '#lib/loomwork/nav';
   import type { Chrome } from '#lib/loomwork/types';
   import LocaleSwitcher from './LocaleSwitcher.svelte';
   import LwImage from './LwImage.svelte';
@@ -54,13 +54,22 @@
     <a href="/api/exit-preview?path={encodeURIComponent(currentPath)}" data-sveltekit-reload>{chrome.t.exitPreview}</a>
   </div>
 {/if}
-<header class="site-header" data-lw-nav data-nav-fit={fit} bind:this={header}>
+<header class="site-header" id="site-header" data-lw-nav data-nav-fit={fit} bind:this={header}>
   <div class="container header-inner" data-lw-nav-row>
     <a href={chrome.nav[0]?.href ?? '/'} class="brand">
       {#if chrome.logo}<LwImage image={{ ...chrome.logo, alt: '' }} eager class="brand-logo" sizes="40px" />{/if}
       <span>{chrome.siteName}</span>
     </a>
     {#if chrome.nav.length}
+      <!-- Without JavaScript: a link to the header (opens the menu as the :target) and one to the menu (closes it) -->
+      <a class="nav-toggle" {...navFallbackAttrs('site-header', 'site-menu').open}>
+        <span class="nav-toggle-icon" aria-hidden="true"></span>
+        <span class="nav-toggle-label">{chrome.t.menu}</span>
+      </a>
+      <a class="nav-toggle" {...navFallbackAttrs('site-header', 'site-menu', chrome.t.closeMenu ?? 'Close menu').close}>
+        <span class="nav-toggle-icon" aria-hidden="true"></span>
+        <span class="nav-toggle-label">{chrome.t.menu}</span>
+      </a>
       <button type="button" class="nav-toggle" data-lw-nav-toggle {...navToggleAttrs('site-menu')}>
         <span class="nav-toggle-icon" aria-hidden="true"></span>
         <span class="nav-toggle-label">{chrome.t.menu}</span>

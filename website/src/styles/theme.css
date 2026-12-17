@@ -262,7 +262,7 @@ html:is([data-theme-header='centered'], [data-theme-header='masthead']) .actions
   justify-self: end;
 }
 
-html:is([data-theme-header='centered'], [data-theme-header='masthead']) .site-header:not([data-nav-open]) .site-nav {
+html:is([data-theme-header='centered'], [data-theme-header='masthead']) .site-header:not(:where(:not([data-nav-enhanced]):target), [data-nav-open]) .site-nav {
   grid-column: 1 / -1;
   grid-row: 2;
   justify-content: center;
@@ -284,11 +284,11 @@ html[data-theme-header='masthead'] .bar .wordmark {
   font-size: clamp(1.5rem, 4vw, 2.6rem);
 }
 
-html[data-theme-header='masthead'] .site-header:not([data-nav-open]) .site-nav {
+html[data-theme-header='masthead'] .site-header:not(:where(:not([data-nav-enhanced]):target), [data-nav-open]) .site-nav {
   border-top-color: var(--lw-text);
 }
 
-html[data-theme-header='masthead'] .site-header:not([data-nav-open]) .site-nav a {
+html[data-theme-header='masthead'] .site-header:not(:where(:not([data-nav-enhanced]):target), [data-nav-open]) .site-nav a {
   text-transform: uppercase;
   letter-spacing: 0.14em;
   font-size: 0.8rem;
@@ -308,7 +308,7 @@ html[data-theme-header='minimal'] .wordmark {
   font-size: 1.1rem;
 }
 
-html[data-theme-header='minimal'] .site-header[data-nav-open] .site-nav a {
+html[data-theme-header='minimal'] .site-header:is(:where(:not([data-nav-enhanced]):target), [data-nav-open]) .site-nav a {
   font-family: var(--font-display);
   font-size: clamp(1.3rem, 3vw, 1.8rem);
 }

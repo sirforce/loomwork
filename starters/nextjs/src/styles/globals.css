@@ -265,6 +265,32 @@ p {
   cursor: pointer;
 }
 
+/*
+ * Without JavaScript (or before it runs) two links stand in for the menu button: "Menu" goes to the header
+ * (#site-header), which opens the menu while the header is the :target, and "Close menu" goes to the menu, which
+ * takes the target off the header. nav.ts marks the header data-nav-enhanced and the real button takes over in the
+ * same place.
+ */
+a.nav-toggle,
+a.nav-toggle:hover {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.site-header:not([data-nav-enhanced]) [data-lw-nav-toggle],
+.site-header[data-nav-enhanced] .nav-toggle[data-lw-nav-fallback],
+.nav-toggle[data-lw-nav-fallback='close'] {
+  display: none;
+}
+
+.site-header:not([data-nav-enhanced]):target .nav-toggle[data-lw-nav-fallback='open'] {
+  display: none;
+}
+
+.site-header:not([data-nav-enhanced]):target .nav-toggle[data-lw-nav-fallback='close'] {
+  display: var(--nav-toggle-display);
+}
+
 .nav-toggle__icon,
 .nav-toggle__icon::before,
 .nav-toggle__icon::after {
@@ -294,22 +320,22 @@ p {
   top: 5px;
 }
 
-.nav-toggle[aria-expanded='true'] .nav-toggle__icon {
+.nav-toggle:is([aria-expanded='true'], [data-lw-nav-fallback='close']) .nav-toggle__icon {
   background: transparent;
 }
 
-.nav-toggle[aria-expanded='true'] .nav-toggle__icon::before {
+.nav-toggle:is([aria-expanded='true'], [data-lw-nav-fallback='close']) .nav-toggle__icon::before {
   top: 0;
   transform: rotate(45deg);
 }
 
-.nav-toggle[aria-expanded='true'] .nav-toggle__icon::after {
+.nav-toggle:is([aria-expanded='true'], [data-lw-nav-fallback='close']) .nav-toggle__icon::after {
   top: 0;
   transform: rotate(-45deg);
 }
 
 /* The open menu: a panel under the header that scrolls on its own when it is taller than the screen. */
-.site-header[data-nav-open] .site-nav {
+.site-header:is(:where(:not([data-nav-enhanced]):target), [data-nav-open]) .site-nav {
   display: block;
   position: absolute;
   top: 100%;
@@ -324,13 +350,13 @@ p {
   padding: 0.5rem max(1.25rem, env(safe-area-inset-right)) 1rem max(1.25rem, env(safe-area-inset-left));
 }
 
-.site-header[data-nav-open] .site-nav ul {
+.site-header:is(:where(:not([data-nav-enhanced]):target), [data-nav-open]) .site-nav ul {
   flex-direction: column;
   width: min(100%, var(--max));
   margin-inline: auto;
 }
 
-.site-header[data-nav-open] .site-nav a {
+.site-header:is(:where(:not([data-nav-enhanced]):target), [data-nav-open]) .site-nav a {
   display: flex;
   min-height: 48px;
   font-size: 1.05rem;
@@ -354,7 +380,7 @@ html.lw-nav-locked body {
     --nav-menu-display: none;
   }
 
-  .site-header[data-nav-open] .site-nav {
+  .site-header:is(:where(:not([data-nav-enhanced]):target), [data-nav-open]) .site-nav {
     height: calc(100dvh - var(--lw-nav-top, 4.25rem));
   }
 }

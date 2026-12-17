@@ -1,6 +1,7 @@
 /** Notification banners (spec 061) in the page chrome: placement, scope and the head script route. */
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { Banners } from '@/components/Layout';
 import { SiteShell } from '@/components/PageRenderer';
 import { chrome, type Chrome } from '@/lib/loomwork/page-model';
 import type { SiteIndex } from '@/lib/loomwork/site-index';
@@ -48,3 +49,15 @@ describe('/lw-banners.js', () => {
     expect(await res.text()).toBe(BANNER_SCRIPT);
   });
 });
+
+describe('Banners and hydration', () => {
+  // /lw-banners.js runs in the head, before React hydrates, and rewrites the banners' inner HTML (dismissed ones
+  // hidden, collapsed state, toggle labels). React must keep its hands off that HTML and not report a mismatch.
+  it('the container tells React to expect its HTML changed before hydration', () => {
+    const el = Banners({ banners: [{ id: 'a', key: 'a@1', tone: 'info', message: 'Hi', dismissible: true, collapsible: false, link: null, name: 'A' } as never] }) as React.ReactElement<Record<string, unknown>>;
+    expect(el.type).toBe('div');
+    expect(el.props.suppressHydrationWarning).toBe(true);
+    expect(el.props.dangerouslySetInnerHTML).toBeTruthy();
+  });
+});
+

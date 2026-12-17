@@ -67,7 +67,9 @@ export default async function RootLayout({ children, params }: { children: React
   const [preview, theme, banners, share] = await Promise.all([isPreview(), siteTheme(), hasBanners(), sharesPages()]);
   const css = themeCss(theme);
   return (
-    <html lang={lang} {...themeAttributes(theme)}>
+    // suppressHydrationWarning: /lw-banners.js (blocking, in the head) marks <html> with data-lw-banners-js before
+    // React hydrates, and the menu locks scrolling with a class on it. It covers <html>'s own attributes only.
+    <html lang={lang} {...themeAttributes(theme)} suppressHydrationWarning>
       <head>
         <link rel="manifest" href="/manifest.webmanifest" />
         {themePreloads(theme).map((href) => (

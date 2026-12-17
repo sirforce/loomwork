@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { bannersHtml } from '../../shared/loomwork/banners';
 import { CART_PATH } from '../../shared/loomwork/commerce';
-import { enhanceNav, navFit, navToggleAttrs } from '../../shared/loomwork/nav';
+import { enhanceNav, navFallbackAttrs, navFit, navToggleAttrs } from '../../shared/loomwork/nav';
 import type { Chrome } from '../../shared/loomwork/types';
 import AppLink from './AppLink.vue';
 import LwImage from './LwImage.vue';
@@ -13,6 +13,8 @@ const header = ref<HTMLElement | null>(null);
 /** Estimated width for one row (logo, links, cart): CSS shows the menu button below it until the browser measures. */
 const fit = computed(() => navFit(props.chrome.siteName, props.chrome.nav.map((l) => l.label), props.chrome.commerce ? ['Cart'] : []));
 const toggleAttrs = navToggleAttrs('site-menu');
+/** Without JavaScript: a link to the header (opens the menu as the :target) and one to the menu (closes it). */
+const fallback = computed(() => navFallbackAttrs('site-header', 'site-menu', props.chrome.t.closeMenu ?? 'Close menu'));
 // Notification banners (spec 061): shared-core markup; /lw-banners.js (in the head) applies dismissals before paint
 // and handles the buttons, so Vue only swaps the HTML when the page's banners change.
 const banners = computed(() => (props.chrome.banners?.length ? bannersHtml(props.chrome.banners) : ''));
@@ -45,13 +47,21 @@ onBeforeUnmount(() => stopBadges?.());
     {{ chrome.t.preview }}
     <a :href="`/api/exit-preview?path=${encodeURIComponent(currentPath)}`">{{ chrome.t.exitPreview }}</a>
   </div>
-  <header ref="header" class="site-header" data-lw-nav :data-nav-fit="fit">
+  <header ref="header" id="site-header" class="site-header" data-lw-nav :data-nav-fit="fit">
     <div class="container header-inner" data-lw-nav-row>
       <AppLink :href="chrome.nav[0]?.href ?? '/'" class="brand">
         <LwImage v-if="chrome.logo" :image="{ ...chrome.logo, alt: '' }" eager class="brand-logo" sizes="40px" />
         <span>{{ chrome.siteName }}</span>
       </AppLink>
       <template v-if="chrome.nav.length">
+        <a class="nav-toggle" v-bind="fallback.open">
+          <span class="nav-toggle-icon" aria-hidden="true"></span>
+          <span class="nav-toggle-label">{{ chrome.t.menu }}</span>
+        </a>
+        <a class="nav-toggle" v-bind="fallback.close">
+          <span class="nav-toggle-icon" aria-hidden="true"></span>
+          <span class="nav-toggle-label">{{ chrome.t.menu }}</span>
+        </a>
         <button type="button" class="nav-toggle" data-lw-nav-toggle v-bind="toggleAttrs">
           <span class="nav-toggle-icon" aria-hidden="true"></span>
           <span class="nav-toggle-label">{{ chrome.t.menu }}</span>

@@ -452,7 +452,7 @@ html[data-theme-header='minimal'] .nav-toggle {
   font-weight: 600;
 }
 
-html[data-theme-header='minimal'] .site-header[data-nav-open] .site-nav a {
+html[data-theme-header='minimal'] .site-header:is(:where(:not([data-nav-enhanced]):target), [data-nav-open]) .site-nav a {
   font-family: var(--font-heading);
   font-size: clamp(1.35rem, 3vw, 2rem);
 }

@@ -7,7 +7,7 @@ public static class Strings
     {
         ["en"] = new()
         {
-            ["skip"] = "Skip to content", ["menu"] = "Menu", ["language"] = "Language", ["yes"] = "Yes", ["no"] = "No",
+            ["skip"] = "Skip to content", ["menu"] = "Menu", ["close_menu"] = "Close menu", ["language"] = "Language", ["yes"] = "Yes", ["no"] = "No",
             ["home"] = "Home", ["blog"] = "Blog", ["faq"] = "FAQ", ["read_more"] = "Read more", ["learn_more"] = "Learn more",
             ["previous"] = "Newer posts", ["next"] = "Older posts", ["page_of"] = "Page {0} of {1}",
             ["related"] = "Related posts", ["more_posts"] = "More posts", ["previous_post"] = "Previous post", ["next_post"] = "Next post", ["written_by"] = "Written by", ["posts_by"] = "Posts by {0}",
@@ -22,7 +22,7 @@ public static class Strings
         },
         ["fr"] = new()
         {
-            ["skip"] = "Aller au contenu", ["menu"] = "Menu", ["language"] = "Langue", ["yes"] = "Oui", ["no"] = "Non",
+            ["skip"] = "Aller au contenu", ["menu"] = "Menu", ["close_menu"] = "Fermer le menu", ["language"] = "Langue", ["yes"] = "Oui", ["no"] = "Non",
             ["home"] = "Accueil", ["blog"] = "Blog", ["faq"] = "FAQ", ["read_more"] = "Lire la suite", ["learn_more"] = "En savoir plus",
             ["previous"] = "Articles plus récents", ["next"] = "Articles plus anciens", ["page_of"] = "Page {0} sur {1}",
             ["related"] = "Articles liés", ["more_posts"] = "Autres articles", ["previous_post"] = "Article précédent", ["next_post"] = "Article suivant", ["written_by"] = "Écrit par", ["posts_by"] = "Articles de {0}",
