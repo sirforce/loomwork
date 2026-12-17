@@ -31,7 +31,7 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY admin/package.json admin/
 COPY packages/forms/package.json packages/forms/
 # `admin...` also installs the workspace packages the Admin UI depends on (the form engine)
-RUN --mount=type=cache,id=loomwork-pnpm-store,target=/pnpm/store \
+RUN \
     pnpm install --frozen-lockfile --filter "admin..."
 
 # ---------------------------------------------------------------------------

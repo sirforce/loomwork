@@ -31,7 +31,7 @@ COPY api/package.json api/
 COPY packages/client/package.json packages/client/
 COPY packages/forms/package.json packages/forms/
 COPY packages/mcp/package.json packages/mcp/
-RUN --mount=type=cache,id=loomwork-pnpm-store,target=/pnpm/store \
+RUN \
     pnpm install --frozen-lockfile --filter "api..."
 
 # ---------------------------------------------------------------------------
@@ -44,7 +44,7 @@ COPY api/ api/
 WORKDIR /repo/api
 RUN pnpm exec prisma generate && pnpm build
 # Self-contained production install (no dev dependencies) for the runtime image
-RUN --mount=type=cache,id=loomwork-pnpm-store,target=/pnpm/store \
+RUN \
     cd /repo && pnpm --filter api deploy --prod /out \
     && cd /out && /repo/api/node_modules/.bin/prisma generate --schema prisma/schema.prisma \
     && rm -rf /out/src /out/tests

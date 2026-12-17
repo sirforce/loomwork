@@ -36,7 +36,7 @@ WORKDIR /repo
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY api/package.json api/
 COPY admin/package.json admin/
-RUN --mount=type=cache,id=loomwork-pnpm-store,target=/pnpm/store \
+RUN \
     pnpm install --frozen-lockfile --filter api --filter admin
 
 COPY api/ api/
