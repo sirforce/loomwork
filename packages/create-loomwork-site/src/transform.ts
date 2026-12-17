@@ -25,23 +25,33 @@ export function rewriteWorkspaceDeps(deps: Record<string, string> | undefined, v
 /** Scripts that only make sense inside the monorepo, e.g. `pnpm --filter @loomwork/client build`. */
 const repoOnlyScript = (command: string) => /--filter\s+\S*@loomwork\//.test(command) || /scripts\/screenshots\.mjs/.test(command);
 
-/** Remove repo-only scripts and any script that only runs a removed one (`predev: pnpm run build:client`). */
+/**
+ * Remove repo-only scripts, drop steps that run a removed script from `&&` chains
+ * (`predev: pnpm run build:client && node scripts/fonts.mjs` keeps the fonts step),
+ * and remove scripts left with nothing to run.
+ */
 export function stripRepoScripts(scripts: Record<string, string> | undefined): Record<string, string> | undefined {
   if (!scripts) return scripts;
-  const removed = new Set(Object.keys(scripts).filter((k) => repoOnlyScript(scripts[k]!)));
+  const current: Record<string, string> = { ...scripts };
+  const removed = new Set(Object.keys(current).filter((k) => repoOnlyScript(current[k]!)));
+  const runsRemoved = (step: string) => {
+    const runs = /^(?:pnpm|npm|yarn)\s+(?:run\s+)?(\S+)$/.exec(step.trim())?.[1];
+    return runs !== undefined && removed.has(runs);
+  };
   let changed = true;
   while (changed) {
     changed = false;
-    for (const [k, v] of Object.entries(scripts)) {
+    for (const [k, v] of Object.entries(current)) {
       if (removed.has(k)) continue;
-      const runs = /^(?:pnpm|npm|yarn)\s+(?:run\s+)?(\S+)$/.exec(v.trim())?.[1];
-      if (runs && removed.has(runs)) {
-        removed.add(k);
-        changed = true;
-      }
+      const steps = v.split('&&');
+      const kept = steps.filter((step) => !runsRemoved(step));
+      if (kept.length === steps.length) continue;
+      changed = true;
+      if (kept.length === 0) removed.add(k);
+      else current[k] = kept.map((step) => step.trim()).join(' && ');
     }
   }
-  return Object.fromEntries(Object.entries(scripts).filter(([k]) => !removed.has(k)));
+  return Object.fromEntries(Object.entries(current).filter(([k]) => !removed.has(k)));
 }
 
 /** A valid npm package name from a folder name. */

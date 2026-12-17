@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Plus, Trash2, Play, RefreshCw, AlertCircle, CheckCircle2, XCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { WEBHOOK_EVENT_GROUPS } from '@/lib/webhook-events';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -35,23 +36,6 @@ interface Delivery {
   created_at: string;
   delivered_at: string | null;
 }
-
-const WEBHOOK_EVENTS = [
-  { value: 'page.published', label: 'Page Published' },
-  { value: 'page.draft', label: 'Page Draft Saved' },
-  { value: 'page.unpublished', label: 'Page Unpublished' },
-  { value: 'page.deleted', label: 'Page Deleted' },
-  { value: 'page.all', label: 'All Page Events' },
-  { value: 'post.published', label: 'Post Published' },
-  { value: 'post.draft', label: 'Post Draft Saved' },
-  { value: 'post.deleted', label: 'Post Deleted' },
-  { value: 'post.all', label: 'All Post Events' },
-  { value: 'collection_item.published', label: 'Collection Item Published' },
-  { value: 'collection_item.draft', label: 'Collection Item Draft' },
-  { value: 'collection_item.unpublished', label: 'Collection Item Unpublished' },
-  { value: 'collection_item.deleted', label: 'Collection Item Deleted' },
-  { value: 'collection_item.all', label: 'All Collection Events' },
-];
 
 export default function WebhooksPage() {
   const [webhooks, setWebhooks] = useState<Webhook[]>([]);
@@ -419,20 +403,29 @@ export default function WebhooksPage() {
             </div>
             <div className="space-y-2">
               <Label>Events</Label>
-              <div className="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto border rounded-md p-2">
-                {WEBHOOK_EVENTS.map((event) => (
-                  <label
-                    key={event.value}
-                    className="flex items-center gap-2 text-sm cursor-pointer"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={newEvents.includes(event.value)}
-                      onChange={() => toggleEvent(event.value)}
-                      className="rounded"
-                    />
-                    {event.label}
-                  </label>
+              <div className="max-h-72 space-y-3 overflow-y-auto rounded-md border p-3">
+                {WEBHOOK_EVENT_GROUPS.map((group) => (
+                  <fieldset key={group.label}>
+                    <legend className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                      {group.label}
+                    </legend>
+                    <div className="grid grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-2">
+                      {group.events.map((event) => (
+                        <label
+                          key={event.value}
+                          className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm sm:min-h-0 sm:py-1"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={newEvents.includes(event.value)}
+                            onChange={() => toggleEvent(event.value)}
+                            className="rounded"
+                          />
+                          {event.label}
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
                 ))}
               </div>
             </div>

@@ -102,6 +102,13 @@ When implementing specifications:
 - **Fixed:** Admin password reset. The forgot-password page called `/forget-password`, which BetterAuth 1.4 doesn't have (404); it now calls `/request-password-reset`, and the link is emailed instead of printed to the server log.
 - **Security:** reset links, verification links and invite tokens are no longer written to logs in production.
 
+- **Fixed:** Admin post editor: Create Post sends `author`, `categories` and `tags` (no more 400); drafts and scheduled posts open (`GET /v2/posts/{slug}/` honours `preview=1` with a write key); posts can be deleted and tagged; a deleted post's or page's slug can be reused (a live duplicate returns 409, never 500).
+- **Fixed:** Admin landing-page sections show their fields (saved as `{ type, fields }`); gallery fields show thumbnails with add, replace and remove; Export is hidden from the demo visitor and roles the server refuses.
+- **Fixed:** switching environment in the Admin header reloads the page content and the role for that environment.
+- **Fixed:** the webhook dialog offers every event the API supports (forms, orders, media), grouped by area.
+- **Fixed:** `create-loomwork-site` drops repo-only steps from chained scripts, so scaffolded Nuxt and SvelteKit sites build.
+- **CI:** the database tests build the sample packages first.
+
 #### Spec 061 - Notification banners
 
 - **The `site.banners` site setting:** up to 10 ordered banners. Each has:

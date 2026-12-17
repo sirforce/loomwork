@@ -136,3 +136,21 @@ describe('.env', () => {
     expect(env.LOOMWORK_PREVIEW_TOKEN).toBe('cms_write_' + 'b'.repeat(32));
   });
 });
+
+describe('stripRepoScripts with chained commands', () => {
+  it('drops the repo-only step from an && chain and keeps the rest', async () => {
+    const { stripRepoScripts } = await import('../src/transform');
+    const out = stripRepoScripts({
+      'build:client': 'pnpm --filter @loomwork/client --filter @loomwork/forms build',
+      predev: 'pnpm run build:client && node scripts/fonts.mjs',
+      dev: 'nuxt dev --port 4200',
+      prebuild: 'pnpm run build:client && node scripts/fonts.mjs static/fonts',
+      pretest: 'pnpm run build:client',
+    });
+    expect(out).toEqual({
+      predev: 'node scripts/fonts.mjs',
+      dev: 'nuxt dev --port 4200',
+      prebuild: 'node scripts/fonts.mjs static/fonts',
+    });
+  });
+});
