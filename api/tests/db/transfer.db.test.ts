@@ -197,6 +197,47 @@ describe('content transfer (database)', () => {
     expect((await prisma.pageVersion.findFirstOrThrow({ where: { page: { organizationId: target }, locale: 'en' }, orderBy: { versionNumber: 'desc' } })).title).toBe('Home');
   });
 
+  it('merge from another environment matches collection items by their slug instead of adding copies', async () => {
+    const docs = await prisma.collection.create({
+      data: { organizationId: source, name: 'Docs', key: 'docs', schema: { fields: [{ key: 'slug', name: 'Slug', type: 'short_text' }, { key: 'name', name: 'Name', type: 'short_text' }, { key: 'next', name: 'Next', type: 'reference', reference_type: 'collection', collection_key: 'docs' }] } },
+    });
+    await prisma.organization.update({ where: { id: source }, data: { collectionItemCounter: 10 } });
+    for (const [n, slug, next] of [[11, 'intro', 12], [12, 'setup', null]] as const) {
+      await prisma.collectionItem.create({
+        data: { organizationId: source, collectionId: docs.id, numericId: n, status: 'PUBLISHED',
+          versions: { create: [{ locale: 'en', versionNumber: 1, status: 'PUBLISHED', fields: { slug, name: slug.toUpperCase(), next }, isDraft: false }] } },
+      });
+    }
+    const first = await exportPackage(source, {});
+    await importPackage(target, first);
+    const before = await prisma.collectionItem.findMany({ where: { organizationId: target, collection: { key: 'docs' } }, select: { numericId: true }, orderBy: { numericId: 'asc' } });
+
+    // A newer package: one item changed, one added (its numbers differ from the target's)
+    await prisma.collectionItemVersion.updateMany({ where: { collectionItem: { organizationId: source, numericId: 12 } }, data: { fields: { slug: 'setup', name: 'Setup, revised', next: null } } });
+    await prisma.organization.update({ where: { id: source }, data: { collectionItemCounter: 12 } });
+    await prisma.collectionItem.create({
+      data: { organizationId: source, collectionId: docs.id, numericId: 13, status: 'PUBLISHED',
+        versions: { create: [{ locale: 'en', versionNumber: 1, status: 'PUBLISHED', fields: { slug: 'deploy', name: 'DEPLOY', next: 11 }, isDraft: false }] } },
+    });
+    const report = await importPackage(target, await exportPackage(source, {}), { mode: 'merge' });
+
+    const items = await prisma.collectionItem.findMany({
+      where: { organizationId: target, collection: { key: 'docs' } },
+      include: { versions: { orderBy: { versionNumber: 'desc' }, take: 1 } },
+      orderBy: { numericId: 'asc' },
+    });
+    expect(items).toHaveLength(3);
+    expect(items.slice(0, 2).map((i) => i.numericId)).toEqual(before.map((b) => b.numericId));
+    const fields = items.map((i) => i.versions[0]!.fields as { slug: string; name: string; next: number | null });
+    expect(fields.map((f) => f.name)).toEqual(['INTRO', 'Setup, revised', 'DEPLOY']);
+    expect(fields[0]!.next).toBe(before[1]!.numericId); // references follow the matched items
+    expect(fields[2]!.next).toBe(before[0]!.numericId);
+    expect(report.updated.collection_items).toBeGreaterThanOrEqual(2);
+
+    await importPackage(target, await exportPackage(source, {}), { mode: 'skip_existing' });
+    expect(await prisma.collectionItem.count({ where: { organizationId: target, collection: { key: 'docs' } } })).toBe(3);
+  });
+
   it('replace restores the environment to the package', async () => {
     const backup = await exportPackage(source, {});
     await prisma.page.create({ data: { organizationId: source, slug: 'added-later', status: 'DRAFT' } });

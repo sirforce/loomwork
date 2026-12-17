@@ -2,7 +2,7 @@
 /**
  * One CMS section (see Sections.astro). Core section types (rich text, feature grid, stats, quote, call to action,
  * FAQ list, image and text, gallery) plus the website's own: card grid, illustrated text, steps, code sample,
- * collection list, plan, roadmap, link cards, "Try the CMS" and newsletter.
+ * collection list (features, frameworks, demos or videos), video, plan, roadmap, link cards, "Try the CMS" and newsletter.
  */
 import { Code } from 'astro:components';
 import Picture from './Picture.astro';
@@ -12,7 +12,9 @@ import Newsletter from './Newsletter.astro';
 import FeatureList from './FeatureList.astro';
 import FrameworkList from './FrameworkList.astro';
 import DemoList from './DemoList.astro';
-import { lines, num, pic, str, type Section } from '../lib/cms/model';
+import VideoList from './VideoList.astro';
+import VideoPlayer from './VideoPlayer.astro';
+import { lines, num, pic, str, videoByRef, type Section } from '../lib/cms/model';
 import { pickFaqs, type SectionData } from '../lib/cms/site';
 import { trackAttrs } from '../lib/cta';
 
@@ -45,6 +47,8 @@ const more = str(f.link_url) && str(f.link_label) ? { href: str(f.link_url)!, la
 const features = limit ? data.features.filter((x) => x.highlight).slice(0, limit) : data.features;
 const frameworks = limit ? data.frameworks.slice(0, limit) : data.frameworks;
 const demos = limit ? data.demos.slice(0, limit) : data.demos;
+const videos = limit ? data.videos.slice(0, limit) : data.videos;
+const video = t === 'video' ? videoByRef(data.videos, f.video) : null;
 const faqs = t === 'faq_list' ? pickFaqs(f.faqs, data.faqs) : [];
 const ctaUrl = str(f.cta_url);
 const ctaLabel = str(f.cta_label);
@@ -79,8 +83,30 @@ const left = str(f.image_position) === 'left';
   )
 }
 {t === 'collection_list' && collection === 'features' && detailed && <FeatureList features={data.features} detailed startPlain={!alt} />}
+{t === 'collection_list' && collection === 'videos' && detailed && <VideoList videos={videos} detailed startPlain={!alt} />}
 {
-  t === 'collection_list' && !(collection === 'features' && detailed) && (
+  video && (
+    <section class:list={[...sectionClass, 'video-section']} aria-labelledby={labelled}>
+      <div class="container">
+        {(eyebrow || heading || intro) && (
+          <div class="video-head">
+            {eyebrow && <p class="eyebrow">{eyebrow}</p>}
+            {heading && <h2 id={id}>{heading}</h2>}
+            {intro && <p class="lead">{intro}</p>}
+          </div>
+        )}
+        <VideoPlayer video={video} title={!heading || heading !== video.title} transcript={f.show_transcript !== false} class="video-wide" />
+        {more && (
+          <p class="more">
+            <a href={more.href} {...trackAttrs(more.href)}>{more.label} →</a>
+          </p>
+        )}
+      </div>
+    </section>
+  )
+}
+{
+  t === 'collection_list' && !(collection === 'features' && detailed) && !(collection === 'videos' && detailed) && (
     <section class:list={sectionClass} aria-labelledby={labelled}>
       <div class="container">
         {eyebrow && <p class="eyebrow">{eyebrow}</p>}
@@ -89,6 +115,7 @@ const left = str(f.image_position) === 'left';
         {collection === 'features' && <FeatureList features={features} />}
         {collection === 'frameworks' && <FrameworkList frameworks={frameworks} detailed={detailed} />}
         {collection === 'demos' && <DemoList demos={demos} detailed={detailed} />}
+        {collection === 'videos' && <VideoList videos={videos} />}
         {more && (
           <p class="more">
             <a href={more.href} {...trackAttrs(more.href)}>{more.label} →</a>

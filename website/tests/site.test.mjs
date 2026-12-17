@@ -135,11 +135,35 @@ const metaContent = (html, key, value) => {
 
 test('the crawl found the site', () => {
   assert.ok(pages.length >= 40, `only ${pages.length} pages`);
-  for (const p of ['/', '/features/', '/demos/', '/starters/', '/pricing/', '/community/', '/roadmap/', '/samples/', '/blog/', '/contact/', '/privacy/', '/changelog/', '/docs/', '/docs/quick-start/']) {
+  for (const p of ['/', '/features/', '/tour/', '/demos/', '/starters/', '/pricing/', '/community/', '/roadmap/', '/samples/', '/blog/', '/contact/', '/privacy/', '/changelog/', '/docs/', '/docs/quick-start/']) {
     assert.equal(responses.get(p)?.status, 200, `${p} → ${responses.get(p)?.status}`);
   }
   for (const fw of ['nextjs', 'astro', 'nuxt', 'sveltekit', 'aspnetcore']) assert.equal(responses.get(`/start/${fw}/`)?.status, 200, `/start/${fw}/`);
   assert.equal(responses.get(MISSING).status, 404);
+});
+
+test('the docs: feature pages render, and the sidebar groups them', () => {
+  const groups = ['Get started', 'Content', 'Forms and commerce', 'Site settings', 'Delivery', 'Operating', 'Build'];
+  const pagesByGroup = {
+    'Forms and commerce': ['/docs/forms/', '/docs/products/', '/docs/commerce/', '/docs/orders/'],
+    'Site settings': ['/docs/themes/', '/docs/analytics/'],
+    Operating: ['/docs/team-roles/', '/docs/audit-log/'],
+    Build: ['/docs/cli/'],
+  };
+  for (const paths of Object.values(pagesByGroup)) for (const p of paths) assert.equal(responses.get(p)?.status, 200, `${p} → ${responses.get(p)?.status}`);
+  const page = responses.get('/docs/forms/').text;
+  const navStart = page.indexOf('aria-label="Guide"');
+  const html = page.slice(navStart, page.indexOf('</nav>', navStart));
+  const labels = [...html.matchAll(/<p class="group-label"[^>]*>([^<]+)<\/p>/g)].map((m) => m[1]);
+  assert.deepEqual(labels, groups, 'sidebar groups in order');
+  for (const [group, paths] of Object.entries(pagesByGroup)) {
+    const start = html.search(new RegExp(`<p class="group-label"[^>]*>${group}</p>`));
+    const end = html.indexOf('<p class="group-label"', start + 1);
+    const block = html.slice(start, end === -1 ? undefined : end);
+    for (const p of paths) assert.ok(block.includes(`href="${p}"`), `${p} is under ${group}`);
+  }
+  assert.match(html, /<a href="\/docs\/forms\/"[^>]*aria-current="page"/, 'the current page is marked');
+  assert.match(responses.get('/docs/').text, /href="\/docs\/orders\/"/, 'the docs index links the new pages');
 });
 
 for (const page of pages) {
@@ -291,6 +315,41 @@ test('sitemap lists page images with the image and video namespaces (spec 063)',
   const images = [...child.matchAll(/<image:loc>([^<]+)<\/image:loc>/g)].map((m) => m[1]);
   assert.ok(images.length >= 5, `only ${images.length} image entries`);
   for (const loc of images) assert.match(loc, /^https?:\/\//);
+});
+
+test('product videos: players that load nothing up front, VideoObjects and video sitemap entries', () => {
+  const ld = (html) =>
+    [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1])).filter((n) => n['@type'] === 'VideoObject');
+  const players = (html) => [...html.matchAll(/<video\s[^>]*>/g)].map((m) => m[0]);
+  for (const [path, count] of [['/', 1], ['/features/', 7], ['/tour/', 8]]) {
+    const html = responses.get(path).text;
+    const tags = players(html);
+    assert.equal(tags.length, count, `${path}: ${tags.length} players`);
+    for (const tag of tags) {
+      assert.match(tag, /\scontrols[\s>]/, 'controls');
+      assert.match(tag, /\spreload="none"/, 'preload none');
+      assert.match(tag, /\splaysinline/, 'playsinline');
+      assert.doesNotMatch(tag, /\sautoplay/, 'never autoplays');
+      assert.match(tag, /\sdata-poster="[^"]+\.jpg"/, 'a poster, set near the viewport');
+      assert.match(tag, /\saria-label="Video: [^"]+"/, 'named');
+    }
+    const objects = ld(html);
+    assert.equal(objects.length, count, `${path}: ${objects.length} VideoObjects`);
+    for (const o of objects) {
+      assert.ok(o.name && o.description && o.thumbnailUrl && o.contentUrl, `${path}: VideoObject fields`);
+      assert.equal(o.uploadDate, '2026-12-17');
+      assert.match(o.duration, /^PT(\d+M)?(\d+S)?$/);
+      assert.match(o.contentUrl, /^https?:\/\/.+\.mp4$/);
+    }
+  }
+  assert.match(responses.get('/').text, /<a href="\/tour\/"[^>]*>Take the video tour →<\/a>/, 'the home section links to the tour');
+  const child = responses.get('/sitemap-0.xml').text;
+  for (const [path, count] of [['/', 1], ['/features/', 7], ['/tour/', 8]]) {
+    const entry = child.match(new RegExp(`<url><loc>${SITE}${path}</loc>.*?</url>`))?.[0] ?? '';
+    assert.equal((entry.match(/<video:video>/g) ?? []).length, count, `${path}: video sitemap entries`);
+  }
+  assert.match(child, /<video:content_loc>[^<]+video-overview-reel\.mp4<\/video:content_loc>/);
+  assert.match(child, /<video:publication_date>2026-12-17<\/video:publication_date>/);
 });
 
 test('robots.txt, llms.txt, llms-full.txt and RSS', () => {

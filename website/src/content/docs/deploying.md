@@ -4,7 +4,7 @@ description: What a production Loomwork installation needs, and how it maps to a
 updated: 2026-12-17
 ---
 
-> **Templates are coming.** Ready-made deployment templates (a production compose file, an Azure template, Terraform modules for AWS and Google Cloud, and platform-host files) are planned. Until they ship, this page describes the shape of a deployment so you can build your own. It is an overview, not a step-by-step guide.
+> **Templates.** Ready-made deployment templates are in [`deploy/`](https://github.com/sirforce/loomwork/tree/main/deploy): a production compose file for a single Docker host, an Azure template, Terraform for AWS and Google Cloud, and files for Fly.io, Render and Railway. Each has its own README. This page describes the shape of a deployment so you can adapt them or build your own.
 
 ## What runs
 
@@ -41,6 +41,8 @@ Only the API (for your sites) and the Admin UI (for editors) need public HTTPS e
 | `CORS_ORIGINS` | API | Origins allowed to call the API from browsers |
 | `STORAGE_DRIVER` and storage settings | API, worker | See [Media and storage](/docs/media-storage/) |
 | `AUDIT_RETENTION_UNSCOPED` | API, worker, Admin UI | Optional: how long to keep audit entries that belong to no tenant (`30d` … `730d`); unset keeps them |
+| Form email (`RESEND_API_KEY`, `FORMS_FROM`, optional `FORMS_NOTIFY_TO`) and form spam protection (`TURNSTILE_SECRET_KEY`) | API, worker | Optional; see [Forms](/docs/forms/#email-notifications) |
+| `COMMERCE_SECRET_KEY` | API, worker | Required to sell; see [Checkout and payments](/docs/commerce/#api-settings) |
 | Email (`RESEND_API_KEY`, `EMAIL_FROM`: password reset, verification, invitations) and Google sign-in (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`) | Admin UI | Optional |
 
 Generate secrets with `openssl rand -hex 32`.
@@ -76,7 +78,7 @@ Railway, Render and Fly.io can each run the three containers with managed Postgr
 
 ## Scheduled jobs
 
-The worker schedules its own daily jobs, including the API's audit prune. The Admin UI has one job you schedule yourself: `audit:prune`, which deletes Admin audit entries older than each tenant's retention setting. Run it once a day with your platform's scheduler (a cron job, a scheduled container task, or a cron service), using the admin `tools` image and the admin `DATABASE_URL`. It does nothing for tenants that keep entries forever, the default. Pruned entries cannot be recovered; see [Security hardening](/docs/security/#retention-and-pruning).
+The worker schedules its own daily jobs, including the API's audit prune. The Admin UI has one job you schedule yourself: `audit:prune`, which deletes Admin audit entries older than each tenant's retention setting. Run it once a day with your platform's scheduler (a cron job, a scheduled container task, or a cron service), using the admin `tools` image and the admin `DATABASE_URL`. It does nothing for tenants that keep entries forever, the default. Pruned entries cannot be recovered; see [Audit log and retention](/docs/audit-log/#retention-and-pruning).
 
 ## Scaling
 

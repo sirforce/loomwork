@@ -12,6 +12,7 @@ import {
   quickStartView,
   refId,
   sortItems,
+  videoView,
   type DemoView,
   type FaqView,
   type FeatureView,
@@ -21,6 +22,7 @@ import {
   type PostView,
   type QuickStartView,
   type Section,
+  type VideoView,
 } from './model';
 import { CMS_ROUTES, QUICK_START_TYPE } from '../routes';
 import { postNeighbours, type PostNav, type PostNavLink } from '../loomwork/post-nav';
@@ -30,11 +32,16 @@ export interface SectionData {
   frameworks: FrameworkView[];
   demos: DemoView[];
   faqs: FaqView[];
+  videos: VideoView[];
 }
 
-export const EMPTY_DATA: SectionData = { features: [], frameworks: [], demos: [], faqs: [] };
+export const EMPTY_DATA: SectionData = { features: [], frameworks: [], demos: [], faqs: [], videos: [] };
 
-export const loadFeatures = async () => sortItems(await getItems('features')).map(featureView);
+/** The product videos (collection `videos`); none when the collection doesn't exist yet. */
+export const loadVideos = async (): Promise<VideoView[]> =>
+  sortItems(await getItems('videos').catch(() => [])).flatMap((i) => videoView(i) ?? []);
+/** Features, with the video each one shows on /features/ when `videos` are given. */
+export const loadFeatures = async (videos: VideoView[] = []) => sortItems(await getItems('features')).map((i) => featureView(i, videos));
 export const loadFrameworks = async () => sortItems(await getItems('frameworks')).map(frameworkView);
 export async function loadDemos(): Promise<DemoView[]> {
   const [demos, frameworks] = await Promise.all([getItems('demos'), getItems('frameworks')]);
@@ -53,14 +60,18 @@ export async function sectionData(sections: Section[], extra: Array<keyof Sectio
   for (const s of sections) {
     if (s.type === 'collection_list' && typeof s.fields.collection === 'string') need.add(s.fields.collection);
     if (s.type === 'faq_list') need.add('faqs');
+    if (s.type === 'video') need.add('videos');
+    // The detailed feature list shows each feature's video
+    if (s.type === 'collection_list' && s.fields.collection === 'features' && s.fields.layout === 'detailed') need.add('videos');
   }
+  const videos = need.has('videos') ? await loadVideos() : [];
   const [features, frameworks, demos, faqs] = await Promise.all([
-    need.has('features') ? loadFeatures() : [],
+    need.has('features') ? loadFeatures(videos) : [],
     need.has('frameworks') ? loadFrameworks() : [],
     need.has('demos') ? loadDemos() : [],
     need.has('faqs') ? loadFaqs() : [],
   ]);
-  return { features, frameworks, demos, faqs };
+  return { features, frameworks, demos, faqs, videos };
 }
 
 /** The FAQs a faq_list section picks, in its order (references by id or expanded). */
@@ -117,4 +128,4 @@ export async function loadQuickStarts(): Promise<Array<{ slug: string; title: st
   });
 }
 
-export type { DemoView, FaqView, FeatureView, FrameworkView, PageView, PostView, QuickStartView, Section };
+export type { DemoView, FaqView, FeatureView, FrameworkView, PageView, PostView, QuickStartView, Section, VideoView };

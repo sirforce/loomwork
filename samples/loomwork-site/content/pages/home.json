@@ -14,6 +14,18 @@
     "secondary_cta_url": "/demos/",
     "sections": [
       {
+        "type": "video",
+        "fields": {
+          "eyebrow": "See it in action",
+          "heading": "One CMS behind seven very different sites",
+          "intro": "A minute and a half of the real thing: editing, blogging, forms with a pipeline, a catalog and cart, theming, media and the audit log, on the live demos.",
+          "video": "@videos/overview-reel",
+          "show_transcript": true,
+          "link_label": "Take the video tour",
+          "link_url": "/tour/"
+        }
+      },
+      {
         "type": "card_grid",
         "fields": {
           "eyebrow": "What it is",

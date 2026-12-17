@@ -28,17 +28,16 @@ export const AUTHOR = { name: 'Brent Ferree', url: 'https://brentferree.com/loom
 
 /** Docs sidebar: groups in order; pages are matched by slug (the file name). */
 export const DOCS_SIDEBAR: { label: string; items: string[] }[] = [
-  { label: 'Getting started', items: ['index', 'quick-start', 'build-with-ai'] },
-  { label: 'Concepts', items: ['concepts', 'content-modeling'] },
-  {
-    label: 'Building sites',
-    items: ['delivery-api', 'api-reference', 'seo', 'sitemaps-robots-llms', 'banners', 'social', 'webhooks', 'preview', 'localization', 'commerce'],
-  },
+  { label: 'Get started', items: ['index', 'quick-start', 'concepts'] },
+  { label: 'Content', items: ['content-modeling', 'localization', 'media-storage', 'workflow-scheduling'] },
+  { label: 'Forms and commerce', items: ['forms', 'products', 'commerce', 'orders'] },
+  { label: 'Site settings', items: ['seo', 'sitemaps-robots-llms', 'social', 'banners', 'themes', 'analytics'] },
+  { label: 'Delivery', items: ['delivery-api', 'api-reference', 'preview', 'webhooks'] },
   {
     label: 'Operating',
-    items: ['media-storage', 'environments-keys', 'backups', 'workflow-scheduling', 'deploying', 'security'],
+    items: ['environments-keys', 'team-roles', 'audit-log', 'backups', 'deploying', 'security'],
   },
-  { label: 'Project', items: ['contributing'] },
+  { label: 'Build', items: ['cli', 'build-with-ai', 'contributing'] },
 ];
 
 /** URL of a docs entry from its collection id. */

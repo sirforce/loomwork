@@ -33,6 +33,18 @@ title and comment metadata set, each well under 25 MB.
 | 07 | [Audit, roles, backups and a safe demo login](07-trust-operations/) | 0:56 | The audit log and one entry (field names, never values), roles per environment, backups and export, the sample gallery with a dry run, and the public read-only demo login with masked personal data. |
 | 08 | [One CMS behind seven very different sites](08-overview-reel/) | 1:32 | The overview reel: 16 moments from 01–07, one caption each, ending on the Loomwork end card. |
 
+## On the website
+
+www.loomwork.link serves the videos as CMS media (Loomwork showing its own video support), not from this folder:
+the web cuts live in the `loomwork-site` sample set as `samples/loomwork-site/media/video-<topic>.mp4` and
+`video-<topic>-poster.jpg` (16:9 only, 1280×720 H.264 without an audio track, `+faststart`, each under 4 MB), made
+from the 16:9 files here by `pnpm marketing:web-cuts` (then `pnpm media:metadata loomwork-site`). Their titles,
+captions, lengths and transcripts (from `captions.srt`) are items of the `videos` collection
+(`samples/loomwork-site/content/items/videos.json`); the home page shows 08, each feature on `/features/` its own
+video, and `/tour/` all eight. After re-recording, re-run the web cuts and ship them with
+`pnpm showcase:provision --merge --only loomwork-site` (see `deploy/railway/loomwork-link.md`). The files here stay
+out of the public repository (`scripts/public-exclude.txt`); the web cuts in the sample set are public.
+
 ## Suggested post copy
 
 Draft copy, in the voice of `../messaging.md`. Swap `[[LINK]]` for the public repo or site link before posting.
@@ -76,8 +88,8 @@ Draft copy, in the voice of `../messaging.md`. Swap `[[LINK]]` for the public re
 
 | Place | Video |
 |---|---|
-| loomwork.link home page hero / "see it working" | 08 (16:9, muted autoplay loop, `poster.jpg`) |
-| loomwork.link feature sections | 01 content, 02 blog, 03 forms, 04 commerce, 05 theming, 06 media, 07 security and operations |
+| loomwork.link home page, "See it in action" | 08 (web cut, click to play, poster) |
+| loomwork.link `/features/` and `/tour/` (all eight) | 01 Admin UI, 02 content modeling, 03 forms, 04 commerce, 05 SEO and sharing, 06 media, 07 operations |
 | brentferree.com project page | 08, with 03 and 07 as the "details you don't see by browsing" examples |
 | X / LinkedIn launch thread | 08 first, then one feature video per post (1:1 cut in feeds) |
 | Reels / Shorts / TikTok | 9:16 cuts of 05, 03 and 08 |

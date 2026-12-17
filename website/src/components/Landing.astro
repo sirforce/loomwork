@@ -8,6 +8,7 @@ import Hero from './Hero.astro';
 import Sections from './Sections.astro';
 import type { PageView } from '../lib/cms/model';
 import type { SectionData } from '../lib/cms/site';
+import { pageVideos, videoObject } from '../lib/videos';
 interface Props {
   page: PageView;
   data: SectionData;
@@ -16,12 +17,14 @@ interface Props {
   home?: boolean;
 }
 const { page, data, path, jsonLd = [], home = false } = Astro.props;
+// Every video the page shows gets its VideoObject
+const videos = pageVideos(page.sections, data).map((v) => videoObject(v, path));
 ---
 <Base
   title={home ? undefined : page.title}
   description={page.description}
   trail={home ? [] : [{ name: page.title, path }]}
-  jsonLd={jsonLd}
+  jsonLd={[...jsonLd, ...videos]}
 >
   <Hero page={page} home={home} />
   <slot />

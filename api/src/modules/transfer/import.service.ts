@@ -266,10 +266,14 @@ export async function importPackage(
         report.skipped.collection_items++;
         continue;
       }
-      // Within the same environment refs are the real numeric ids; elsewhere they are fresh items
+      // Within the same environment refs are the real numeric ids. From elsewhere, merge and skip_existing match an
+      // item of the same collection by its `slug` field (packages built from samples or another environment), so
+      // importing a newer package updates items instead of adding copies; without a slug they are fresh items.
       const existing = sameEnvironment
         ? await tx.collectionItem.findFirst({ where: { organizationId, numericId: item.ref, collectionId: col.id } })
-        : null;
+        : mode !== 'replace'
+          ? await findItemBySlug(tx, organizationId, col.id, item.versions)
+          : null;
       let numericId = existing?.numericId;
       if (numericId === undefined) {
         const org = await tx.organization.update({ where: { id: organizationId }, data: { collectionItemCounter: { increment: 1 } }, select: { collectionItemCounter: true } });
@@ -430,6 +434,18 @@ export async function importPackage(
 }
 
 class DryRunRollback extends Error {}
+
+/** The item of a collection whose content has the same `slug` field as the package item's, if any. */
+async function findItemBySlug(tx: Tx, organizationId: string, collectionId: string, versions: Array<{ fields: Record<string, unknown> }>) {
+  const slug = versions.map((v) => v.fields?.slug).find((x): x is string => typeof x === 'string' && x.trim() !== '');
+  if (!slug) return null;
+  const match = await tx.collectionItemVersion.findFirst({
+    where: { fields: { path: ['slug'], equals: slug }, collectionItem: { organizationId, collectionId, deletedAt: null } },
+    orderBy: { createdAt: 'desc' },
+    select: { collectionItem: true },
+  });
+  return match?.collectionItem ?? null;
+}
 
 function mediaRow(organizationId: string, m: LoomworkPackage['media'][number], url: string, storageKey: string) {
   return {

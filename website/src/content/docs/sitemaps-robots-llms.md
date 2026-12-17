@@ -5,8 +5,6 @@ description: Serve sitemaps, robots.txt with AI crawler rules, llms.txt, Markdow
 updated: 2026-12-16
 ---
 
-> **In development** with [spec 039](https://github.com/sirforce/loomwork/blob/main/specs/039-seo-sharing-structured-data.md), except the blog sitemap and feeds, which work today. Details may change before release.
-
 Your site should serve these files at its own URLs. The API generates them per environment, and your site passes them through.
 
 ## Routes

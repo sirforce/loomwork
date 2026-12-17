@@ -1,8 +1,12 @@
 /**
  * The loomwork.link showcase (spec 058 §1):
  *
- *   pnpm showcase:provision [--local] [--reimport] [--only <set>,<set>]
+ *   pnpm showcase:provision [--local] [--reimport | --merge] [--only <set>,<set>]
  *   pnpm showcase:reset [set]
+ *
+ * Production content is imported once and then kept. --reimport replaces it with the package (everything else in
+ * the environment is deleted); --merge imports the package over it (items created or updated with a new version,
+ * nothing deleted, media files already there reused), e.g. to ship new www content.
  *
  * Runs against the Admin database and the CMS API, like the bootstrap:
  *   DATABASE_URL               Admin database (for Railway: the Postgres public URL of cms_admin)
@@ -31,11 +35,12 @@ for (const file of ['.env.local', '.env']) {
 const REPO = process.env.SHOWCASE_REPO || path.resolve(process.cwd(), path.basename(process.cwd()) === 'admin' ? '..' : '.');
 
 function parseArgs(argv: string[]) {
-  const out = { command: argv[0], local: false, reimport: false, only: [] as string[], set: undefined as string | undefined };
+  const out = { command: argv[0], local: false, reimport: false, merge: false, only: [] as string[], set: undefined as string | undefined };
   for (let i = 1; i < argv.length; i++) {
     const a = argv[i]!;
     if (a === '--local') out.local = true;
     else if (a === '--reimport') out.reimport = true;
+    else if (a === '--merge') out.merge = true;
     else if (a === '--only') out.only = (argv[++i] ?? '').split(',').filter(Boolean);
     else if (!a.startsWith('--') && !out.set) out.set = a;
   }
@@ -43,9 +48,9 @@ function parseArgs(argv: string[]) {
 }
 
 async function main() {
-  const { command, local, reimport, only, set } = parseArgs(process.argv.slice(2));
-  if (command !== 'provision' && command !== 'reset') {
-    console.error('Usage: showcase provision [--local] [--reimport] [--only <set>,...] | showcase reset [set]');
+  const { command, local, reimport, merge, only, set } = parseArgs(process.argv.slice(2));
+  if ((command !== 'provision' && command !== 'reset') || (reimport && merge)) {
+    console.error('Usage: showcase provision [--local] [--reimport | --merge] [--only <set>,...] | showcase reset [set]');
     process.exit(2);
   }
   for (const name of ['DATABASE_URL', 'PROVISIONING_SECRET', 'KEY_ENCRYPTION_SECRET']) {
@@ -134,6 +139,18 @@ async function main() {
       updateWebhook: async (env, id, w) => void (await api(env, 'PATCH', `/v2/admin/webhooks/${encodeURIComponent(id)}`, w)),
       configureStripe: async (env, credentials) =>
         void (await api(env, 'PATCH', '/v2/admin/commerce/providers/stripe/', { enabled: true, mode: 'test', credentials })),
+      listMedia: async (env) => {
+        const out: Array<{ filename: string; size: number; url: string }> = [];
+        for (let page = 1; page <= 100; page++) {
+          const body = (await api(env, 'GET', `/v2/media/?page=${page}&page_size=100`)) as {
+            data?: Array<{ filename: string; size: number; url: string }>;
+            meta?: { next_page?: number | null };
+          };
+          out.push(...(body.data ?? []).map((m) => ({ filename: m.filename, size: m.size, url: m.url })));
+          if (!body.meta?.next_page) break;
+        }
+        return out;
+      },
     },
     internal: { setRetention: setEnvironmentRetention, setFormsNotifyTo },
     ensureSiteKey: async (environmentId, name) => {
@@ -192,6 +209,7 @@ async function main() {
 
     const result = await sc.runShowcaseProvision(manifest, target, deps, {
       reimport,
+      merge,
       only,
       visitorPassword: process.env[manifest.visitor.password_env],
       previous,

@@ -1,0 +1,98 @@
+---
+/**
+ * A product video from the CMS (`videos` collection): a native player that loads nothing until asked
+ * (`preload="none"`), in a 16:9 box so nothing shifts, with its poster set when the player comes near the viewport
+ * (posters of players far down a page aren't downloaded up front). Never autoplays. The videos are silent with
+ * captions burned in; the transcript (the same captions as text) and what the video shows are in a disclosure.
+ *
+ * `title`: show the title in the caption (off when a heading next to the player already names it).
+ */
+import type { VideoView } from '../lib/cms/model';
+import { videoAnchor } from '../lib/videos';
+interface Props {
+  video: VideoView;
+  title?: boolean;
+  transcript?: boolean;
+  /** Give the figure the video's anchor (#video-<slug>) */
+  anchor?: boolean;
+  /** Repeat what the video shows above the transcript (off when the page already shows it) */
+  about?: boolean;
+  class?: string;
+}
+const { video: v, title = true, transcript = true, anchor = false, about = true, class: cls } = Astro.props;
+const base = videoAnchor(v);
+const titleId = `${base}-title`;
+const descId = `${base}-desc`;
+const meta = [v.length, 'silent, captions on screen'].filter(Boolean).join(' · ');
+const label = `Video: ${v.title}${v.length ? ` (${v.length})` : ''}`;
+---
+<figure class:list={['video', cls]} id={anchor ? base : undefined}>
+  <div class="video-frame">
+    <video
+      controls
+      preload="none"
+      playsinline
+      width="1280"
+      height="720"
+      data-poster={v.poster ?? undefined}
+      aria-label={label}
+      aria-describedby={v.caption || v.description ? descId : undefined}
+    >
+      <source src={v.src} type="video/mp4" />
+      <p>Your browser can't play this video here. <a href={v.src}>Download it (MP4)</a>.</p>
+    </video>
+  </div>
+  <figcaption class="video-caption">
+    {
+      title && (
+        <span class="video-title" id={titleId}>
+          {v.title}
+        </span>
+      )
+    }
+    <span class="video-meta">{meta}</span>
+    {(v.caption || v.description) && <span class="visually-hidden" id={descId}>{v.description ?? v.caption}</span>}
+    {
+      transcript && v.transcript.length > 0 && (
+        <details class="video-transcript">
+          <summary>Transcript</summary>
+          {about && v.description && <p>{v.description}</p>}
+          <ol>
+            {v.transcript.map((l) => (
+              <li>{l}</li>
+            ))}
+          </ol>
+        </details>
+      )
+    }
+  </figcaption>
+</figure>
+
+<script>
+  // Posters: set when a player is within reach, so a page of videos doesn't download every poster on load
+  const players = document.querySelectorAll<HTMLVideoElement>('video[data-poster]');
+  const show = (v: HTMLVideoElement) => {
+    if (v.dataset.poster && !v.poster) v.poster = v.dataset.poster;
+  };
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          show(e.target as HTMLVideoElement);
+          io.unobserve(e.target);
+        }
+      },
+      { rootMargin: '600px 0px' }
+    );
+    players.forEach((v) => io.observe(v));
+  } else players.forEach(show);
+  // One video at a time
+  document.addEventListener(
+    'play',
+    (e) => {
+      for (const v of document.querySelectorAll('video')) if (v !== e.target && !v.paused) v.pause();
+    },
+    true
+  );
+</script>

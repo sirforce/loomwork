@@ -1,7 +1,7 @@
 ---
-title: Commerce
-nav: Commerce
-description: Sell from a Loomwork site. Products and variants as content, server-side quotes, hosted checkout on Stripe, PayPal, Shopify or Amazon Pay, and orders.
+title: Commerce, checkout and payments
+nav: Checkout and payments
+description: Sell from a Loomwork site. Server-side quotes, hosted checkout on Stripe, PayPal, Shopify or Amazon Pay, provider setup and test-only installations.
 updated: 2026-12-17
 ---
 
@@ -9,68 +9,23 @@ Loomwork sites can sell. The catalog (products and their variants) is ordinary c
 Shoppers pay on the payment provider's hosted checkout, so card data never touches Loomwork or your site. Paid
 orders come back through the provider's signed webhooks and show up under **Commerce → Orders**.
 
+| Page | What it covers |
+|---|---|
+| [Products](/docs/products/) | Installing the catalog, products, categories and variants, listing them on your site |
+| Checkout and payments (this page) | Quotes, checkout, provider setup, test-only installations, API settings |
+| [Orders](/docs/orders/) | The orders list, statuses, fulfilment, CSV export, the admin API and order webhooks |
+
 > Money is always an integer in minor units: `1800` is $18.00, `500` is ¥500. Every cart is re-priced on the server
 > from the published catalog; the API never trusts a price sent by a browser.
 
 Out of scope for 1.0, and left to the provider's checkout: tax calculation, shipping rates, inventory reservations,
 and discounts beyond what the provider's checkout supports.
 
-## Model the catalog
+## Products
 
-Open **Settings → Commerce** and choose **Install catalog** (or `POST /v2/admin/commerce/catalog/install/` with a
-write key). It adds two collections that use the normal editors, SEO, references, media and locales:
-
-| Collection | Fields |
-|---|---|
-| `products` | `title`, `slug`, `summary`, `description` (rich text), `images` (media, several), `image_alt`, `category` (a `product-categories` reference), `related` (product references), `status` (`active` or `archived`), `variants` |
-| `product-categories` | `title`, `slug`, `description`, `image` |
-
-`variants` is a repeater. Each variant has:
-
-| Field | Notes |
-|---|---|
-| `sku` | Unique in the environment. Carts and orders refer to SKUs. |
-| `title` | Optional; defaults to the option values (`340 g / Whole bean`) |
-| `options` | Name and value pairs, such as `size: 340 g` and `grind: Whole bean` |
-| `price`, `compare_at_price` | Minor units. The editor shows and accepts decimals (`18.00`) and stores `1800`. |
-| `currency` | ISO 4217 (`USD`, `EUR`, `JPY`). Currencies are per variant; a cart may contain one currency only. |
-| `stock` | A whole number, or blank for untracked. Paid orders decrement it. |
-| `weight_grams`, `image` | Optional |
-| `shopify_variant_id` | Only for Shopify checkout: the numeric variant id or its `gid://shopify/ProductVariant/…` |
-
-Installing is idempotent. If you already have a `products` collection, the missing fields are added and nothing is
-removed; a collection that uses `name` and `image` keeps them, and the commerce API reads them in place of `title`
-and `images`. Only **published** products with status **active** and at least one valid variant are for sale.
-The catalog travels with exports, backups and restores like any other content. Orders and payment credentials never do.
-
-The sample sets ship with small catalogs: Ember & Oak's twelve coffees in two sizes and two grinds plus brewing gear,
-Harbor Table's gift cards and cookbook, Relay's add-on packs, Wayfarer Journal's guidebooks and map prints, and
-Northlight Studio's art prints.
-
-## Show products
-
-All public commerce endpoints take a **read key**. Call them from your site's server.
-
-```bash
-curl -H "Authorization: Bearer $LOOMWORK_READ_TOKEN" "$LOOMWORK_API_URL/v2/commerce/products/?category=single-origin"
-```
-
-```json
-{
-  "data": [{
-    "id": 12, "slug": "guji-highlands", "title": "Guji Highlands", "summary": "…",
-    "images": [{ "url": "https://…/bag-guji-highlands.png", "alt": "…" }],
-    "category": { "slug": "single-origin", "title": "Single origins" },
-    "price_range": { "min": 2100, "max": 5450, "currency": "USD" },
-    "variants": [{ "sku": "EO-ETH-GUJ-340-WB", "title": "340 g / Whole bean", "options": { "size": "340 g", "grind": "Whole bean" },
-      "price": 2100, "compare_at_price": null, "currency": "USD", "in_stock": true, "stock": 40, "image": null }]
-  }],
-  "meta": { "count": 12, "previous_page": null, "next_page": null }
-}
-```
-
-`GET /v2/commerce/products/{slug}/` adds `description`, `related` products and the resolved `seo`. Use the variants
-for a variant picker and for `Product` and `Offer` JSON-LD.
+The catalog lives in two collections, `products` and `product-categories`, added by **Settings → Commerce →
+Install catalog**. Each product has variants with a SKU, options, price, currency and stock. See
+[Products](/docs/products/).
 
 ## Quote, then check out
 
@@ -197,50 +152,13 @@ report `test_mode: true`.
 
 ## Orders
 
-**Commerce → Orders** lists orders with filters for status, fulfilment, provider, date and a search (order id,
-email, name or provider reference), a CSV export, and a **Test mode** badge on test orders. The detail view shows the
-lines, totals, customer and shipping address, a link to the payment in the provider's dashboard, and the timeline.
+Each checkout records an order, which moves to `paid`, `failed`, `canceled` or `refunded` as the provider reports
+back. Editors find, fulfil and export orders under **Commerce → Orders**, and webhooks (`order.paid`, `order.all`, …)
+tell other systems. See [Orders](/docs/orders/).
 
-| Status | Set by |
-|---|---|
-| `pending` | Checkout started |
-| `paid` | The provider's webhook (Stripe, Shopify), the PayPal capture or the Amazon Pay completion. Tracked stock is decremented. |
-| `failed` | The payment was declined, or the provider refused to start the checkout |
-| `canceled` | The checkout expired or the order was canceled at the provider |
-| `refunded` | A full refund at the provider |
+### Order webhooks
 
-Statuses only move forward (pending → paid, failed or canceled; failed → paid or canceled; paid → refunded), so a
-late or replayed event can't undo a payment, and each provider event id is handled once. Editors set
-`fulfillment_status` (`unfulfilled`, `fulfilled`, `returned`) and notes; every change is on the timeline with who made
-it, and in the audit log.
-
-Admin endpoints (write key) are under `/v2/admin/commerce/`: `settings/`, `providers/{provider}/` (PATCH),
-`providers/{provider}/test/`, `catalog/install/`, `orders/`, `orders/{id}/` (GET, PATCH) and `orders/export.csv`.
-The [API reference](/docs/api-reference/) lists them under "Commerce" and "Admin Commerce".
-
-## Order webhooks
-
-Subscribe a webhook (Settings → Webhooks) to `order.created`, `order.paid`, `order.failed`, `order.refunded`,
-`order.canceled`, `order.fulfilled` or `order.all` to tell a fulfilment system, a chat channel or an accounting tool.
-The body is the standard envelope with the order, without the customer's personal data:
-
-```json
-{
-  "event": "order.paid",
-  "timestamp": "2026-12-17T10:00:00.000Z",
-  "data": {
-    "order": {
-      "id": "cm6…", "status": "paid", "fulfillment_status": "unfulfilled", "provider": "stripe", "provider_ref": "cs_test_…",
-      "currency": "USD", "subtotal": 4200, "tax": 0, "shipping": 0, "total": 4200, "test_mode": true,
-      "lines": [{ "sku": "EO-ETH-GUJ-340-WB", "title": "Guji Highlands", "variant_title": "340 g / Whole bean", "quantity": 2, "unit_price": 2100, "total": 4200 }],
-      "created_at": "2026-12-17T09:58:00.000Z", "paid_at": "2026-12-17T10:00:00.000Z"
-    }
-  }
-}
-```
-
-Delivery, signatures and retries work as for [content webhooks](/docs/webhooks/). Fetch the order with a write key
-if you need the customer's details.
+The `order.*` events and their body are described in [Orders](/docs/orders/#order-webhooks).
 
 ## API settings
 

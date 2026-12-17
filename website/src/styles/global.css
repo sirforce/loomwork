@@ -1436,3 +1436,96 @@ input[type='radio'][aria-invalid='true'] {
   outline: 2px solid var(--lw-danger, #b3261e);
   outline-offset: 2px;
 }
+
+/* --- Product videos (VideoPlayer.astro, VideoList.astro; the `video` section and the videos collection) ---------
+   A 16:9 box reserves the player's space before anything loads (no layout shift); the poster arrives as the player
+   nears the viewport. Themed through the same tokens as cards, so light and dark both work. */
+.video {
+  margin: 0;
+}
+.video-frame {
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--bg-sunken);
+  box-shadow: var(--shadow);
+}
+.video-frame video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: transparent;
+}
+.video-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  margin-top: 0.75rem;
+  font-size: 0.95rem;
+}
+.video-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--text);
+}
+.video-meta {
+  color: var(--text-muted);
+}
+.video-transcript {
+  flex-basis: 100%;
+  color: var(--text-muted);
+}
+.video-transcript summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--link);
+}
+.video-transcript ol {
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
+}
+.video-transcript li + li {
+  margin-top: 0.25rem;
+}
+.video-head {
+  max-width: 46rem;
+  margin-bottom: 2rem;
+}
+.video-wide {
+  max-width: 960px;
+}
+.video-section .more {
+  margin-top: 0.5rem;
+}
+.feature-video {
+  margin-top: 2.5rem;
+}
+.feature-video .video {
+  max-width: 860px;
+}
+.feature-video-label {
+  margin: 0 0 0.75rem;
+  font-weight: 600;
+}
+.video-grid {
+  list-style: none;
+  padding: 0;
+}
+.jump-meta {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 1024px) {
+  .split-video {
+    grid-template-columns: 2fr 3fr;
+  }
+  .split-video.split-left {
+    grid-template-columns: 3fr 2fr;
+  }
+}

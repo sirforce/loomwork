@@ -5,8 +5,6 @@ description: Render complete head tags from the API's resolved seo block, with t
 updated: 2026-12-16
 ---
 
-> **In development.** The `seo` block and the `/v2/seo/*` routes are being built now ([spec 039](https://github.com/sirforce/loomwork/blob/main/specs/039-seo-sharing-structured-data.md)). This page describes the specified behaviour; details may change before release. The client helpers below already exist.
-
 Search, sharing and structured data shouldn't be something every front end reimplements. Loomwork resolves them on the server: each page, post and collection item carries a ready-to-render `seo` block, so your site doesn't need to know any fallback rules.
 
 ## The `seo` block

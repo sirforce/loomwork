@@ -1,6 +1,10 @@
 ---
-/** Features from the CMS: cards (home page) or one section per feature with its points (features page). */
+/**
+ * Features from the CMS: cards (home page) or one section per feature with its points and, when it has one, its
+ * video (features page).
+ */
 import Picture from './Picture.astro';
+import VideoPlayer from './VideoPlayer.astro';
 import type { FeatureView } from '../lib/cms/model';
 interface Props {
   features: FeatureView[];
@@ -42,6 +46,14 @@ const badge = (status: string) => (status === 'Available' ? 'badge-ok' : 'badge-
             </div>
             {f.image && <Picture pic={f.image} class="art" lightbox caption={`${f.name}: ${f.summary}`} />}
           </div>
+          {f.video && (
+            <div class="container feature-video">
+              <p class="feature-video-label">
+                Watch it: <a href={`/tour/#video-${f.video.slug}`}>{f.video.title}</a>
+              </p>
+              <VideoPlayer video={f.video} title={false} />
+            </div>
+          )}
         </section>
       ))}
     </>

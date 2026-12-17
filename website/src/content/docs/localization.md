@@ -65,7 +65,7 @@ Decide per site whether to show fallback content, show a notice, or return 404 f
 
 ## URLs and hreflang
 
-A common pattern is the default locale at the root and other locales under a prefix: `/about` and `/fr/about`. The [`seo` block](/docs/seo/) (spec 039, in development) follows that pattern: canonical URLs for non-default locales get a `/{locale}` prefix, and `alternates` lists every locale of the item plus `x-default`, ready to render as `<link rel="alternate" hreflang="…">`.
+A common pattern is the default locale at the root and other locales under a prefix: `/about` and `/fr/about`. The [`seo` block](/docs/seo/) follows that pattern: canonical URLs for non-default locales get a `/{locale}` prefix, and `alternates` lists every locale of the item plus `x-default`, ready to render as `<link rel="alternate" hreflang="…">`.
 
 ## Feeds and search
 

@@ -18,7 +18,7 @@ import { MEDIA_BUDGETS, imageSize, mediaKind, mimeFor } from './lib/media.mjs';
 /** Collections that are text by design (no image field, or images are optional). */
 const TEXT_ONLY = new Set(['faqs', 'reviews', 'testimonials', 'careers', 'plans', 'availability']);
 /** Field keys that hold an item's lead image, in order of preference. */
-const LEAD_KEYS = ['image', 'images', 'hero_image', 'cover_image', 'featured_image', 'screenshot', 'portrait', 'logo'];
+const LEAD_KEYS = ['image', 'images', 'hero_image', 'cover_image', 'featured_image', 'screenshot', 'portrait', 'logo', 'poster'];
 const GALLERY_KEYS = ['gallery'];
 const LIMITS = { hero: 1600, card: 1200, bytes: 350 * 1024 };
 

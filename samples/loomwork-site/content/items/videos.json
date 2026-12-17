@@ -1,0 +1,186 @@
+[
+  {
+    "id": "overview-reel",
+    "fields": {
+      "title": "One CMS behind seven very different sites",
+      "slug": "overview-reel",
+      "video": "media:video-overview-reel.mp4",
+      "poster": "media:video-overview-reel-poster.jpg",
+      "poster_alt": "Still from the video “One CMS behind seven very different sites”, with its on-screen caption",
+      "caption": "Pages, posts, forms, shopping, theming, media and an audit trail: self-hosted and open source.",
+      "description": "Sixteen moments from the other seven videos, one caption each: editing a page, blogging, forms and their pipeline, a catalog and cart, theming, media and the audit log, across seven demo sites on five frameworks.",
+      "duration": 92,
+      "upload_date": "2026-12-17",
+      "transcript": "Edit a page: typed fields, autosave\nSave, and the site refreshes itself\nWrite in a rich-text editor\nShare links with no tracking scripts\nImages open in a lightbox\nBuild forms by drag and drop\nBranch, assign and notify every entry\nMulti-step forms with live calculations\nEntries arrive scored, tagged and assigned\nVariants, stock and a cart on the site\nHosted checkout; card data never touches the CMS\nTheme the site with a live preview\nContrast checked against WCAG AA, fixed in a click\nGalleries from the media library\nAn audit trail of every change, never the values\nA read-only demo login with personal data masked",
+      "sort_order": 10
+    },
+    "seo": {
+      "title": "One CMS behind seven very different sites | Loomwork",
+      "description": "Pages, posts, forms, shopping, theming, media and an audit trail: self-hosted and open source.",
+      "og_image": "media:video-overview-reel-poster.jpg",
+      "og_image_alt": "Still from the video “One CMS behind seven very different sites”, with its on-screen caption",
+      "schema_type": "WebPageElement"
+    }
+  },
+  {
+    "id": "edit-page",
+    "fields": {
+      "title": "Change a page, see the site update",
+      "slug": "edit-page",
+      "video": "media:video-edit-page.mp4",
+      "poster": "media:video-edit-page-poster.jpg",
+      "poster_alt": "Still from the video “Change a page, see the site update”, with its on-screen caption",
+      "caption": "Typed fields, autosave, search and share previews, and a webhook that refreshes the site.",
+      "description": "Ember & Oak's wholesale landing page: typed fields from the page type, autosave, the SEO tab's search and share preview and checklist, Save, then the Next.js site refreshed by a webhook, with no rebuild.",
+      "duration": 45,
+      "upload_date": "2026-12-17",
+      "transcript": "Pages: every page of the Ember & Oak site, each with its own type and fields\nA landing page: headline, text, hero image and buttons come from the page type\nChange the headline: changes save automatically as you type\nSearch and share preview: how the page looks in search results and when it is shared\nSave: the page is live, so the change is published straight away\nOn the site: a webhook tells the Next.js site to refresh the page; no rebuild, no deploy",
+      "sort_order": 20
+    },
+    "seo": {
+      "title": "Change a page, see the site update | Loomwork",
+      "description": "Typed fields, autosave, search and share previews, and a webhook that refreshes the site.",
+      "og_image": "media:video-edit-page-poster.jpg",
+      "og_image_alt": "Still from the video “Change a page, see the site update”, with its on-screen caption",
+      "schema_type": "WebPageElement"
+    }
+  },
+  {
+    "id": "blogging",
+    "fields": {
+      "title": "Write, illustrate, publish, share",
+      "slug": "blogging",
+      "video": "media:video-blogging.mp4",
+      "poster": "media:video-blogging-poster.jpg",
+      "poster_alt": "Still from the video “Write, illustrate, publish, share”, with its on-screen caption",
+      "caption": "A rich-text editor, featured images with alt text, then share links, previous/next and a lightbox on the site.",
+      "description": "A post in the rich-text editor (bold, a new opening note), swapping the featured image and its alt text, Save; then on the site: the note, the share bar (plain links, Copy link), previous and next posts and the image lightbox.",
+      "duration": 66,
+      "upload_date": "2026-12-17",
+      "transcript": "Blog posts: authors, categories, tags, scheduling and an SEO check for every post\nA post: title, summary and a rich-text body with headings, links and images\nWrite: add a note at the top of the post\nFeatured image: pick an image and describe it for screen readers and search\nSave: the post is published, so the site, its feeds and sitemap update\nOn the site: the new note and image, with the author, date and categories\nA share bar on every post: plain links, no tracking scripts from social networks\nPrevious and next posts: so readers keep going\nImages open in a lightbox: zoom, captions and keyboard support; without JavaScript it is a plain link",
+      "sort_order": 30
+    },
+    "seo": {
+      "title": "Write, illustrate, publish, share | Loomwork",
+      "description": "A rich-text editor, featured images with alt text, then share links, previous/next and a lightbox on the site.",
+      "og_image": "media:video-blogging-poster.jpg",
+      "og_image_alt": "Still from the video “Write, illustrate, publish, share”, with its on-screen caption",
+      "schema_type": "WebPageElement"
+    }
+  },
+  {
+    "id": "forms",
+    "fields": {
+      "title": "Forms with logic, and a pipeline behind them",
+      "slug": "forms",
+      "video": "media:video-forms.mp4",
+      "poster": "media:video-forms-poster.jpg",
+      "poster_alt": "Still from the video “Forms with logic, and a pipeline behind them”, with its on-screen caption",
+      "caption": "Drag-and-drop fields, steps, calculations and conditional endings; then branch, assign and notify every entry.",
+      "description": "Harbor Table's catering form: drag a field in and undo, steps and a calculated estimate, preview; the pipeline (branch at 40 guests, tag, assign, notify); a real submission on the Nuxt site with the live estimate and the large-party ending; then the entry in the inbox, scored, tagged and assigned, given a status and disposition.",
+      "duration": 86,
+      "upload_date": "2026-12-17",
+      "transcript": "The form builder: Harbor Table’s catering inquiry: 12 questions on 3 steps\nDrag a field in: 25 field types, from short text to ratings, files and calculations\nUndo is one keystroke: nothing reaches the site until you publish\nCalculations and steps: the estimate is guests × budget, worked out as people type\nPreview: try the form step by step before it goes live\nThe pipeline: what happens to every entry: branch, tag, assign, notify\nBranches: 40 guests or more goes to the events team, with a 24-hour deadline\nOn the site: the same form, step by step, on Harbor Table’s Nuxt site\nThe estimate updates as you type: 60 guests × $85\nA conditional ending: large parties hear from the events team\nThe inbox: the entry is in, spam-checked, scored, tagged and assigned\nStatus and disposition: track every inquiry to an outcome",
+      "sort_order": 40
+    },
+    "seo": {
+      "title": "Forms with logic, and a pipeline behind them | Loomwork",
+      "description": "Drag-and-drop fields, steps, calculations and conditional endings; then branch, assign and notify every entry.",
+      "og_image": "media:video-forms-poster.jpg",
+      "og_image_alt": "Still from the video “Forms with logic, and a pipeline behind them”, with its on-screen caption",
+      "schema_type": "WebPageElement"
+    }
+  },
+  {
+    "id": "shopping",
+    "fields": {
+      "title": "A catalog, a cart and hosted checkout",
+      "slug": "shopping",
+      "video": "media:video-shopping.mp4",
+      "poster": "media:video-shopping-poster.jpg",
+      "poster_alt": "Still from the video “A catalog, a cart and hosted checkout”, with its on-screen caption",
+      "caption": "Products with variants, SKUs and stock in the CMS; variant pickers and a cart on the site; payment on the provider’s page.",
+      "description": "A product in the catalog (fields, image alt text, variants with SKU, price and stock), the commerce settings (hosted checkout, test-only server, write-only credentials), then on the site: the variant picker, add to cart, the header badge, cart quantities and subtotal, and the demo-store notice.",
+      "duration": 65,
+      "upload_date": "2026-12-17",
+      "transcript": "The catalog: products are a collection: typed fields, editable like any content\nA product: origin, roast, tasting notes, price and a category\nProduct images: each with alt text for screen readers and search\nVariants: size and grind, each with its own SKU, price and stock\nCheckout happens on the payment provider’s hosted page: card data never touches Loomwork\nTest mode: this demo server refuses live keys, so no real payment is possible\nOn the site: the shop, rendered from the same catalog\nPick a variant: price, stock and SKU follow the choice, and the URL can be shared\nAdd to cart: the cart badge in the header updates\nThe cart: quantities, a server-checked subtotal and the hand-off to checkout\nA demo store: checkout would continue on the provider’s test page; here it stops before any payment",
+      "sort_order": 50
+    },
+    "seo": {
+      "title": "A catalog, a cart and hosted checkout | Loomwork",
+      "description": "Products with variants, SKUs and stock in the CMS; variant pickers and a cart on the site; payment on the provider’s page.",
+      "og_image": "media:video-shopping-poster.jpg",
+      "og_image_alt": "Still from the video “A catalog, a cart and hosted checkout”, with its on-screen caption",
+      "schema_type": "WebPageElement"
+    }
+  },
+  {
+    "id": "site-settings",
+    "fields": {
+      "title": "Theme, banners and social, without a developer",
+      "slug": "site-settings",
+      "video": "media:video-site-settings.mp4",
+      "poster": "media:video-site-settings-poster.jpg",
+      "poster_alt": "Still from the video “Theme, banners and social, without a developer”, with its on-screen caption",
+      "caption": "Presets with a live preview and contrast checks, scheduled notices, social links and share buttons.",
+      "description": "Theme presets with a live preview in light and dark, a failing contrast pair fixed with one click; the holiday banner (live status, tone, schedule) and dismissing it on the site; social profiles, share-button settings and the footer links.",
+      "duration": 78,
+      "upload_date": "2026-12-17",
+      "transcript": "The theme editor: colours, fonts and layout for the site, with a live preview\nStart from a preset: every field fills in, the preview follows\nContrast checks: every text colour is tested against WCAG AA as you edit\nFix: nudges the colour’s lightness, keeping its hue, until the pair passes\nBanners: notices across the whole site or on chosen pages, with start and end times\nTone and wording: the preview updates as you edit; colours stay readable\nScheduling: a time zone, a start and an end; it switches itself on and off\nOn the site: the notice sits under the header; visitors can dismiss it\nDismissed for good: remembered in the browser, no cookie\nSocial: profiles for the footer, and which share buttons posts get\nIn the footer: named links with rel=\"me\", no tracking scripts from the networks",
+      "sort_order": 60
+    },
+    "seo": {
+      "title": "Theme, banners and social, without a developer | Loomwork",
+      "description": "Presets with a live preview and contrast checks, scheduled notices, social links and share buttons.",
+      "og_image": "media:video-site-settings-poster.jpg",
+      "og_image_alt": "Still from the video “Theme, banners and social, without a developer”, with its on-screen caption",
+      "schema_type": "WebPageElement"
+    }
+  },
+  {
+    "id": "media",
+    "fields": {
+      "title": "A media library that feeds every site",
+      "slug": "media",
+      "video": "media:video-media.mp4",
+      "poster": "media:video-media-poster.jpg",
+      "poster_alt": "Still from the video “A media library that feeds every site”, with its on-screen caption",
+      "caption": "Upload to your own storage, then galleries and a lightbox with captions and credits on the site.",
+      "description": "An upload to Wayfarer Journal's media library and its details, then a destination gallery on the Astro site and the lightbox (caption, \"2 of 4\", keyboard).",
+      "duration": 41,
+      "upload_date": "2026-12-17",
+      "transcript": "The media library: every image, video and file of the Wayfarer Journal site\nUpload: drop a file or import from a URL; storage can be local, Azure Blob or S3-compatible\nUploaded: the new photo is in the library straight away\nDetails: type, size and dimensions; files are served from your own storage\nOn the site: a destination gallery on Wayfarer Journal’s Astro site\nThe lightbox: captions, credits, previous and next, and the keyboard",
+      "sort_order": 70
+    },
+    "seo": {
+      "title": "A media library that feeds every site | Loomwork",
+      "description": "Upload to your own storage, then galleries and a lightbox with captions and credits on the site.",
+      "og_image": "media:video-media-poster.jpg",
+      "og_image_alt": "Still from the video “A media library that feeds every site”, with its on-screen caption",
+      "schema_type": "WebPageElement"
+    }
+  },
+  {
+    "id": "trust-operations",
+    "fields": {
+      "title": "Audit, roles, backups and a safe demo login",
+      "slug": "trust-operations",
+      "video": "media:video-trust-operations.mp4",
+      "poster": "media:video-trust-operations-poster.jpg",
+      "poster_alt": "Still from the video “Audit, roles, backups and a safe demo login”, with its on-screen caption",
+      "caption": "Every change recorded without its values, roles per environment, one package format for backups and samples.",
+      "description": "The audit log and one entry (field names, never values), roles per environment, backups and export, the sample gallery with a dry run, and the public read-only demo login with masked personal data.",
+      "duration": 56,
+      "upload_date": "2026-12-17",
+      "transcript": "The audit log: who did what, where and when, in the Admin and through the API\nField names and counts, never the values: no content, passwords or keys\nRoles per environment: an editor in Staging can be a viewer in Production\nBackups and export: snapshots with media, and packages you can import anywhere\nSample sites: the same package format, checked against a published checksum\nA dry run first: it reports what would change and writes nothing\nThe public demo login: read-only, with personal data masked\nNo exports, no changes, no API keys: enforced on the server, not just hidden",
+      "sort_order": 80
+    },
+    "seo": {
+      "title": "Audit, roles, backups and a safe demo login | Loomwork",
+      "description": "Every change recorded without its values, roles per environment, one package format for backups and samples.",
+      "og_image": "media:video-trust-operations-poster.jpg",
+      "og_image_alt": "Still from the video “Audit, roles, backups and a safe demo login”, with its on-screen caption",
+      "schema_type": "WebPageElement"
+    }
+  }
+]

@@ -117,6 +117,17 @@ describe('Team Service', () => {
       expect(result).toEqual(mockInvites);
       expect(prisma.invite.findMany).toHaveBeenCalled();
     });
+
+    it('never returns invite tokens (any member can list invites)', async () => {
+      vi.mocked(prisma.invite.findMany).mockResolvedValue([
+        { id: 'invite-1', email: 'new@test.com', role: 'EDITOR', token: 'secret-token', environmentAccess: [] },
+      ] as never);
+
+      const result = await listInvites('tenant-1');
+
+      expect(result[0]).not.toHaveProperty('token');
+      expect(JSON.stringify(result)).not.toContain('secret-token');
+    });
   });
 
   describe('inviteMember', () => {

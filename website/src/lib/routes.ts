@@ -6,6 +6,7 @@ export const CMS_ROUTES: Record<string, { type: string; slug: string; eyebrow: s
   '/': { type: 'home', slug: 'home', eyebrow: 'Open-source headless CMS' },
   '/features/': { type: 'landing-page', slug: 'features', eyebrow: 'Features' },
   '/demos/': { type: 'landing-page', slug: 'demos', eyebrow: 'Live demos' },
+  '/tour/': { type: 'landing-page', slug: 'tour', eyebrow: 'Video tour' },
   '/starters/': { type: 'landing-page', slug: 'starters', eyebrow: 'Starters' },
   '/pricing/': { type: 'landing-page', slug: 'pricing', eyebrow: 'Pricing' },
   '/community/': { type: 'landing-page', slug: 'community', eyebrow: 'Community' },

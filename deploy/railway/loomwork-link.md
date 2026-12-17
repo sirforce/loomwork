@@ -311,6 +311,22 @@ needs it.
 Re-running provisioning is safe; it keeps existing keys and secrets. To put the demo content back, see
 [demo reset](#demo-reset).
 
+Content already in a Production environment is kept on later runs. To ship new **www** content from
+`samples/loomwork-site` (new pages, section types, the product videos) without replacing the tenant's content, merge
+it:
+
+```bash
+pnpm samples:build loomwork-site
+pnpm showcase:provision --merge --only loomwork-site
+```
+
+`--merge` runs a dry run, then imports in merge mode: page types and collections are updated, pages, posts and
+collection items are created or get a new version (items matched by their `slug`), forms get a new version, site
+settings from the package are merged (the base URL is kept), and nothing is deleted. Media files already in the
+environment (same name and size) are reused rather than uploaded again. Edits made in the CMS to the same pages or
+items are superseded by the package's version (still in their version history). `--reimport` instead replaces the
+environment with the package.
+
 ## 5. Sites
 
 One service per site, each from the GitHub repository with the root directory empty and **Settings →

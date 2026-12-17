@@ -8,6 +8,7 @@ import {
   formatVarsFile,
   parseVarsFile,
   REVALIDATE_EVENTS,
+  reuseExistingMedia,
   type ProvisionDeps,
   type ShowcaseManifest,
   type ProvisionTenant,
@@ -62,6 +63,7 @@ function world(opts: { packages?: string[] } = {}) {
         hook.secret = w.secret;
       }),
       configureStripe: vi.fn(async () => {}),
+      listMedia: vi.fn(async () => [{ filename: 'hero.webp', size: 10, url: 'https://media.example/org/imported/1-hero.webp' }]),
     },
     internal: {
       setRetention: vi.fn(async (env: string, r: unknown) => void retention.set(env, r)),
@@ -168,6 +170,47 @@ describe('showcase provisioning (spec 058 §1)', () => {
     vi.mocked(w.deps.cms.importPackage).mockClear();
     await runShowcaseProvision(manifest, target, w.deps, { reimport: true, only: ['relay'] });
     expect(vi.mocked(w.deps.cms.importPackage).mock.calls).toHaveLength(2);
+  });
+
+  it('merges with merge: dry run then a merge import over existing content, nothing replaced', async () => {
+    const w = world();
+    await runShowcaseProvision(manifest, target, w.deps);
+    vi.mocked(w.deps.cms.importPackage).mockClear();
+    await runShowcaseProvision(manifest, target, w.deps, { merge: true, only: ['relay'] });
+    const calls = vi.mocked(w.deps.cms.importPackage).mock.calls;
+    expect(calls.map((c) => c[2])).toEqual([
+      { mode: 'merge', dryRun: true },
+      { mode: 'merge', dryRun: false },
+    ]);
+    expect(w.deps.cms.listMedia).toHaveBeenCalledWith('relay-production');
+    expect(w.logs.some((l) => /merge/.test(l))).toBe(true);
+  });
+
+  it('an environment without content gets a full import even with merge', async () => {
+    const w = world();
+    await runShowcaseProvision(manifest, target, w.deps, { merge: true, only: ['relay'] });
+    expect(vi.mocked(w.deps.cms.importPackage).mock.calls.map((c) => c[2].mode)).toEqual(['replace', 'replace']);
+  });
+
+  it('merge reuses media files already in the environment (same name and size) instead of uploading copies', () => {
+    const pkg = {
+      format: 'loomwork-package',
+      media: [
+        { ref: 'hero.webp', filename: 'hero.webp', size: 10, url: 'https://samples.loomwork.local/s/hero.webp', data: 'AAA' },
+        { ref: 'new.mp4', filename: 'new.mp4', size: 99, url: 'https://samples.loomwork.local/s/new.mp4', data: 'BBB' },
+        { ref: 'logo.png', filename: 'logo.png', size: 7, url: 'https://samples.loomwork.local/s/logo.png', data: 'CCC' },
+      ],
+      pages: [{ slug: 'home', versions: [{ fields: { hero: 'https://samples.loomwork.local/s/hero.webp', video: 'https://samples.loomwork.local/s/new.mp4', logo: 'https://samples.loomwork.local/s/logo.png' } }] }],
+    };
+    const existing = [
+      { filename: 'hero.webp', size: 10, url: 'https://media.example/org/1-hero.webp' },
+      { filename: 'logo.png', size: 8, url: 'https://media.example/org/2-logo.png' }, // changed since: uploaded again
+    ];
+    const { pkg: out, reused } = reuseExistingMedia(pkg, existing);
+    expect(reused).toBe(1);
+    expect((out.media as Array<{ filename: string }>).map((m) => m.filename)).toEqual(['new.mp4', 'logo.png']);
+    expect(out.pages).toEqual([{ slug: 'home', versions: [{ fields: { hero: 'https://media.example/org/1-hero.webp', video: 'https://samples.loomwork.local/s/new.mp4', logo: 'https://samples.loomwork.local/s/logo.png' } }] }]);
+    expect(pkg.media).toHaveLength(3); // the input is untouched
   });
 
   it('makes the visitor a Viewer on the demo tenants only', async () => {

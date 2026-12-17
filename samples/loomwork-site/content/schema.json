@@ -74,6 +74,7 @@
               "steps",
               "code_sample",
               "collection_list",
+              "video",
               "plan",
               "roadmap_list",
               "link_cards",
@@ -594,7 +595,8 @@
                 "options": [
                   "features",
                   "frameworks",
-                  "demos"
+                  "demos",
+                  "videos"
                 ],
                 "required": true
               },
@@ -817,6 +819,50 @@
                 "name": "Text",
                 "key": "text",
                 "type": "long_text"
+              }
+            ]
+          },
+          "video": {
+            "name": "Video",
+            "fields": [
+              {
+                "name": "Eyebrow",
+                "key": "eyebrow",
+                "type": "short_text"
+              },
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Video",
+                "key": "video",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "videos",
+                "required": true
+              },
+              {
+                "name": "Show the transcript",
+                "key": "show_transcript",
+                "type": "boolean",
+                "default": true
+              },
+              {
+                "name": "Link label",
+                "key": "link_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Link URL",
+                "key": "link_url",
+                "type": "short_text"
               }
             ]
           }
@@ -915,6 +961,7 @@
               "steps",
               "code_sample",
               "collection_list",
+              "video",
               "plan",
               "roadmap_list",
               "link_cards",
@@ -1435,7 +1482,8 @@
                 "options": [
                   "features",
                   "frameworks",
-                  "demos"
+                  "demos",
+                  "videos"
                 ],
                 "required": true
               },
@@ -1658,6 +1706,50 @@
                 "name": "Text",
                 "key": "text",
                 "type": "long_text"
+              }
+            ]
+          },
+          "video": {
+            "name": "Video",
+            "fields": [
+              {
+                "name": "Eyebrow",
+                "key": "eyebrow",
+                "type": "short_text"
+              },
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Video",
+                "key": "video",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "videos",
+                "required": true
+              },
+              {
+                "name": "Show the transcript",
+                "key": "show_transcript",
+                "type": "boolean",
+                "default": true
+              },
+              {
+                "name": "Link label",
+                "key": "link_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Link URL",
+                "key": "link_url",
+                "type": "short_text"
               }
             ]
           }
@@ -2260,6 +2352,13 @@
             "type": "short_text"
           },
           {
+            "name": "Video",
+            "key": "video",
+            "type": "reference",
+            "reference_type": "collection",
+            "collection_key": "videos"
+          },
+          {
             "name": "Guide URL",
             "key": "doc_url",
             "type": "short_text"
@@ -2486,6 +2585,94 @@
           },
           "description_field": "fields.summary",
           "image_field": "fields.screenshot"
+        }
+      }
+    },
+    {
+      "key": "videos",
+      "name": "Videos",
+      "schema": {
+        "fields": [
+          {
+            "name": "Title",
+            "key": "title",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Slug",
+            "key": "slug",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Video (MP4)",
+            "key": "video",
+            "type": "media",
+            "required": true
+          },
+          {
+            "name": "Poster image",
+            "key": "poster",
+            "type": "media",
+            "required": true
+          },
+          {
+            "name": "Poster alt text",
+            "key": "poster_alt",
+            "type": "short_text"
+          },
+          {
+            "name": "Caption (one line)",
+            "key": "caption",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "What it shows",
+            "key": "description",
+            "type": "long_text",
+            "required": true
+          },
+          {
+            "name": "Length (seconds)",
+            "key": "duration",
+            "type": "number",
+            "required": true
+          },
+          {
+            "name": "Upload date",
+            "key": "upload_date",
+            "type": "date"
+          },
+          {
+            "name": "Transcript (one caption per line)",
+            "key": "transcript",
+            "type": "long_text"
+          },
+          {
+            "name": "Sort order",
+            "key": "sort_order",
+            "type": "number"
+          }
+        ],
+        "seo": {
+          "url_pattern": "/tour/#{fields.slug}",
+          "title_template": "{fields.title} | {site_name}",
+          "schema_type": "VideoObject",
+          "json_ld_map": {
+            "name": "fields.title",
+            "description": "fields.description",
+            "thumbnailUrl": "fields.poster",
+            "contentUrl": "fields.video",
+            "uploadDate": "fields.upload_date"
+          },
+          "og_type": "video.other",
+          "sitemap": {
+            "include": false
+          },
+          "description_field": "fields.caption",
+          "image_field": "fields.poster"
         }
       }
     }

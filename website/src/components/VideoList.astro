@@ -1,0 +1,54 @@
+---
+/**
+ * The product videos (collection `videos`): one section per video with its title, length, what it shows and the
+ * player (the /tour/ page), or a grid of players.
+ */
+import VideoPlayer from './VideoPlayer.astro';
+import { videoAnchor } from '../lib/videos';
+import type { VideoView } from '../lib/cms/model';
+interface Props {
+  videos: VideoView[];
+  detailed?: boolean;
+  startPlain?: boolean;
+}
+const { videos, detailed = false, startPlain = true } = Astro.props;
+---
+{
+  detailed ? (
+    <>
+      <nav class="container jump" aria-label="Videos on this page">
+        <ul>
+          {videos.map((v) => (
+            <li>
+              <a href={`#${videoAnchor(v)}`}>
+                {v.title}
+                {v.length && <span class="jump-meta">&nbsp;{v.length}</span>}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      {videos.map((v, i) => (
+        <section id={videoAnchor(v)} class:list={['section', 'video-item', { 'section-alt': (i % 2 === 0) !== startPlain }]} aria-labelledby={`${videoAnchor(v)}-h`}>
+          <div class:list={['container', 'split', 'split-video', { 'split-left': i % 2 === 1 }]}>
+            <div>
+              {v.length && <p class="eyebrow">{v.length} · silent, captioned</p>}
+              <h2 id={`${videoAnchor(v)}-h`}>{v.title}</h2>
+              {v.caption && <p class="lead">{v.caption}</p>}
+              {v.description && <p>{v.description}</p>}
+            </div>
+            <VideoPlayer video={v} title={false} about={false} />
+          </div>
+        </section>
+      ))}
+    </>
+  ) : (
+    <ul class="grid grid-2 video-grid">
+      {videos.map((v) => (
+        <li>
+          <VideoPlayer video={v} anchor />
+        </li>
+      ))}
+    </ul>
+  )
+}

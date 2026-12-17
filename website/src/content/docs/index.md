@@ -2,7 +2,7 @@
 title: Loomwork developer guide
 nav: Overview
 description: How Loomwork works and how to build sites and apps on it, from a one-command local install to production deployment.
-updated: 2026-12-16
+updated: 2026-12-17
 ---
 
 Loomwork is an open-source, self-hosted headless CMS. The server is licensed under the AGPL-3.0; the clients and starters you build sites with are MIT. Editors work in the **Admin UI**; your sites and apps read content from the **CMS API** over REST. One installation can serve many organizations (tenants), and each tenant has separate **Development**, **Staging** and **Production** environments with their own content and API keys.
@@ -24,12 +24,21 @@ Loomwork is an open-source, self-hosted headless CMS. The server is licensed und
 4. **[Rendering SEO](/docs/seo/)**: put the API's resolved `seo` block into your page `<head>`.
 5. **[Deploying](/docs/deploying/)**: what a production installation needs.
 
+## Find a topic
+
+| Group | Pages |
+|-------|-------|
+| Content | [Content modeling](/docs/content-modeling/), [Localization](/docs/localization/), [Media and storage](/docs/media-storage/), [Workflow, scheduling and versions](/docs/workflow-scheduling/) |
+| Forms and commerce | [Forms](/docs/forms/), [Products](/docs/products/), [Checkout and payments](/docs/commerce/), [Orders](/docs/orders/) |
+| Site settings | [Rendering SEO](/docs/seo/), [Sitemaps, robots.txt and llms.txt](/docs/sitemaps-robots-llms/), [Social links and sharing](/docs/social/), [Banners](/docs/banners/), [Themes](/docs/themes/), [Analytics](/docs/analytics/) |
+| Delivery | [Delivery API](/docs/delivery-api/), [API reference](/docs/api-reference/), [Preview](/docs/preview/), [Webhooks](/docs/webhooks/) |
+| Operating | [Environments and keys](/docs/environments-keys/), [Team and roles](/docs/team-roles/), [Audit log](/docs/audit-log/), [Backups](/docs/backups/), [Deploying](/docs/deploying/), [Security](/docs/security/) |
+| Build | [CLI tools](/docs/cli/), [Build with AI agents](/docs/build-with-ai/), [Contributing](/docs/contributing/) |
+
 ## Status
 
-Loomwork is pre-1.0. The content APIs, environments and keys, media storage, webhooks, localization, version history, scheduling, and export, backup and restore are implemented. Some parts are still being built, and their pages say so:
+Loomwork is pre-1.0. The content APIs, environments and keys, media storage, webhooks, localization, version history, scheduling, SEO and structured data, forms, commerce, site themes, banners, the audit log, and export, backup and restore are implemented, with starter sites for Next.js, Astro, Nuxt, SvelteKit and ASP.NET Core and deployment templates in `deploy/`. Some parts are still being built, and their pages say so:
 
-- **SEO, sharing and structured data** (the `seo` block, `/v2/seo/*` routes, redirects) are in development (spec 039). The guide describes the specified behaviour.
-- **Starter sites** for five frameworks and **cloud deployment templates** are planned.
 - **Admin UI screens** for schema editing, workflow, scheduling, version history and preview links are planned; those features are API-first today.
 
 ## Get help

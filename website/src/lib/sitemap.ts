@@ -12,6 +12,8 @@ export interface SitemapVideo {
   description: string;
   content_loc: string;
   duration?: number | null;
+  /** ISO 8601 date or date-time */
+  publication_date?: string | null;
 }
 export interface SitemapEntry {
   path: string;
@@ -40,7 +42,8 @@ function mediaXml(base: string, e: SitemapEntry): string {
     out +=
       `<video:video><video:thumbnail_loc>${abs(base, v.thumbnail_loc)}</video:thumbnail_loc><video:title>${xml(v.title.slice(0, 100))}</video:title>` +
       `<video:description>${xml(v.description.slice(0, 2048))}</video:description><video:content_loc>${abs(base, v.content_loc)}</video:content_loc>` +
-      `${typeof v.duration === 'number' && v.duration > 0 ? `<video:duration>${Math.max(1, Math.min(28800, Math.round(v.duration)))}</video:duration>` : ''}</video:video>`;
+      `${typeof v.duration === 'number' && v.duration > 0 ? `<video:duration>${Math.max(1, Math.min(28800, Math.round(v.duration)))}</video:duration>` : ''}` +
+      `${v.publication_date ? `<video:publication_date>${xml(v.publication_date)}</video:publication_date>` : ''}</video:video>`;
   }
   return out;
 }

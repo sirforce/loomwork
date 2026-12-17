@@ -31,7 +31,7 @@ describe('RepeaterField', () => {
   it('adds and removes rows as plain objects', () => {
     const onChange = vi.fn();
     render(<RepeaterField field={field} value={[{ title: 'Fast' }, { title: 'Secure' }]} onChange={onChange} />);
-    fireEvent.click(screen.getByRole('button', { name: /add item/i }));
+    fireEvent.click(screen.getByRole('button', { name: /add feature/i }));
     expect(onChange).toHaveBeenLastCalledWith([{ title: 'Fast' }, { title: 'Secure' }, {}]);
     fireEvent.click(screen.getAllByRole('button', { name: /remove item/i })[0]!);
     expect(onChange).toHaveBeenLastCalledWith([{ title: 'Secure' }]);

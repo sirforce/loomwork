@@ -35,8 +35,8 @@ Webhooks belong to one environment, like everything else.
 | Posts | `post.published`, `post.draft`, `post.deleted`, `post.all` |
 | Collection items | `collection_item.published`, `collection_item.draft`, `collection_item.unpublished`, `collection_item.deleted`, `collection_item.all` |
 | Media | `media.video_uploaded` |
-| Forms | `form.submission.created`, `form.submission.updated`, `form.submission.status_changed`, `form.submission.disposition_set`, `form.submission.assigned`, `form.submission.review_requested`, `form.submission.approved`, `form.submission.rejected`, `form.submission.note_added`, `form.pipeline.step_failed`, `form.published`, `form.closed`, `form.all` (see [Form events](#form-events)) |
-| Orders | `order.created`, `order.paid`, `order.failed`, `order.refunded`, `order.canceled`, `order.fulfilled`, `order.all` (see [Commerce](/docs/commerce/#order-webhooks)) |
+| Forms | `form.submission.created`, `form.submission.updated`, `form.submission.status_changed`, `form.submission.disposition_set`, `form.submission.assigned`, `form.submission.review_requested`, `form.submission.approved`, `form.submission.rejected`, `form.submission.note_added`, `form.pipeline.step_failed`, `form.published`, `form.closed`, `form.all` (see [Form events](#form-events) and [Forms](/docs/forms/)) |
+| Orders | `order.created`, `order.paid`, `order.failed`, `order.refunded`, `order.canceled`, `order.fulfilled`, `order.all` (see [Orders](/docs/orders/#order-webhooks)) |
 
 ## Delivery
 

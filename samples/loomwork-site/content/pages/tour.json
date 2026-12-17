@@ -1,0 +1,35 @@
+{
+  "page_type": "landing-page",
+  "title": "Video tour",
+  "fields": {
+    "eyebrow": "Video tour",
+    "headline": "See Loomwork at work, in eight short videos",
+    "subheadline": "Screen recordings of the Admin UI and the live demo sites: editing, blogging, forms, shopping, theming, media, and the audit and roles behind them. Each is silent, with captions on screen and a transcript below.",
+    "sections": [
+      {
+        "type": "collection_list",
+        "fields": {
+          "collection": "videos",
+          "layout": "detailed"
+        }
+      },
+      {
+        "type": "cta_banner",
+        "fields": {
+          "heading": "Try it yourself",
+          "text": "Every video was recorded on the live demos. Open them, or sign in to the read-only CMS behind them.",
+          "button_label": "See the demos",
+          "button_url": "/demos/",
+          "background": "primary"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Video tour | Loomwork",
+    "description": "Eight short videos of Loomwork at work: page editing, blogging, forms with a pipeline, shopping, theming, media, audit log, roles and backups.",
+    "og_image": "media:video-overview-reel-poster.jpg",
+    "og_image_alt": "Still from the Loomwork overview reel",
+    "schema_type": "CollectionPage"
+  }
+}

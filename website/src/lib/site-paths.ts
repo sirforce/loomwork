@@ -5,12 +5,13 @@
  */
 import { getCollection } from 'astro:content';
 import { CMS_ROUTES, QUICK_START_TYPE, STATIC_ROUTES, postPath, quickStartPath } from './routes';
-import { loadDemos, loadPosts } from './cms/site';
+import { loadDemos, loadPosts, sectionData } from './cms/site';
 import { getPage, getPages } from './cms/index';
 import { pageView, type PageLike, type Pic } from './cms/model';
 import { demoShot } from './demos';
 import { docsHref } from './site';
 import { fieldImages, fieldVideos, type SitemapEntry, type SitemapImage } from './sitemap';
+import { pageVideos, sitemapVideos } from './videos';
 
 const picImages = (pic: Pic | null): SitemapImage[] =>
   pic ? [{ loc: pic.light, title: pic.alt || null }, ...(pic.dark ? [{ loc: pic.dark, title: pic.alt || null }] : [])] : [];
@@ -19,7 +20,12 @@ const picImages = (pic: Pic | null): SitemapImage[] =>
 async function pageMedia(raw: PageLike | null, extra: SitemapImage[] = []): Promise<Pick<SitemapEntry, 'images' | 'videos'>> {
   if (!raw) return { images: fieldImages({}, extra), videos: [] };
   const view = pageView(raw);
-  return { images: fieldImages(raw.fields, [...picImages(view.hero), ...extra]), videos: fieldVideos(raw.fields) };
+  // Videos in the page's own fields, and the product videos its sections show (video sections, lists, features)
+  const shown = await sectionData(view.sections)
+    .then((data) => sitemapVideos(pageVideos(view.sections, data)))
+    .catch(() => []);
+  const videos = [...fieldVideos(raw.fields), ...shown].filter((v, i, all) => all.findIndex((x) => x.content_loc === v.content_loc) === i);
+  return { images: fieldImages(raw.fields, [...picImages(view.hero), ...extra]), videos };
 }
 
 async function routeEntry(path: string, route: { type: string; slug: string }): Promise<SitemapEntry> {

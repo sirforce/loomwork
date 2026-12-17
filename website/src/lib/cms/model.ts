@@ -129,6 +129,72 @@ export function pageView(page: PageLike): PageView {
   };
 }
 
+/** Seconds as a length people read: 0:45, 1:32, 1:00:05. */
+export function formatLength(seconds: number | null | undefined): string | null {
+  if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds <= 0) return null;
+  const t = Math.round(seconds);
+  const h = Math.floor(t / 3600);
+  const m = Math.floor((t % 3600) / 60);
+  const s = String(t % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
+}
+
+/** Seconds as an ISO 8601 duration for structured data: PT1M32S. */
+export function isoDuration(seconds: number | null | undefined): string | null {
+  if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds <= 0) return null;
+  const t = Math.round(seconds);
+  const h = Math.floor(t / 3600);
+  const m = Math.floor((t % 3600) / 60);
+  const s = t % 60;
+  return `PT${h ? `${h}H` : ''}${m ? `${m}M` : ''}${s ? `${s}S` : ''}`;
+}
+
+/** An item of the `videos` collection: a product video served from the CMS media library. */
+export interface VideoView {
+  id: number;
+  slug: string;
+  title: string;
+  src: string;
+  poster: string | null;
+  posterAlt: string;
+  caption: string | null;
+  description: string | null;
+  /** Seconds */
+  duration: number | null;
+  /** 1:32 */
+  length: string | null;
+  uploadDate: string | null;
+  transcript: string[];
+}
+
+export function videoView(i: ItemLike): VideoView | null {
+  const src = str(i.video);
+  const title = str(i.title);
+  if (!src || !title) return null;
+  const duration = num(i.duration);
+  return {
+    id: i.meta.id,
+    slug: str(i.slug) ?? String(i.meta.id),
+    title,
+    src,
+    poster: str(i.poster),
+    posterAlt: str(i.poster_alt) ?? '',
+    caption: str(i.caption),
+    description: str(i.description),
+    duration,
+    length: formatLength(duration),
+    uploadDate: str(i.upload_date),
+    transcript: lines(i.transcript),
+  };
+}
+
+/** The video a reference points at, among the loaded videos (a numeric id or an expanded item). */
+export function videoByRef(videos: VideoView[], ref: unknown): VideoView | null {
+  const id = refId(ref);
+  if (id !== null) return videos.find((v) => v.id === id) ?? null;
+  return null;
+}
+
 export interface FeatureView {
   id: number;
   slug: string;
@@ -139,9 +205,10 @@ export interface FeatureView {
   image: Pic | null;
   doc: Link | null;
   highlight: boolean;
+  video: VideoView | null;
 }
 
-export function featureView(i: ItemLike): FeatureView {
+export function featureView(i: ItemLike, videos: VideoView[] = []): FeatureView {
   return {
     id: i.meta.id,
     slug: str(i.slug) ?? String(i.meta.id),
@@ -152,6 +219,7 @@ export function featureView(i: ItemLike): FeatureView {
     image: pic(i),
     doc: link(i.doc_label, i.doc_url),
     highlight: i.highlight === true,
+    video: videoByRef(videos, i.video),
   };
 }
 

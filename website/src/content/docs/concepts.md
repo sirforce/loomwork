@@ -30,7 +30,7 @@ People sign in to the Admin UI with email and password or Google. Members have a
 | Editor | Create, edit and publish content |
 | Viewer | Read content in the Admin UI |
 
-Changes made in the Admin UI and through the API are written to the **audit log**: who did it, what, where and when. Content bodies and secrets are never logged, and each tenant chooses how long entries are kept. See [Security hardening](/docs/security/#audit-log).
+Changes made in the Admin UI and through the API are written to the **audit log**: who did it, what, where and when. Content bodies and secrets are never logged, and each tenant chooses how long entries are kept. See [Audit log and retention](/docs/audit-log/).
 
 ## API keys
 

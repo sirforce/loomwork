@@ -1,0 +1,324 @@
+---
+title: Forms
+nav: Forms
+description: Build forms in the Admin UI, process responses with a pipeline, work them in the inbox, and render and submit forms from any starter or through the API.
+updated: 2026-12-17
+---
+
+Loomwork has a form builder. Editors build a form in the Admin UI and publish it. Your site renders the published
+definition and posts answers to the API. Each response is stored, checked for spam, and run through the form's
+**pipeline** (email, auto-reply, assignment, review, webhooks), then worked in the **inbox**.
+
+| You want to | Go to |
+|---|---|
+| Build, publish or close a form | [Build a form](#build-a-form) |
+| Send email, assign, review or call a webhook for each response | [The pipeline](#the-pipeline) |
+| Read, sort and answer responses | [The inbox](#the-inbox) |
+| See numbers or download responses | [Reports and exports](#reports-and-exports) |
+| Put a form on your site | [Render a form on your site](#render-a-form-on-your-site) |
+| Submit without a starter | [Submit through the API](#submit-through-the-api) |
+
+## Build a form
+
+Open **Content → Forms**. Start from a blank form or a template (contact, quote request, event inquiry, event
+registration, newsletter, NPS survey, customer feedback, job application, support request), or import a form
+exported from another environment. Each form has a **key** (lowercase letters, digits and hyphens, up to 40
+characters) that your site uses to find it, and five tabs: **Build**, **Pipeline**, **Entries**, **Reports** and
+**Settings**.
+
+### Field types
+
+There are 21 input types and three display types:
+
+| Kind | Types |
+|---|---|
+| Text | `short_text`, `long_text`, `email`, `phone`, `url`, `number`, `date`, `time` |
+| Choices | `single_choice`, `multi_choice`, `dropdown`, `yes_no` |
+| Scales | `rating`, `nps`, `scale` |
+| Compound | `name` (prefix, first, middle, last, suffix), `address` (line 1 and 2, city, region, postal code, country) |
+| Other | `consent`, `file`, `calculation`, `hidden` |
+| Display | `heading`, `statement`, `section` |
+
+Every field has a `key` (a lowercase letter, then letters, digits or underscores, up to 40 characters), a label, help
+text, a placeholder, `required`, a default and a width (full, half, third, two thirds, quarter, three quarters).
+Validation covers minimum and maximum values and lengths, a pattern, and the number of choices. `hidden` fields can
+be filled from the page's query string (`source: "query"`), for UTM values. Mark a field **admin only** to keep it out
+of the public form; editors fill it in the inbox.
+
+### Logic, steps, calculations and endings
+
+- **Show and hide.** Any field can have a `show_if` condition: `all` or `any` of rules such as
+  `{ "field": "topic", "op": "eq", "value": "catering" }`. Operators: `eq`, `neq`, `in`, `nin`, `gt`, `gte`, `lt`,
+  `lte`, `contains`, `not_contains`, `empty`, `not_empty`. Rules can also test `$score` and `$hidden.<key>`. Fields
+  hidden by a condition are not validated and their answers are not stored.
+- **Steps.** A form is one page (`layout: "single"`) or several steps (`layout: "steps"`). A step can jump ahead to
+  another step or straight to an ending when a condition passes. Jumps only go forward.
+- **Calculations.** A `calculation` field shows a formula over other fields, such as `round({guests} * {per_person}, 0)`:
+  numbers, `+ - * /`, parentheses, and `min`, `max`, `round`, `abs`, `ceil` and `floor`. Empty answers count as 0.
+- **Scoring.** Choice options can carry a `score`; number fields can add their value. The total is `$score`, usable in
+  conditions, the pipeline and the inbox.
+- **Endings.** A form can have up to 20 endings, each with a title, a message and an optional redirect URL, and a
+  condition. The respondent sees the ending a jump chose, else the first ending whose condition passes, else the
+  first ending without a condition.
+
+Ending messages and emails can use merge tags: `{field}`, `{field:label}`, `{all_fields}`, `{score}`, `{form_name}`
+and `{hidden.key}`.
+
+Limits per form: 200 fields, 50 steps, 20 endings, 200 options per field, conditions nested 4 deep.
+
+### Publish and close
+
+The builder edits a draft. **Publish** validates the definition and the pipeline and makes a new version; sites only
+ever see the published version. Publishing an unchanged draft makes no new version. **Close** stops new responses
+(the site shows the closed message); publish again to reopen. Under **Settings** you can also close a form
+automatically: `max_responses`, `open_at`, `close_at` and `one_per_email`.
+
+A minimal definition, as the API and `@loomwork/forms` accept it:
+
+```json
+{
+  "version": 1,
+  "layout": "steps",
+  "fields": [
+    { "key": "name", "type": "short_text", "label": "Your name", "required": true },
+    { "key": "email", "type": "email", "label": "Email", "required": true },
+    { "key": "topic", "type": "single_choice", "label": "Topic", "required": true,
+      "options": [{ "value": "catering", "label": "Catering", "score": 10 }, { "value": "other", "label": "Other" }] },
+    { "key": "guests", "type": "number", "label": "Guests", "validation": { "min": 1, "max": 500 },
+      "show_if": { "all": [{ "field": "topic", "op": "eq", "value": "catering" }] } },
+    { "key": "utm_source", "type": "hidden", "source": "query" }
+  ],
+  "steps": [{ "id": "who", "fields": ["name", "email"] }, { "id": "what", "fields": ["topic", "guests"] }],
+  "endings": [
+    { "id": "end-catering", "title": "Thanks!", "message": "We'll send a quote for {guests} guests.",
+      "when": { "all": [{ "field": "topic", "op": "eq", "value": "catering" }] } },
+    { "id": "end-general", "title": "Thanks!" }
+  ]
+}
+```
+
+## The pipeline
+
+The **Pipeline** tab is a designer for what happens to each response. Steps run in order; each can have a `when`
+condition and a `next` step.
+
+| Step | What it does |
+|---|---|
+| `notify` | Email people (`to`, `cc`). Replies go to the respondent's email answer. |
+| `autoreply` | Email the respondent a confirmation, using an email field of the form |
+| `assign` | Assign the response to a person, or round-robin across several |
+| `update` | Set the status or disposition, add or remove tags, set a due date |
+| `branch` | Go to a different step depending on conditions, with an `otherwise` |
+| `review` | Wait for a reviewer to approve or reject (with reminders), then continue on the approve or reject path |
+| `delay` | Wait a number of hours |
+| `webhook` | POST the response to a URL, signed with the step's secret (see [Pipeline webhook steps](/docs/webhooks/#pipeline-webhook-steps)) |
+| `end` | Stop |
+
+A form without a designed pipeline gets a default one: a notify step to the form's recipients (or the environment's
+default), and an auto-reply when it is turned on in **Settings**. **Test** runs the pipeline against sample answers
+without sending anything.
+
+With Valkey available the pipeline runs on the job worker's `forms` queue; without it, inside the API. A failed step
+is recorded on the response's timeline, fires `form.pipeline.step_failed`, and is retried up to three times by the
+queue; the pipeline goes on unless the step is marked **required**. From a response you can **re-run** the pipeline
+(from a chosen step) or **resend** its notifications.
+
+## The inbox
+
+The **Entries** tab lists responses, newest first.
+
+- **Status:** each form has its own statuses (default `new`, `in_review`, `in_progress`, `waiting`, `done`; up to 20).
+- **Disposition:** the outcome (default `qualified`, `not_qualified`, `resolved`, `duplicate`, `spam`; up to 30).
+- **Assignee, tags, due date, starred and read.** A default assignee can be set per form.
+- **Notes:** internal notes on a response; `@email` mentions send that person an email.
+- **Timeline:** every pipeline step, email, webhook, change and note, with who did it.
+- **Filters and search:** status, disposition, assignee, tag, spam, partial, starred, read, dates, and a text search
+  over answers, email and name. Sort by created, updated, score or due date.
+- **Bulk changes:** select up to 500 responses and set the status, disposition, assignee, tags or spam flag.
+- **Spam:** responses caught by the spam rules are kept out of the list (filter on spam to see them) and can be
+  marked not spam.
+- **Print:** a print view of one response.
+
+Changes fire `form.submission.updated` and the more specific events (`status_changed`, `disposition_set`,
+`assigned`, `note_added`, `approved`, `rejected`).
+
+## Reports and exports
+
+The **Reports** tab shows views, starts, submissions and the completion rate for the last 7, 30, 90 or 365 days or
+all time, a daily chart, the funnel, totals by status and disposition, and a summary for each field (choice counts,
+averages, NPS). Views and starts come from the site calling the events endpoint (the starters do).
+
+**Export** downloads CSV or JSON of the current filters, up to 10,000 responses. CSV columns: `id`, `created_at`,
+`status`, `disposition`, `assignee`, `tags`, `score`, `spam`, one column per input field (headed by its label), the
+hidden values and `page_url`. Cells a spreadsheet would run as a formula are prefixed with a single quote.
+
+## Render a form on your site
+
+Every starter renders published forms with the shared engine, [`@loomwork/forms`](https://github.com/sirforce/loomwork/tree/main/packages/forms)
+(MIT, no dependencies): the definition types, validation, conditions, steps, calculations, scoring, endings and merge
+tags. The engine is the same code the API validates with, so the browser and the server always agree. Each starter
+has its own markup on top, a server route that forwards submissions with the server-held key, and a fallback that
+works without JavaScript.
+
+| Starter | Component | Server route |
+|---|---|---|
+| Next.js | `src/components/CmsForm.tsx`: `<CmsForm form={await loadForm(formsClient(), 'quote')} />` | `src/app/api/forms/[key]/route.ts` (`/api/forms/<key>`) |
+| Astro | `src/components/CmsForm.astro` and `FormPanel.astro` | `src/pages/api/forms/[key].ts` (`/api/forms/<key>`) |
+| Nuxt | `app/components/LoomworkForm.vue` | `server/api/forms/[key]/submit.post.ts` (`/api/forms/<key>/submit`) |
+| SvelteKit | `src/lib/components/LoomworkForm.svelte` | `src/routes/api/forms/[key]/submit/+server.ts` (`/api/forms/<key>/submit`) |
+| ASP.NET Core | `Pages/Form.cshtml` (`/forms/{key}`), rendered on the server one step at a time | The page itself, through `client.Forms` |
+
+The ASP.NET Core starter carries a C# port of the engine in `Loomwork.Starter.Forms` (`FormEngine`, `FormRenderer`,
+`FormSubmitter`). Next.js and Astro also serve any published form at `/forms/<key>/`. Pages that use the `form_embed`
+section (field `form_key`) show a form inside a page.
+
+The server routes refuse posts from other sites (`403 CROSS_SITE`), forward the visitor's IP address and browser, and
+send the Turnstile token along. The starters don't support file uploads yet: a `file` field shows a note instead.
+
+## Submit through the API
+
+All public form routes take a **read key**. Call them from your site's server, never from the browser with a key in
+it.
+
+| Method and path | Purpose |
+|---|---|
+| `GET /v2/forms/{key}/` | The published form: `{ key, name, definition, settings, started_token }`. Admin-only fields are left out. A closed form returns `settings.closed: true`. |
+| `POST /v2/forms/{key}/submissions/` | Submit answers |
+| `POST /v2/forms/{key}/events/` | Count a `view` or `start` for the funnel; returns `202` |
+| `POST /v2/forms/{key}/drafts/`, `GET /v2/forms/{key}/drafts/{token}/` | Save and continue later, when the form allows it |
+| `POST /v2/forms/{key}/files/?field={key}` | Upload one file (PNG, JPEG, GIF, WebP or PDF up to 10 MB) for a `file` field |
+
+```bash
+curl -X POST "$LOOMWORK_API_URL/v2/forms/contact/submissions/" \
+  -H "Authorization: Bearer $LOOMWORK_READ_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "X-Forwarded-For: 203.0.113.5" \
+  -d '{ "answers": { "name": "Ada", "email": "ada@example.com", "message": "Hello" },
+        "page_url": "https://www.example.com/contact/", "started_token": "…" }'
+```
+
+The body has `answers` (by field key), and optionally `hidden`, `page_url`, `started_token` (from the GET, used to
+spot bots that submit instantly), `turnstile_token`, `website` (the honeypot: leave it empty) and `resume_token`. A
+success is `202`:
+
+```json
+{ "data": { "received": true, "ending": { "id": "end-general", "title": "Thanks!", "message": "…", "redirect_url": null } } }
+```
+
+| Status | Code | Meaning |
+|---|---|---|
+| `422` | `VALIDATION_ERROR` | `details.errors` maps field keys to messages |
+| `403` | `TURNSTILE_FAILED` | The Turnstile check failed |
+| `409` | `FORM_CLOSED` | Closed, not open yet, full, or this email has already answered (`one_per_email`) |
+| `404` | | No published form with that key |
+| `429` | `RATE_LIMITED` | Too many submissions from this visitor |
+
+With the clients:
+
+```ts
+const form = await loomwork.forms.getOrNull('contact');
+const receipt = await loomwork.forms.submit(
+  'contact',
+  { answers, page_url: pageUrl, started_token: form?.started_token },
+  { visitorIp, visitorUserAgent },
+);
+await loomwork.forms.event('contact', 'view');
+```
+
+```csharp
+var form = await loomwork.Forms.GetOrNullAsync("contact");
+var receipt = await loomwork.Forms.SubmitAsync("contact", submission, new FormVisitor(visitorIp, userAgent));
+```
+
+`forms.submit()` returns the `ending` to show. Validate in the browser with `@loomwork/forms` for instant feedback,
+but treat the API's `422` as the final word.
+
+## Spam protection and limits
+
+- **Turnstile.** Set `TURNSTILE_SECRET_KEY` on the API and `TURNSTILE_SITE_KEY` on your site. Every form then needs a
+  valid token, unless its **Settings** turn Turnstile off. The API passes the visitor's IP address to the check.
+- **Honeypot.** A filled-in `website` field gets a normal `202` and is thrown away.
+- **Spam rules** (per form): blocked email addresses or `@domains`, blocked words, and a minimum time to fill the form
+  (default 3 seconds, from the signed `started_token`). A response caught by a rule is stored as spam: no pipeline, no
+  webhooks, and the respondent sees the normal ending.
+- **Rate limits** per visitor over 10 minutes: 5 submissions, 120 events, 30 drafts and 20 uploads.
+- **Visitor address.** For requests with an API key the API takes the left-most valid address in `X-Forwarded-For`
+  as the visitor, and `X-Loomwork-Visitor-User-Agent` as the browser. Forward both from your server route, or every
+  visitor shares your server's limit. The IP address is used for the checks and never stored.
+- **Body size.** Up to 200 answers and 200,000 characters of JSON.
+
+## Email notifications
+
+Form email goes through [Resend](https://resend.com) from the API. Set on the API and worker:
+
+| Variable | Purpose |
+|---|---|
+| `RESEND_API_KEY` | Resend API key |
+| `FORMS_FROM` | Sender address, on a domain verified in Resend |
+| `FORMS_NOTIFY_TO` | Optional: who gets notifications when neither the form nor the environment names anyone |
+| `ADMIN_PUBLIC_URL` | The Admin UI's public URL, for links in review emails |
+
+Notify steps email your team; auto-reply steps email the respondent; review steps email reviewers and send reminders;
+note mentions email the person mentioned; save-and-continue emails a resume link when the respondent asks for one.
+Without `RESEND_API_KEY` and `FORMS_FROM`, responses are still stored and the email steps fail with
+`form.pipeline.step_failed`.
+
+## Webhook events
+
+Subscribe a webhook under **Settings → Webhooks** to any of:
+
+| Event | When |
+|---|---|
+| `form.submission.created` | A response was received (never for spam) |
+| `form.submission.updated` | An editor changed a response, or a review was decided |
+| `form.submission.status_changed`, `form.submission.disposition_set`, `form.submission.assigned` | That field changed, by an editor or a pipeline step |
+| `form.submission.review_requested`, `form.submission.approved`, `form.submission.rejected` | A review step started or was decided |
+| `form.submission.note_added` | Someone added a note |
+| `form.pipeline.step_failed` | A pipeline step failed |
+| `form.published`, `form.closed` | A form was published or closed |
+| `form.all` | All of the above |
+
+Answers are personal data and are left out unless the webhook has `include_answers: true`. The envelope, examples and
+signature checks are in [Webhooks: form events](/docs/webhooks/#form-events).
+
+## Admin API
+
+The admin routes are under `/v2/admin/forms/` and need a **write key**, even to read, because responses are personal
+data. The main ones:
+
+| Method and path | Purpose |
+|---|---|
+| `GET /`, `POST /` | List (`status`, `q`) and create forms |
+| `GET /templates/`, `POST /from-template/`, `POST /import/` | Templates and imports |
+| `GET`, `PATCH`, `DELETE /{id}/` | One form (deleting also deletes its responses) |
+| `POST /{id}/publish/`, `POST /{id}/close/` | Publish or close |
+| `GET /{id}/versions/`, `POST /{id}/duplicate/`, `GET /{id}/export-form/` | Versions, copies and a portable export |
+| `POST /{id}/pipeline/test/` | Dry-run the pipeline |
+| `GET /{id}/submissions/`, `PATCH /{id}/submissions/` | List responses; bulk changes (`{ ids, set }`) |
+| `GET /{id}/report/`, `GET /{id}/export.csv`, `GET /{id}/export.json` | Reports and exports |
+| `GET`, `PATCH /submissions/{sid}/` | One response |
+| `POST /submissions/{sid}/notes/`, `GET /submissions/{sid}/events/` | Notes and the timeline |
+| `POST /submissions/{sid}/review/`, `/rerun/`, `/resend/` | Review decisions, re-runs and resends |
+
+The [API reference](/docs/api-reference/) has every route and field.
+
+## Who can do what
+
+In the Admin UI, **Viewers** can read forms, responses and reports and export them; **Editors** can build, publish
+and close forms and work responses; **Admins and Owners** can also delete forms. Responses are personal data: give
+Viewer access in an environment with real responses only to people who should see them. See
+[Team and roles](/docs/team-roles/).
+
+## Backups and retention
+
+Form definitions and settings (draft and published versions) are part of exports, backups and restores. **Responses
+are not**: they stay in the environment that received them. Restoring with replace removes only forms that have no
+responses.
+
+### Retention
+
+Responses are kept until someone deletes them. An installation can prune them per environment: the API's daily
+`retention-prune` job deletes responses older than the environment's `form_submissions_days` (1 to 3650; unset keeps
+everything), with their timelines, drafts and uploaded files. The setting is managed by the installation through the
+internal `PUT /v2/internal/organizations/{id}/retention` route; there is no Admin UI screen for it yet. Pruned
+responses cannot be recovered.

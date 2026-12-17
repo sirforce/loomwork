@@ -358,5 +358,157 @@
     "kind": "og",
     "alt": "Loomwork: weave your content, ship it anywhere",
     "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "video-edit-page.mp4",
+    "kind": "video",
+    "title": "Change a page, see the site update",
+    "alt": "Screen recording: editing a page in the Loomwork Admin UI, its SEO preview, and the Next.js site updating after Save (silent, captioned)",
+    "duration": 45,
+    "width": 1280,
+    "height": 720,
+    "source": "marketing/videos (pnpm marketing:videos), web cut by pnpm marketing:web-cuts"
+  },
+  {
+    "file": "video-edit-page-poster.jpg",
+    "kind": "video-poster",
+    "title": "Change a page, see the site update",
+    "alt": "Still from the video “Change a page, see the site update”, with its on-screen caption",
+    "width": 1280,
+    "height": 720,
+    "source": "marketing/videos (pnpm marketing:videos), web cut by pnpm marketing:web-cuts"
+  },
+  {
+    "file": "video-blogging.mp4",
+    "kind": "video",
+    "title": "Write, illustrate, publish, share",
+    "alt": "Screen recording: editing a blog post and its featured image in the Loomwork Admin UI, then the post on the site with its share bar and lightbox (silent, captioned)",
+    "duration": 66,
+    "width": 1280,
+    "height": 720,
+    "source": "marketing/videos (pnpm marketing:videos), web cut by pnpm marketing:web-cuts"
+  },
+  {
+    "file": "video-blogging-poster.jpg",
+    "kind": "video-poster",
+    "title": "Write, illustrate, publish, share",
+    "alt": "Still from the video “Write, illustrate, publish, share”, with its on-screen caption",
+    "width": 1280,
+    "height": 720,
+    "source": "marketing/videos (pnpm marketing:videos), web cut by pnpm marketing:web-cuts"
+  },
+  {
+    "file": "video-forms.mp4",
+    "kind": "video",
+    "title": "Forms with logic, and a pipeline behind them",
+    "alt": "Screen recording: building a catering form with steps and a live estimate, its processing pipeline, a submission on the Nuxt site and the entry in the inbox (silent, captioned)",
+    "duration": 86,
+    "width": 1280,
+    "height": 720,
+    "source": "marketing/videos (pnpm marketing:videos), web cut by pnpm marketing:web-cuts"
+  },
+  {
+    "file": "video-forms-poster.jpg",
+    "kind": "video-poster",
+    "title": "Forms with logic, and a pipeline behind them",
+    "alt": "Still from the video “Forms with logic, and a pipeline behind them”, with its on-screen caption",
+    "width": 1280,
+    "height": 720,
+    "source": "marketing/videos (pnpm marketing:videos), web cut by pnpm marketing:web-cuts"
+  },
+  {
+    "file": "video-shopping.mp4",
+    "kind": "video",
+    "title": "A catalog, a cart and hosted checkout",
+    "alt": "Screen recording: a product with variants in the Loomwork catalog, the commerce settings, and the cart on a demo store site (silent, captioned)",
+    "duration": 65,
+    "width": 1280,
+    "height": 720,
+    "source": "marketing/videos (pnpm marketing:videos), web cut by pnpm marketing:web-cuts"
+  },
+  {
+    "file": "video-shopping-poster.jpg",
+    "kind": "video-poster",
+    "title": "A catalog, a cart and hosted checkout",
+    "alt": "Still from the video “A catalog, a cart and hosted checkout”, with its on-screen caption",
+    "width": 1280,
+    "height": 720,
+    "source": "marketing/videos (pnpm marketing:videos), web cut by pnpm marketing:web-cuts"
+  },
+  {
+    "file": "video-site-settings.mp4",
+    "kind": "video",
+    "title": "Theme, banners and social, without a developer",
+    "alt": "Screen recording: theme presets with a live light and dark preview and a contrast fix, a scheduled banner, and social links in the Loomwork Admin UI (silent, captioned)",
+    "duration": 78,
+    "width": 1280,
+    "height": 720,
+    "source": "marketing/videos (pnpm marketing:videos), web cut by pnpm marketing:web-cuts"
+  },
+  {
+    "file": "video-site-settings-poster.jpg",
+    "kind": "video-poster",
+    "title": "Theme, banners and social, without a developer",
+    "alt": "Still from the video “Theme, banners and social, without a developer”, with its on-screen caption",
+    "width": 1280,
+    "height": 720,
+    "source": "marketing/videos (pnpm marketing:videos), web cut by pnpm marketing:web-cuts"
+  },
+  {
+    "file": "video-media.mp4",
+    "kind": "video",
+    "title": "A media library that feeds every site",
+    "alt": "Screen recording: uploading to the Loomwork media library, then a gallery and its lightbox on the Astro demo site (silent, captioned)",
+    "duration": 41,
+    "width": 1280,
+    "height": 720,
+    "source": "marketing/videos (pnpm marketing:videos), web cut by pnpm marketing:web-cuts"
+  },
+  {
+    "file": "video-media-poster.jpg",
+    "kind": "video-poster",
+    "title": "A media library that feeds every site",
+    "alt": "Still from the video “A media library that feeds every site”, with its on-screen caption",
+    "width": 1280,
+    "height": 720,
+    "source": "marketing/videos (pnpm marketing:videos), web cut by pnpm marketing:web-cuts"
+  },
+  {
+    "file": "video-trust-operations.mp4",
+    "kind": "video",
+    "title": "Audit, roles, backups and a safe demo login",
+    "alt": "Screen recording: the Loomwork audit log, roles per environment, backups and export, a sample import dry run and the read-only demo login (silent, captioned)",
+    "duration": 56,
+    "width": 1280,
+    "height": 720,
+    "source": "marketing/videos (pnpm marketing:videos), web cut by pnpm marketing:web-cuts"
+  },
+  {
+    "file": "video-trust-operations-poster.jpg",
+    "kind": "video-poster",
+    "title": "Audit, roles, backups and a safe demo login",
+    "alt": "Still from the video “Audit, roles, backups and a safe demo login”, with its on-screen caption",
+    "width": 1280,
+    "height": 720,
+    "source": "marketing/videos (pnpm marketing:videos), web cut by pnpm marketing:web-cuts"
+  },
+  {
+    "file": "video-overview-reel.mp4",
+    "kind": "video",
+    "title": "One CMS behind seven very different sites",
+    "alt": "Screen recording: highlights of the Loomwork Admin UI and seven demo sites, from page editing to forms, shopping, theming, media and the audit log (silent, captioned)",
+    "duration": 92,
+    "width": 1280,
+    "height": 720,
+    "source": "marketing/videos (pnpm marketing:videos), web cut by pnpm marketing:web-cuts"
+  },
+  {
+    "file": "video-overview-reel-poster.jpg",
+    "kind": "video-poster",
+    "title": "One CMS behind seven very different sites",
+    "alt": "Still from the video “One CMS behind seven very different sites”, with its on-screen caption",
+    "width": 1280,
+    "height": 720,
+    "source": "marketing/videos (pnpm marketing:videos), web cut by pnpm marketing:web-cuts"
   }
 ]

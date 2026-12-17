@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { buildPack, MEDIA_BASE, SAMPLES_DIR } from '../../../samples/tools/lib/pack.mjs';
 
 export const FIXTURE_TOKEN = 'cms_read_0123456789abcdef0123456789abcdef';
-const TYPES = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
+const TYPES = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.mp4': 'video/mp4' };
 
 function contentFrom(pkg, slug, origin) {
   const media = (v) => JSON.parse(JSON.stringify(v).replaceAll(`${MEDIA_BASE}/${slug}/`, `${origin}/media/`));

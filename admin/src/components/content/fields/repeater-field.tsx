@@ -25,6 +25,7 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import type { ComponentFieldProps } from './types';
 import type { FieldDefinition } from '@/lib/cms-api';
 import { renderField } from './index';
+import { repeaterItemNoun, repeaterRowLabel } from './repeater-labels';
 import { MoneyField } from './money-field';
 import { isMoneyField, moneyCurrency } from '@/lib/commerce/money-fields';
 
@@ -82,7 +83,7 @@ function SortableRepeaterItem({
           >
             <GripVertical className="h-4 w-4 text-muted-foreground" />
           </button>
-          <span className="font-medium flex-1">Item {index + 1}</span>
+          <span className="font-medium flex-1 truncate">{repeaterRowLabel(item.fields, itemFields, index, parent.name ?? '')}</span>
           <Button
             variant="ghost"
             size="sm"
@@ -237,7 +238,7 @@ export function RepeaterField({
 
       <Button variant="outline" className="w-full" onClick={handleAdd} disabled={disabled}>
         <Plus className="mr-2 h-4 w-4" />
-        Add Item
+        Add {repeaterItemNoun(field.name ?? 'Item')}
       </Button>
 
       {field.description && <p className="text-sm text-muted-foreground">{field.description}</p>}

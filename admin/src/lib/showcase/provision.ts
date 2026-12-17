@@ -110,6 +110,8 @@ export interface ProvisionDeps {
     createWebhook(environmentId: string, webhook: WebhookInput): Promise<void>;
     updateWebhook(environmentId: string, id: string, webhook: WebhookInput): Promise<void>;
     configureStripe(environmentId: string, credentials: { secret_key: string; webhook_secret: string }): Promise<void>;
+    /** Every media file of the environment (for merge imports) */
+    listMedia(environmentId: string): Promise<ExistingMedia[]>;
   };
   /** Internal provisioning routes (provisioning secret) */
   internal: {
@@ -124,9 +126,21 @@ export interface ProvisionDeps {
   generateSecret(): string;
 }
 
+export interface ExistingMedia {
+  filename: string;
+  size: number;
+  url: string;
+}
+
 export interface ProvisionOptions {
-  /** Re-import samples even where the environment already has content */
+  /** Re-import samples even where the environment already has content (replace: the environment becomes the package) */
   reimport?: boolean;
+  /**
+   * Import samples over existing content in merge mode: the package's schemas and items are created or updated (a new
+   * version each), nothing else is deleted, and media files already there are reused. For shipping new content (such
+   * as www's videos) without wiping what the environment already holds.
+   */
+  merge?: boolean;
   /** Only these sets (default: all) */
   only?: string[];
   visitorPassword?: string | undefined;
@@ -158,6 +172,31 @@ function production(tenant: ProvisionTenant) {
   const env = tenant.environments.find((e) => e.type === 'PRODUCTION');
   if (!env) throw new Error('tenant has no Production environment');
   return env;
+}
+
+/**
+ * For a merge import: media files the environment already has (same file name and size) are left out of the package
+ * and its references point at the existing copies, so a merge doesn't upload duplicates. A file that changed (other
+ * size) is uploaded again. Returns a new package; the input is untouched.
+ */
+export function reuseExistingMedia(pkg: unknown, existing: ExistingMedia[]): { pkg: Record<string, unknown>; reused: number } {
+  const p = (pkg ?? {}) as Record<string, unknown>;
+  const have = new Map(existing.map((m) => [`${m.filename}\u0000${m.size}`, m.url]));
+  const map = new Map<string, string>();
+  const media = (Array.isArray(p.media) ? p.media : []) as Array<{ filename: string; size: number; url: string }>;
+  const kept = media.filter((m) => {
+    const url = have.get(`${m.filename}\u0000${m.size}`);
+    if (url) map.set(m.url, url);
+    return !url;
+  });
+  const rewrite = (v: unknown): unknown => {
+    if (typeof v === 'string') return map.get(v) ?? v;
+    if (Array.isArray(v)) return v.map(rewrite);
+    if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, rewrite(x)]));
+    return v;
+  };
+  const { media: _media, ...rest } = p;
+  return { pkg: { ...(rewrite(rest) as Record<string, unknown>), media: kept }, reused: map.size };
 }
 
 async function importSample(deps: ProvisionDeps, set: string, envId: string, pkg: unknown, mode: 'merge' | 'replace') {
@@ -212,6 +251,11 @@ export async function runShowcaseProvision(
       deps.log(`  ${note}`);
       result.notes.push(note);
       outcome.note = note;
+    } else if (options.merge && (await deps.cms.hasContent(prod.id))) {
+      const { pkg: merged, reused } = reuseExistingMedia(pkg, await deps.cms.listMedia(prod.id));
+      const report = await importSample(deps, t.set, prod.id, merged, 'merge');
+      outcome.imported = true;
+      deps.log(`  imported ${t.set} into Production (merge, ${reused} media files already there reused): ${summarize(report)}`);
     } else if (options.reimport || !(await deps.cms.hasContent(prod.id))) {
       const report = await importSample(deps, t.set, prod.id, pkg, 'replace');
       outcome.imported = true;

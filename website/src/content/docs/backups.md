@@ -73,7 +73,7 @@ curl -X POST "$LOOMWORK_API_URL/v2/admin/import/" \
 
 | Mode | What happens |
 |------|--------------|
-| `merge` (default) | Creates what's missing and updates what exists, matched by natural key |
+| `merge` (default) | Creates what's missing and updates what exists, matched by natural key (slugs and keys; collection items from another environment by their `slug` field) |
 | `skip_existing` | Creates what's missing and leaves existing items alone |
 | `replace` | Deletes the environment's content of every kind in the package, then creates. Use it to restore |
 

@@ -28,6 +28,10 @@ Loomwork is pre-1.0. Security fixes go into the latest release only.
 | User passwords | Hashed by the authentication library; 12 characters minimum |
 | Webhook payloads | Signed with HMAC-SHA256 and a timestamp (see [Webhooks](/docs/webhooks/)) |
 
+## People and roles
+
+Give people the lowest role that lets them work, and use per-environment roles to keep Production read-only for most of the team. Form responses and orders are personal data, readable by every role in an environment. Passwords need at least 12 characters; two-factor sign-in is not available yet. A shared read-only demo login is safe only with the **demo visitor** flag. See [Team, roles and the demo visitor](/docs/team-roles/).
+
 ## Keys in your sites
 
 - Write keys belong on servers and in CI secrets only.
@@ -44,33 +48,10 @@ The API sets security headers and applies per-client rate limits, returning `429
 
 ## Audit log
 
-Loomwork records every change and every security-relevant event once, with who, what, where and when. Open **Settings → Audit Log** in the Admin UI to see one timeline per tenant: Admin entries and the API events of each environment, each row marked **Admin** or **API**, with filters (environment, source, category, actor, outcome, resource, dates, text), a detail view, and CSV or JSON export.
+Loomwork records every change and every security-relevant event once, with who, what, where and when, in **Settings → Audit Log** (Owners and Admins). Content bodies, field values, passwords, tokens, API keys, `Authorization` headers and query strings are never recorded. Every request answered `401`, `403` or `429` is recorded too, so you can spot probing and abuse. The API trusts the `X-Loomwork-Actor` header (which names the person behind an Admin UI change) only from write keys and the internal provisioning secret.
 
-### What is recorded
-
-| Where | Events |
-|-------|--------|
-| Admin UI | Sign-in (and failed sign-in), sign-up, sign-out, password change and reset, email verification, OAuth links; users, invitations, memberships and roles; tenants and environments; API keys (create, rotate, extend, revoke, set); branding, theme and retention settings; backups; super admin actions; exports of the audit log itself |
-| CMS API | Every write under `/v2/` (pages, posts, collection items, media, schemas, webhooks, redirects, workflow, scheduling, preview links, bulk operations, form submissions, export, import, backups and restores), downloads of exports and backups, and every request answered `401`, `403` or `429` |
-| Background work | Scheduled publishing, webhook deliveries that fail for good, form notification emails, and pruning, recorded as the `system` actor |
-
-Each entry has the actor (user and email, API key id and prefix, `system`, or `mcp` for the MCP server), the action (for example `content.page.updated`), the outcome (`success`, `failure` or `denied`), the resource, the IP address, user agent and request id, and for API events the method, path and status.
-
-Changes made in the Admin content editor go through the API with the environment's write key; the Admin names the signed-in person in an `X-Loomwork-Actor` header, so the API records the person, not just the key. The API trusts that header only from write keys and the internal provisioning secret.
-
-### What is never recorded
-
-Content bodies and field values (only the names of the fields that changed), passwords, tokens, API keys, `Authorization` headers and query strings. Both stores remove secret-looking keys and values from entry details before writing them.
+See [Audit log and retention](/docs/audit-log/) for what each entry holds, the filters, the CSV export and the API.
 
 ### Retention and pruning
 
-Each tenant chooses how long entries are kept: 30, 60, 90 or 180 days, 1 year, 2 years, or forever. **The default is forever**, so nothing is deleted until an owner chooses a period. Only tenant owners and super admins can change it. Shortening the period shows how many entries the next run will delete and asks you to type the tenant name.
-
-The setting applies to the Admin entries of the tenant and to the API events of each of its environments. Two daily jobs delete older entries:
-
-- the API worker's `audit-prune` job (03:30 UTC), for API events;
-- `pnpm --filter admin audit:prune`, for Admin entries; schedule it daily (see [Deploying](/docs/deploying/)).
-
-Each run records one `audit.pruned` entry per tenant with the number deleted and the cutoff date; that entry is itself subject to retention. Entries that belong to no tenant (for example failed sign-ins with an unknown email) are kept unless you set `AUDIT_RETENTION_UNSCOPED` (same values) for the API and the Admin UI.
-
-> **Pruning permanently deletes audit entries older than the selected period. Deleted entries cannot be recovered.** Export the log first if you need to keep a record, for example for compliance.
+Each tenant chooses how long entries are kept; **the default is forever**. Only owners and super admins can shorten it, and the daily prune jobs (the API worker's `audit-prune`, and `pnpm --filter admin audit:prune`, which you schedule) delete older entries permanently. Entries without a tenant follow `AUDIT_RETENTION_UNSCOPED`. See [Retention and pruning](/docs/audit-log/#retention-and-pruning).

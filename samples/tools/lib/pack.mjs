@@ -248,7 +248,11 @@ export function buildPack(slug, { root = SAMPLES_DIR, inlineMedia = true, export
     const record = records.get(file);
     const buf = fs.readFileSync(path.join(setDir, 'media', file));
     const mime = mimeFor(file);
-    const { width, height } = imageSize(buf, mime);
+    const size = imageSize(buf, mime);
+    const recorded = generatedEntry(setDir, file);
+    // Images are measured; videos have their frame size recorded in generated.json by the generator
+    const width = size.width ?? (typeof recorded?.width === 'number' ? recorded.width : null);
+    const height = size.height ?? (typeof recorded?.height === 'number' ? recorded.height : null);
     return {
       ref: file,
       filename: file,
@@ -306,9 +310,14 @@ export function buildPack(slug, { root = SAMPLES_DIR, inlineMedia = true, export
   return { pkg, errors };
 }
 
+/** A file's entry in generated.json, if it has one. */
+function generatedEntry(setDir, file) {
+  return readJson(path.join(setDir, 'media', 'generated.json'), []).find((x) => x.file === file) ?? null;
+}
+
 /** Seconds of a video or audio file, as recorded in generated.json by the generator (null for images). */
 function mediaDuration(setDir, file) {
-  const g = readJson(path.join(setDir, 'media', 'generated.json'), []).find((x) => x.file === file);
+  const g = generatedEntry(setDir, file);
   return typeof g?.duration === 'number' ? g.duration : null;
 }
 

@@ -132,7 +132,9 @@ export async function listInvites(tenantId: string) {
     orderBy: { createdAt: 'desc' },
   });
 
-  return invites;
+  // The token is the invite's password: anyone holding it can join the tenant. Every member can list pending
+  // invites, so the list never carries tokens; the link is only shown to the person who sends the invite.
+  return invites.map(({ token: _token, ...invite }) => invite);
 }
 
 /**
