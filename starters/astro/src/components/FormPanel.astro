@@ -1,0 +1,23 @@
+---
+/** A form panel: heading, intro, the demo note on demo sites, and the CMS form. */
+import type { SiteForm } from '@/lib/loomwork/forms';
+import { DEMO_CONTACT_NOTE } from '@/lib/loomwork/privacy';
+import CmsForm from './CmsForm.astro';
+import type { FormFlash } from '@/lib/loomwork/form-native';
+interface Props {
+  form: SiteForm;
+  heading?: string | null;
+  intro?: string | null;
+  demo?: boolean;
+  siteName: string;
+  flash?: FormFlash | null;
+}
+const { form, heading, intro, demo = false, siteName, flash = null } = Astro.props;
+const headingId = `${form.key}-form-heading`;
+---
+<section class="form-panel" aria-labelledby={heading ? headingId : undefined} aria-label={heading ? undefined : form.name}>
+  {heading && <h2 id={headingId}>{heading}</h2>}
+  {intro && <p>{intro}</p>}
+  {demo && <p class="demo-notice demo-notice--block">{DEMO_CONTACT_NOTE(siteName)}</p>}
+  <CmsForm form={form} flash={flash} />
+</section>

@@ -1,0 +1,42 @@
+{
+  "categories": [
+    {
+      "slug": "design",
+      "name": "Design"
+    },
+    {
+      "slug": "engineering",
+      "name": "Engineering"
+    },
+    {
+      "slug": "launch-news",
+      "name": "Launch news"
+    }
+  ],
+  "tags": [
+    {
+      "slug": "belt-drive",
+      "name": "Belt drive"
+    },
+    {
+      "slug": "battery",
+      "name": "Battery"
+    },
+    {
+      "slug": "prototypes",
+      "name": "Prototypes"
+    },
+    {
+      "slug": "pre-orders",
+      "name": "Pre-orders"
+    },
+    {
+      "slug": "test-rides",
+      "name": "Test rides"
+    },
+    {
+      "slug": "winter-riding",
+      "name": "Winter riding"
+    }
+  ]
+}

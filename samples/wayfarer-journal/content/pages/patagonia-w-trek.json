@@ -1,0 +1,180 @@
+{
+  "page_type": "itinerary",
+  "title": "The W trek and the southern ice",
+  "fields": {
+    "summary": "Nine days in southern Patagonia: the W trek in Torres del Paine from west to east, ending at the granite towers at dawn, then across the border to El Calafate and the Perito Moreno glacier. About 75 km on foot, and a lot of wind.",
+    "hero_image": "media:patagonia-reflection.jpg",
+    "hero_image_alt": "The granite horns of the Paine massif reflected in a still lake at dawn",
+    "route_map": "media:route-patagonia.png",
+    "route_map_alt": "Schematic route sketch from Puerto Natales by bus and ferry to Paine Grande, on foot to Grey, Valle del Francés, Central and Base Torres, then by bus to El Calafate and Perito Moreno",
+    "duration_days": 9,
+    "best_season": "November to March, with the longest days in December and January",
+    "budget_level": "high",
+    "pace": "active",
+    "countries": [
+      "Chile",
+      "Argentina"
+    ],
+    "regions": [
+      "Magallanes",
+      "Santa Cruz",
+      "Torres del Paine"
+    ],
+    "start_point": "Puerto Natales",
+    "end_point": "El Calafate",
+    "total_distance_km": 510,
+    "transport": [
+      "bus",
+      "catamaran",
+      "on foot"
+    ],
+    "days": [
+      {
+        "day": 1,
+        "title": "Puerto Natales",
+        "summary": "A low, windswept town on a fjord, and the place to get ready.",
+        "morning": "Arrive by bus from Punta Arenas or by plane. Check your park entry and campsite or refuge bookings, which must be made in advance.",
+        "afternoon": "Buy food for any meals not included in your bookings, gas for your stove and a spare pair of gloves.",
+        "evening": "Walk the waterfront at sunset, with the swans and the black-necked cormorants on the posts.",
+        "overnight": "Guesthouse in Puerto Natales",
+        "distance_km": 3
+      },
+      {
+        "day": 2,
+        "title": "Into the park and on to Grey",
+        "summary": "Bus, boat and the first walk, along a lake full of floating ice.",
+        "morning": "Take the early bus into the park, about two hours. At Pudeto, board the catamaran across Lago Pehoé to Paine Grande.",
+        "afternoon": "Walk north along Lago Grey, about four hours, with the wind at your back if you are lucky. Icebergs calved from the glacier drift in the lake below.",
+        "evening": "Walk on past the camp to the viewpoint over the glacier’s face before dinner.",
+        "overnight": "Refuge or campsite at Grey",
+        "distance_km": 11,
+        "image": "media:patagonia-lake.jpg",
+        "image_alt": "A milky turquoise lake below snowy peaks in Patagonia",
+        "destination": "@destinations/torres-del-paine"
+      },
+      {
+        "day": 3,
+        "title": "Grey glacier and back",
+        "summary": "A morning on the ice’s edge, then back south.",
+        "morning": "Cross the suspension bridges north of the camp for closer views of the glacier’s blue, fractured face.",
+        "afternoon": "Walk back to Paine Grande. The wind is often in your face now, so lean into it and keep your pack straps tight.",
+        "evening": "Paine Grande sits right below the massif. Watch the last light on the peaks from the lakeshore.",
+        "overnight": "Refuge or campsite at Paine Grande",
+        "distance_km": 11,
+        "image": "media:patagonia-glacier.jpg",
+        "image_alt": "The blue, fractured face of a glacier meeting a lake",
+        "destination": "@destinations/torres-del-paine"
+      },
+      {
+        "day": 4,
+        "title": "The Valle del Francés",
+        "summary": "The middle stroke of the W and, for many, its finest day.",
+        "morning": "Walk east past Lago Skottsberg to the Italiano ranger camp and leave your heavy pack there.",
+        "afternoon": "Climb up the Valle del Francés, with avalanches cracking off the hanging glacier on the left, to the Francés viewpoint and, if you have the legs, on to Británico at the head of the valley.",
+        "evening": "Collect your pack and walk on to the camp below the Cuernos, the dark-capped horns above Lago Nordenskjöld.",
+        "overnight": "Refuge or campsite below the Cuernos",
+        "distance_km": 20,
+        "image": "media:patagonia-reflection.jpg",
+        "image_alt": "The granite horns of the Paine massif reflected in a still lake at dawn",
+        "destination": "@destinations/torres-del-paine"
+      },
+      {
+        "day": 5,
+        "title": "Along Lago Nordenskjöld",
+        "summary": "An easier day along the shore, then up into the valley below the towers.",
+        "morning": "Follow the path east along the turquoise lake, with the Almirante Nieto massif above. A short cut-off saves walking down to the hotel area.",
+        "afternoon": "Climb into the Ascencio valley to the camp at Chileno. It is steep and exposed to wind for the first hour.",
+        "evening": "Early bed: tomorrow starts in the dark.",
+        "overnight": "Refuge or campsite in the Ascencio valley",
+        "distance_km": 16,
+        "destination": "@destinations/torres-del-paine"
+      },
+      {
+        "day": 6,
+        "title": "Base Torres at dawn",
+        "summary": "The three granite towers lit red by the rising sun, if the cloud allows.",
+        "morning": "Leave camp with a headtorch about two hours before sunrise. The last hour is a steep scramble up a moraine to the lake below the towers.",
+        "afternoon": "Walk back down to Chileno for breakfast, then on to the Central area and the shuttle to the park entrance.",
+        "evening": "Take the afternoon bus back to Puerto Natales and order something that wasn’t cooked on a camping stove.",
+        "overnight": "Guesthouse in Puerto Natales",
+        "distance_km": 14,
+        "image": "media:patagonia-torres.jpg",
+        "image_alt": "Granite towers above a valley of red-flowering shrubs in Torres del Paine",
+        "destination": "@destinations/torres-del-paine"
+      },
+      {
+        "day": 7,
+        "title": "Across the steppe to El Calafate",
+        "summary": "A long bus ride over the border into Argentina.",
+        "morning": "Take the morning bus from Puerto Natales to El Calafate. Allow five to six hours, including the border crossing; have your passport ready.",
+        "afternoon": "Watch for guanacos and rheas on the open steppe.",
+        "evening": "Walk the main street of El Calafate and down to Lago Argentino.",
+        "overnight": "Guesthouse in El Calafate",
+        "distance_km": 270
+      },
+      {
+        "day": 8,
+        "title": "Perito Moreno",
+        "summary": "One of the few glaciers in the world you can watch from close up as it calves.",
+        "morning": "Take the bus or a hire car about 80 km to the Perito Moreno glacier in Los Glaciares National Park.",
+        "afternoon": "Walk the network of boardwalks facing the ice and wait for the crack and roar of a block falling into the lake. Boat trips run to the face, and guided walks go on to the ice.",
+        "evening": "Back in El Calafate, a long dinner. You have earned it.",
+        "overnight": "Guesthouse in El Calafate",
+        "distance_km": 160
+      },
+      {
+        "day": 9,
+        "title": "Laguna Nimez and away",
+        "summary": "Birds in the morning, then the flight out.",
+        "morning": "Walk the small Laguna Nimez reserve on the edge of town for flamingos, ducks and black-necked swans.",
+        "afternoon": "Fly out from El Calafate, or continue north by bus to El Chaltén for more hiking.",
+        "evening": "If you have one more night, the sunset over Lago Argentino is long and slow.",
+        "overnight": "Onward travel",
+        "distance_km": 5
+      }
+    ],
+    "know_before": "<h3>Season</h3><p>The trekking season runs from about October to April. December to February has the longest days and the most people; shoulder months are quieter but colder. Wind is constant in every season.</p><h3>Bookings</h3><p>You must book refuges or campsites for every night of the W before you arrive, and buy your park entry in advance. Places for January sell out early.</p><h3>Money</h3><p>Prices in the park are high. Carry some Chilean and Argentine cash for buses, small shops and tips.</p><h3>Safety</h3><p>Stay on marked paths, carry layers for sudden weather changes, and never light fires: the park has suffered serious wildfires started by visitors.</p><h3>What to pack</h3><ul><li>A properly windproof jacket and waterproof trousers</li><li>Warm hat, buff and gloves, even in January</li><li>Trekking poles for the wind and descents</li><li>A headtorch for the Base Torres dawn walk</li><li>Sunscreen: the sun is strong at this latitude</li></ul>",
+    "gallery": [
+      "media:patagonia-reflection.jpg",
+      "media:patagonia-torres.jpg",
+      "media:patagonia-lake.jpg",
+      "media:patagonia-glacier.jpg"
+    ],
+    "gallery_alt": [
+      "Snow-capped Paine massif mirrored in a still lake at first light",
+      "Granite spires and snowy peaks above red flowering shrubs in the foreground",
+      "Turquoise glacial lake below a snow-capped peak and forested slopes",
+      "Jagged wall of blue glacier ice rising from grey water before dark mountains"
+    ],
+    "destinations": [
+      "@destinations/torres-del-paine"
+    ],
+    "related_itineraries": [
+      "@page/dolomites-alta-via-1",
+      "@page/fiordland-and-the-deep-south"
+    ]
+  },
+  "seo": {
+    "title": "The W trek and Perito Moreno: 9 days in Patagonia",
+    "description": "Nine days in southern Patagonia: the W trek in Torres del Paine from west to east, then El Calafate and the Perito Moreno glacier.",
+    "og_image": "media:patagonia-reflection.jpg",
+    "og_image_alt": "The granite horns of the Paine massif reflected in a still lake at dawn",
+    "schema_type": "TouristTrip",
+    "focus_keyword": "W trek itinerary",
+    "answer": "Walk the W trek west to east in five days: catamaran to Paine Grande, out and back to Grey glacier, up the Valle del Francés, along Lago Nordenskjöld, and up to Base Torres for sunrise. Then add a bus to El Calafate for the Perito Moreno glacier. Book refuges or campsites months ahead for summer.",
+    "faq": [
+      {
+        "question": "When is the best time to hike the W trek?",
+        "answer": "November to March. December and January have the longest days but the most people; November and March are quieter and often just as good, if colder."
+      },
+      {
+        "question": "Do I need a guide for the W trek?",
+        "answer": "No. The trail is clear and well used. You do need advance bookings for every night, a park ticket and gear for strong wind and rain."
+      },
+      {
+        "question": "Should I walk the W east to west or west to east?",
+        "answer": "Either works. West to east saves the towers for the end and usually puts the prevailing wind behind you on the first day along Lago Grey."
+      }
+    ]
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "page_type": "landing-page",
+  "status": "published",
+  "published_at": "2026-09-01T09:00:00.000Z",
+  "title": "Work",
+  "fields": {
+    "headline": "Selected work",
+    "subheadline": "Eight projects from the last three years, from a bank rebrand to a city transit map. Each case study sets out the problem, what we did, and what changed, with numbers our clients have agreed we can share.",
+    "hero_image": "media:alder-transit-map.png",
+    "hero_image_alt": "Alder Bay Transit frequent network map with four coloured lines meeting at Central Station",
+    "sections": [
+      {
+        "type": "case_study_grid",
+        "fields": {
+          "heading": "Case studies",
+          "case_studies": [
+            "@page/fenwick-mutual-rebrand",
+            "@page/saltmarsh-museum-wayfinding",
+            "@page/kestrel-trail-app",
+            "@page/common-acre-packaging",
+            "@page/brightwater-donation-flow",
+            "@page/ostra-clayworks-shop",
+            "@page/alder-bay-transit-map",
+            "@page/quarrylane-design-system"
+          ],
+          "layout": "grid"
+        }
+      },
+      {
+        "type": "client_logos",
+        "fields": {
+          "heading": "Clients in these case studies",
+          "logos": [
+            "media:client-logo-fenwick.png",
+            "media:client-logo-saltmarsh.png",
+            "media:client-logo-kestrel.png",
+            "media:client-logo-common-acre.png",
+            "media:client-logo-brightwater.png",
+            "media:client-logo-ostra.png",
+            "media:client-logo-alder-bay-transit.png",
+            "media:client-logo-quarrylane.png"
+          ]
+        }
+      },
+      {
+        "type": "testimonial_list",
+        "fields": {
+          "heading": "In our clients’ words",
+          "testimonials": [
+            "@testimonials/tomasz-riel",
+            "@testimonials/bea-lindahl",
+            "@testimonials/marcus-oyelaran",
+            "@testimonials/yara-solberg",
+            "@testimonials/gideon-marsh"
+          ]
+        }
+      },
+      {
+        "type": "rich_text",
+        "fields": {
+          "heading": "About the numbers",
+          "body": "<p>Every result in these case studies comes from our client’s own data, and each one says what it was measured against and over what period. Where something else also changed, such as a service increase or a price change, we say so. We would rather show a smaller honest number than a bigger one we can’t stand behind.</p>"
+        }
+      },
+      {
+        "type": "cta_banner",
+        "fields": {
+          "heading": "Want to talk about a project like these?",
+          "text": "Most of our work starts with a 45-minute call.",
+          "button_label": "Get in touch",
+          "button_url": "/contact",
+          "background": "dark"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Work: case studies | Northlight Studio",
+    "description": "Eight case studies: a bank rebrand, museum wayfinding, a trail app, co-op packaging, a donation flow, a ceramics shop, a transit map and a design system.",
+    "og_image": "media:og-work.png",
+    "og_image_alt": "Northlight Studio selected work share image",
+    "schema_type": "CollectionPage",
+    "answer": "Northlight Studio’s case studies cover eight projects from 2024 to 2026: a regional bank rebrand, museum wayfinding and website, an outdoor gear app, a co-op packaging system, a nonprofit donation flow, a ceramics shop, a city transit map and a B2B design system. Each states the problem, our approach and measured results with their baselines."
+  }
+}

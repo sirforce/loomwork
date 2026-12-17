@@ -1,0 +1,36 @@
+[
+  {
+    "slug": "ines-varga",
+    "first_name": "Ines",
+    "last_name": "Varga",
+    "email": "ines@voltacycles.example",
+    "title": "Co-founder and head of design",
+    "bio": "Ines drew the first Volta One on the back of a delivery note and has redrawn it about four hundred times since. She writes about the decisions behind the frame, the finishes and the details you only notice on the second ride.",
+    "profile_image": "media:avatar-ines-varga.png",
+    "social": {
+      "twitter": "https://social.example/@inesvarga"
+    }
+  },
+  {
+    "slug": "teo-lindqvist",
+    "first_name": "Teo",
+    "last_name": "Lindqvist",
+    "email": "teo@voltacycles.example",
+    "title": "Ride engineering lead",
+    "bio": "Teo tunes the motor, the torque sensor and the brakes, and rode every prototype through at least one winter. He writes the long posts about range, belts and why the bike feels the way it does.",
+    "profile_image": "media:avatar-teo-lindqvist.png",
+    "social": {
+      "twitter": "https://social.example/@teolindqvist"
+    }
+  },
+  {
+    "slug": "amara-osei",
+    "first_name": "Amara",
+    "last_name": "Osei",
+    "email": "amara@voltacycles.example",
+    "title": "Community and test rides",
+    "bio": "Amara runs the test-ride programme in Port Linden, Ashvale and Northmere and answers most of the questions that arrive in the inbox. She writes the launch updates.",
+    "profile_image": "media:avatar-amara-osei.png",
+    "social": {}
+  }
+]

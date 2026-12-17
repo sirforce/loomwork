@@ -1,0 +1,10 @@
+**/bin/
+**/obj/
+**/node_modules/
+**/.env
+**/.env.*
+.git/
+samples/
+admin/
+api/
+website/

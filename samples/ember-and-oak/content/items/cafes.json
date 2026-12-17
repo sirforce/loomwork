@@ -1,0 +1,191 @@
+[
+  {
+    "id": "foundry-street",
+    "fields": {
+      "name": "Foundry Street Roastery Café",
+      "slug": "foundry-street",
+      "summary": "Our flagship café, in the same building as the roastery. Watch the 15-kilo roaster through the glass, join a free public cupping on Saturday mornings, and buy beans roasted that week.",
+      "street_address": "418 Foundry Street",
+      "locality": "Cedar Falls",
+      "region": "OR",
+      "postal_code": "97000",
+      "country": "US",
+      "phone": "+1 541-555-0143",
+      "email": "foundry@emberandoak.example",
+      "latitude": 44.0582,
+      "longitude": -121.3153,
+      "opening_hours": "Mo-Fr 06:30-18:00\nSa-Su 07:30-17:00",
+      "amenities": [
+        "Roastery viewing window",
+        "Free public cupping, Saturdays 10:00",
+        "Full pour-over bar",
+        "Wi-Fi",
+        "Bike parking",
+        "Step-free entrance and accessible restroom"
+      ],
+      "price_range": "$$",
+      "image": "media:cafe-wood.jpg",
+      "image_alt": "The Foundry Street café room with wooden chairs and brick walls",
+      "gallery": [
+        "media:roaster-cooling-tray.jpg",
+        "media:latte-pour.jpg"
+      ],
+      "gallery_alt": [
+        "Freshly roasted beans turning in the roaster's cooling tray",
+        "A barista pouring steamed milk to make latte art"
+      ],
+      "featured_coffees": [
+        "@products/guji-highlands",
+        "@products/foundry-espresso",
+        "@products/winter-hearth-blend"
+      ]
+    },
+    "seo": {
+      "title": "Foundry Street Roastery Café, Cedar Falls",
+      "description": "Our flagship café and roastery at 418 Foundry Street, Cedar Falls. Open daily from 06:30 on weekdays, with free cupping on Saturdays.",
+      "og_image": "media:cafe-wood.jpg",
+      "og_image_alt": "The Foundry Street café room with wooden chairs and brick walls",
+      "twitter_card": "summary_large_image",
+      "focus_keyword": "coffee roastery cafe cedar falls",
+      "schema_type": "CafeOrCoffeeShop",
+      "answer": "Foundry Street Roastery Café is Ember & Oak's flagship café at 418 Foundry Street in Cedar Falls, in the same building as the roastery. It opens 06:30 to 18:00 on weekdays and 07:30 to 17:00 at weekends, with a free public cupping every Saturday at 10:00.",
+      "json_ld_extra": {
+        "@context": "https://schema.org",
+        "@type": "CafeOrCoffeeShop",
+        "name": "Foundry Street Roastery Café",
+        "openingHoursSpecification": [
+          {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": [
+              "Monday",
+              "Tuesday",
+              "Wednesday",
+              "Thursday",
+              "Friday"
+            ],
+            "opens": "06:30",
+            "closes": "18:00"
+          },
+          {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": [
+              "Saturday",
+              "Sunday"
+            ],
+            "opens": "07:30",
+            "closes": "17:00"
+          },
+          {
+            "@type": "OpeningHoursSpecification",
+            "validFrom": "2026-12-25",
+            "validThrough": "2026-12-25",
+            "opens": "00:00",
+            "closes": "00:00"
+          }
+        ],
+        "servesCuisine": "Coffee",
+        "acceptsReservations": false
+      }
+    }
+  },
+  {
+    "id": "millrace",
+    "fields": {
+      "name": "Millrace Café",
+      "slug": "millrace",
+      "summary": "A small café on the river path with a big patio, dogs welcome, and pastries baked in our own kitchen each morning. The best place in town to sit outside with an iced coffee.",
+      "street_address": "27 Millrace Lane",
+      "locality": "Cedar Falls",
+      "region": "OR",
+      "postal_code": "97000",
+      "country": "US",
+      "phone": "+1 541-555-0147",
+      "email": "millrace@emberandoak.example",
+      "latitude": 44.0631,
+      "longitude": -121.3089,
+      "opening_hours": "Mo-Fr 07:00-17:00\nSa-Su 08:00-16:00",
+      "amenities": [
+        "Riverside patio, 40 seats",
+        "Dogs welcome inside and out",
+        "Pastries baked in-house daily",
+        "Cold brew on tap",
+        "Wi-Fi"
+      ],
+      "price_range": "$$",
+      "image": "media:cafe-window.jpg",
+      "image_alt": "Millrace Café with tables along a tall glass wall",
+      "gallery": [
+        "media:cold-brew-iced.jpg",
+        "media:latte-art.jpg"
+      ],
+      "gallery_alt": [
+        "A glass of cold brew coffee with large ice cubes",
+        "A latte with rosetta art in a brown cup and saucer"
+      ],
+      "featured_coffees": [
+        "@products/huila-los-arrayanes",
+        "@products/foundry-espresso",
+        "@products/lantern-decaf"
+      ]
+    },
+    "seo": {
+      "title": "Millrace Café on the river path, Cedar Falls",
+      "description": "Millrace Café at 27 Millrace Lane: a riverside patio, dogs welcome, in-house pastries and cold brew on tap. Open daily from 07:00.",
+      "og_image": "media:cafe-window.jpg",
+      "og_image_alt": "Millrace Café with tables along a tall glass wall",
+      "twitter_card": "summary_large_image",
+      "focus_keyword": "riverside cafe cedar falls",
+      "schema_type": "CafeOrCoffeeShop",
+      "answer": "Millrace Café is Ember & Oak's riverside café at 27 Millrace Lane in Cedar Falls. It has a 40-seat patio, welcomes dogs, bakes its own pastries every morning and keeps cold brew on tap. It opens 07:00 to 17:00 on weekdays and 08:00 to 16:00 at weekends."
+    }
+  },
+  {
+    "id": "juniper-hill",
+    "fields": {
+      "name": "Juniper Hill Café",
+      "slug": "juniper-hill",
+      "summary": "Our west-side café with a drive-up window and the earliest opening in town. Order ahead in the app, or come in and sit at the window counter.",
+      "street_address": "2210 Juniper Ridge Road",
+      "locality": "Cedar Falls",
+      "region": "OR",
+      "postal_code": "97000",
+      "country": "US",
+      "phone": "+1 541-555-0151",
+      "email": "juniper@emberandoak.example",
+      "latitude": 44.0517,
+      "longitude": -121.3402,
+      "opening_hours": "Mo-Fr 06:00-15:00\nSa 07:00-15:00\nSu 07:00-13:00",
+      "amenities": [
+        "Drive-up window",
+        "Order ahead for pickup",
+        "Free parking, 18 spaces",
+        "Window counter seating",
+        "EV charging, two bays"
+      ],
+      "price_range": "$",
+      "image": "media:cafe-stools.jpg",
+      "image_alt": "Bar stools at the window counter of Juniper Hill Café",
+      "gallery": [
+        "media:batch-brew-counter.jpg"
+      ],
+      "gallery_alt": [
+        "A glass brewer and steel kettles on a café counter"
+      ],
+      "featured_coffees": [
+        "@products/daybreak-blend",
+        "@products/foundry-espresso",
+        "@products/cerrado-boa-vista"
+      ]
+    },
+    "seo": {
+      "title": "Juniper Hill Café with drive-up, Cedar Falls",
+      "description": "Juniper Hill Café at 2210 Juniper Ridge Road: drive-up window, order-ahead pickup and free parking. Opens at 06:00 on weekdays.",
+      "og_image": "media:cafe-stools.jpg",
+      "og_image_alt": "Bar stools at the window counter of Juniper Hill Café",
+      "twitter_card": "summary_large_image",
+      "focus_keyword": "drive-up coffee cedar falls",
+      "schema_type": "CafeOrCoffeeShop",
+      "answer": "Juniper Hill Café is Ember & Oak's west-side café at 2210 Juniper Ridge Road in Cedar Falls. It has a drive-up window, order-ahead pickup and free parking, and opens earliest of our cafés: 06:00 to 15:00 on weekdays, 07:00 on Saturdays and Sundays."
+    }
+  }
+]

@@ -1,0 +1,21 @@
+---
+/**
+ * Renders a CMS page's sections (the `sections` component picker of the home and landing page types in the
+ * loomwork-site content model), alternating backgrounds. Unknown section types are skipped.
+ */
+import Section from './Section.astro';
+import type { Section as SectionType } from '../lib/cms/model';
+import type { SectionData } from '../lib/cms/site';
+
+interface Props {
+  sections: SectionType[];
+  data: SectionData;
+  /** Start with the plain background (true) or the raised one (false). */
+  startPlain?: boolean;
+  idPrefix?: string;
+}
+const { sections, data, startPlain = true, idPrefix = 's' } = Astro.props;
+const KNOWN = new Set(['rich_text', 'feature_grid', 'image_text', 'gallery', 'stats', 'quote', 'cta_banner', 'faq_list', 'card_grid', 'illustrated_text', 'steps', 'code_sample', 'collection_list', 'plan', 'roadmap_list', 'link_cards', 'try_cms', 'newsletter']);
+const shown = sections.filter((s) => KNOWN.has(s.type));
+---
+{shown.map((s, i) => <Section section={s} data={data} id={`${idPrefix}-${i + 1}`} alt={(i % 2 === 0) !== startPlain} />)}

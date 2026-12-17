@@ -1,0 +1,32 @@
+---
+/**
+ * Every content route: pages, posts, listings, collections and their localized versions.
+ * Static builds generate the full list from the API; with the Node adapter the same file
+ * renders on request (and can show drafts in preview mode). /shop has its own on-demand route
+ * (src/pages/shop/[...rest].astro): the commerce catalog when the CMS has one, else the content here.
+ */
+import type { GetStaticPaths } from 'astro';
+import Base from '@/layouts/Base.astro';
+import PageBody from '@/components/PageBody.astro';
+import { getAllPosts, getIndex, isPreviewCookie, PREVIEW_COOKIE } from '@/lib/cms';
+import { isShopPath, loadContentPage } from '@/lib/content-route';
+import { isSitePath } from '@/lib/loomwork/site-pages';
+import { allRoutes } from '@/lib/loomwork/routing';
+
+export const getStaticPaths = (async () => {
+  const index = await getIndex();
+  const posts = await getAllPosts();
+  return allRoutes(index, posts)
+    .filter((route) => !isSitePath(route) && !isShopPath(route))
+    .map((route) => ({ params: { path: route === '/' ? undefined : route.slice(1) } }));
+}) satisfies GetStaticPaths;
+
+const preview = !Astro.isPrerendered && isPreviewCookie(Astro.cookies.get(PREVIEW_COOKIE)?.value);
+const page = await loadContentPage(`/${Astro.params.path ?? ''}`, preview);
+if (!page) return new Response(null, { status: 404, statusText: 'Not found' });
+const { model, form } = page;
+if (preview) Astro.response.headers.set('cache-control', 'private, no-store');
+---
+<Base seo={model.seo} chrome={model.chrome} preview={preview}>
+  <PageBody model={model} form={form} />
+</Base>

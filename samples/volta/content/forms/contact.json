@@ -1,0 +1,96 @@
+{
+  "name": "Contact",
+  "description": "The contact form on the Volta demo site.",
+  "status": "published",
+  "definition": {
+    "version": 1,
+    "layout": "single",
+    "fields": [
+      {
+        "key": "demo_notice",
+        "type": "statement",
+        "text": "This is a demo of Loomwork. Volta is a fictional bike company: the products and services here are not real, and nothing you send is ordered or booked. Messages go to the Loomwork team."
+      },
+      {
+        "key": "name",
+        "type": "short_text",
+        "label": "Your name",
+        "required": true,
+        "width": "half",
+        "validation": {
+          "max_length": 200
+        }
+      },
+      {
+        "key": "email",
+        "type": "email",
+        "label": "Email",
+        "required": true,
+        "width": "half"
+      },
+      {
+        "key": "topic",
+        "type": "dropdown",
+        "label": "What is it about?",
+        "required": true,
+        "options": [
+          {
+            "value": "pre_orders",
+            "label": "Pre-orders"
+          },
+          {
+            "value": "test_rides",
+            "label": "Test rides"
+          },
+          {
+            "value": "press",
+            "label": "Press"
+          },
+          {
+            "value": "partnerships",
+            "label": "Partnerships"
+          },
+          {
+            "value": "other",
+            "label": "Something else"
+          }
+        ]
+      },
+      {
+        "key": "message",
+        "type": "long_text",
+        "label": "Message",
+        "required": true,
+        "validation": {
+          "max_length": 5000
+        }
+      }
+    ],
+    "endings": [
+      {
+        "id": "thanks",
+        "title": "Thanks, {name}",
+        "message": "We would reply within two working days. (Volta is a demo: your message goes to the Loomwork team.)"
+      }
+    ]
+  },
+  "settings": {
+    "spam": {
+      "min_seconds": 3
+    },
+    "pipeline": {
+      "steps": [
+        {
+          "id": "notify",
+          "name": "Notify",
+          "type": "notify",
+          "config": {
+            "to": [],
+            "subject": "Volta contact: {topic} from {name}",
+            "body": "{all_fields}"
+          }
+        }
+      ]
+    }
+  }
+}

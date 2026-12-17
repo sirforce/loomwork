@@ -1,0 +1,22 @@
+---
+/**
+ * Analytics (spec 052): the providers set in the server's environment (POSTHOG_KEY and friends, read from
+ * /api/site-config at run time), the cookie banner when a cookie-setting provider is on, and conversion events:
+ * any element with `data-track` sends that event (with `data-track-props`) through `track()` when clicked.
+ */
+---
+<script>
+  import { startAnalytics, track } from '../lib/loomwork/analytics-client';
+  void startAnalytics();
+  document.addEventListener('click', (e) => {
+    const el = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-track]');
+    if (!el) return;
+    let props: Record<string, unknown> = {};
+    try {
+      props = JSON.parse(el.dataset.trackProps ?? '{}');
+    } catch {
+      /* ignore malformed props */
+    }
+    track(el.dataset.track!, { ...props, label: (el.textContent ?? '').trim().slice(0, 80), page: location.pathname });
+  });
+</script>

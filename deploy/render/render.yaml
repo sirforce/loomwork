@@ -1,0 +1,232 @@
+# Loomwork on Render (Blueprint). See deploy/render/README.md.
+#
+# Render reads render.yaml from the repository root, or from a custom path you
+# give when creating the Blueprint (New > Blueprint > "Blueprint path":
+# deploy/render/render.yaml). Edit the values marked EDIT before you create it.
+#
+#   loomwork-gateway   web      public delivery API; Caddy, 404 for /v2/internal/* and /metrics
+#   loomwork-admin     web      Admin UI
+#   loomwork-api       pserv    CMS API, private network only
+#   loomwork-worker    worker   job worker; its pre-deploy command migrates both databases
+#   loomwork-kv        keyvalue Redis-compatible (Valkey) queues, private network only
+#   loomwork-content-db, loomwork-admin-db   PostgreSQL
+
+envVarGroups:
+  # Generated once by Render. Each group goes only to the services that need it.
+  # KEY_ENCRYPTION_SECRET and COMMERCE_SECRET_KEY must never change after the
+  # first deploy (stored API keys / payment provider credentials).
+  - name: loomwork-provisioning # API + Admin UI (+ worker for bootstrap)
+    envVars:
+      - key: PROVISIONING_SECRET
+        generateValue: true
+
+  - name: loomwork-api-secrets # API + worker
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true
+      # Seals payment provider credentials (commerce, spec 057); any string,
+      # hashed to an AES-256 key
+      - key: COMMERCE_SECRET_KEY
+        generateValue: true
+
+  - name: loomwork-admin-secrets # Admin UI + worker (bootstrap)
+    envVars:
+      - key: BETTER_AUTH_SECRET
+        generateValue: true
+      - key: KEY_ENCRYPTION_SECRET
+        generateValue: true
+
+  - name: loomwork-urls
+    envVars:
+      # EDIT: the URL people open the Admin UI at (custom domain, or the
+      # https://loomwork-admin-xxxx.onrender.com URL Render assigns). It is
+      # compiled into the admin image: redeploy loomwork-admin after changing it.
+      - key: NEXT_PUBLIC_APP_URL
+        value: https://cms.example.com
+      - key: BETTER_AUTH_URL
+        value: https://cms.example.com
+      - key: ADMIN_PUBLIC_URL
+        value: https://cms.example.com
+      - key: CORS_ORIGINS
+        value: https://cms.example.com
+      # EDIT: public delivery API URL (the gateway)
+      - key: PREVIEW_BASE_URL
+        value: https://api.example.com/preview
+      # EDIT: same host; provider webhook and Amazon Pay return URLs (commerce)
+      - key: API_PUBLIC_URL
+        value: https://api.example.com
+
+  # Media storage: Render has no object storage. Use any S3-compatible service
+  # (Cloudflare R2, Backblaze B2, AWS S3, ...) or Azure Blob; the bucket must be
+  # publicly readable. Fill these in the dashboard after creating the Blueprint.
+  - name: loomwork-storage
+    envVars:
+      - key: STORAGE_DRIVER
+        value: s3
+      - key: S3_ENDPOINT
+        value: ""
+      - key: S3_REGION
+        value: auto
+      - key: S3_BUCKET
+        value: ""
+      - key: S3_PUBLIC_URL
+        value: ""
+      - key: S3_FORCE_PATH_STYLE
+        value: "false"
+      - key: S3_ACCESS_KEY_ID
+        value: ""
+      - key: S3_SECRET_ACCESS_KEY
+        value: ""
+
+services:
+  # ---------------------------------------------------------------------------
+  - type: web
+    name: loomwork-gateway
+    runtime: docker
+    plan: starter
+    region: oregon
+    dockerfilePath: ./deploy/gateway/Dockerfile
+    dockerContext: ./deploy/gateway
+    healthCheckPath: /_gateway/health
+    envVars:
+      # host:port of the private API (Caddy defaults to http://)
+      - key: API_UPSTREAM
+        fromService:
+          type: pserv
+          name: loomwork-api
+          property: hostport
+
+  # ---------------------------------------------------------------------------
+  - type: pserv
+    name: loomwork-api
+    runtime: docker
+    plan: starter
+    region: oregon
+    dockerfilePath: ./api/Dockerfile
+    dockerContext: .
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: API_PORT
+        value: "3800"
+      - key: LOG_LEVEL
+        value: info
+      # Render's proxy + the gateway: two hops before the API (client IPs for
+      # rate limits and audit logs)
+      - key: TRUST_PROXY
+        value: "2"
+      # true refuses live payment modes and keys (demos, shared test installs)
+      - key: COMMERCE_TEST_ONLY
+        value: "false"
+      # true serves the MCP server for AI agents at /mcp (spec 054)
+      - key: MCP_ENABLED
+        value: "false"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: loomwork-content-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: loomwork-kv
+          property: connectionString
+      - fromGroup: loomwork-provisioning
+      - fromGroup: loomwork-api-secrets
+      - fromGroup: loomwork-urls
+      - fromGroup: loomwork-storage
+
+  # ---------------------------------------------------------------------------
+  # The worker uses deploy/images/release.Dockerfile (Render cannot pick a
+  # Dockerfile build target): it runs the worker and, before each deploy,
+  # applies the content and admin migrations.
+  - type: worker
+    name: loomwork-worker
+    runtime: docker
+    plan: starter
+    region: oregon
+    dockerfilePath: ./deploy/images/release.Dockerfile
+    dockerContext: .
+    preDeployCommand: loomwork-release migrate
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: info
+      - key: DATABASE_URL
+        fromDatabase:
+          name: loomwork-content-db
+          property: connectionString
+      - key: ADMIN_DATABASE_URL
+        fromDatabase:
+          name: loomwork-admin-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: loomwork-kv
+          property: connectionString
+      # For `loomwork-release bootstrap` (run once from this service's Shell).
+      # EDIT after creation: http://<loomwork-api internal host:port> (Connect menu)
+      - key: CMS_API_URL
+        sync: false
+      - fromGroup: loomwork-provisioning
+      - fromGroup: loomwork-api-secrets
+      - fromGroup: loomwork-admin-secrets
+      - fromGroup: loomwork-urls
+      - fromGroup: loomwork-storage
+
+  # ---------------------------------------------------------------------------
+  - type: web
+    name: loomwork-admin
+    runtime: docker
+    plan: starter
+    region: oregon
+    dockerfilePath: ./admin/Dockerfile
+    dockerContext: .
+    healthCheckPath: /login
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: loomwork-admin-db
+          property: connectionString
+      # EDIT after creation: http://<loomwork-api internal host:port> from the
+      # API's Connect menu, e.g. http://loomwork-api-ab12:3800 (needs the scheme,
+      # so it cannot be wired with fromService; see README)
+      - key: CMS_API_URL
+        sync: false
+      - key: EMAIL_PROVIDER
+        value: console
+      - key: ENABLE_GOOGLE_AUTH
+        value: "false"
+      - fromGroup: loomwork-provisioning
+      - fromGroup: loomwork-admin-secrets
+      - fromGroup: loomwork-urls
+
+  # ---------------------------------------------------------------------------
+  - type: keyvalue
+    name: loomwork-kv
+    plan: starter
+    region: oregon
+    maxmemoryPolicy: noeviction # required by the job queue
+    ipAllowList: [] # private network only
+
+databases:
+  # Two instances keep the wiring automatic (fromDatabase). To save cost, use
+  # one instance and create the admin database yourself, see README.
+  - name: loomwork-content-db
+    databaseName: loomwork_content
+    user: loomwork
+    plan: basic-256mb
+    region: oregon
+    postgresMajorVersion: "16"
+    ipAllowList: [] # private network only
+
+  - name: loomwork-admin-db
+    databaseName: loomwork_admin
+    user: loomwork
+    plan: basic-256mb
+    region: oregon
+    postgresMajorVersion: "16"
+    ipAllowList: []

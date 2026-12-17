@@ -1,0 +1,163 @@
+/*
+ * Notification banners (spec 061), shared by every starter. Colours come from the site theme's banner tokens
+ * (`--lw-banner-<tone>-bg|fg|accent`, contrast-checked in theme.ts); without a theme they are mixed from the
+ * starter's own palette. Buttons show only when /lw-banners.js runs (it sets data-lw-banners-js on <html>).
+ */
+.lw-banners:focus {
+  outline: none;
+}
+.lw-banner {
+  --lw-b-bg: var(--lw-banner-info-bg, color-mix(in srgb, var(--lw-primary, #2563eb) 14%, var(--lw-bg, #ffffff)));
+  --lw-b-fg: var(--lw-banner-info-fg, var(--lw-text, #111111));
+  --lw-b-accent: var(--lw-banner-info-accent, var(--lw-primary, #2563eb));
+  display: block;
+  background: var(--lw-b-bg);
+  color: var(--lw-b-fg);
+  border-bottom: 1px solid color-mix(in srgb, var(--lw-b-accent) 40%, transparent);
+  font-family: var(--lw-font-body, inherit);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+.lw-banner--success {
+  --lw-b-bg: var(--lw-banner-success-bg, color-mix(in srgb, #1f7a3a 14%, var(--lw-bg, #ffffff)));
+  --lw-b-fg: var(--lw-banner-success-fg, var(--lw-text, #111111));
+  --lw-b-accent: var(--lw-banner-success-accent, #1f7a3a);
+}
+.lw-banner--warning {
+  --lw-b-bg: var(--lw-banner-warning-bg, color-mix(in srgb, #b45309 16%, var(--lw-bg, #ffffff)));
+  --lw-b-fg: var(--lw-banner-warning-fg, var(--lw-text, #111111));
+  --lw-b-accent: var(--lw-banner-warning-accent, #b45309);
+}
+.lw-banner--critical {
+  --lw-b-bg: var(--lw-banner-critical-bg, #b3261e);
+  --lw-b-fg: var(--lw-banner-critical-fg, #ffffff);
+  --lw-b-accent: var(--lw-banner-critical-accent, #ffffff);
+}
+.lw-banner[hidden] {
+  display: none !important;
+}
+.lw-banner__inner {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  box-sizing: border-box;
+  max-width: var(--lw-banner-max-width, 80rem);
+  min-height: 44px;
+  margin: 0 auto;
+  padding: 0.375rem 1rem;
+}
+.lw-banner__icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--lw-b-accent);
+}
+.lw-banner__body {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 1rem;
+  min-width: 0;
+}
+.lw-banner__text {
+  margin: 0;
+  padding: 0.25rem 0;
+  overflow-wrap: anywhere;
+}
+.lw-banner__title {
+  font-weight: 700;
+}
+.lw-banner a {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+.lw-banner__cta {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  white-space: nowrap;
+}
+.lw-banner__collapsed {
+  display: none;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.lw-banner__actions {
+  display: flex;
+  flex: none;
+  gap: 0.25rem;
+  margin-inline-start: auto;
+}
+.lw-banner__btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--lw-radius-sm, 6px);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+html[data-lw-banners-js] .lw-banner__btn {
+  display: inline-flex;
+}
+.lw-banner__btn:hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.lw-banner__btn:focus-visible,
+.lw-banner a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.lw-banner[data-lw-banner-state='collapsed'] .lw-banner__body {
+  display: none;
+}
+.lw-banner[data-lw-banner-state='collapsed'] .lw-banner__collapsed {
+  display: block;
+}
+.lw-banner[data-lw-banner-state='collapsed'] .lw-banner__inner {
+  padding-block: 0;
+}
+.lw-banner[data-lw-banner-state='collapsed'] .lw-banner__toggle svg {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lw-banner__toggle svg {
+    transition: transform 0.2s ease;
+  }
+}
+/* Phones: the text wraps (two lines or more) and the call to action sits under it */
+@media (max-width: 639px) {
+  .lw-banner__inner {
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding-inline: 0.75rem;
+  }
+  .lw-banner__icon {
+    padding-top: 0.5rem;
+  }
+  .lw-banner__body {
+    display: block;
+  }
+  .lw-banner[data-lw-banner-state='collapsed'] .lw-banner__inner {
+    align-items: center;
+  }
+  .lw-banner[data-lw-banner-state='collapsed'] .lw-banner__icon {
+    padding-top: 0;
+  }
+}
+@media print {
+  .lw-banner__btn {
+    display: none !important;
+  }
+}

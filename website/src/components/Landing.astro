@@ -1,0 +1,30 @@
+---
+/**
+ * A marketing page from the CMS: the hero, then the page's sections. Content in the default slot goes between the
+ * hero and the sections (`slot="after"` goes after them).
+ */
+import Base from '../layouts/Base.astro';
+import Hero from './Hero.astro';
+import Sections from './Sections.astro';
+import type { PageView } from '../lib/cms/model';
+import type { SectionData } from '../lib/cms/site';
+interface Props {
+  page: PageView;
+  data: SectionData;
+  path: string;
+  jsonLd?: Record<string, unknown>[];
+  home?: boolean;
+}
+const { page, data, path, jsonLd = [], home = false } = Astro.props;
+---
+<Base
+  title={home ? undefined : page.title}
+  description={page.description}
+  trail={home ? [] : [{ name: page.title, path }]}
+  jsonLd={jsonLd}
+>
+  <Hero page={page} home={home} />
+  <slot />
+  <Sections sections={page.sections} data={data} startPlain={false} />
+  <slot name="after" />
+</Base>

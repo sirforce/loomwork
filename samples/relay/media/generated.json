@@ -1,0 +1,307 @@
+[
+  {
+    "file": "logo.svg",
+    "kind": "logo",
+    "alt": "Relay logo"
+  },
+  {
+    "file": "mark.svg",
+    "kind": "logo",
+    "alt": "Relay mark"
+  },
+  {
+    "file": "logo.png",
+    "kind": "logo",
+    "alt": "Relay logo"
+  },
+  {
+    "file": "og-default.png",
+    "kind": "og",
+    "alt": "Relay: Schedules your shift team can actually keep"
+  },
+  {
+    "file": "og-home.png",
+    "kind": "og",
+    "alt": "Relay: Schedules your shift team can actually keep"
+  },
+  {
+    "file": "og-features.png",
+    "kind": "og",
+    "alt": "Features: Everything a shift manager does in a week, in one place"
+  },
+  {
+    "file": "og-pricing.png",
+    "kind": "og",
+    "alt": "Pricing: Free for small teams. Simple per-user pricing after that."
+  },
+  {
+    "file": "og-changelog.png",
+    "kind": "og",
+    "alt": "Changelog: What's new in Relay"
+  },
+  {
+    "file": "og-guides.png",
+    "kind": "og",
+    "alt": "Guides: Step-by-step guides for admins, managers and staff"
+  },
+  {
+    "file": "og-customers.png",
+    "kind": "og",
+    "alt": "Customers: Shift teams that run on Relay"
+  },
+  {
+    "file": "og-compare.png",
+    "kind": "og",
+    "alt": "Compare: Relay, spreadsheets, group chat or an all-in-one HR suite?"
+  },
+  {
+    "file": "og-security.png",
+    "kind": "og",
+    "alt": "Security: How we protect your team's data"
+  },
+  {
+    "file": "og-about.png",
+    "kind": "og",
+    "alt": "About Relay: We build scheduling software for people who work in shifts"
+  },
+  {
+    "file": "og-faq.png",
+    "kind": "og",
+    "alt": "FAQ: Questions about Relay, answered"
+  },
+  {
+    "file": "og-contact.png",
+    "kind": "og",
+    "alt": "Contact: Talk to the Relay team"
+  },
+  {
+    "file": "og-demo.png",
+    "kind": "og",
+    "alt": "Book a demo: See your own schedule in Relay in 30 minutes"
+  },
+  {
+    "file": "og-blog.png",
+    "kind": "og",
+    "alt": "The Relay blog: Notes on scheduling shift teams well"
+  },
+  {
+    "file": "avatar-noor-castellan.png",
+    "kind": "avatar",
+    "alt": "Monogram avatar for Noor Castellan"
+  },
+  {
+    "file": "avatar-theo-marchetti.png",
+    "kind": "avatar",
+    "alt": "Monogram avatar for Theo Marchetti"
+  },
+  {
+    "file": "avatar-wren-adeyemi.png",
+    "kind": "avatar",
+    "alt": "Monogram avatar for Wren Adeyemi"
+  },
+  {
+    "file": "avatar-renata-oduya.png",
+    "kind": "avatar",
+    "alt": "Monogram avatar for Renata Oduya"
+  },
+  {
+    "file": "avatar-marco-belverde.png",
+    "kind": "avatar",
+    "alt": "Monogram avatar for Marco Belverde"
+  },
+  {
+    "file": "avatar-dana-whitcombe.png",
+    "kind": "avatar",
+    "alt": "Monogram avatar for Dana Whitcombe"
+  },
+  {
+    "file": "avatar-aisha-kerrigan.png",
+    "kind": "avatar",
+    "alt": "Monogram avatar for Aisha Kerrigan"
+  },
+  {
+    "file": "avatar-tomas-weller.png",
+    "kind": "avatar",
+    "alt": "Monogram avatar for Tomas Weller"
+  },
+  {
+    "file": "avatar-june-halvorsen.png",
+    "kind": "avatar",
+    "alt": "Monogram avatar for June Halvorsen"
+  },
+  {
+    "file": "icon-calendar.svg",
+    "kind": "icon",
+    "alt": "Calendar icon"
+  },
+  {
+    "file": "icon-swap.svg",
+    "kind": "icon",
+    "alt": "Swap arrows icon"
+  },
+  {
+    "file": "icon-clock.svg",
+    "kind": "icon",
+    "alt": "Clock icon"
+  },
+  {
+    "file": "icon-inbox.svg",
+    "kind": "icon",
+    "alt": "Inbox icon"
+  },
+  {
+    "file": "icon-phone.svg",
+    "kind": "icon",
+    "alt": "Mobile phone icon"
+  },
+  {
+    "file": "icon-chart.svg",
+    "kind": "icon",
+    "alt": "Bar chart icon"
+  },
+  {
+    "file": "icon-check.svg",
+    "kind": "icon",
+    "alt": "Check mark icon"
+  },
+  {
+    "file": "icon-globe.svg",
+    "kind": "icon",
+    "alt": "Globe icon"
+  },
+  {
+    "file": "icon-pin.svg",
+    "kind": "icon",
+    "alt": "Map pin icon"
+  },
+  {
+    "file": "icon-shield.svg",
+    "kind": "icon",
+    "alt": "Shield icon"
+  },
+  {
+    "file": "icon-lock.svg",
+    "kind": "icon",
+    "alt": "Padlock icon"
+  },
+  {
+    "file": "icon-users.svg",
+    "kind": "icon",
+    "alt": "Team icon"
+  },
+  {
+    "file": "icon-bell.svg",
+    "kind": "icon",
+    "alt": "Notification bell icon"
+  },
+  {
+    "file": "icon-layers.svg",
+    "kind": "icon",
+    "alt": "Stacked layers icon"
+  },
+  {
+    "file": "mock-schedule.png",
+    "kind": "mockup",
+    "alt": "Relay weekly schedule: eight clinic staff with colored opening, mid and closing shifts from Monday to Sunday, and a labor cost of $14,820 against a $16,000 budget"
+  },
+  {
+    "file": "mock-swap.png",
+    "kind": "mockup",
+    "alt": "Relay swap request panel: Jonah gives up a Thursday closing shift and takes Luis's Friday mid shift, with five automatic checks passed and Approve and Decline buttons"
+  },
+  {
+    "file": "mock-mobile.png",
+    "kind": "mockup",
+    "alt": "Two phone screens from the Relay mobile app: \"My shifts\" with this week's shifts and approved time off, and \"Open shifts\" with three shifts to pick up"
+  },
+  {
+    "file": "mock-availability.png",
+    "kind": "mockup",
+    "alt": "Relay availability calendar for April 2026 with available, preferred, unavailable and time-off days, and a side panel of recurring availability rules and weekly limits"
+  },
+  {
+    "file": "mock-labor-report.png",
+    "kind": "mockup",
+    "alt": "Relay labor cost report: stacked weekly bars for three restaurant locations under a dashed $16,000 weekly budget line, with tiles for labor cost, labor percentage of sales and overtime hours"
+  },
+  {
+    "file": "mock-time-off.png",
+    "kind": "mockup",
+    "alt": "Relay time-off approvals list with four pending requests, each showing dates, leave balance, a coverage check and Approve and Decline buttons"
+  },
+  {
+    "file": "mock-timesheets.png",
+    "kind": "mockup",
+    "alt": "Relay timesheets table comparing scheduled and worked hours, breaks and overtime for seven warehouse staff, with an export panel for a payroll CSV"
+  },
+  {
+    "file": "mock-locations.png",
+    "kind": "mockup",
+    "alt": "Relay locations overview with six restaurant and kitchen cards, each showing next week's coverage, hours by day, open shifts and labor percentage of sales"
+  },
+  {
+    "file": "mock-calendar-feeds.png",
+    "kind": "mockup",
+    "alt": "Relay calendar feed settings with a private iCal link, toggles for what each event includes and a time zone, next to a personal week calendar showing Relay shifts among other appointments"
+  },
+  {
+    "file": "mock-permissions.png",
+    "kind": "mockup",
+    "alt": "Relay permission settings: a list of roles, a custom shift lead role with toggles for what it can see and approve, and single sign-on with user provisioning switched on"
+  },
+  {
+    "file": "mock-provisioning.png",
+    "kind": "mockup",
+    "alt": "Relay user provisioning log: tiles for users synced, created and deactivated, and a table of people created, updated and deactivated from the identity provider, one needing a location"
+  },
+  {
+    "file": "mock-auto-fill.png",
+    "kind": "mockup",
+    "alt": "Relay auto-fill results panel: fourteen open shifts filled in 2.4 seconds, fairness scores, and the reasons one person was chosen for a Saturday shift and others were not"
+  },
+  {
+    "file": "mock-overtime.png",
+    "kind": "mockup",
+    "alt": "Relay timesheet diagram of night shifts from 10 PM to 6 AM, with the Sunday shift split at midnight across the week boundary: 8 overtime hours before the fix, 2 now"
+  },
+  {
+    "file": "mock-daylight-saving.png",
+    "kind": "mockup",
+    "alt": "Before and after comparison of a Monday opening shift in a calendar app the week after daylight saving: before the fix it showed at 6:00 AM, one hour early; now it shows at 7:00 AM as scheduled"
+  },
+  {
+    "file": "mock-open-shifts.png",
+    "kind": "mockup",
+    "alt": "Relay open shifts screen for a manager: four open shifts with offer counts, and three staff offers for a Saturday line cook shift with checks for hours and overtime and a suggested pick"
+  },
+  {
+    "file": "logo-larkspur-family-clinics.png",
+    "kind": "logo",
+    "alt": "Larkspur logo (fictional customer)"
+  },
+  {
+    "file": "logo-copper-kettle-kitchens.png",
+    "kind": "logo",
+    "alt": "Copper Kettle logo (fictional customer)"
+  },
+  {
+    "file": "logo-northgate-fulfillment.png",
+    "kind": "logo",
+    "alt": "Northgate logo (fictional customer)"
+  },
+  {
+    "file": "logo-juniper-and-lane.png",
+    "kind": "logo",
+    "alt": "Juniper & Lane logo (fictional customer)"
+  },
+  {
+    "file": "logo-brightwater-senior-living.png",
+    "kind": "logo",
+    "alt": "Brightwater logo (fictional customer)"
+  },
+  {
+    "file": "logo-saltmarsh-aquatic-center.png",
+    "kind": "logo",
+    "alt": "Saltmarsh logo (fictional customer)"
+  }
+]

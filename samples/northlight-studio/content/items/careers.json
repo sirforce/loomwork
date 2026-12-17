@@ -1,0 +1,147 @@
+[
+  {
+    "id": "senior-product-designer",
+    "fields": {
+      "title": "Senior product designer",
+      "slug": "senior-product-designer",
+      "department": "Design",
+      "employment_type": "FULL_TIME",
+      "location": "Alder Bay, WA",
+      "remote_policy": "Hybrid",
+      "salary_min": 118000,
+      "salary_max": 138000,
+      "salary_unit": "YEAR",
+      "currency": "USD",
+      "date_posted": "2026-11-18",
+      "valid_through": "2027-01-31",
+      "summary": "Lead the design of apps, dashboards and complex flows for clients like a transit authority and a B2B data company, from first interview to shipped component. Hybrid, two studio days a week.",
+      "responsibilities": "<ul><li>Lead product design on one or two client engagements at a time, usually 12 to 20 weeks each</li><li>Plan and run usability testing with our content design lead every two weeks</li><li>Prototype early, in code or in our prototyping tool, and test with real data</li><li>Work inside client product teams: their standups, their tickets, their constraints</li><li>Give and take critique at the Friday studio review, and mentor two mid-level designers</li></ul>",
+      "requirements": "<ul><li>Six or more years designing digital products, with at least two shipped products you can talk through in detail</li><li>Comfort running research sessions yourself, not just observing them</li><li>A working knowledge of accessibility standards (WCAG 2.2) and how front-end code is built</li><li>Clear writing: you will explain decisions to clients in plain language</li><li>Nice to have: experience with design systems or data-heavy interfaces</li></ul>",
+      "how_to_apply": "Send three projects and a short note on what you did on each to careers@northlight.example. No cover letter needed. We reply to every application within ten working days. Shortlisted candidates do a paid two-hour design exercise ($300)."
+    },
+    "seo": {
+      "title": "Senior product designer | Careers at Northlight",
+      "description": "Lead the design of apps, dashboards and complex flows for clients like a transit authority and a B2B data company, from first interview to shipped component.",
+      "og_image": "media:og-careers.png",
+      "og_image_alt": "Northlight Studio careers share image",
+      "schema_type": "JobPosting",
+      "answer": "Senior product designer at Northlight Studio: a full-time design role, hybrid with two studio days a week in Alder Bay. Pay is $118,000 to $138,000 a year. Apply by January 31, 2027 at careers@northlight.example; shortlisted candidates are paid for any exercise. We reply to every application within ten working days."
+    }
+  },
+  {
+    "id": "brand-designer",
+    "fields": {
+      "title": "Brand designer",
+      "slug": "brand-designer",
+      "department": "Design",
+      "employment_type": "FULL_TIME",
+      "location": "Alder Bay, WA",
+      "remote_policy": "Hybrid",
+      "salary_min": 82000,
+      "salary_max": 96000,
+      "salary_unit": "YEAR",
+      "currency": "USD",
+      "date_posted": "2026-11-25",
+      "valid_through": "2027-01-31",
+      "summary": "Design identities, packaging and print with our senior brand designer and creative director, for clients from a food co-op to a regional bank. Hybrid, two studio days a week.",
+      "responsibilities": "<ul><li>Develop identity directions and carry the chosen one across real applications</li><li>Build templates and guidelines that clients can use without us</li><li>Prepare artwork for print and fabrication, and attend press checks</li><li>Set type for signage and packaging at full size, and check it in place</li></ul>",
+      "requirements": "<ul><li>Three or more years in brand or packaging design, in a studio or in-house</li><li>A portfolio that shows systems: how an identity works across ten applications, not just a logo</li><li>Strong typography and a careful eye for production details</li><li>Experience preparing files for commercial print</li></ul>",
+      "how_to_apply": "Send a portfolio link or a PDF of up to 20 pages to careers@northlight.example, with a line on your role in each project. Shortlisted candidates do a paid two-hour exercise ($300)."
+    },
+    "seo": {
+      "title": "Brand designer | Careers at Northlight",
+      "description": "Design identities, packaging and print with our senior brand designer and creative director, for clients from a food co-op to a regional bank.",
+      "og_image": "media:og-careers.png",
+      "og_image_alt": "Northlight Studio careers share image",
+      "schema_type": "JobPosting",
+      "answer": "Brand designer at Northlight Studio: a full-time design role, hybrid with two studio days a week in Alder Bay. Pay is $82,000 to $96,000 a year. Apply by January 31, 2027 at careers@northlight.example; shortlisted candidates are paid for any exercise. We reply to every application within ten working days."
+    }
+  },
+  {
+    "id": "design-engineer",
+    "fields": {
+      "title": "Design engineer",
+      "slug": "design-engineer",
+      "department": "Engineering",
+      "employment_type": "FULL_TIME",
+      "location": "Remote, United States",
+      "remote_policy": "Remote",
+      "salary_min": 115000,
+      "salary_max": 135000,
+      "salary_unit": "YEAR",
+      "currency": "USD",
+      "date_posted": "2026-11-04",
+      "valid_through": "2027-01-15",
+      "summary": "Build the websites, prototypes and design systems the studio designs, working alongside our lead developer. Fully remote within US time zones, with a studio week in Alder Bay twice a year.",
+      "responsibilities": "<ul><li>Build accessible, fast front ends from our designs, often while they are still being designed</li><li>Turn design tokens and components into code that client engineers want to adopt</li><li>Model content in a headless CMS with clients’ editors, and train them before launch</li><li>Prototype interactions quickly enough to test them the same week</li></ul>",
+      "requirements": "<ul><li>Four or more years writing HTML, CSS and TypeScript for production sites</li><li>Experience with a component framework and with building or maintaining a component library</li><li>Care for semantic markup, keyboard access and performance budgets</li><li>Enough design sense to raise a problem before it ships</li></ul>",
+      "how_to_apply": "Send links to two things you built and a short note on the trickiest decision in each to careers@northlight.example. Shortlisted candidates do a paid three-hour build exercise ($450)."
+    },
+    "seo": {
+      "title": "Design engineer | Careers at Northlight",
+      "description": "Build the websites, prototypes and design systems the studio designs, working alongside our lead developer.",
+      "og_image": "media:og-careers.png",
+      "og_image_alt": "Northlight Studio careers share image",
+      "schema_type": "JobPosting",
+      "answer": "Design engineer at Northlight Studio: a full-time engineering role, fully remote. Pay is $115,000 to $135,000 a year. Apply by January 15, 2027 at careers@northlight.example; shortlisted candidates are paid for any exercise. We reply to every application within ten working days."
+    }
+  },
+  {
+    "id": "studio-producer",
+    "fields": {
+      "title": "Studio producer (part-time)",
+      "slug": "studio-producer",
+      "department": "Production",
+      "employment_type": "PART_TIME",
+      "location": "Alder Bay, WA",
+      "remote_policy": "On-site",
+      "salary_min": 54000,
+      "salary_max": 62000,
+      "salary_unit": "YEAR",
+      "currency": "USD",
+      "date_posted": "2026-12-02",
+      "valid_through": "2027-02-15",
+      "summary": "Run schedules, budgets and client check-ins for three or four projects at a time, three days a week (24 hours). Salary shown is for the part-time role. Based in the Alder Bay studio.",
+      "responsibilities": "<ul><li>Plan project schedules and keep them current every week</li><li>Run weekly client check-ins and send the notes the same day</li><li>Track budgets by phase and flag risks to the creative director early</li><li>Book research participants, printers and fabricators</li></ul>",
+      "requirements": "<ul><li>Two or more years producing or project-managing in a studio, agency or production company</li><li>Calm, clear writing in email and in meeting notes</li><li>Comfort with spreadsheets and our project tracker</li><li>Availability Tuesday to Thursday</li></ul>",
+      "how_to_apply": "Email careers@northlight.example with your CV and a paragraph about a project that went off track and what you did. We interview shortlisted candidates in the studio."
+    },
+    "seo": {
+      "title": "Studio producer (part-time) | Careers at Northlight",
+      "description": "Run schedules, budgets and client check-ins for three or four projects at a time, three days a week (24 hours).",
+      "og_image": "media:og-careers.png",
+      "og_image_alt": "Northlight Studio careers share image",
+      "schema_type": "JobPosting",
+      "answer": "Studio producer (part-time) at Northlight Studio: a part-time production role, based in the Alder Bay studio. Pay is $54,000 to $62,000 a year. Apply by February 15, 2027 at careers@northlight.example; shortlisted candidates are paid for any exercise. We reply to every application within ten working days."
+    }
+  },
+  {
+    "id": "freelance-illustrator",
+    "fields": {
+      "title": "Freelance illustrator (maps and icons)",
+      "slug": "freelance-illustrator",
+      "department": "Design",
+      "employment_type": "CONTRACTOR",
+      "location": "Remote",
+      "remote_policy": "Remote",
+      "salary_min": 65,
+      "salary_max": 85,
+      "salary_unit": "HOUR",
+      "currency": "USD",
+      "date_posted": "2026-10-20",
+      "valid_through": "2027-03-31",
+      "summary": "Join our freelance bench for map, icon and diagram work on wayfinding and transit projects. Typical bookings are two to six weeks, paid hourly with a weekly cap agreed up front.",
+      "responsibilities": "<ul><li>Draw maps, icon sets and diagrams to our specifications and grids</li><li>Work from survey photos and floor plans</li><li>Deliver clean, layered vector files ready for fabrication</li></ul>",
+      "requirements": "<ul><li>A portfolio of map, icon or information graphics work</li><li>Precise vector drawing and consistent stroke systems</li><li>Availability for at least two bookings a year</li></ul>",
+      "how_to_apply": "Send a portfolio link and your weekly availability for the next six months to careers@northlight.example."
+    },
+    "seo": {
+      "title": "Freelance illustrator (maps and icons) | Northlight",
+      "description": "Join our freelance bench for map, icon and diagram work on wayfinding and transit projects.",
+      "og_image": "media:og-careers.png",
+      "og_image_alt": "Northlight Studio careers share image",
+      "schema_type": "JobPosting",
+      "answer": "Freelance illustrator (maps and icons) at Northlight Studio: a freelance design role, fully remote. Pay is $65 to $85 an hour. Apply by March 31, 2027 at careers@northlight.example; shortlisted candidates are paid for any exercise. We reply to every application within ten working days."
+    }
+  }
+]

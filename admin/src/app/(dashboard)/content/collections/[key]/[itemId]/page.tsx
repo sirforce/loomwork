@@ -1,0 +1,273 @@
+'use client';
+
+import { ExportItemButton } from '@/components/transfer/export-item-button';
+import { useState, useEffect } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import { ArrowLeft, Save, Trash2, Loader2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { cmsApi, type Collection, type CollectionItem } from '@/lib/cms-api';
+import { renderField } from '@/components/content/fields';
+import { useAutoSave } from '@/hooks/use-auto-save';
+import { DeleteConfirmDialog } from '@/components/shared/delete-confirm-dialog';
+import { EditorTabs } from '@/components/seo/editor-tabs';
+import { SeoPanel } from '@/components/seo/seo-panel';
+import { cleanSeo, type SeoFields } from '@/lib/seo';
+
+export default function CollectionItemEditorPage() {
+  const params = useParams();
+  const router = useRouter();
+  const collectionKey = params.key as string;
+  const itemId = parseInt(params.itemId as string, 10);
+
+  const [collection, setCollection] = useState<Collection | null>(null);
+  const [item, setItem] = useState<CollectionItem | null>(null);
+  const [fields, setFields] = useState<Record<string, unknown>>({});
+  const [seo, setSeo] = useState<SeoFields>({});
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+
+  useEffect(() => {
+    fetchCollection();
+    fetchItem();
+  }, [collectionKey, itemId]);
+
+  async function fetchCollection() {
+    try {
+      const data = await cmsApi.getCollection(collectionKey);
+      setCollection(data);
+    } catch (err) {
+      console.error('Failed to fetch collection:', err);
+    }
+  }
+
+  async function fetchItem() {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await cmsApi.getCollectionItem(collectionKey, itemId);
+      setItem(data);
+      // Extract fields (everything except meta)
+      const { meta, ...itemFields } = data;
+      setFields(itemFields);
+      setSeo(meta.seo_fields ?? {});
+    } catch (err) {
+      console.error('Failed to fetch item:', err);
+      setError('Failed to load item.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleSave(dataToSave: { fields: Record<string, unknown>; seo: SeoFields }) {
+    try {
+      await cmsApi.updateCollectionItem(collectionKey, itemId, {
+        fields: dataToSave.fields,
+        seo: cleanSeo(dataToSave.seo),
+      });
+    } catch (err) {
+      console.error('Failed to save:', err);
+      throw err;
+    }
+  }
+
+  const autoSave = useAutoSave({ fields, seo }, handleSave, {
+    debounceMs: 3000,
+    enabled: !loading,
+  });
+
+  async function handleDelete() {
+    setSaving(true);
+    try {
+      await cmsApi.deleteCollectionItem(collectionKey, itemId);
+      router.push(`/content/collections/${collectionKey}`);
+    } catch (err) {
+      console.error('Failed to delete:', err);
+      setError('Failed to delete item.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function handleFieldChange(key: string, value: unknown) {
+    setFields((prev) => ({
+      ...prev,
+      [key]: value,
+    }));
+  }
+
+  function formatLastSaved(date: Date | null) {
+    if (!date) return '';
+    const now = new Date();
+    const diff = now.getTime() - date.getTime();
+    const seconds = Math.floor(diff / 1000);
+    const minutes = Math.floor(seconds / 60);
+
+    if (seconds < 60) return 'Just now';
+    if (minutes < 60) return `${minutes} minute${minutes > 1 ? 's' : ''} ago`;
+    return date.toLocaleTimeString();
+  }
+
+  if (loading) {
+    return (
+      <div className="container mx-auto py-8">
+        <div className="text-muted-foreground">Loading item...</div>
+      </div>
+    );
+  }
+
+  if (error || !item) {
+    return (
+      <div className="container mx-auto py-8">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => router.push(`/content/collections/${collectionKey}`)}
+          className="mb-4"
+        >
+          <ArrowLeft className="h-4 w-4 mr-2" />
+          Back to {collection?.name || collectionKey}
+        </Button>
+        <div className="text-destructive">{error || 'Item not found'}</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="container mx-auto py-8">
+      <div className="mb-6">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => router.push(`/content/collections/${collectionKey}`)}
+          className="mb-4"
+        >
+          <ArrowLeft className="h-4 w-4 mr-2" />
+          Back to {collection?.name || collectionKey}
+        </Button>
+
+        <div className="flex items-start justify-between">
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="text-2xl font-bold">
+                {String(fields.name || fields.title || `Item ${itemId}`)}
+              </h1>
+              <Badge variant="outline">#{itemId}</Badge>
+            </div>
+            <div className="flex items-center gap-2 mt-1 text-sm text-muted-foreground">
+              <span>{collection?.name || collectionKey}</span>
+              <span>·</span>
+              {autoSave.status === 'saving' && (
+                <span className="flex items-center gap-1">
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                  Saving...
+                </span>
+              )}
+              {autoSave.status === 'saved' && (
+                <span>Last saved {formatLastSaved(autoSave.lastSaved)}</span>
+              )}
+              {autoSave.status === 'error' && (
+                <span className="text-destructive">Save failed</span>
+              )}
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <ExportItemButton selector={`collection_item:${collectionKey}/${itemId}`} />
+            <Button
+              variant="outline"
+              onClick={() => autoSave.saveNow()}
+              disabled={saving || autoSave.status === 'saving'}
+            >
+              <Save className="h-4 w-4 mr-2" />
+              Save
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => setDeleteOpen(true)}
+              disabled={saving}
+            >
+              <Trash2 className="h-4 w-4 mr-2" />
+              Delete
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      <EditorTabs
+        seo={
+          <SeoPanel
+            value={seo}
+            onChange={setSeo}
+            context={{
+              title: String(fields.name || fields.title || item.meta.seo?.title || `Item ${itemId}`),
+              text: Object.values(fields).filter((v): v is string => typeof v === 'string').join('\n'),
+              url: item.meta.seo?.url ?? null,
+              siteName: item.meta.seo?.open_graph.site_name ?? null,
+              image: null,
+              imageAlt: null,
+              resolved: item.meta.seo,
+            }}
+          />
+        }
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Main Content */}
+          <div className="lg:col-span-2">
+            <Card>
+              <CardHeader>
+                <CardTitle>Fields</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                {collection?.fields.map((field) => (
+                  <div key={field.key}>
+                    {renderField(
+                      field,
+                      fields[field.key],
+                      (value) => handleFieldChange(field.key, value)
+                    )}
+                  </div>
+                ))}
+                {(!collection?.fields || collection.fields.length === 0) && (
+                  <p className="text-muted-foreground">
+                    No fields defined for this collection
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Sidebar */}
+          <div className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Item Info</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <p className="text-sm text-muted-foreground">ID</p>
+                  <p className="text-sm font-mono">{itemId}</p>
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Collection</p>
+                  <p className="text-sm">{collection?.name || collectionKey}</p>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </EditorTabs>
+
+      <DeleteConfirmDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        onConfirm={handleDelete}
+        title="Delete Item"
+        description={`This will permanently delete item #${itemId} from the ${collection?.name || collectionKey} collection.`}
+        confirmText={String(itemId)}
+      />
+    </div>
+  );
+}

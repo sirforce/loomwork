@@ -1,0 +1,133 @@
+{
+  "page_type": "brew-guide",
+  "title": "French press",
+  "fields": {
+    "summary": "A rich, full-bodied cup with almost no technique. Our method adds one step most people skip: break the crust, skim the foam and let the grounds settle for five minutes before you press. The coffee comes out cleaner and less muddy.",
+    "hero_image": "media:french-press-row.jpg",
+    "hero_image_alt": "A row of French presses steeping in front of an espresso machine",
+    "method": "immersion",
+    "difficulty": "easy",
+    "total_minutes": 10,
+    "servings": 2,
+    "coffee_grams": 30,
+    "water_grams": 500,
+    "water_temp_c": 95,
+    "grind": "coarse",
+    "equipment": [
+      {
+        "item": "French press",
+        "note": "A 600 ml or larger press"
+      },
+      {
+        "item": "Burr grinder",
+        "note": "A coarse, even grind matters more here than anywhere"
+      },
+      {
+        "item": "Scale"
+      },
+      {
+        "item": "Kettle"
+      },
+      {
+        "item": "Two spoons",
+        "note": "For breaking the crust and skimming"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Heat the water",
+        "text": "Bring 500 g of water to the boil, then let it rest 30 seconds so it is about 95 °C.",
+        "seconds": 60
+      },
+      {
+        "title": "Grind and add coffee",
+        "text": "Grind 30 g of coffee coarse, like rough sea salt, and tip it into the empty press.",
+        "seconds": 30
+      },
+      {
+        "title": "Pour and start the timer",
+        "text": "Pour all 500 g of water over the grounds, making sure they are all wet. Do not stir yet. Put the lid on with the plunger pulled up.",
+        "seconds": 15
+      },
+      {
+        "title": "Steep four minutes",
+        "text": "Leave it alone for four minutes. A crust of grounds will form on top.",
+        "seconds": 240
+      },
+      {
+        "title": "Break the crust and skim",
+        "text": "Take off the lid and stir the crust gently with a spoon; most grounds will sink. Use two spoons to lift off the foam and the few grounds left floating.",
+        "image": "media:french-press-table.jpg",
+        "seconds": 30,
+        "image_alt": "Seen from above: a hand holding a cup of black coffee on a wooden table, beside a glass carafe, a gold spoon and a small jug of milk"
+      },
+      {
+        "title": "Wait five more minutes",
+        "text": "Put the lid back on without pressing. Let it sit for five minutes while the fine particles settle to the bottom.",
+        "seconds": 300
+      },
+      {
+        "title": "Press gently and pour",
+        "text": "Push the plunger down only until it reaches the surface of the coffee, not all the way. Pour slowly, and leave the last few millilitres in the press.",
+        "seconds": 30
+      }
+    ],
+    "tips": "<p>The waiting is what makes this method work: fine sediment settles instead of ending up in your cup. If it still tastes muddy, check your grinder; blade grinders make a lot of fine dust.</p><p>Pour out all the coffee as soon as you press. Left on the grounds, it keeps extracting and turns bitter.</p>",
+    "recommended_coffees": [
+      "@products/kerinci-lembah-hijau",
+      "@products/winter-hearth-blend",
+      "@products/lantern-decaf",
+      "@products/cerrado-boa-vista"
+    ],
+    "related_guides": [
+      "@page/cold-brew",
+      "@page/pour-over",
+      "@page/stovetop-pot"
+    ]
+  },
+  "seo": {
+    "title": "French press coffee: the clean method | Ember & Oak",
+    "description": "French press with less sludge: 30 g coarse coffee, 500 g water at 95 °C, steep 4 minutes, skim, settle 5 minutes, press gently.",
+    "og_image": "media:french-press-row.jpg",
+    "og_image_alt": "A row of French presses steeping in front of an espresso machine",
+    "twitter_card": "summary_large_image",
+    "focus_keyword": "french press coffee",
+    "schema_type": "HowTo",
+    "answer": "For French press, use 30 g of coarse coffee and 500 g of water at about 95 °C. Steep for four minutes, break the crust and skim the foam, then wait five more minutes before pressing gently to the surface. The extra wait lets sediment settle for a cleaner, less muddy cup.",
+    "howto": {
+      "name": "French press",
+      "total_time": "PT10M",
+      "steps": [
+        {
+          "name": "Heat the water",
+          "text": "Bring 500 g of water to the boil, then let it rest 30 seconds so it is about 95 °C."
+        },
+        {
+          "name": "Grind and add coffee",
+          "text": "Grind 30 g of coffee coarse, like rough sea salt, and tip it into the empty press."
+        },
+        {
+          "name": "Pour and start the timer",
+          "text": "Pour all 500 g of water over the grounds, making sure they are all wet. Do not stir yet. Put the lid on with the plunger pulled up."
+        },
+        {
+          "name": "Steep four minutes",
+          "text": "Leave it alone for four minutes. A crust of grounds will form on top."
+        },
+        {
+          "name": "Break the crust and skim",
+          "text": "Take off the lid and stir the crust gently with a spoon; most grounds will sink. Use two spoons to lift off the foam and the few grounds left floating.",
+          "image": "media:french-press-table.jpg"
+        },
+        {
+          "name": "Wait five more minutes",
+          "text": "Put the lid back on without pressing. Let it sit for five minutes while the fine particles settle to the bottom."
+        },
+        {
+          "name": "Press gently and pour",
+          "text": "Push the plunger down only until it reaches the surface of the coffee, not all the way. Pour slowly, and leave the last few millilitres in the press."
+        }
+      ]
+    }
+  }
+}

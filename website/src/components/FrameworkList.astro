@@ -1,0 +1,53 @@
+---
+/** The starters' frameworks from the CMS, each leading to its quick start ("Start with <framework>"). */
+import Picture from './Picture.astro';
+import Button from './Button.astro';
+import { repoTree } from '../lib/site';
+import type { FrameworkView } from '../lib/cms/model';
+interface Props {
+  frameworks: FrameworkView[];
+  detailed?: boolean;
+}
+const { frameworks, detailed = false } = Astro.props;
+---
+<ul class:list={['grid', detailed ? 'grid-2' : 'grid-3', 'cards', 'framework-cards']}>
+  {
+    frameworks.map((fw) => (
+      <li class="card framework">
+        {fw.image && <Picture pic={fw.image} class="fw-logo" />}
+        <h3>{fw.name}</h3>
+        {fw.tagline && <p>{fw.tagline}</p>}
+        {detailed && (
+          <dl>
+            {fw.rendering && (
+              <>
+                <dt>Rendering</dt>
+                <dd>{fw.rendering}</dd>
+              </>
+            )}
+            {fw.hosts && (
+              <>
+                <dt>Deploy notes for</dt>
+                <dd>{fw.hosts}</dd>
+              </>
+            )}
+            {fw.client && (
+              <>
+                <dt>Uses</dt>
+                <dd>{fw.client}</dd>
+              </>
+            )}
+          </dl>
+        )}
+        <div class="ctas">
+          <Button href={fw.href}>Start with {fw.name}</Button>
+          {detailed && (
+            <Button href={repoTree(`starters/${fw.slug}`)} variant="secondary">
+              Source
+            </Button>
+          )}
+        </div>
+      </li>
+    ))
+  }
+</ul>

@@ -1,0 +1,157 @@
+{
+  "repository": "cms",
+  "branch": "feat/loomwork-foundation",
+  "head": "5b99609",
+  "uncommitted_changes": true,
+  "measured_on": "2026-12-17",
+  "commits": 110,
+  "first_commit": "2026-01-30",
+  "last_commit": "2026-12-17",
+  "active_days": 3,
+  "code": {
+    "TypeScript": {
+      "files": 666,
+      "lines": 97164,
+      "test_files": 138,
+      "test_lines": 27076
+    },
+    "JavaScript": {
+      "files": 34,
+      "lines": 4646,
+      "test_files": 5,
+      "test_lines": 711
+    },
+    "CSS": {
+      "files": 8,
+      "lines": 4299,
+      "test_files": 0,
+      "test_lines": 0
+    },
+    "C#": {
+      "files": 38,
+      "lines": 3896,
+      "test_files": 6,
+      "test_lines": 897
+    },
+    "Astro": {
+      "files": 36,
+      "lines": 3159,
+      "test_files": 0,
+      "test_lines": 0
+    },
+    "SQL": {
+      "files": 9,
+      "lines": 1361,
+      "test_files": 0,
+      "test_lines": 0
+    },
+    "Shell": {
+      "files": 11,
+      "lines": 539,
+      "test_files": 0,
+      "test_lines": 0
+    },
+    "HTML": {
+      "files": 1,
+      "lines": 13,
+      "test_files": 0,
+      "test_lines": 0
+    }
+  },
+  "code_total": {
+    "files": 803,
+    "lines": 115077,
+    "of_which_tests": 28684
+  },
+  "tests": {
+    "TypeScript": {
+      "files": 119,
+      "cases": 1433,
+      "ui_files": 1,
+      "ui_cases": 10
+    },
+    "C#": {
+      "files": 5,
+      "cases": 34,
+      "ui_files": 0,
+      "ui_cases": 0
+    },
+    "JavaScript": {
+      "files": 5,
+      "cases": 43,
+      "ui_files": 0,
+      "ui_cases": 0
+    }
+  },
+  "tests_total": {
+    "unit_cases": 1510,
+    "ui_cases": 10
+  },
+  "docs": {
+    "files": 181,
+    "lines": 36376
+  },
+  "changelog": {
+    "file": "CHANGELOG.md",
+    "releases": 0,
+    "latest": null,
+    "first": null,
+    "recent": []
+  },
+  "how_counted": "Lines are physical lines (blank lines and comments included) in files git tracks, by file extension; dependency and build folders are left out. Tests are counted by pattern (func test…, @Test, def test_, it(/test(), #[test]), so parameterised cases count once. UI tests are those in a UI-test or e2e folder.",
+  "code_not_counted_by_script": {
+    "Vue": {
+      "files": 25,
+      "lines": 675
+    },
+    "Svelte": {
+      "files": 25,
+      "lines": 616
+    },
+    "Razor": {
+      "files": 6,
+      "lines": 334
+    }
+  },
+  "code_total_including_those": {
+    "files": 859,
+    "lines": 116702
+  },
+  "name": "Loomwork",
+  "version": "0.1.0",
+  "version_source": "api, admin and packages/client package.json; Loomwork.Client.csproj",
+  "test_run": {
+    "date": "2026-12-17",
+    "suites": {
+      "api_unit_integration": 867,
+      "api_database": 70,
+      "admin_ui": 369,
+      "client_typescript": 18,
+      "client_dotnet": 15,
+      "starter_nextjs": 42,
+      "starter_astro": 33,
+      "starter_nuxt": 213,
+      "starter_sveltekit": 213,
+      "starter_aspnetcore": 133,
+      "website": 58,
+      "sample_content": 51
+    },
+    "total_passed": 2082,
+    "failures": 0,
+    "smoke_against_demo_api": {
+      "nextjs": "13 passed",
+      "astro": "11 passed, 2 skipped (static build)",
+      "nuxt": "all 55 checks passed",
+      "sveltekit": "all 55 checks passed",
+      "aspnetcore": "included in its 133"
+    },
+    "e2e_playwright": "7 passed, 0 failed (isolated Docker stack)"
+  },
+  "platforms": "Self-hosted web application: Node.js 20+ API and worker, Next.js Admin UI, PostgreSQL 15+, Valkey, Azure Blob/Azurite or S3-compatible storage; runs in Docker",
+  "status": "In development, private; planned open-source release (AGPL-3.0 server with commercial license, MIT clients and starters)",
+  "links": {
+    "domain": "loomwork.link (chosen, not live)",
+    "repository": "private (sirforce/loomwork)"
+  },
+  "uncommitted_note": "Measured before committing the refreshed brief; all source was committed."
+}

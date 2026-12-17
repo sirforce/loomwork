@@ -1,0 +1,115 @@
+{
+  "page_type": "landing-page",
+  "status": "published",
+  "published_at": "2026-11-04T09:00:00.000Z",
+  "title": "Careers",
+  "fields": {
+    "headline": "Do the best work of your career on a four-day week",
+    "subheadline": "We are a twelve-person studio that hires slowly and keeps people. Every posting lists the salary range, every exercise is paid, and every applicant hears back within ten working days.",
+    "hero_image": "media:markers-and-notes.jpg",
+    "hero_image_alt": "A bundle of markers and stacks of sticky notes on a meeting room table",
+    "primary_cta_label": "See open roles",
+    "primary_cta_url": "#open-roles",
+    "sections": [
+      {
+        "type": "feature_grid",
+        "fields": {
+          "heading": "What working here is like",
+          "columns": "3",
+          "items": [
+            {
+              "title": "Four-day week",
+              "text": "Thirty-two hours, Monday to Thursday, at full salary. We have worked this way since 2021."
+            },
+            {
+              "title": "Small teams, whole projects",
+              "text": "You work on a project from the first interview to the three-month review, not just one stage of it."
+            },
+            {
+              "title": "Thursday critique",
+              "text": "Every Thursday afternoon the studio reviews work in progress together. Everyone presents; everyone comments."
+            },
+            {
+              "title": "Paid learning time",
+              "text": "Two weeks a year and $2,500 for courses, conferences or books of your choice."
+            },
+            {
+              "title": "Health and retirement",
+              "text": "Full health, dental and vision cover for you and dependents, and a 5% retirement match."
+            },
+            {
+              "title": "Time off",
+              "text": "Twenty-five days of paid leave plus public holidays, and the studio closes between Christmas and New Year."
+            }
+          ]
+        }
+      },
+      {
+        "type": "job_list",
+        "fields": {
+          "heading": "Open roles",
+          "intro": "Four staff roles and one freelance bench. Salary ranges are in every listing.",
+          "jobs": [
+            "@careers/senior-product-designer",
+            "@careers/brand-designer",
+            "@careers/design-engineer",
+            "@careers/studio-producer",
+            "@careers/freelance-illustrator"
+          ],
+          "empty_text": "No open roles right now. Our apprenticeship opens every March."
+        }
+      },
+      {
+        "type": "faq_list",
+        "fields": {
+          "heading": "About applying",
+          "faqs": [
+            "@faqs/how-do-you-hire",
+            "@faqs/do-you-offer-internships"
+          ]
+        }
+      },
+      {
+        "type": "team_grid",
+        "fields": {
+          "heading": "Who you would work with",
+          "members": [
+            "@team/ada-rennick",
+            "@team/jonah-feld",
+            "@team/hana-morrow",
+            "@team/leo-brandt",
+            "@team/rosa-ibarra"
+          ]
+        }
+      },
+      {
+        "type": "cta_banner",
+        "fields": {
+          "heading": "Don’t see your role?",
+          "text": "We keep a short list of people we would like to work with. Send a portfolio and a line about what you do best.",
+          "button_label": "careers@northlight.example",
+          "button_url": "mailto:careers@northlight.example",
+          "background": "light"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Careers at Northlight Studio",
+    "description": "Open roles at a twelve-person design studio with a four-day week, published salary ranges and paid exercises for every shortlisted candidate.",
+    "og_image": "media:og-careers.png",
+    "og_image_alt": "Careers at Northlight Studio share image",
+    "schema_type": "WebPage",
+    "answer": "Northlight Studio is hiring a senior product designer, a brand designer, a design engineer, a part-time studio producer and freelance illustrators. The studio works a 32-hour, four-day week at full salary, publishes salary ranges on every posting, pays for every hiring exercise and replies to every applicant within ten working days.",
+    "faq": [
+      {
+        "question": "What is your hiring process?",
+        "answer": "A portfolio review, a 30-minute call, a paid design or build exercise of two to three hours, and a final conversation with two people from the studio. We reply to every applicant within ten working days and share salary ranges in every job listing."
+      },
+      {
+        "question": "Do you offer internships or apprenticeships?",
+        "answer": "We run a paid six-month apprenticeship once a year, opening in March. Apprentices are paid $24 an hour, work on real client projects with a named mentor, and about half have stayed on as designers. We don’t offer unpaid internships."
+      }
+    ]
+  }
+}

@@ -1,0 +1,33 @@
+---
+/**
+ * /contact: the CMS contact page (if the site has one) with the CMS form `contact`, or the built-in contact form
+ * when the CMS has no such form. Prerendered; the form refreshes its definition and posts to /api/forms/contact.
+ */
+import Base from '@/layouts/Base.astro';
+import PageBody from '@/components/PageBody.astro';
+import FormPanel from '@/components/FormPanel.astro';
+import { dataSource, demo, demoLinks, formsClient, getIndex } from '@/lib/cms';
+import { CONTACT_PATH } from '@/lib/loomwork/demo';
+import { CONTACT_FORM, fallbackForm, loadForm } from '@/lib/loomwork/forms';
+import { contactPageModel, siteChrome, siteSeo } from '@/lib/loomwork/site-pages';
+
+const index = await getIndex();
+const [model, form] = await Promise.all([
+  contactPageModel(index, dataSource(false), demo, undefined, demoLinks),
+  loadForm(formsClient(), CONTACT_FORM).catch(() => fallbackForm()),
+]);
+---
+{
+  model?.view === 'contact' ? (
+    <Base seo={model.seo} chrome={model.chrome}>
+      <PageBody model={model} form={form} />
+    </Base>
+  ) : (
+    <Base seo={siteSeo(index, { title: 'Contact', path: CONTACT_PATH, demo })} chrome={siteChrome(index, CONTACT_PATH, demo, demoLinks)}>
+      <div class="container container--narrow section">
+        <h1>Contact</h1>
+        {form && <FormPanel form={form} heading="Send us a message" demo={demo} siteName={index.name} />}
+      </div>
+    </Base>
+  )
+}

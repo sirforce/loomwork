@@ -1,0 +1,121 @@
+{
+  "page_type": "landing-page",
+  "status": "published",
+  "published_at": "2026-09-01T09:00:00.000Z",
+  "title": "About",
+  "fields": {
+    "headline": "Twelve people around one long table",
+    "subheadline": "Northlight is an independent design studio in Alder Bay. We started in 2015 with two people and a borrowed desk, and we have stayed small on purpose.",
+    "hero_image": "media:wood-type.jpg",
+    "hero_image_alt": "Close-up of worn wooden letterpress type blocks",
+    "sections": [
+      {
+        "type": "rich_text",
+        "fields": {
+          "heading": "Why we exist",
+          "body": "<p>Ada Rennick started Northlight after ten years in in-house brand teams, where she watched expensive identities fall apart the moment the agency left. The studio’s rule since then has been simple: design things that the people inside an organization can keep using well without us.</p><p>That is why we write templates and guidelines as carefully as we draw logos, why our developers sit next to our designers, and why every project ends with a review of the results three months after launch. It is also why we stay small. Twelve people can know every project in the studio, and every client works with the people they met at the first meeting.</p>"
+        }
+      },
+      {
+        "type": "stats",
+        "fields": {
+          "items": [
+            {
+              "value": "2015",
+              "label": "founded in Alder Bay"
+            },
+            {
+              "value": "12",
+              "label": "people, no subcontracted design"
+            },
+            {
+              "value": "86",
+              "label": "clients so far"
+            },
+            {
+              "value": "32 hours",
+              "label": "a week, since 2021"
+            }
+          ]
+        }
+      },
+      {
+        "type": "team_grid",
+        "fields": {
+          "heading": "The team",
+          "intro": "Strategy, design, writing, development and production, all in-house.",
+          "members": [
+            "@team/ada-rennick",
+            "@team/jonah-feld",
+            "@team/priya-sandoval",
+            "@team/sunniva-hale",
+            "@team/wes-okafor",
+            "@team/hana-morrow",
+            "@team/leo-brandt",
+            "@team/dmitri-vale",
+            "@team/rosa-ibarra",
+            "@team/kit-navarro"
+          ]
+        }
+      },
+      {
+        "type": "quote",
+        "fields": {
+          "quote": "The best compliment we get is a client who calls two years later to say their team is still using the templates, and still likes them.",
+          "attribution": "Ada Rennick",
+          "role": "Founder and creative director",
+          "image": "media:avatar-ada-rennick.png"
+        }
+      },
+      {
+        "type": "image_text",
+        "fields": {
+          "heading": "How we work",
+          "body": "<p>We take on four or five projects at a time, never more. Each has a lead designer, a strategist or content designer, a producer and, for digital work, a developer. We critique each other’s work every Thursday afternoon, and we work a four-day week, Monday to Thursday.</p><p>We don’t pitch for free, we don’t bill by the hour for client work, and we publish salary ranges for every role.</p>",
+          "image": "media:journal-overhead.jpg",
+          "image_alt": "Overhead view of hands writing in a notebook next to a coffee and a croissant",
+          "image_position": "left",
+          "cta_label": "Read the FAQ",
+          "cta_url": "/faq"
+        }
+      },
+      {
+        "type": "gallery",
+        "fields": {
+          "heading": "Around the studio",
+          "images": [
+            "media:studio-desk-window.jpg",
+            "media:letterpress-tray.jpg",
+            "media:swatch-fan.jpg",
+            "media:markers-and-notes.jpg"
+          ],
+          "images_alt": [
+            "White studio desk by a window with a laptop, desk lamp, film camera and potted plant",
+            "Wooden letterpress type blocks spelling LOVE on a tray of mixed wood type",
+            "Printed colour swatch book fanned out from reds and greens to greys and blacks",
+            "Pile of black marker pens beside a stack of sticky notes on a meeting room table"
+          ],
+          "caption": "Desks, type, swatches and a lot of sticky notes."
+        }
+      },
+      {
+        "type": "cta_banner",
+        "fields": {
+          "heading": "We are hiring",
+          "text": "Four open roles and a freelance bench. Salaries are listed on every posting.",
+          "button_label": "See open roles",
+          "button_url": "/careers",
+          "background": "accent"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "About the studio | Northlight Studio",
+    "description": "Northlight is an independent, twelve-person design studio in Alder Bay, founded in 2015. Meet the team and see how we work.",
+    "og_image": "media:og-about.png",
+    "og_image_alt": "About Northlight Studio share image",
+    "schema_type": "AboutPage",
+    "answer": "Northlight Studio was founded in Alder Bay in 2015 by Ada Rennick and now has twelve people covering strategy, design, writing, development and production. The studio runs four or five projects at a time, works a 32-hour, four-day week, does no free pitching and no hourly billing, and reviews results with every client three months after launch."
+  }
+}

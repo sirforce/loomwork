@@ -1,0 +1,196 @@
+@inject PageShell Shell
+@using Loomwork.Starter.Demo
+@{
+    var site = Shell.Site;
+    var logoSize = site.Logo is { } l ? Shell.Images.Size(l) : null;
+    var logoHeight = 40;
+    var logoWidth = logoSize is { } s ? (int)Math.Round(s.Width * (double)logoHeight / s.Height) : 40;
+    var navFit = Loomwork.Starter.Rendering.NavLayout.Fit(site.Name, Shell.Nav.Select(n => n.Label), Shell.Commerce ? ["Cart"] : []);
+    // Site theme (spec 060): data-theme-* on <html> select the variant CSS (css/theme.css); /theme.css carries the tokens.
+    var theme = site.Theme;
+    var themeAttrs = string.Concat(Loomwork.Starter.Theming.SiteTheme.Attributes(theme).Select(a =>
+        a.Value.Length == 0 ? $" {a.Key}" : $" {a.Key}=\"{System.Net.WebUtility.HtmlEncode(a.Value)}\""));
+    bool IsCurrent(string path) => path == "/" ? Shell.CurrentPath == "/" : Shell.CurrentPath == path || Shell.CurrentPath.StartsWith(path + "/");
+}
+<!DOCTYPE html>
+<html lang="@Shell.Locale"@Html.Raw(themeAttrs)>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="color-scheme" content="@Loomwork.Starter.Theming.SiteTheme.ColorScheme(theme)">
+    @foreach (var c in Loomwork.Starter.Theming.SiteTheme.Colors(theme))
+    {
+        <meta name="theme-color" content="@c.Content" media="@c.Media">
+    }
+    @if (Shell.HeadSeo is { } seo)
+    {
+        @* Every SEO tag comes from the item's resolved seo block (or the site defaults for generated pages).
+           On demos, titles end with "(Loomwork demo)" and the organization is described as fictitious. *@
+        @Html.Raw(HeadTags.Render(seo))
+    }
+    else
+    {
+        <title>@Shell.FallbackTitle</title>
+    }
+    @if (site.Logo is { } logo)
+    {
+        <link rel="icon" href="@logo">
+    }
+    <link rel="alternate" type="application/rss+xml" title="@site.Name" href="/rss.xml">
+    <link rel="manifest" href="/manifest.webmanifest">
+    @foreach (var href in Loomwork.Starter.Theming.SiteTheme.Preloads(theme))
+    {
+        <link rel="preload" href="@href" as="font" type="font/woff2" crossorigin>
+    }
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
+    @if (Shell.Banners.Count > 0)
+    {
+        @* Notification banners (spec 061): the shared stylesheet, and the script that hides dismissed and collapses
+           collapsed banners before they are painted. Plain <script src> (not async or deferred), same origin: CSP 'self'. *@
+        <link rel="stylesheet" href="~/css/banners.css" asp-append-version="true">
+        <script src="/lw-banners.js"></script>
+    }
+    @if (Shell.UsesSocial)
+    {
+        @* Social links and the share bar (spec 062): the shared stylesheet; /lw-share.js only where a share bar is shown
+           (deferred, same origin: the CSP stays 'self', and the bar has no inline handlers). *@
+        <link rel="stylesheet" href="~/css/social.css" asp-append-version="true">
+    }
+    @if (Shell.ShareBar)
+    {
+        <script src="/lw-share.js" defer></script>
+    }
+    @if (theme is not null)
+    {
+        @* The theme's tokens and fonts: a stylesheet from this site, so the CSP stays 'self' (no inline style). *@
+        <link rel="stylesheet" href="/theme.css?v=@site.ThemeVersion">
+        <link rel="stylesheet" href="~/css/theme.css" asp-append-version="true">
+    }
+    @* The responsive header: one row when it fits, else the menu button (Esc, focus, scroll lock). *@
+    <script src="~/js/nav.js" asp-append-version="true" defer></script>
+    @* Image lightbox: enlargeable images are links to the full image; this turns them into a modal viewer. *@
+    <script src="~/js/lightbox.js" defer asp-append-version="true"></script>
+    <partial name="_Analytics" />
+    @if (Shell.Commerce)
+    {
+        @* The shop in the browser: cart (localStorage), badges, variant picker, cart page and thanks page. *@
+        <script src="~/js/commerce.js" asp-append-version="true" defer></script>
+    }
+</head>
+<body>
+    <partial name="_AnalyticsBody" />
+    <a class="skip-link" href="#main">@Shell.T("skip")</a>
+    @if (Shell.Options.Demo)
+    {
+        @Html.Raw(Loomwork.Starter.Demo.DemoNotices.Banner(site.Name))
+    }
+    @Html.Raw(Loomwork.Starter.Rendering.Banners.BlockHtml(Shell.Banners))
+    @if (Shell.IsPreview)
+    {
+        <div class="preview-banner" role="status">
+            <span>@Shell.T("preview")</span>
+            <a href="/api/preview/exit?path=@Uri.EscapeDataString(Shell.Href(Shell.CurrentPath))">@Shell.T("exit_preview")</a>
+        </div>
+    }
+    <header class="site-header" data-lw-nav data-nav-fit="@navFit">
+        <div class="container header-inner" data-lw-nav-row>
+            <a class="brand" href="@Shell.Href("/")">
+                @if (site.Logo is { } logo)
+                {
+                    <img src="@logo" alt="" width="@logoWidth" height="@logoHeight" class="brand__logo">
+                }
+                <span class="brand__name">@site.Name</span>
+            </a>
+            @if (Shell.Nav.Count > 0)
+            {
+                <button type="button" class="nav-toggle" data-lw-nav-toggle aria-expanded="false" aria-controls="site-menu"><span class="nav-toggle__icon" aria-hidden="true"></span><span class="nav-toggle__label">@Shell.T("menu")</span></button>
+            }
+            <nav class="site-nav" aria-label="Main" id="site-menu" data-lw-nav-menu>
+                <ul data-lw-nav-list>
+                    @foreach (var item in Shell.Nav)
+                    {
+                        <li><a href="@Shell.Href(item.Path)" aria-current="@(IsCurrent(item.Path) ? "page" : null)">@item.Label</a></li>
+                    }
+                </ul>
+            </nav>
+            @if (Shell.Commerce || Shell.Languages.Count > 1)
+            {
+                <div class="header-actions">
+                    @if (Shell.Commerce)
+                    {
+                        <a class="cart-link" href="/shop/cart" aria-current="@(Shell.CurrentPath == "/shop/cart" ? "page" : null)">Cart <span class="cart-link__count" data-lw-cart-count hidden></span></a>
+                    }
+                    @if (Shell.Languages.Count > 1)
+                    {
+                        <nav class="lang" aria-label="@Shell.T("language")">
+                            <ul>
+                                @foreach (var lang in Shell.Languages)
+                                {
+                                    <li><a href="@lang.Href" hreflang="@lang.Locale" lang="@lang.Locale" aria-current="@(lang.Current ? "true" : null)">@lang.Locale.ToUpperInvariant()<span class="visually-hidden"> (@lang.Label)</span></a></li>
+                                }
+                            </ul>
+                        </nav>
+                    }
+                </div>
+            }
+        </div>
+    </header>
+    <main id="main" tabindex="-1">
+        @RenderBody()
+    </main>
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <div>
+                <p class="footer__name">@site.Name</p>
+                @if (site.Summary is { } summary)
+                {
+                    <p class="footer__summary">@(H.Truncate(summary, 200))</p>
+                }
+                @if (site.Organization?["address"] is System.Text.Json.Nodes.JsonObject address)
+                {
+                    <address>
+                        @(H.Str(address, "street_address"))<br>
+                        @(H.Str(address, "locality")) @(H.Str(address, "region")) @(H.Str(address, "postal_code"))
+                    </address>
+                }
+                @* The site's social profiles (spec 062); nothing when it has none. *@
+                @Html.Raw(Loomwork.Starter.Rendering.Social.SocialLinksHtml(site.Social, className: "lw-social--footer"))
+            </div>
+            <nav aria-label="Footer">
+                <ul>
+                    @foreach (var item in Shell.Nav)
+                    {
+                        <li><a href="@Shell.Href(item.Path)">@item.Label</a></li>
+                    }
+                    <li><a href="/rss.xml">@Shell.T("rss")</a></li>
+                </ul>
+            </nav>
+        </div>
+        <div class="container footer__meta">
+            <nav aria-label="About this site">
+                <ul class="footer__links">
+                    @if (!Shell.Options.Demo)
+                    {
+                        @* on demos these are in the Loomwork panel after the footer *@
+                        <li><a href="@DemoNotices.LoomworkUrl">Built with Loomwork</a></li>
+                        <li><a href="@DemoNotices.RepoUrl">Source code (AGPL-3.0)</a></li>
+                        <li><a href="@DemoNotices.AuthorUrl">Made by Brent Ferree</a></li>
+                    }
+                    <li><a href="/contact">@Shell.T("contact")</a></li>
+                    <li><a href="/privacy">Privacy</a></li>
+                    @if (Shell.Options.Analytics.ConsentRequired)
+                    {
+                        <li><a href="/privacy#cookies" data-cookie-settings>Cookie settings</a></li>
+                    }
+                </ul>
+            </nav>
+            <p class="footer__legal">© @DateTime.UtcNow.Year @site.Name</p>
+        </div>
+    </footer>
+    @if (Shell.Options.Demo)
+    {
+        @Html.Raw(DemoNotices.Panel(site.Name, DemoNotices.DemoLinks(Shell.Options.DemoLinks, Shell.Options.SiteUrl, Shell.Options.SiteId, site.Name)))
+        @Html.Raw(Loomwork.Starter.Demo.DemoNotices.SampleBadge())
+    }
+</body>
+</html>

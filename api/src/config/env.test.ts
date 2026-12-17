@@ -1,0 +1,103 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { resetEnvCache } from './env.js';
+
+describe('Environment Configuration', () => {
+  const originalEnv = process.env;
+
+  beforeEach(() => {
+    vi.resetModules();
+    resetEnvCache();
+    process.env = { ...originalEnv };
+  });
+
+  afterEach(() => {
+    process.env = originalEnv;
+    resetEnvCache();
+  });
+
+  it('should load valid environment variables', async () => {
+    process.env.API_PORT = '3800';
+    process.env.API_HOST = '0.0.0.0';
+    process.env.NODE_ENV = 'development';
+    process.env.DATABASE_URL = 'postgresql://user:pass@localhost:5432/cms';
+    process.env.REDIS_URL = 'redis://localhost:6379';
+
+    const { loadEnv } = await import('./env.js');
+    const env = loadEnv();
+
+    expect(env.API_PORT).toBe(3800);
+    expect(env.API_HOST).toBe('0.0.0.0');
+    expect(env.NODE_ENV).toBe('development');
+    expect(env.DATABASE_URL).toBe('postgresql://user:pass@localhost:5432/cms');
+    expect(env.REDIS_URL).toBe('redis://localhost:6379');
+  });
+
+  it('should use default values when optional variables are not set', async () => {
+    process.env.DATABASE_URL = 'postgresql://user:pass@localhost:5432/cms';
+    // NODE_ENV is set to 'test' by vitest, so we check LOG_LEVEL and other defaults
+    delete process.env.API_PORT;
+    delete process.env.API_HOST;
+    delete process.env.LOG_LEVEL;
+
+    const { loadEnv } = await import('./env.js');
+    const env = loadEnv();
+
+    expect(env.API_PORT).toBe(3800);
+    expect(env.API_HOST).toBe('0.0.0.0');
+    expect(env.LOG_LEVEL).toBe('info');
+    // NODE_ENV defaults to 'development' but vitest sets it to 'test'
+    expect(['development', 'test', 'production']).toContain(env.NODE_ENV);
+  });
+
+  it('should throw error when required variables are missing', async () => {
+    delete process.env.DATABASE_URL;
+
+    const { loadEnv } = await import('./env.js');
+
+    expect(() => loadEnv()).toThrow();
+  });
+
+  it('should validate NODE_ENV is one of allowed values', async () => {
+    process.env.DATABASE_URL = 'postgresql://user:pass@localhost:5432/cms';
+    process.env.NODE_ENV = 'invalid';
+
+    const { loadEnv } = await import('./env.js');
+
+    expect(() => loadEnv()).toThrow();
+  });
+
+  it('should validate LOG_LEVEL is one of allowed values', async () => {
+    process.env.DATABASE_URL = 'postgresql://user:pass@localhost:5432/cms';
+    process.env.LOG_LEVEL = 'invalid';
+
+    const { loadEnv } = await import('./env.js');
+
+    expect(() => loadEnv()).toThrow();
+  });
+
+  it('should parse CORS_ORIGINS as comma-separated list', async () => {
+    process.env.DATABASE_URL = 'postgresql://user:pass@localhost:5432/cms';
+    process.env.CORS_ORIGINS = 'http://localhost:3001,http://localhost:3002';
+
+    const { loadEnv } = await import('./env.js');
+    const env = loadEnv();
+
+    expect(env.CORS_ORIGINS).toEqual(['http://localhost:3001', 'http://localhost:3002']);
+  });
+
+  it('accepts the optional nightly backup settings (spec 058 §5)', async () => {
+    process.env.DATABASE_URL = 'postgresql://user:pass@localhost:5432/cms';
+    delete process.env.BACKUP_S3_BUCKET;
+    delete process.env.BACKUP_RETENTION_DAYS;
+    const { loadEnv } = await import('./env.js');
+    expect(loadEnv().BACKUP_S3_BUCKET).toBeUndefined();
+  });
+
+  it('rejects a retention that is not a positive number of days', async () => {
+    process.env.DATABASE_URL = 'postgresql://user:pass@localhost:5432/cms';
+    process.env.BACKUP_RETENTION_DAYS = '-3';
+    const { loadEnv } = await import('./env.js');
+    expect(() => loadEnv()).toThrow(/BACKUP_RETENTION_DAYS/);
+    delete process.env.BACKUP_RETENTION_DAYS;
+  });
+});

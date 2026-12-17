@@ -1,0 +1,296 @@
+{
+  "max_width": 1400,
+  "quality": 74,
+  "photos": [
+    {
+      "file": "lofoten-reine.jpg",
+      "openverse_id": "23750cf9-f51b-4bea-85d5-72a3ca6a2799",
+      "alt": "Red and white fishing cabins at the water’s edge below steep granite peaks in Lofoten"
+    },
+    {
+      "file": "lofoten-boats.jpg",
+      "openverse_id": "6f4474de-2a6e-48bb-8517-0dc8cf391e26",
+      "alt": "Weathered wooden fishing boats on a quay below a cloud-capped mountain"
+    },
+    {
+      "file": "lofoten-fjord.jpg",
+      "openverse_id": "8a510960-80e6-4c85-b8c6-afba1725e4ab",
+      "alt": "Jagged mountains reflected in the still water of a Lofoten fjord"
+    },
+    {
+      "file": "dolomites-tre-cime.jpg",
+      "openverse_id": "d2c0978e-3756-4fec-b8f9-2f8fbdc7fc3d",
+      "alt": "The three limestone towers of the Tre Cime di Lavaredo above a scree slope"
+    },
+    {
+      "file": "dolomites-trail.jpg",
+      "openverse_id": "4494c69f-65e9-4c06-8a73-a5a31a38f07c",
+      "alt": "A gravel path curving toward pale limestone towers under a blue sky"
+    },
+    {
+      "file": "dolomites-lakes.jpg",
+      "openverse_id": "ddc14a36-11cc-4401-ab40-58a957277aa1",
+      "alt": "Small green alpine lakes in a high basin ringed by grey peaks"
+    },
+    {
+      "file": "dolomites-meadow.jpg",
+      "openverse_id": "cb9f207e-1e20-40bc-8947-c150b0bb6b3e",
+      "alt": "Yellow and pink wildflowers in a meadow below a wall of jagged peaks"
+    },
+    {
+      "file": "porto-ribeira.jpg",
+      "openverse_id": "73c201bb-1fb0-4498-8734-897a789539de",
+      "alt": "Tall pastel houses stacked up the hillside above the Douro river in Porto"
+    },
+    {
+      "file": "porto-bridge.jpg",
+      "openverse_id": "451c5a6d-272d-453f-9d29-2f3c48157852",
+      "alt": "A two-deck iron arch bridge spanning the Douro at golden hour"
+    },
+    {
+      "file": "porto-rabelo.jpg",
+      "openverse_id": "3152a561-e655-416d-bda8-fd2f77453346",
+      "alt": "A flat-bottomed wooden boat on the Douro with the old town behind"
+    },
+    {
+      "file": "skye-storr.jpg",
+      "openverse_id": "3adc32f2-bdcc-4641-91e5-1660cc7d6645",
+      "alt": "A tall rock pinnacle rising from green slopes above lochs on the Isle of Skye"
+    },
+    {
+      "file": "skye-fairy-pools.jpg",
+      "openverse_id": "bdb5377e-ec7e-44c4-84fa-532f912ea19c",
+      "alt": "A clear stream tumbling over rocks toward dark mountains on Skye"
+    },
+    {
+      "file": "skye-cuillin.jpg",
+      "openverse_id": "e943259f-98a9-4713-a689-8d7766a45fe3",
+      "alt": "A footpath across moorland toward the dark ridge of the Cuillin"
+    },
+    {
+      "file": "kyoto-torii.jpg",
+      "openverse_id": "cb12bfa1-7dff-4a95-9225-eea6983d2067",
+      "alt": "A tunnel of vermilion torii gates along a stone path in Kyoto"
+    },
+    {
+      "file": "kyoto-bamboo.jpg",
+      "openverse_id": "3dd043c0-479c-4a3d-b769-95538d497604",
+      "alt": "Tall green bamboo stems in a dense grove"
+    },
+    {
+      "file": "kyoto-golden-pavilion.jpg",
+      "openverse_id": "eb6337dd-d470-4ef1-9cbc-a43367f4d2a2",
+      "alt": "A gold-leafed temple pavilion reflected in a pond framed by pines"
+    },
+    {
+      "file": "hoi-an-basket-boats.jpg",
+      "openverse_id": "07cf0c6b-1d27-4b1d-8a9a-369829e19b48",
+      "alt": "Round woven basket boats on a beach beneath a leaning palm"
+    },
+    {
+      "file": "hoi-an-bridge.jpg",
+      "openverse_id": "596d28df-d9c4-4868-8796-b26893a6b93c",
+      "alt": "A small covered bridge with a tiled roof over a canal in Hoi An"
+    },
+    {
+      "file": "hoi-an-gateway.jpg",
+      "openverse_id": "e4c1075b-2df8-4a96-aeaa-d9d8e551f787",
+      "alt": "An ornate yellow gateway with carved roof dragons in Hoi An"
+    },
+    {
+      "file": "hoi-an-lanterns.jpg",
+      "openverse_id": "f0a88983-9617-439f-97ba-bdbc8d5d9d46",
+      "alt": "A single silk lantern glowing over the river at night, with blurred lights behind"
+    },
+    {
+      "file": "luang-prabang-stupa.jpg",
+      "openverse_id": "95999db2-144f-4476-b9e0-a99e25edca2a",
+      "alt": "A rounded whitewashed stupa in a temple courtyard in Luang Prabang"
+    },
+    {
+      "file": "luang-prabang-kuang-si.jpg",
+      "openverse_id": "51b6a738-5162-4b5a-815b-8f62aef7aa75",
+      "alt": "Turquoise water cascading over limestone terraces in the forest"
+    },
+    {
+      "file": "mekong-village.jpg",
+      "openverse_id": "b07e780f-a31e-4d13-bcef-f13eee0752d8",
+      "alt": "A riverside village on a misty, forested bank of the Mekong"
+    },
+    {
+      "file": "marrakech-gate.jpg",
+      "openverse_id": "b7aa7637-143b-4496-9dd2-72b3bdab3023",
+      "alt": "A carved sandstone gate in the red walls of the Marrakech medina"
+    },
+    {
+      "file": "marrakech-spices.jpg",
+      "openverse_id": "67f379b4-5484-4e0e-aa3e-f1db488ce75c",
+      "alt": "Cones of ground spice stacked on a market stall in Marrakech"
+    },
+    {
+      "file": "morocco-mint-tea.jpg",
+      "openverse_id": "6cb45e91-c51c-4494-b938-fe32e28ef9cb",
+      "alt": "Silver teapots and small glasses of mint tea on a tray"
+    },
+    {
+      "file": "atlas-valley.jpg",
+      "openverse_id": "775f2649-fbf6-499d-b0e1-b9a231686e2a",
+      "alt": "Bare folded ridges of the High Atlas above a winding road"
+    },
+    {
+      "file": "atlas-toubkal.jpg",
+      "openverse_id": "15ddb06f-0061-4c13-bb95-6ef7fa2d6ec6",
+      "alt": "Rocky High Atlas summits with patches of snow under a blue sky"
+    },
+    {
+      "file": "atlas-imlil.jpg",
+      "openverse_id": "d130498a-c364-4d85-8027-ed6af0a2b700",
+      "alt": "A guesthouse roof terrace looking up at the snow-capped High Atlas"
+    },
+    {
+      "file": "namib-dunes-trees.jpg",
+      "openverse_id": "eb0bfd9a-11c7-4ac4-a8b2-2443a6bffcff",
+      "alt": "A green acacia and a dead tree on a pan below red dunes in the Namib"
+    },
+    {
+      "file": "namib-dead-tree.jpg",
+      "openverse_id": "da9605b9-3c53-41bf-9861-eef874b7f336",
+      "alt": "A single twisted dead tree on a flat clay pan with dunes behind"
+    },
+    {
+      "file": "namib-dune-range.jpg",
+      "openverse_id": "3d6cc714-8cf9-4d62-84bb-d8b1c3896acf",
+      "alt": "A long range of apricot sand dunes under a pale sky"
+    },
+    {
+      "file": "namib-road.jpg",
+      "openverse_id": "069b0308-3e93-4257-aa53-08c160f0978d",
+      "alt": "A tarred road curving across the gravel plains of the Namib at dawn"
+    },
+    {
+      "file": "namib-roots.jpg",
+      "openverse_id": "1034c5eb-8f14-43b9-847d-2c435cdadcd9",
+      "alt": "The bleached roots of an old tree gripping cracked sand"
+    },
+    {
+      "file": "namib-red-dune.jpg",
+      "openverse_id": "a453b963-9c15-434f-aa02-4b94355344c4",
+      "alt": "A steep red dune lit by late sun with a tiny vehicle at its base"
+    },
+    {
+      "file": "patagonia-reflection.jpg",
+      "openverse_id": "ef329404-a06c-4f8a-8e41-b649db40b88d",
+      "alt": "The granite horns of the Paine massif reflected in a still lake at dawn"
+    },
+    {
+      "file": "patagonia-torres.jpg",
+      "openverse_id": "202328f2-6726-4b5c-ae9c-7965b871522c",
+      "alt": "Granite towers above a valley of red-flowering shrubs in Torres del Paine"
+    },
+    {
+      "file": "patagonia-lake.jpg",
+      "openverse_id": "6f8680a9-5d3e-42f8-b22d-bc2616437442",
+      "alt": "A milky turquoise lake below snowy peaks in Patagonia"
+    },
+    {
+      "file": "patagonia-glacier.jpg",
+      "openverse_id": "0ddcf75a-91db-4218-bf35-00c688374987",
+      "alt": "The blue, fractured face of a glacier meeting a lake"
+    },
+    {
+      "file": "oaxaca-altar.jpg",
+      "openverse_id": "091a8fc3-c855-4afb-976b-e89aaefe9589",
+      "alt": "A Day of the Dead altar piled with marigolds, fruit and sugar skulls"
+    },
+    {
+      "file": "oaxaca-meat-market.jpg",
+      "openverse_id": "22a2f540-4fee-4793-b4c3-e783fb595f04",
+      "alt": "Strings of chorizo and sheets of dried beef hanging at a market stall"
+    },
+    {
+      "file": "oaxaca-market-aisle.jpg",
+      "openverse_id": "d0860904-ed78-4aab-b09a-3ecdb0f8fbd0",
+      "alt": "A narrow covered market aisle hung with bright woven goods"
+    },
+    {
+      "file": "oaxaca-night-stalls.jpg",
+      "openverse_id": "144e087e-1726-46a9-9a2d-aa7b643c916a",
+      "alt": "Food stalls lit up on a plaza in Oaxaca at night"
+    },
+    {
+      "file": "oaxaca-street.jpg",
+      "openverse_id": "ee64c4d6-9402-40ee-a9f4-1eb03e61521f",
+      "alt": "A stone church wall and colourful houses on a sunny Oaxaca street"
+    },
+    {
+      "file": "oaxaca-valley.jpg",
+      "openverse_id": "f4d39791-c78a-4f60-b2bc-cab209970d00",
+      "alt": "The Oaxaca valley and city spread below green hills"
+    },
+    {
+      "file": "fiordland-mitre-peak.jpg",
+      "openverse_id": "4d259f4f-9a22-4b39-b937-7ff927651f6f",
+      "alt": "A steep forested peak rising from the dark water of Milford Sound"
+    },
+    {
+      "file": "fiordland-dawn.jpg",
+      "openverse_id": "c31cbc63-de2d-41ee-b629-c608b7826e69",
+      "alt": "Pink dawn light and low cloud over the still water of a fiord"
+    },
+    {
+      "file": "fiordland-waterfall.jpg",
+      "openverse_id": "fb858393-3c4f-4541-96fc-28b03182a1ac",
+      "alt": "A waterfall plunging off a cliff into a fiord in a cloud of spray"
+    },
+    {
+      "file": "tasmania-cradle.jpg",
+      "openverse_id": "e793a4a6-c15a-4896-addb-ab53a9767625",
+      "alt": "The jagged dolerite crown of Cradle Mountain above a green valley"
+    },
+    {
+      "file": "tasmania-dove-lake.jpg",
+      "openverse_id": "53ac377d-4bf9-48e4-9dce-eb6602e7c072",
+      "alt": "A dark blue lake below Cradle Mountain on a clear day"
+    },
+    {
+      "file": "tasmania-wineglass.jpg",
+      "openverse_id": "5e7ac617-cee6-4270-a061-92e254f90cb4",
+      "alt": "A curved white beach and turquoise bay seen from a forested lookout"
+    },
+    {
+      "file": "svalbard-snow.jpg",
+      "openverse_id": "08eb29f6-291a-4b39-8b61-dd61c91a4358",
+      "alt": "Snow-covered flat-topped mountains under a heavy Arctic sky"
+    },
+    {
+      "file": "svalbard-reindeer.jpg",
+      "openverse_id": "573b0c09-5e92-4633-afc3-7dc334992af8",
+      "alt": "Three short-legged Svalbard reindeer on stony tundra"
+    },
+    {
+      "file": "svalbard-aurora.jpg",
+      "openverse_id": "a48d7065-19c4-41cb-ba9a-a645273cf2bc",
+      "alt": "Green aurora arcing over a snowy mountainside at night"
+    },
+    {
+      "file": "svalbard-sky.jpg",
+      "openverse_id": "d58b3485-edd4-4c10-aba0-85bee3a9e10a",
+      "alt": "Sunlight breaking through dark cloud over snowy Arctic peaks"
+    },
+    {
+      "file": "rail-viaduct.jpg",
+      "openverse_id": "da8e473a-96ce-4f04-a988-b665c248d818",
+      "alt": "A stone railway viaduct with two tiers of arches crossing a wooded valley"
+    },
+    {
+      "file": "train-window.jpg",
+      "openverse_id": "c371e2a3-2040-4938-b261-d7abe9f4a536",
+      "alt": "A hazy sunrise over flat fields seen through a train window"
+    },
+    {
+      "file": "map-compass.jpg",
+      "openverse_id": "b119b464-f61f-4864-9501-874ffe6dc9f1",
+      "alt": "An old compass resting on a printed map"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="270" height="100" viewBox="0 0 270 100" role="img" aria-label="Volta Cycleworks">
+  <title>Volta Cycleworks</title>
+  <g transform="translate(6 6)"><g transform="scale(0.88)">
+    <rect x="2" y="2" width="96" height="96" rx="26" fill="#ff6a2b"/>
+    <path d="M24 28l26 46 26-46" fill="none" stroke="#0e1117" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M58 18l-9 15h11l-10 16" fill="none" stroke="#7fe3ff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g></g>
+  <text x="112" y="64" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="46" font-weight="700" letter-spacing="-0.5" fill="#f3f4f6">Volta</text>
+</svg>

@@ -1,0 +1,19 @@
+---
+/**
+ * Loomwork credits, contact and privacy (every site), and "Cookie settings" (shown when a cookie banner is in use).
+ * On demo sites the Loomwork links live in the Loomwork panel (DemoPanel.astro) instead.
+ */
+import { footerLinks } from '@/lib/loomwork/demo';
+interface Props {
+  demo?: boolean;
+}
+const { demo = false } = Astro.props;
+---
+<div class="container site-credits">
+  <nav aria-label="About this site">
+    <ul role="list">
+      {footerLinks({ demo }).map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+      <li><button type="button" data-lw-cookie-settings hidden>Cookie settings</button></li>
+    </ul>
+  </nav>
+</div>

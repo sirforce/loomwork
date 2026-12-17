@@ -1,0 +1,71 @@
+{
+  "page_type": "contact-page",
+  "title": "Contact",
+  "fields": {
+    "headline": "Write to the editors",
+    "intro": "We are a small team and read every message. Pitches, corrections, reader questions and route updates are all welcome; we aim to reply within a week.",
+    "email": "editors@wayfarerjournal.example",
+    "phone": "+1 555-0137",
+    "address": "Wayfarer Journal\n22 Chandlery Lane, Unit 4\nPort Hallow, ME 04000\nUnited States",
+    "hours": "We answer email Monday to Thursday. The office is staffed by appointment only, as most of us are usually somewhere else.",
+    "map_image": "media:og-contact.png",
+    "map_image_alt": "Wayfarer Journal contact: write to the editors",
+    "form_heading": "Send us a message",
+    "form_intro": "Choose a topic so your message reaches the right editor.",
+    "form_topics": [
+      "Story pitch",
+      "Photo submission",
+      "Correction",
+      "Itinerary update",
+      "Newsletter or membership",
+      "Something else"
+    ],
+    "sections": [
+      {
+        "type": "feature_grid",
+        "fields": {
+          "heading": "Direct lines",
+          "columns": "3",
+          "items": [
+            {
+              "icon": "media:icon-pen.svg",
+              "title": "Pitches",
+              "text": "pitches@wayfarerjournal.example",
+              "link_url": "mailto:pitches@wayfarerjournal.example"
+            },
+            {
+              "icon": "media:icon-camera.svg",
+              "title": "Photography",
+              "text": "photos@wayfarerjournal.example",
+              "link_url": "mailto:photos@wayfarerjournal.example"
+            },
+            {
+              "icon": "media:icon-inbox.svg",
+              "title": "Corrections",
+              "text": "corrections@wayfarerjournal.example",
+              "link_url": "mailto:corrections@wayfarerjournal.example"
+            }
+          ]
+        }
+      },
+      {
+        "type": "faq_list",
+        "fields": {
+          "heading": "Before you write",
+          "faqs": [
+            "@faqs/do-you-accept-press-trips",
+            "@faqs/how-do-i-report-a-mistake",
+            "@faqs/do-you-work-with-tourism-boards"
+          ]
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Contact Wayfarer Journal",
+    "description": "Contact the Wayfarer Journal editors about story pitches, photo submissions, corrections, itinerary updates or the newsletter.",
+    "og_image": "media:og-contact.png",
+    "og_image_alt": "Wayfarer Journal contact: write to the editors",
+    "schema_type": "ContactPage"
+  }
+}

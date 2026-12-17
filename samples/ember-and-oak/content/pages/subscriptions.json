@@ -1,0 +1,93 @@
+{
+  "page_type": "landing-page",
+  "title": "Coffee subscriptions",
+  "fields": {
+    "headline": "Fresh coffee, on your schedule",
+    "subheadline": "Choose a coffee and how often you want it. Every delivery is roasted that week, ships free and costs 10% less than buying bag by bag.",
+    "hero_image": "media:beans-scoop.jpg",
+    "hero_image_alt": "A black scoop of roasted coffee beans",
+    "primary_cta_label": "Start a subscription",
+    "primary_cta_url": "/subscriptions/start",
+    "secondary_cta_label": "Give a subscription",
+    "secondary_cta_url": "/subscriptions/gift",
+    "sections": [
+      {
+        "type": "feature_grid",
+        "fields": {
+          "heading": "How it works",
+          "columns": "3",
+          "items": [
+            {
+              "icon": "media:icon-cup.svg",
+              "title": "1. Pick your coffee",
+              "text": "Any coffee from the shop, or Roaster's Choice: a different single origin each time, picked by our roasters."
+            },
+            {
+              "icon": "media:icon-calendar.svg",
+              "title": "2. Choose how often",
+              "text": "Every 1, 2, 3 or 4 weeks, in 340 g or 1 kg bags, whole bean or ground for your brewer."
+            },
+            {
+              "icon": "media:icon-heart.svg",
+              "title": "3. Change it any time",
+              "text": "Skip, swap, pause or cancel from your account up to the day before your next roast. No fees, no phone calls."
+            }
+          ]
+        }
+      },
+      {
+        "type": "rich_text",
+        "fields": {
+          "heading": "What it costs",
+          "body": "<p>Subscriptions are 10% off the shop price and always ship free in the US.</p><ul><li>Daybreak House Blend, 340 g: $13.50 per delivery</li><li>Foundry Street Espresso, 340 g: $15.30 per delivery</li><li>Roaster's Choice, 340 g: $17.10 per delivery</li><li>Any coffee in a 1 kg bag: 10% off the 1 kg price</li></ul><p>A two-person household drinking two cups a day each gets through about 340 g every 10 days, so a two-week schedule with a 1 kg bag every other delivery works well.</p>"
+        }
+      },
+      {
+        "type": "product_highlight",
+        "fields": {
+          "heading": "Most popular on subscription",
+          "products": [
+            "@products/daybreak-blend",
+            "@products/foundry-espresso",
+            "@products/huila-los-arrayanes",
+            "@products/lantern-decaf"
+          ],
+          "cta_label": "Browse every coffee",
+          "cta_url": "/shop"
+        }
+      },
+      {
+        "type": "faq_list",
+        "fields": {
+          "heading": "Subscription questions",
+          "faqs": [
+            "@faqs/how-subscriptions-work",
+            "@faqs/roasters-choice",
+            "@faqs/gift-subscription",
+            "@faqs/shipping-cost-and-time"
+          ]
+        }
+      },
+      {
+        "type": "cta_banner",
+        "fields": {
+          "heading": "Your first bag ships this week",
+          "text": "Subscribe by Sunday night and your coffee is roasted on Monday.",
+          "button_label": "Start a subscription",
+          "button_url": "/subscriptions/start",
+          "background": "accent"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Coffee subscriptions: 10% off, free shipping | Ember & Oak",
+    "description": "A coffee subscription delivered every 1 to 4 weeks, roasted that week. 10% off, free US shipping, skip or cancel any time.",
+    "og_image": "media:og-subscriptions.png",
+    "og_image_alt": "Ember & Oak subscriptions: fresh coffee on your schedule",
+    "twitter_card": "summary_large_image",
+    "focus_keyword": "coffee subscription",
+    "schema_type": "WebPage",
+    "answer": "An Ember & Oak coffee subscription delivers fresh-roasted coffee every 1, 2, 3 or 4 weeks. You choose any coffee or a rotating Roaster's Choice single origin, in 340 g or 1 kg bags. Subscriptions are 10% off, ship free in the US, and can be skipped, paused or cancelled at any time."
+  }
+}

@@ -1,0 +1,82 @@
+---
+/**
+ * The page shell. Every <head> tag (title, meta, canonical, hreflang, Open Graph, X card and
+ * JSON-LD) comes from the page model's seo block, which is the API's resolved `seo`.
+ */
+import '@/styles/globals.css';
+import '@/styles/theme.css';
+import '@/lib/loomwork/banners.css';
+import '@/lib/loomwork/social.css';
+import { getIndex } from '@/lib/cms';
+import { resolveTheme, themeAttributes, themeColors, themeCss, themePreloads, warnThemeInDevelopment, type ResolvedTheme } from '@/lib/loomwork/theme';
+import type { Chrome } from '@/lib/loomwork/page-model';
+import { BANNER_SCRIPT_PATH, bannersHtml } from '@/lib/loomwork/banners';
+import { renderHead, type ResolvedSeo } from '@/lib/loomwork/seo';
+import SiteFooter from '@/components/SiteFooter.astro';
+import SiteHeader from '@/components/SiteHeader.astro';
+import DemoBanner from '@/components/DemoBanner.astro';
+import Analytics from '@/components/Analytics.astro';
+import Lightbox from '@/components/Lightbox.astro';
+import SampleBadge from '@/components/SampleBadge.astro';
+
+interface Props {
+  seo: ResolvedSeo;
+  chrome: Chrome;
+  preview?: boolean;
+}
+const { seo, chrome, preview = false } = Astro.props;
+
+// The site's theme (spec 060); none, or the API unreachable → the stylesheet's own look
+let theme: ResolvedTheme | null = null;
+// Notification banners (spec 061): any on the site → the head loads /lw-banners.js
+let siteHasBanners = false;
+try {
+  const site = (await getIndex(preview)).site;
+  theme = resolveTheme(site.theme);
+  siteHasBanners = Array.isArray(site.banners) && site.banners.length > 0;
+} catch {
+  theme = null;
+}
+warnThemeInDevelopment(theme, import.meta.env.DEV);
+const themeStyle = themeCss(theme);
+const themeColor = themeColors(theme);
+---
+<!doctype html>
+<html lang={chrome.locale} {...themeAttributes(theme)}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content={!theme || theme.mode === 'auto' ? 'light dark' : theme.mode} />
+    {themeColor.map((c) => <meta name="theme-color" content={c.content} media={c.media} />)}
+    {themePreloads(theme).map((href) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}
+    {themeStyle && <style id="lw-theme" is:inline set:html={themeStyle} />}
+    {/* Blocking on purpose: hides dismissed banners before they are painted. Tiny and cached. */}
+    {siteHasBanners && <script is:inline src={BANNER_SCRIPT_PATH}></script>}
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <Fragment set:html={renderHead(seo)} />
+    <link rel="alternate" type="application/rss+xml" title={`${chrome.name} RSS`} href="/rss.xml" />
+    {chrome.logo ? <link rel="icon" href={chrome.logo} /> : <link rel="icon" href="/favicon.svg" type="image/svg+xml" />}
+  </head>
+  <body>
+    {
+      preview && (
+        <div class="preview-banner" role="status">
+          <p>
+            Preview mode: you are seeing draft content. <a href="/api/exit-preview">Exit preview</a>
+          </p>
+        </div>
+      )
+    }
+    <a class="skip-link" href="#main">Skip to content</a>
+    {chrome.demo && <DemoBanner name={chrome.name} />}
+    {chrome.banners?.length ? <div class="lw-banners" data-lw-banners="" tabindex="-1" set:html={bannersHtml(chrome.banners)} /> : null}
+    <SiteHeader chrome={chrome} />
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    <SiteFooter chrome={chrome} />
+    {chrome.demo && <SampleBadge />}
+    <Analytics />
+    <Lightbox />
+  </body>
+</html>

@@ -1,0 +1,246 @@
+import { describe, it, expect, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import {
+  runShowcaseProvision,
+  runShowcaseReset,
+  productionTarget,
+  formatVarsFile,
+  parseVarsFile,
+  REVALIDATE_EVENTS,
+  type ProvisionDeps,
+  type ShowcaseManifest,
+  type ProvisionTenant,
+} from '@/lib/showcase/provision';
+
+const manifest = JSON.parse(
+  readFileSync(path.resolve(__dirname, '../../../../scripts/showcase/showcase.json'), 'utf8')
+) as ShowcaseManifest;
+
+/** A stateful fake of the Admin database and the CMS API. */
+function world(opts: { packages?: string[] } = {}) {
+  const packages = new Set(opts.packages ?? ['ember-and-oak', 'wayfarer-journal', 'harbor-table', 'relay', 'northlight-studio']);
+  const tenants = new Map<string, ProvisionTenant>();
+  const content = new Set<string>();
+  const sites = new Map<string, Record<string, unknown>>();
+  const webhooks = new Map<string, Array<{ id: string; url: string; secret: string; events: string[] }>>();
+  const keys = new Map<string, string>();
+  const retention = new Map<string, unknown>();
+  const notify = new Map<string, string>();
+  const memberships = { viewerOn: [] as string[], removeFrom: [] as string[] };
+  let visitor: { id: string } | null = null;
+  let n = 0;
+  const logs: string[] = [];
+
+  const deps: ProvisionDeps = {
+    log: (m) => void logs.push(m),
+    findSuperAdmin: async () => ({ id: 'admin', email: 'owner@example.com' }),
+    findTenant: async (slug) => tenants.get(slug) ?? null,
+    createTenant: vi.fn(async (_name: string, slug: string) => {
+      const t: ProvisionTenant = { id: `t-${slug}`, environments: (['DEVELOPMENT', 'STAGING', 'PRODUCTION'] as const).map((type) => ({ id: `${slug}-${type.toLowerCase()}`, type })) };
+      tenants.set(slug, t);
+      return t;
+    }),
+    setBranding: vi.fn(async () => {}),
+    provisionEnvironment: vi.fn(async () => {}),
+    loadPackage: async (set) => (packages.has(set) ? { format: 'loomwork-package', set } : null),
+    loadBrand: async (set) => (set === 'relay' ? { primary: '#3A3FD4', accent: '#21C29E' } : null),
+    cms: {
+      hasContent: async (env) => content.has(env),
+      importPackage: vi.fn(async (env: string, _pkg: unknown, o: { dryRun: boolean }) => {
+        if (!o.dryRun) content.add(env);
+        return { created: { pages: 3 }, updated: {}, deleted: {}, warnings: [] };
+      }),
+      getSite: async (env) => sites.get(env) ?? { name: 'From package' },
+      putSite: vi.fn(async (env: string, site: Record<string, unknown>) => void sites.set(env, site)),
+      listWebhooks: async (env) => webhooks.get(env) ?? [],
+      createWebhook: vi.fn(async (env: string, w: { url: string; secret: string; events: string[] }) => {
+        webhooks.set(env, [...(webhooks.get(env) ?? []), { id: `w${++n}`, ...w }]);
+      }),
+      updateWebhook: vi.fn(async (env: string, id: string, w: { secret: string }) => {
+        const hook = webhooks.get(env)!.find((h) => h.id === id)!;
+        hook.secret = w.secret;
+      }),
+      configureStripe: vi.fn(async () => {}),
+    },
+    internal: {
+      setRetention: vi.fn(async (env: string, r: unknown) => void retention.set(env, r)),
+      setFormsNotifyTo: vi.fn(async (env: string, e: string) => void notify.set(env, e)),
+    },
+    ensureSiteKey: vi.fn(async (env: string, name: string) => {
+      const k = `${env}:${name}`;
+      if (!keys.has(k)) keys.set(k, `cms_read_${String(keys.size).padStart(32, '0')}`);
+      return keys.get(k)!;
+    }),
+    ensureVisitor: vi.fn(async () => {
+      const created = !visitor;
+      visitor ??= { id: 'visitor' };
+      return { id: visitor.id, created };
+    }),
+    setVisitorMemberships: vi.fn(async (_id: string, viewerOn: string[], removeFrom: string[]) => {
+      memberships.viewerOn = viewerOn;
+      memberships.removeFrom = removeFrom;
+    }),
+    generateSecret: () => `secret-${++n}`,
+  };
+  return { deps, tenants, content, sites, webhooks, retention, notify, memberships, logs };
+}
+
+const target = productionTarget(manifest);
+
+describe('showcase provisioning (spec 058 §1)', () => {
+  it('lists eight tenants, six demos plus the optional DJ and launch sets', () => {
+    expect(manifest.tenants.map((t) => t.host)).toEqual([
+      'www.loomwork.link', 'coffee.loomwork.link', 'travel.loomwork.link', 'restaurant.loomwork.link',
+      'saas.loomwork.link', 'agency.loomwork.link', 'dj.loomwork.link', 'launch.loomwork.link',
+    ]);
+    expect(manifest.tenants.filter((t) => !t.demo).map((t) => t.slug)).toEqual(['loomwork']);
+    expect(new Set(manifest.tenants.map((t) => t.service)).size).toBe(8);
+    expect(new Set(manifest.tenants.map((t) => t.local_port)).size).toBe(8);
+  });
+
+  it('provisions every tenant with a package and skips optional ones without, with a note', async () => {
+    const w = world();
+    const result = await runShowcaseProvision(manifest, target, w.deps, { visitorPassword: 'a-long-visitor-password' });
+    expect(result.tenants.filter((t) => t.status === 'provisioned').map((t) => t.slug)).toEqual([
+      'ember-and-oak', 'wayfarer-journal', 'harbor-table', 'relay', 'northlight-studio',
+    ]);
+    expect(result.tenants.filter((t) => t.status === 'skipped').map((t) => t.slug)).toEqual(['loomwork', 'halcyon-hart', 'volta']);
+    expect(result.notes.join('\n')).toMatch(/halcyon-hart\.loomwork\.json/);
+    expect(w.tenants.size).toBe(5);
+  });
+
+  it('imports into Production (dry run first, replace), sets base URL, notifications and 7-day retention', async () => {
+    const w = world();
+    await runShowcaseProvision(manifest, target, w.deps);
+    const calls = vi.mocked(w.deps.cms.importPackage).mock.calls.filter(([env]) => env === 'ember-and-oak-production');
+    expect(calls.map(([, , o]) => o)).toEqual([{ mode: 'replace', dryRun: true }, { mode: 'replace', dryRun: false }]);
+    expect(w.sites.get('ember-and-oak-production')).toEqual({ name: 'From package', base_url: 'https://coffee.loomwork.link' });
+    expect(w.notify.get('relay-production')).toBe('info@loomwork.link');
+    for (const env of ['relay-development', 'relay-staging', 'relay-production']) {
+      expect(w.retention.get(env)).toEqual({ form_submissions_days: 7, test_orders_days: 7 });
+    }
+    expect(w.deps.setBranding).toHaveBeenCalledWith('t-relay', { primary: '#3A3FD4', accent: '#21C29E' });
+  });
+
+  it('never sets demo retention on the Loomwork tenant', async () => {
+    const w = world({ packages: ['loomwork-site'] });
+    await runShowcaseProvision(manifest, target, w.deps, { only: ['loomwork-site'] });
+    expect(w.retention.size).toBe(0);
+    expect(w.notify.get('loomwork-production')).toBe('info@loomwork.link');
+  });
+
+  it('creates a read key and a revalidation webhook per site, and returns their variables', async () => {
+    const w = world();
+    const result = await runShowcaseProvision(manifest, target, w.deps);
+    expect(w.webhooks.get('relay-production')).toEqual([
+      expect.objectContaining({ url: 'https://saas.loomwork.link/api/revalidate', events: REVALIDATE_EVENTS }),
+    ]);
+    expect(result.services['site-saas']).toEqual({
+      LOOMWORK_API_URL: 'https://api.loomwork.link',
+      LOOMWORK_READ_TOKEN: expect.stringMatching(/^cms_read_/),
+      LOOMWORK_WEBHOOK_SECRET: w.webhooks.get('relay-production')![0]!.secret,
+      LOOMWORK_PREVIEW_SECRET: expect.any(String),
+      SITE_URL: 'https://saas.loomwork.link',
+      LOOMWORK_SITE_ID: 'saas',
+      LOOMWORK_DEMO: 'true',
+    });
+  });
+
+  it('is idempotent: a second run changes nothing and keeps keys and secrets', async () => {
+    const w = world();
+    const first = await runShowcaseProvision(manifest, target, w.deps);
+    vi.mocked(w.deps.cms.importPackage).mockClear();
+    vi.mocked(w.deps.cms.createWebhook).mockClear();
+    vi.mocked(w.deps.createTenant).mockClear();
+    const second = await runShowcaseProvision(manifest, target, w.deps, { previous: parseVarsFile(formatVarsFile(first.services, 'test')) });
+    expect(w.deps.createTenant).not.toHaveBeenCalled();
+    expect(w.deps.cms.importPackage).not.toHaveBeenCalled(); // content kept
+    expect(w.deps.cms.createWebhook).not.toHaveBeenCalled();
+    expect(second.services).toEqual(first.services);
+    expect(w.webhooks.get('relay-production')).toHaveLength(1);
+    expect(second.visitor).toEqual({ email: 'demo@loomwork.link', created: false });
+  });
+
+  it('re-imports with reimport', async () => {
+    const w = world();
+    await runShowcaseProvision(manifest, target, w.deps);
+    vi.mocked(w.deps.cms.importPackage).mockClear();
+    await runShowcaseProvision(manifest, target, w.deps, { reimport: true, only: ['relay'] });
+    expect(vi.mocked(w.deps.cms.importPackage).mock.calls).toHaveLength(2);
+  });
+
+  it('makes the visitor a Viewer on the demo tenants only', async () => {
+    const w = world({ packages: ['loomwork-site', 'relay', 'ember-and-oak'] });
+    const result = await runShowcaseProvision(manifest, target, w.deps, { visitorPassword: 'pw' });
+    expect(w.memberships).toEqual({ viewerOn: ['t-ember-and-oak', 't-wayfarer-journal', 't-harbor-table', 't-relay', 't-northlight-studio'], removeFrom: ['t-loomwork'] });
+    expect(result.visitor).toEqual({ email: 'demo@loomwork.link', created: true });
+    expect(w.deps.ensureVisitor).toHaveBeenCalledWith({ email: 'demo@loomwork.link', name: 'Demo visitor', password: 'pw' });
+  });
+
+  it('enables Stripe test mode on commerce demos only when credentials are given', async () => {
+    const w = world();
+    await runShowcaseProvision(manifest, target, w.deps);
+    expect(w.deps.cms.configureStripe).not.toHaveBeenCalled();
+    await runShowcaseProvision(manifest, target, w.deps, { stripe: { secret_key: 'sk_test_x', webhook_secret: 'whsec_x' } });
+    expect(w.deps.cms.configureStripe).toHaveBeenCalledWith('relay-production', { secret_key: 'sk_test_x', webhook_secret: 'whsec_x' });
+  });
+
+  it('never logs secrets', async () => {
+    const w = world();
+    const result = await runShowcaseProvision(manifest, target, w.deps);
+    const logged = w.logs.join('\n');
+    for (const vars of Object.values(result.services)) {
+      expect(logged).not.toContain(vars.LOOMWORK_READ_TOKEN);
+      expect(logged).not.toContain(vars.LOOMWORK_WEBHOOK_SECRET);
+    }
+  });
+
+  it('refuses to run without a super admin', async () => {
+    const w = world();
+    w.deps.findSuperAdmin = async () => null;
+    await expect(runShowcaseProvision(manifest, target, w.deps)).rejects.toThrow(/bootstrap/);
+  });
+});
+
+describe('showcase reset', () => {
+  it('re-imports one demo set (replace), or all of them', async () => {
+    const w = world();
+    await runShowcaseProvision(manifest, target, w.deps);
+    vi.mocked(w.deps.cms.importPackage).mockClear();
+    const one = await runShowcaseReset(manifest, w.deps, 'relay');
+    expect(one).toEqual([{ slug: 'relay', service: 'site-saas', status: 'provisioned', imported: true }]);
+    expect(vi.mocked(w.deps.cms.importPackage).mock.calls.map(([env, , o]) => [env, o])).toEqual([
+      ['relay-production', { mode: 'replace', dryRun: true }],
+      ['relay-production', { mode: 'replace', dryRun: false }],
+    ]);
+    const all = await runShowcaseReset(manifest, w.deps);
+    expect(all.filter((t) => t.status === 'provisioned')).toHaveLength(5);
+    expect(all.filter((t) => t.status === 'skipped').map((t) => t.slug)).toEqual(['halcyon-hart', 'volta']);
+  });
+
+  it('never resets the Loomwork tenant and rejects unknown sets', async () => {
+    const w = world();
+    await expect(runShowcaseReset(manifest, w.deps, 'loomwork-site')).rejects.toThrow(/No demo tenant/);
+  });
+});
+
+describe('variables file', () => {
+  it('round-trips one block per service', () => {
+    const vars = { 'site-coffee': { A: '1', B: 'x=y' }, website: { C: '2' } };
+    const text = formatVarsFile(vars, 'note');
+    expect(text).toMatch(/never commit/);
+    expect(parseVarsFile(text)).toEqual(vars);
+  });
+});
+
+describe('local target', () => {
+  it('points sites at localhost ports and webhooks at the compose service names', async () => {
+    const { localTarget } = await import('@/lib/showcase/provision');
+    const t = localTarget(manifest);
+    const coffee = manifest.tenants.find((x) => x.slug === 'ember-and-oak')!;
+    expect(t.apiUrl).toBe('http://api:3800');
+    expect(t.siteUrl(coffee)).toBe('http://localhost:4501');
+    expect(t.webhookUrl(coffee)).toBe('http://site-coffee:4501/api/revalidate');
+  });
+});

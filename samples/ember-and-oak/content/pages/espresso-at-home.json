@@ -1,0 +1,138 @@
+{
+  "page_type": "brew-guide",
+  "title": "Espresso at home",
+  "fields": {
+    "summary": "How to dial in espresso on a home machine with a scale and a timer. Our starting recipe is the one our cafés use: 18 g of coffee in, 38 g of espresso out, in 27 to 30 seconds at 93 °C. Adjust the grind, not the dose.",
+    "hero_image": "media:espresso-pour.jpg",
+    "hero_image_alt": "An espresso shot running from a portafilter into a black cup",
+    "method": "espresso",
+    "difficulty": "advanced",
+    "total_minutes": 5,
+    "servings": 1,
+    "coffee_grams": 18,
+    "water_grams": 38,
+    "water_temp_c": 93,
+    "grind": "extra-fine",
+    "equipment": [
+      {
+        "item": "Espresso machine",
+        "note": "Set to 93 °C if it has temperature control"
+      },
+      {
+        "item": "Espresso grinder",
+        "note": "A grinder with fine, stepless or small-step adjustment"
+      },
+      {
+        "item": "Scale with a timer",
+        "note": "One that fits under the portafilter"
+      },
+      {
+        "item": "Tamper",
+        "note": "Sized to your basket"
+      },
+      {
+        "item": "Distribution tool or needle",
+        "note": "Optional, for breaking up clumps"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Warm up and flush",
+        "text": "Turn the machine on 20 to 30 minutes before brewing so the group head is fully hot. Run a two-second flush of water through the group head before every shot.",
+        "seconds": 30
+      },
+      {
+        "title": "Dose 18 g",
+        "text": "Weigh 18 g of whole beans and grind them into the dry portafilter basket.",
+        "image": "media:portafilter-grounds.jpg",
+        "seconds": 20,
+        "image_alt": "A portafilter basket filled with fresh espresso grounds, resting on a bed of roasted beans"
+      },
+      {
+        "title": "Distribute and tamp",
+        "text": "Break up any clumps and level the bed, then tamp straight down, firmly and evenly. How hard matters less than being level.",
+        "seconds": 20
+      },
+      {
+        "title": "Lock in and brew",
+        "text": "Lock the portafilter in, put your cup on the scale, tare and start the shot and the timer together.",
+        "seconds": 5
+      },
+      {
+        "title": "Stop at 38 g",
+        "text": "Stop the shot when the scale reads 38 g. Note the time: you are aiming for 27 to 30 seconds from pressing the button.",
+        "image": "media:espresso-pour.jpg",
+        "seconds": 30,
+        "image_alt": "Espresso pouring from the machine spout into a black cup"
+      },
+      {
+        "title": "Taste and adjust",
+        "text": "Sour and fast? Grind finer. Bitter and slow? Grind coarser. Move the grinder one small step at a time and change nothing else until the time is in range, then adjust by taste.",
+        "seconds": 60
+      }
+    ],
+    "tips": "<p>Rest espresso roasts 7 to 10 days after the roast date before dialling in; fresher beans give off so much gas that shots run fast and taste sharp.</p><p>When the time is right but the taste is not, adjust the yield: 36 g for a richer shot, 40 g for a lighter, sweeter one.</p>",
+    "recommended_coffees": [
+      "@products/foundry-espresso",
+      "@products/cerrado-boa-vista",
+      "@products/lantern-decaf",
+      "@products/huehuetenango-flor-de-cumbre"
+    ],
+    "related_guides": [
+      "@page/stovetop-pot",
+      "@page/inverted-press"
+    ]
+  },
+  "seo": {
+    "title": "Espresso at home: how to dial in | Ember & Oak",
+    "description": "Dial in espresso at home: 18 g in, 38 g out in 27 to 30 seconds at 93 °C. Adjust the grind one step at a time and taste.",
+    "og_image": "media:espresso-pour.jpg",
+    "og_image_alt": "An espresso shot running from a portafilter into a black cup",
+    "twitter_card": "summary_large_image",
+    "focus_keyword": "espresso at home",
+    "schema_type": "HowTo",
+    "answer": "To dial in espresso at home, grind 18 g of coffee into the basket, tamp level and brew until 38 g of espresso is in the cup. Aim for 27 to 30 seconds at 93 °C. If it is sour and fast, grind finer; if bitter and slow, grind coarser. Change one thing at a time.",
+    "howto": {
+      "name": "Espresso at home",
+      "total_time": "PT5M",
+      "steps": [
+        {
+          "name": "Warm up and flush",
+          "text": "Turn the machine on 20 to 30 minutes before brewing so the group head is fully hot. Run a two-second flush of water through the group head before every shot."
+        },
+        {
+          "name": "Dose 18 g",
+          "text": "Weigh 18 g of whole beans and grind them into the dry portafilter basket.",
+          "image": "media:portafilter-grounds.jpg"
+        },
+        {
+          "name": "Distribute and tamp",
+          "text": "Break up any clumps and level the bed, then tamp straight down, firmly and evenly. How hard matters less than being level."
+        },
+        {
+          "name": "Lock in and brew",
+          "text": "Lock the portafilter in, put your cup on the scale, tare and start the shot and the timer together."
+        },
+        {
+          "name": "Stop at 38 g",
+          "text": "Stop the shot when the scale reads 38 g. Note the time: you are aiming for 27 to 30 seconds from pressing the button.",
+          "image": "media:espresso-pour.jpg"
+        },
+        {
+          "name": "Taste and adjust",
+          "text": "Sour and fast? Grind finer. Bitter and slow? Grind coarser. Move the grinder one small step at a time and change nothing else until the time is in range, then adjust by taste."
+        }
+      ]
+    },
+    "faq": [
+      {
+        "question": "What is a good espresso ratio?",
+        "answer": "Start at 1:2, for example 18 g of coffee to about 36 to 38 g of espresso. Shorter ratios taste richer, longer ones lighter."
+      },
+      {
+        "question": "Why is my espresso sour?",
+        "answer": "Sour espresso is usually under-extracted: the shot ran too fast. Grind finer, check the water is at 93 °C and make sure the beans are not too fresh."
+      }
+    ]
+  }
+}

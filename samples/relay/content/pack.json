@@ -1,0 +1,179 @@
+{
+  "name": "Relay",
+  "description": "A team-scheduling app for shift-based teams: features, pricing plans, changelog, how-to guides, customer stories and a comparison by category. Doubles as a template for a SaaS marketing site.",
+  "source": {
+    "name": "Relay (Loomwork sample)",
+    "slug": "relay"
+  },
+  "default_published_at": "2026-06-01T09:00:00.000Z",
+  "site": {
+    "name": "Relay",
+    "base_url": "https://relayshifts.example",
+    "default_locale": "en",
+    "locales": [
+      "en"
+    ],
+    "title_separator": " | ",
+    "default_og_image": "media:og-default.png",
+    "twitter_site": "@relayshifts",
+    "organization": {
+      "type": "Organization",
+      "name": "Relay",
+      "legal_name": "Relay Shifts, Inc.",
+      "logo": "media:logo.png",
+      "url": "https://relayshifts.example",
+      "email": "hello@relayshifts.example",
+      "telephone": "+1-555-0168",
+      "founding_date": "2021",
+      "address": {
+        "street_address": "220 Lantern Row, Suite 400",
+        "locality": "Millbrook",
+        "region": "MN",
+        "postal_code": "55000",
+        "country": "US"
+      },
+      "same_as": []
+    },
+    "noindex": false,
+    "ai_crawlers": {
+      "GPTBot": "allow",
+      "ClaudeBot": "allow",
+      "PerplexityBot": "allow",
+      "Google-Extended": "allow",
+      "CCBot": "disallow"
+    },
+    "llms": {
+      "summary": "Relay is team-scheduling software for shift-based teams in clinics, restaurants, retail stores and warehouses. Managers build weekly schedules from staff availability, approve shift swaps and time off, track labor costs against budget and export approved hours to payroll. Staff see and trade shifts in a mobile app. Plans: Free (up to 10 staff), Team, Business and Enterprise.",
+      "include_types": [
+        "pages",
+        "posts",
+        "features",
+        "plans",
+        "changelog",
+        "faqs"
+      ]
+    },
+    "posts": {
+      "url_pattern": "/blog/{slug}"
+    },
+    "theme": {
+      "mode": "light",
+      "colors": {
+        "background": "#FFFFFF",
+        "surface": "#F6F6FE",
+        "text": "#16152B",
+        "muted": "#5B5A72",
+        "primary": "#5B5BD6",
+        "on_primary": "#FFFFFF",
+        "accent": "#B7F03C",
+        "border": "#E4E4F4"
+      },
+      "dark": {
+        "background": "#0E0D1C",
+        "surface": "#17162B",
+        "text": "#F2F2FF",
+        "muted": "#A6A5C2",
+        "primary": "#8C8CF5",
+        "on_primary": "#0E0D1C",
+        "accent": "#C6F45F",
+        "border": "#2A2946"
+      },
+      "fonts": {
+        "heading": "space-grotesk",
+        "body": "inter"
+      },
+      "radius": "round",
+      "header": "inline",
+      "hero": "statement",
+      "cards": "elevated",
+      "buttons": "pill",
+      "density": "comfortable"
+    },
+    "banners": [
+      {
+        "id": "platform-maintenance",
+        "tone": "warning",
+        "title": "Scheduled maintenance",
+        "message": "Relay is moving to new infrastructure in stages. Schedules may be read-only on **Sundays 02:00–04:00 UTC** until 30 April. [See the changelog](/changelog)",
+        "starts_at": "2026-12-14T00:00:00Z",
+        "ends_at": "2027-05-01T00:00:00Z",
+        "timezone": "UTC",
+        "scope": "site",
+        "dismissible": false,
+        "collapsible": false
+      }
+    ],
+    "social": [
+      {
+        "network": "linkedin",
+        "url": "https://linkedin.example/relayshifts"
+      },
+      {
+        "network": "x",
+        "url": "https://x.example/relayshifts",
+        "handle": "@relayshifts"
+      },
+      {
+        "network": "bluesky",
+        "url": "https://bluesky.example/relayshifts"
+      },
+      {
+        "network": "youtube",
+        "url": "https://youtube.example/relayshifts"
+      },
+      {
+        "network": "github",
+        "url": "https://github.example/relayshifts"
+      },
+      {
+        "network": "email",
+        "url": "mailto:hello@relayshifts.example",
+        "label": "Email us"
+      }
+    ],
+    "sharing": {
+      "networks": [
+        "linkedin",
+        "x",
+        "bluesky",
+        "reddit",
+        "email"
+      ],
+      "enabled_on": [
+        "posts"
+      ]
+    }
+  },
+  "redirects": [
+    {
+      "from": "/docs/*",
+      "to": "/guides/*",
+      "status": 301
+    },
+    {
+      "from": "/help/payroll-export",
+      "to": "/guides/export-hours-to-payroll",
+      "status": 301
+    },
+    {
+      "from": "/plans",
+      "to": "/pricing",
+      "status": 301
+    },
+    {
+      "from": "/release-notes",
+      "to": "/changelog",
+      "status": 301
+    },
+    {
+      "from": "/demo",
+      "to": "/book-a-demo",
+      "status": 302
+    },
+    {
+      "from": "/features/kiosk-clock-in",
+      "status": 410,
+      "to": null
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="270" height="100" viewBox="0 0 270 100" role="img" aria-label="Relay">
+  <title>Relay</title>
+  <g transform="translate(6 6)"><g transform="scale(0.88)">
+    <rect x="2" y="2" width="96" height="96" rx="24" fill="#3A3FD4"/>
+    <path d="M26 62h48" stroke="#F5F6FB" stroke-width="8" stroke-linecap="round" opacity="0.35"/>
+    <path d="M26 38h30" stroke="#F5F6FB" stroke-width="8" stroke-linecap="round"/>
+    <path d="M56 38c12 0 18 8 18 12s-6 12-18 12" fill="none" stroke="#F5F6FB" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="26" cy="62" r="9" fill="#21C29E"/>
+    <circle cx="74" cy="38" r="9" fill="#21C29E"/></g></g>
+  <text x="112" y="64" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="46" font-weight="700" letter-spacing="-0.5" fill="#151933">Relay</text>
+</svg>

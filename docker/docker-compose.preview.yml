@@ -1,0 +1,76 @@
+version: '3.8'
+
+# Separate instance for ngrok/preview testing
+# Run alongside main docker-compose for parallel development
+
+services:
+  postgres-content-preview:
+    image: postgres:15-alpine
+    container_name: cms-postgres-content-preview
+    restart: unless-stopped
+    ports:
+      - "${PREVIEW_CONTENT_DB_PORT:-5490}:5432"
+    environment:
+      POSTGRES_DB: cms_content_preview
+      POSTGRES_USER: cms
+      POSTGRES_PASSWORD: cms_preview_password
+    volumes:
+      - cms-content-preview-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cms -d cms_content_preview"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  postgres-admin-preview:
+    image: postgres:15-alpine
+    container_name: cms-postgres-admin-preview
+    restart: unless-stopped
+    ports:
+      - "${PREVIEW_ADMIN_DB_PORT:-5491}:5432"
+    environment:
+      POSTGRES_DB: cms_admin_preview
+      POSTGRES_USER: cms
+      POSTGRES_PASSWORD: cms_preview_password
+    volumes:
+      - cms-admin-preview-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cms -d cms_admin_preview"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis-preview:
+    image: valkey/valkey:8-alpine  # BSD-3 licensed, Redis-protocol compatible
+    container_name: cms-redis-preview
+    restart: unless-stopped
+    ports:
+      - "${PREVIEW_REDIS_PORT:-6390}:6379"
+    volumes:
+      - cms-valkey-preview-data:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  azurite:
+    # Azure Blob Storage emulator (MIT) for local media storage
+    image: mcr.microsoft.com/azure-storage/azurite:latest
+    container_name: cms-azurite-preview
+    restart: unless-stopped
+    command: azurite-blob --blobHost 0.0.0.0 --blobPort 10000 --location /data --loose --skipApiVersionCheck
+    ports:
+      - "${AZURITE_BLOB_PORT:-10050}:10000"
+    volumes:
+      - cms-azurite-preview-data:/data
+
+volumes:
+  cms-azurite-preview-data:
+  cms-content-preview-data:
+  cms-admin-preview-data:
+  cms-valkey-preview-data:
+
+networks:
+  default:
+    name: cms-preview-network

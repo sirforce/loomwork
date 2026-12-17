@@ -1,0 +1,34 @@
+[
+  {
+    "id": "gift-cards",
+    "fields": {
+      "title": "Gift cards",
+      "slug": "gift-cards",
+      "description": "Harbor Table gift cards in fixed amounts, good for dinner, brunch, the raw bar and our classes.",
+      "image": "media:menu-card.png"
+    },
+    "seo": {
+      "title": "Gift cards | Harbor Table",
+      "description": "Harbor Table gift cards in fixed amounts, good for dinner, brunch, the raw bar and our classes.",
+      "og_image": "media:menu-card.png",
+      "og_image_alt": "The Harbor Table menu card",
+      "schema_type": "CollectionPage"
+    }
+  },
+  {
+    "id": "books",
+    "fields": {
+      "title": "Books",
+      "slug": "books",
+      "description": "Our cookbook, with the recipes regulars ask for most and the stories of the people who supply them.",
+      "image": "media:kitchen-line.jpg"
+    },
+    "seo": {
+      "title": "Books | Harbor Table",
+      "description": "Our cookbook, with the recipes regulars ask for most and the stories of the people who supply them.",
+      "og_image": "media:kitchen-line.jpg",
+      "og_image_alt": "Cooks working the kitchen line at Harbor Table",
+      "schema_type": "CollectionPage"
+    }
+  }
+]

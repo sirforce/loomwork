@@ -1,0 +1,301 @@
+[
+  {
+    "id": "schedule-templates-and-rotations",
+    "published_at": "2026-12-01T15:00:00.000Z",
+    "fields": {
+      "title": "Schedule templates and rotating patterns",
+      "slug": "schedule-templates-and-rotations",
+      "version": "6.0",
+      "date": "2026-12-01",
+      "kind": "new",
+      "summary": "Save any week as a template, or set up a rotation of two to eight weeks and let Relay lay it out for the next quarter.",
+      "body": "<p>Many teams work the same pattern week after week, or on a fixed rotation: four weeks of alternating weekends for nurses, a two-week cycle of early and late shifts in a warehouse. You can now save that pattern once and apply it to any future week.</p><ul><li><strong>Templates:</strong> save any week (or a single day) as a template and apply it from the week menu.</li><li><strong>Rotations:</strong> define a cycle of two to eight weeks, assign people to positions in the cycle, and Relay fills in up to 13 weeks ahead.</li><li>Approved time off and availability always win over the template. Clashes are left as open shifts for you to fill.</li></ul><p>Templates are available on all plans. Rotations are on Team and above.</p>",
+      "feature": "@features/schedule-builder",
+      "image": "media:mock-schedule.png",
+      "image_alt": "Relay weekly schedule filled from a saved template"
+    },
+    "seo": {
+      "title": "Relay 6.0: schedule templates and rotating patterns",
+      "description": "Save any week as a template, or set up a two- to eight-week rotation and let Relay lay out the schedule for the next quarter.",
+      "og_image": "media:mock-schedule.png",
+      "og_image_alt": "Relay weekly schedule filled from a saved template",
+      "schema_type": "TechArticle"
+    }
+  },
+  {
+    "id": "overtime-split-shifts-fix",
+    "published_at": "2026-11-10T15:00:00.000Z",
+    "fields": {
+      "title": "Overtime totals for shifts that cross midnight",
+      "slug": "overtime-split-shifts-fix",
+      "version": "5.9.1",
+      "date": "2026-11-10",
+      "kind": "fixed",
+      "summary": "Shifts that started on one day and ended on the next could be counted in the wrong week for overtime. Totals are now correct.",
+      "body": "<p>When a shift crossed midnight at the end of a pay week (for example Sunday 10 PM to Monday 6 AM), Relay counted all eight hours in the week the shift started. Most rules split those hours at midnight, which is what we now do.</p><p>We recalculated open timesheets automatically. If you exported a pay period between October 1 and November 9 that included overnight shifts on the last day of the week, check the overtime column in the export; the timesheet history shows the corrected values.</p>",
+      "feature": "@features/timesheets",
+      "image": "media:mock-overtime.png",
+      "image_alt": "Night shifts with the Sunday shift split at midnight across the week boundary, and overtime before and after the fix"
+    },
+    "seo": {
+      "title": "Fixed: overtime for shifts that cross midnight | Relay",
+      "description": "Relay 5.9.1 splits overnight shifts at midnight for overtime, so hours land in the right pay week. Open timesheets were recalculated.",
+      "og_image": "media:og-changelog.png",
+      "og_image_alt": "Relay changelog: what's new in Relay",
+      "schema_type": "TechArticle"
+    }
+  },
+  {
+    "id": "time-off-coverage-check",
+    "published_at": "2026-10-27T15:00:00.000Z",
+    "fields": {
+      "title": "Coverage check on every time-off request",
+      "slug": "time-off-coverage-check",
+      "version": "5.9",
+      "date": "2026-10-27",
+      "kind": "improved",
+      "summary": "Time-off requests now show whether the affected shifts stay covered and whether the dates overlap with leave you've already approved.",
+      "body": "<p>Approving time off used to mean opening the schedule in another tab to see who else was off. The request now tells you:</p><ul><li>which shifts the person is scheduled for in that period,</li><li>whether each shift still meets its minimum staffing without them,</li><li>who else has approved leave on those dates,</li><li>and the person's balance after the request.</li></ul><p>If a shift would be short, you can approve and post it as an open shift in the same step.</p>",
+      "feature": "@features/time-off",
+      "image": "media:mock-time-off.png",
+      "image_alt": "Time-off requests with green and amber coverage checks"
+    },
+    "seo": {
+      "title": "Coverage check on every time-off request | Relay",
+      "description": "Relay 5.9 shows coverage, overlapping leave and the balance after the request on every time-off request, so approvals take one screen.",
+      "og_image": "media:mock-time-off.png",
+      "og_image_alt": "Time-off requests with green and amber coverage checks",
+      "schema_type": "TechArticle"
+    }
+  },
+  {
+    "id": "user-provisioning",
+    "published_at": "2026-09-15T15:00:00.000Z",
+    "fields": {
+      "title": "User provisioning with SCIM",
+      "slug": "user-provisioning",
+      "version": "5.8",
+      "date": "2026-09-15",
+      "kind": "new",
+      "summary": "Enterprise accounts can now create, update and deactivate Relay users automatically from their identity provider.",
+      "body": "<p>With SCIM provisioning turned on, people get a Relay account when they're added to the right group in your identity provider, and lose access the moment they're removed. Name, email, location and role changes sync too.</p><p>Deactivated users keep their timesheet and schedule history for payroll and audits, and stop counting toward your bill. Set it up under <em>Settings → Security → Provisioning</em>.</p>",
+      "feature": "@features/permissions-and-sso",
+      "image": "media:mock-provisioning.png",
+      "image_alt": "Relay user provisioning log with people created, updated and deactivated from the identity provider"
+    },
+    "seo": {
+      "title": "Relay 5.8: user provisioning with SCIM",
+      "description": "Enterprise accounts can create, update and deactivate Relay users automatically from their identity provider with SCIM.",
+      "og_image": "media:og-changelog.png",
+      "og_image_alt": "Relay changelog: what's new in Relay",
+      "schema_type": "TechArticle"
+    }
+  },
+  {
+    "id": "locations-overview",
+    "published_at": "2026-08-18T15:00:00.000Z",
+    "fields": {
+      "title": "Locations overview",
+      "slug": "locations-overview",
+      "version": "5.7",
+      "date": "2026-08-18",
+      "kind": "new",
+      "summary": "A new screen shows every location side by side: next week's coverage, open shifts and labor as a share of sales.",
+      "body": "<p>Operators with several sites told us Monday mornings started with clicking through each location's schedule. The new <em>Locations</em> screen puts them on one page.</p><ul><li>Coverage for next week, as a percentage of shifts filled</li><li>Hours scheduled by day</li><li>Open shifts still waiting for someone</li><li>Labor as a share of sales, when sales data is connected</li></ul><p>Regional managers see the locations they look after. Click a card to jump to that location's schedule.</p>",
+      "feature": "@features/multi-location",
+      "image": "media:mock-locations.png",
+      "image_alt": "Relay locations overview with six location cards"
+    },
+    "seo": {
+      "title": "Relay 5.7: a locations overview for multi-site teams",
+      "description": "See every location side by side in Relay: next week's coverage, hours by day, open shifts and labor as a share of sales.",
+      "og_image": "media:mock-locations.png",
+      "og_image_alt": "Relay locations overview with six location cards",
+      "schema_type": "TechArticle"
+    }
+  },
+  {
+    "id": "offline-mobile-app",
+    "published_at": "2026-07-07T15:00:00.000Z",
+    "fields": {
+      "title": "The mobile app works offline",
+      "slug": "offline-mobile-app",
+      "version": "5.6",
+      "date": "2026-07-07",
+      "kind": "improved",
+      "summary": "The app now keeps four weeks of schedule on the phone and queues requests made without signal.",
+      "body": "<p>Basements, walk-in coolers and the far end of a warehouse don't get much signal. The app now stores your next four weeks of shifts on the phone and opens straight to them, with or without a connection.</p><p>Swap offers, open-shift pickups and time-off requests made offline are queued and sent when the phone reconnects. The app shows a small clock icon on anything waiting to be sent.</p>",
+      "feature": "@features/mobile-app",
+      "image": "media:mock-mobile.png",
+      "image_alt": "The Relay mobile app showing this week's shifts"
+    },
+    "seo": {
+      "title": "Relay 5.6: the mobile app works offline",
+      "description": "The Relay app keeps four weeks of schedule on the phone and queues swap, pickup and time-off requests until you're back online.",
+      "og_image": "media:mock-mobile.png",
+      "og_image_alt": "The Relay mobile app showing this week's shifts",
+      "schema_type": "TechArticle"
+    }
+  },
+  {
+    "id": "payroll-column-mapping",
+    "published_at": "2026-06-09T15:00:00.000Z",
+    "fields": {
+      "title": "Payroll export with column mapping",
+      "slug": "payroll-column-mapping",
+      "version": "5.5",
+      "date": "2026-06-09",
+      "kind": "new",
+      "summary": "Map Relay's hours and earning codes to your payroll provider's import format once, then export every pay period in one click.",
+      "body": "<p>Every payroll system wants its import file a little differently: column names, date formats, employee IDs, earning codes. Instead of fixing a spreadsheet each pay period, set up the mapping once under <em>Timesheets → Export settings</em>.</p><ul><li>Choose and order columns, and rename them to match your provider</li><li>Map Relay's regular, overtime, holiday and time-off hours to your earning codes</li><li>Use your payroll employee IDs instead of Relay's</li><li>Start from one of the common layouts and adjust it</li></ul><p>Exports only include approved timesheets, and Relay warns you if any are still waiting.</p>",
+      "feature": "@features/timesheets",
+      "image": "media:mock-timesheets.png",
+      "image_alt": "Relay timesheets with the payroll export panel"
+    },
+    "seo": {
+      "title": "Relay 5.5: payroll export with column mapping",
+      "description": "Map Relay's hours and earning codes to your payroll provider's import format once, then export each pay period in one click.",
+      "og_image": "media:mock-timesheets.png",
+      "og_image_alt": "Relay timesheets with the payroll export panel",
+      "schema_type": "TechArticle"
+    }
+  },
+  {
+    "id": "availability-lock-window",
+    "published_at": "2026-05-12T15:00:00.000Z",
+    "fields": {
+      "title": "Availability lock window",
+      "slug": "availability-lock-window",
+      "version": "5.4",
+      "date": "2026-05-12",
+      "kind": "new",
+      "summary": "Choose how far ahead availability changes take effect, so a late change can't quietly undo a published schedule.",
+      "body": "<p>Staff could always change their availability, and sometimes that meant a schedule published on Thursday had clashes by Saturday. Admins can now set a lock window per location, from zero to 28 days.</p><p>Changes inside the window are saved and apply after it. If someone genuinely can't work a shift inside the window, they use a swap or a time-off request, which you see and approve.</p>",
+      "feature": "@features/availability",
+      "image": "media:mock-availability.png",
+      "image_alt": "Relay availability calendar with a lock window of 14 days"
+    },
+    "seo": {
+      "title": "Relay 5.4: availability lock window",
+      "description": "Set how far ahead availability changes take effect, from 0 to 28 days, so late changes can't undo a schedule you already published.",
+      "og_image": "media:mock-availability.png",
+      "og_image_alt": "Relay availability calendar with a lock window of 14 days",
+      "schema_type": "TechArticle"
+    }
+  },
+  {
+    "id": "swap-checks-explained",
+    "published_at": "2026-04-14T15:00:00.000Z",
+    "fields": {
+      "title": "Swap requests explain their checks",
+      "slug": "swap-checks-explained",
+      "version": "5.3",
+      "date": "2026-04-14",
+      "kind": "improved",
+      "summary": "Every swap request now lists the checks Relay ran, in plain language, and you can auto-approve swaps that pass them all.",
+      "body": "<p>Relay has always checked swaps for roles, hours and rest before sending them to you. Now you can see those checks: each request lists them with a green tick or a red cross and a short explanation, such as \"Luis would reach 46 hours this week\".</p><p>If you trust the checks, turn on <em>auto-approve swaps that pass every check</em> per location. You'll still get a daily summary of what was approved.</p>",
+      "feature": "@features/shift-swaps",
+      "image": "media:mock-swap.png",
+      "image_alt": "A swap request listing five passed checks"
+    },
+    "seo": {
+      "title": "Relay 5.3: swap requests explain their checks",
+      "description": "Swap requests in Relay now list every check in plain language, and you can auto-approve the swaps that pass all of them.",
+      "og_image": "media:mock-swap.png",
+      "og_image_alt": "A swap request listing five passed checks",
+      "schema_type": "TechArticle"
+    }
+  },
+  {
+    "id": "calendar-feed-daylight-saving-fix",
+    "published_at": "2026-03-24T15:00:00.000Z",
+    "fields": {
+      "title": "Calendar feed times around daylight saving changes",
+      "slug": "calendar-feed-daylight-saving-fix",
+      "version": "5.2.3",
+      "date": "2026-03-24",
+      "kind": "fixed",
+      "summary": "Shifts in the week after the clocks changed could show an hour early in some calendar apps. Feeds now include full time zone data.",
+      "body": "<p>Our calendar feeds sent shift times with a fixed offset from UTC. Calendar apps that didn't recalculate after the daylight saving change showed shifts in the following week an hour early.</p><p>Feeds now include each location's full time zone definition, so every calendar app shows the right local time. You don't need to resubscribe; feeds refresh within a few hours.</p>",
+      "feature": "@features/calendar-feeds",
+      "image": "media:mock-daylight-saving.png",
+      "image_alt": "A Monday opening shift shown an hour early before the fix and at the right time now"
+    },
+    "seo": {
+      "title": "Fixed: calendar feed times after clock changes | Relay",
+      "description": "Relay calendar feeds now include full time zone data, so shifts show at the right local time after daylight saving changes.",
+      "og_image": "media:og-changelog.png",
+      "og_image_alt": "Relay changelog: what's new in Relay",
+      "schema_type": "TechArticle"
+    }
+  },
+  {
+    "id": "labor-budgets",
+    "published_at": "2026-03-03T15:00:00.000Z",
+    "fields": {
+      "title": "Labor budgets per location",
+      "slug": "labor-budgets",
+      "version": "5.2",
+      "date": "2026-03-03",
+      "kind": "new",
+      "summary": "Set a weekly labor budget for each location and department, and see scheduled cost against it while you build the week.",
+      "body": "<p>Relay has shown the cost of the schedule since last year. Now you can tell it what you meant to spend. Set a weekly budget per location, and optionally per department, under <em>Settings → Budgets</em>.</p><ul><li>The schedule footer shows cost against budget as you work</li><li>Publishing a week over budget asks for a short reason, which appears in reports</li><li>A new weekly report compares budget, scheduled and worked cost by location</li></ul>",
+      "feature": "@features/labor-costs",
+      "image": "media:mock-labor-report.png",
+      "image_alt": "Weekly labor cost by location against a dashed budget line"
+    },
+    "seo": {
+      "title": "Relay 5.2: labor budgets per location",
+      "description": "Set weekly labor budgets per location and department in Relay and see scheduled cost against them while you build the week.",
+      "og_image": "media:mock-labor-report.png",
+      "og_image_alt": "Weekly labor cost by location against a dashed budget line",
+      "schema_type": "TechArticle"
+    }
+  },
+  {
+    "id": "faster-auto-fill",
+    "published_at": "2026-02-10T15:00:00.000Z",
+    "fields": {
+      "title": "Faster, fairer auto-fill",
+      "slug": "faster-auto-fill",
+      "version": "5.1",
+      "date": "2026-02-10",
+      "kind": "improved",
+      "summary": "Auto-fill now fills a 200-person week in under three seconds and spreads weekends and closing shifts more evenly.",
+      "body": "<p>We rebuilt auto-fill. A week for 200 people used to take up to 40 seconds; it now takes under three.</p><p>It's also fairer. Auto-fill now looks back over the last eight weeks and prefers people who have worked fewer weekends, closes or holidays than their coworkers, within their availability. You can see each person's recent share on the <em>People</em> screen.</p>",
+      "feature": "@features/schedule-builder",
+      "image": "media:mock-auto-fill.png",
+      "image_alt": "Relay auto-fill results with fairness scores and the reasons a person was picked for a shift"
+    },
+    "seo": {
+      "title": "Relay 5.1: faster, fairer auto-fill",
+      "description": "Auto-fill now fills a 200-person week in under three seconds and spreads weekends, closes and holidays more evenly across the team.",
+      "og_image": "media:og-changelog.png",
+      "og_image_alt": "Relay changelog: what's new in Relay",
+      "schema_type": "TechArticle"
+    }
+  },
+  {
+    "id": "open-shift-offers",
+    "published_at": "2026-01-20T15:00:00.000Z",
+    "fields": {
+      "title": "Open shifts with offers",
+      "slug": "open-shift-offers",
+      "version": "5.0",
+      "date": "2026-01-20",
+      "kind": "new",
+      "summary": "Post a shift nobody is assigned to, let eligible staff offer to take it, and pick from the offers or let the first one win.",
+      "body": "<p>Open shifts used to go to whoever tapped first. That's still an option, but you can now collect offers instead: post the shift, eligible staff tap <em>Offer to work</em>, and you choose from the list, which shows each person's hours that week and their recent extra shifts.</p><ul><li>Only people with the right role and availability are notified</li><li>Add a premium, such as +$2 an hour, to hard-to-fill shifts</li><li>Set a deadline after which the shift goes to the first offer</li></ul>",
+      "feature": "@features/shift-swaps",
+      "image": "media:mock-open-shifts.png",
+      "image_alt": "Open shifts for a manager, with three staff offers for a Saturday shift and a suggested pick"
+    },
+    "seo": {
+      "title": "Relay 5.0: open shifts with offers",
+      "description": "Post an open shift, let eligible staff offer to take it, then choose from the offers or let the first one win. Premiums optional.",
+      "og_image": "media:mock-mobile.png",
+      "og_image_alt": "Open shifts in the Relay mobile app with Pick up buttons",
+      "schema_type": "TechArticle"
+    }
+  }
+]

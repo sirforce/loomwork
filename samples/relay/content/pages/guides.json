@@ -1,0 +1,59 @@
+{
+  "page_type": "landing-page",
+  "title": "Guides",
+  "fields": {
+    "headline": "Step-by-step guides",
+    "subheadline": "Short, practical guides for admins setting Relay up, managers running the week and staff using the app. Each one takes less than an hour.",
+    "hero_image": "media:planning-desk.jpg",
+    "hero_image_alt": "Paper sketches of app screens on a wooden desk",
+    "primary_cta_label": "Start with your first schedule",
+    "primary_cta_url": "/guides/set-up-your-first-schedule",
+    "secondary_cta_label": "Contact support",
+    "secondary_cta_url": "/contact",
+    "sections": [
+      {
+        "type": "guide_list",
+        "fields": {
+          "heading": "Getting started",
+          "intro": "For the person setting Relay up for the first time.",
+          "guides": ["@page/set-up-your-first-schedule", "@page/invite-your-team"]
+        }
+      },
+      {
+        "type": "guide_list",
+        "fields": {
+          "heading": "Rules and approvals",
+          "intro": "For admins deciding how swaps, availability and time off work.",
+          "guides": ["@page/configure-shift-swaps-and-approvals", "@page/set-availability-and-time-off-rules"]
+        }
+      },
+      {
+        "type": "guide_list",
+        "fields": {
+          "heading": "Pay and integrations",
+          "intro": "Getting hours into payroll and shifts into calendars.",
+          "guides": ["@page/export-hours-to-payroll", "@page/connect-calendar-feeds"]
+        }
+      },
+      {
+        "type": "cta_banner",
+        "fields": {
+          "heading": "Can't find what you need?",
+          "text": "Our support team answers within a few hours on weekdays, and Business customers get a 4-hour response target.",
+          "button_label": "Contact support",
+          "button_url": "/contact",
+          "background": "light"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Guides: set up and run Relay step by step",
+    "description": "Step-by-step guides for Relay: your first schedule, inviting your team, swaps and approvals, time-off rules, payroll export and calendars.",
+    "og_image": "media:og-guides.png",
+    "og_image_alt": "Relay guides: step-by-step guides for admins, managers and staff",
+    "twitter_card": "summary_large_image",
+    "schema_type": "CollectionPage",
+    "answer": "Relay's guides walk admins, managers and staff through common tasks step by step: setting up a first schedule, inviting the team, configuring shift swaps and approvals, setting availability and time-off rules, exporting approved hours to payroll and adding shifts to a calendar app. Each guide takes between five and 40 minutes."
+  }
+}

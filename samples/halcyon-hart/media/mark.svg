@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100" role="img" aria-label="Halcyon Hart">
+  <title>Halcyon Hart</title>
+  <g transform="scale(1)">
+    <circle cx="50" cy="50" r="48" fill="#0F0C24"/>
+    <circle cx="50" cy="50" r="44" fill="none" stroke="#7C5CFF" stroke-width="4"/>
+    <rect x="21" y="41" width="6" height="18" rx="3" fill="#FFB648"/><rect x="31" y="35" width="6" height="30" rx="3" fill="#FFB648"/><rect x="41" y="28" width="6" height="44" rx="3" fill="#FFB648"/><rect x="51" y="33" width="6" height="34" rx="3" fill="#FFB648"/><rect x="61" y="38" width="6" height="24" rx="3" fill="#FFB648"/><rect x="71" y="43" width="6" height="14" rx="3" fill="#FFB648"/>
+    <path d="M18 72 Q50 58 82 72" fill="none" stroke="#7C5CFF" stroke-width="4" stroke-linecap="round"/></g>
+</svg>

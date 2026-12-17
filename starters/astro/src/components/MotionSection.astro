@@ -1,0 +1,21 @@
+---
+/**
+ * A motion section (spec 059): parallax hero, pinned sequence, exploded view, image-sequence scrubber, counters,
+ * horizontal story band, colour switcher or feature spotlight. The markup comes from the shared core
+ * (`motion-html.ts`); `motion-dom.ts` adds the scroll and pointer behaviour in the browser.
+ */
+import type { MotionSectionView } from '@/lib/loomwork/motion';
+import { motionSectionHtml } from '@/lib/loomwork/motion-html';
+interface Props {
+  section: MotionSectionView;
+}
+const html = motionSectionHtml(Astro.props.section);
+---
+<Fragment set:html={html} />
+
+<script>
+  import { mountMotion } from '@/lib/loomwork/motion-dom';
+  // mountMotion skips sections it already mounted, so it is safe to call again after client-side navigation
+  mountMotion(document);
+  document.addEventListener('astro:page-load', () => mountMotion(document));
+</script>

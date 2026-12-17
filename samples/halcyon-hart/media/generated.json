@@ -1,0 +1,401 @@
+[
+  {
+    "file": "logo.svg",
+    "kind": "logo",
+    "alt": "Halcyon Hart logo"
+  },
+  {
+    "file": "mark.svg",
+    "kind": "logo",
+    "alt": "Halcyon Hart mark"
+  },
+  {
+    "file": "logo.png",
+    "kind": "logo",
+    "alt": "Halcyon Hart logo"
+  },
+  {
+    "file": "og-default.png",
+    "kind": "og",
+    "alt": "Halcyon Hart: Dance floors that people talk about on Monday"
+  },
+  {
+    "file": "og-home.png",
+    "kind": "og",
+    "alt": "Halcyon Hart: Dance floors that people talk about on Monday"
+  },
+  {
+    "file": "og-mixes.png",
+    "kind": "og",
+    "alt": "Mixes: Six short mixes, from cocktail hour to last call"
+  },
+  {
+    "file": "og-events.png",
+    "kind": "og",
+    "alt": "Events: Public nights and open dates"
+  },
+  {
+    "file": "og-packages.png",
+    "kind": "og",
+    "alt": "Packages: Weddings, brand nights and house parties"
+  },
+  {
+    "file": "og-work.png",
+    "kind": "og",
+    "alt": "Recent work: A barn wedding, a rooftop launch, a yacht club and a warehouse"
+  },
+  {
+    "file": "og-press.png",
+    "kind": "og",
+    "alt": "Press kit: Bio, photos and tech rider"
+  },
+  {
+    "file": "og-booking.png",
+    "kind": "og",
+    "alt": "Book a date: Check your date, pick a package, get an estimate"
+  },
+  {
+    "file": "og-about.png",
+    "kind": "og",
+    "alt": "About: Reading the room since the first wedding in 2014"
+  },
+  {
+    "file": "og-faq.png",
+    "kind": "og",
+    "alt": "FAQ: Questions planners and couples ask"
+  },
+  {
+    "file": "og-contact.png",
+    "kind": "og",
+    "alt": "Contact: Say hello"
+  },
+  {
+    "file": "og-theme-nights.png",
+    "kind": "og",
+    "alt": "Theme nights: Yacht rock, disco, 80s and 90s, house"
+  },
+  {
+    "file": "og-journal.png",
+    "kind": "og",
+    "alt": "Journal: Notes from the booth"
+  },
+  {
+    "file": "avatar-halcyon-hart.png",
+    "kind": "avatar",
+    "alt": "Halcyon Hart monogram"
+  },
+  {
+    "file": "icon-heart.svg",
+    "kind": "icon",
+    "alt": "Heart icon"
+  },
+  {
+    "file": "icon-calendar.svg",
+    "kind": "icon",
+    "alt": "Calendar icon"
+  },
+  {
+    "file": "icon-sparkle.svg",
+    "kind": "icon",
+    "alt": "Sparkle icon"
+  },
+  {
+    "file": "cover-glass-hour.jpg",
+    "kind": "cover",
+    "alt": "Cover art for Glass Hour: violet rings rippling out over a dark night sky"
+  },
+  {
+    "file": "cover-mirrorball-sunday.jpg",
+    "kind": "cover",
+    "alt": "Cover art for Mirrorball Sunday: a pink mirror ball throwing light across a purple field"
+  },
+  {
+    "file": "cover-low-tide.jpg",
+    "kind": "cover",
+    "alt": "Cover art for Low Tide: calm cyan waves under a pale moon"
+  },
+  {
+    "file": "cover-harbour-lights.jpg",
+    "kind": "cover",
+    "alt": "Cover art for Harbour Lights: an amber sun setting behind sails on a violet sea"
+  },
+  {
+    "file": "cover-neon-cassette.jpg",
+    "kind": "cover",
+    "alt": "Cover art for Neon Cassette: a neon grid running to a magenta horizon"
+  },
+  {
+    "file": "cover-afterglow.jpg",
+    "kind": "cover",
+    "alt": "Cover art for Afterglow: soft amber light blooming through violet haze"
+  },
+  {
+    "file": "theme-yacht-rock.jpg",
+    "kind": "illustration",
+    "alt": "Illustration of a sailboat under an amber sunset with a violet sea"
+  },
+  {
+    "file": "theme-disco.jpg",
+    "kind": "illustration",
+    "alt": "Illustration of a mirror ball scattering pink and gold light"
+  },
+  {
+    "file": "theme-eighties-nineties.jpg",
+    "kind": "illustration",
+    "alt": "Illustration of a neon grid, a cassette and a magenta horizon"
+  },
+  {
+    "file": "theme-house.jpg",
+    "kind": "illustration",
+    "alt": "Illustration of speaker cones pulsing with violet and cyan rings"
+  },
+  {
+    "file": "package-wedding.jpg",
+    "kind": "illustration",
+    "alt": "Illustration of string lights over a dance floor with two rings glowing in amber"
+  },
+  {
+    "file": "package-corporate.jpg",
+    "kind": "illustration",
+    "alt": "Illustration of a city skyline at night with a stage glowing violet"
+  },
+  {
+    "file": "package-private-party.jpg",
+    "kind": "illustration",
+    "alt": "Illustration of confetti and party lights in amber and magenta"
+  },
+  {
+    "file": "addon-lighting.jpg",
+    "kind": "illustration",
+    "alt": "Illustration of uplighters washing a wall in violet and amber"
+  },
+  {
+    "file": "addon-mc.jpg",
+    "kind": "illustration",
+    "alt": "Illustration of a microphone with a soft violet glow"
+  },
+  {
+    "file": "addon-sax.jpg",
+    "kind": "illustration",
+    "alt": "Illustration of a saxophone outlined in amber light"
+  },
+  {
+    "file": "addon-ceremony.jpg",
+    "kind": "illustration",
+    "alt": "Illustration of a small speaker and a lapel microphone with garden lights"
+  },
+  {
+    "file": "addon-extra-hour.jpg",
+    "kind": "illustration",
+    "alt": "Illustration of a clock face ringed in violet light"
+  },
+  {
+    "file": "poster-new-years-eve-glassmoor-2026.jpg",
+    "kind": "poster",
+    "alt": "Poster for New Year’s Eve at the Glassmoor Hotel"
+  },
+  {
+    "file": "poster-winter-glasshouse-session-2027.jpg",
+    "kind": "poster",
+    "alt": "Poster for Winter Glasshouse Session"
+  },
+  {
+    "file": "poster-yacht-rock-brunch-2027.jpg",
+    "kind": "poster",
+    "alt": "Poster for Yacht Rock Brunch"
+  },
+  {
+    "file": "poster-mirrorball-saturday-2027.jpg",
+    "kind": "poster",
+    "alt": "Poster for Mirrorball Saturday"
+  },
+  {
+    "file": "poster-neon-cassette-night-2027.jpg",
+    "kind": "poster",
+    "alt": "Poster for Neon Cassette: 80s and 90s night"
+  },
+  {
+    "file": "poster-house-on-the-lawn-2027.jpg",
+    "kind": "poster",
+    "alt": "Poster for House on the Lawn"
+  },
+  {
+    "file": "product-sunset-sessions-vinyl.jpg",
+    "kind": "product",
+    "alt": "A record sleeve in violet and amber with a sunset over the sea, the black record sliding out"
+  },
+  {
+    "file": "product-night-voucher.jpg",
+    "kind": "product",
+    "alt": "A violet gift card with an amber ribbon of sound waves"
+  },
+  {
+    "file": "gallery-golden-hour.jpg",
+    "kind": "photo-illustration",
+    "alt": "A crowd in silhouette dancing under warm amber beams"
+  },
+  {
+    "file": "gallery-laser-fan.jpg",
+    "kind": "photo-illustration",
+    "alt": "A fan of cyan lasers over a crowd with hands in the air"
+  },
+  {
+    "file": "gallery-ocean-room.jpg",
+    "kind": "photo-illustration",
+    "alt": "A crowd in silhouette under cyan and violet beams"
+  },
+  {
+    "file": "gallery-disco-floor.jpg",
+    "kind": "photo-illustration",
+    "alt": "A dance floor in silhouette under pink and gold light"
+  },
+  {
+    "file": "gallery-barn-lights.jpg",
+    "kind": "photo-illustration",
+    "alt": "Strings of warm bulbs over a wedding dance floor, guests in silhouette"
+  },
+  {
+    "file": "gallery-rooftop.jpg",
+    "kind": "photo-illustration",
+    "alt": "A rooftop party in silhouette against a city skyline"
+  },
+  {
+    "file": "press-booth.jpg",
+    "kind": "photo-illustration",
+    "alt": "Halcyon Hart in silhouette at a booth, beams of light overhead"
+  },
+  {
+    "file": "press-crowd.jpg",
+    "kind": "photo-illustration",
+    "alt": "A crowd in silhouette with hands in the air under amber and pink beams"
+  },
+  {
+    "file": "press-silhouette.jpg",
+    "kind": "photo-illustration",
+    "alt": "Halcyon Hart in silhouette wearing headphones against violet and amber light"
+  },
+  {
+    "file": "press-decks.jpg",
+    "kind": "photo-illustration",
+    "alt": "Hands in silhouette over a glowing DJ controller with two jog wheels and coloured pads"
+  },
+  {
+    "file": "mix-glass-hour.m4a",
+    "kind": "audio",
+    "alt": "Glass Hour: a 56-second mix preview at 122 BPM, generated for the Loomwork sample",
+    "duration": 56
+  },
+  {
+    "file": "mix-mirrorball-sunday.m4a",
+    "kind": "audio",
+    "alt": "Mirrorball Sunday: a 56-second mix preview at 118 BPM, generated for the Loomwork sample",
+    "duration": 56
+  },
+  {
+    "file": "mix-low-tide.m4a",
+    "kind": "audio",
+    "alt": "Low Tide: a 60-second mix preview at 92 BPM, generated for the Loomwork sample",
+    "duration": 60
+  },
+  {
+    "file": "mix-harbour-lights.m4a",
+    "kind": "audio",
+    "alt": "Harbour Lights: a 52-second mix preview at 100 BPM, generated for the Loomwork sample",
+    "duration": 52
+  },
+  {
+    "file": "mix-neon-cassette.m4a",
+    "kind": "audio",
+    "alt": "Neon Cassette: a 52-second mix preview at 112 BPM, generated for the Loomwork sample",
+    "duration": 52
+  },
+  {
+    "file": "mix-afterglow.m4a",
+    "kind": "audio",
+    "alt": "Afterglow: a 56-second mix preview at 120 BPM, generated for the Loomwork sample",
+    "duration": 56
+  },
+  {
+    "file": "halcyon-hart-press-kit.pdf",
+    "kind": "document",
+    "alt": "Halcyon Hart press kit (PDF, 3 pages): bio, photos, facts and tech rider"
+  },
+  {
+    "file": "halcyon-hart-press-photos.zip",
+    "kind": "archive",
+    "alt": "Halcyon Hart press photos (ZIP of four JPEG images)"
+  },
+  {
+    "file": "hero-loop-1080.mp4",
+    "kind": "video",
+    "alt": "Looping animation: a DJ booth with sweeping coloured light beams, lasers and a dancing crowd in silhouette (16 seconds, no sound)",
+    "duration": 16
+  },
+  {
+    "file": "hero-loop-1080.webm",
+    "kind": "video",
+    "alt": "Looping animation: a DJ booth with sweeping coloured light beams, lasers and a dancing crowd in silhouette (16 seconds, no sound)",
+    "duration": 16
+  },
+  {
+    "file": "hero-loop-720.mp4",
+    "kind": "video",
+    "alt": "Looping animation: a DJ booth with sweeping coloured light beams, lasers and a dancing crowd in silhouette (16 seconds, no sound)",
+    "duration": 16
+  },
+  {
+    "file": "hero-loop-720.webm",
+    "kind": "video",
+    "alt": "Looping animation: a DJ booth with sweeping coloured light beams, lasers and a dancing crowd in silhouette (16 seconds, no sound)",
+    "duration": 16
+  },
+  {
+    "file": "hero-poster.jpg",
+    "kind": "video-poster",
+    "alt": "A DJ in silhouette behind a glowing booth, light beams in violet, amber and cyan sweeping over a crowd with hands in the air"
+  },
+  {
+    "file": "work-wrenfield-barn-wedding.mp4",
+    "kind": "video",
+    "alt": "Short film of the short film of a barn wedding at Wrenfield, string lights over a dance floor",
+    "duration": 8
+  },
+  {
+    "file": "work-wrenfield-barn-wedding.jpg",
+    "kind": "video-poster",
+    "alt": "Still from the short film of a barn wedding at Wrenfield: string lights over a dance floor"
+  },
+  {
+    "file": "work-ninth-pier-launch.mp4",
+    "kind": "video",
+    "alt": "Short film of the short film of a rooftop launch on Ninth Pier, beams over a city skyline",
+    "duration": 8
+  },
+  {
+    "file": "work-ninth-pier-launch.jpg",
+    "kind": "video-poster",
+    "alt": "Still from the short film of a rooftop launch on Ninth Pier: beams over a city skyline"
+  },
+  {
+    "file": "work-halyard-yacht-club.mp4",
+    "kind": "video",
+    "alt": "Short film of the short film of a sunset party at the Halyard Yacht Club, guests in silhouette against the sun on the water",
+    "duration": 8
+  },
+  {
+    "file": "work-halyard-yacht-club.jpg",
+    "kind": "video-poster",
+    "alt": "Still from the short film of a sunset party at the Halyard Yacht Club: guests in silhouette against the sun on the water"
+  },
+  {
+    "file": "work-kiln-warehouse-night.mp4",
+    "kind": "video",
+    "alt": "Short film of the short film of a warehouse night at Kiln Street, lasers and beams over a crowd",
+    "duration": 8
+  },
+  {
+    "file": "work-kiln-warehouse-night.jpg",
+    "kind": "video-poster",
+    "alt": "Still from the short film of a warehouse night at Kiln Street: lasers and beams over a crowd"
+  }
+]

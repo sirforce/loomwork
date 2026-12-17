@@ -1,0 +1,297 @@
+{
+  "page_type": "home",
+  "title": "Home",
+  "fields": {
+    "headline": "Small-batch coffee, roasted slow and shipped fresh",
+    "subheadline": "We roast in 15-kilo batches in Cedar Falls and ship within 48 hours, so the bag you open tastes the way it did on our cupping table.",
+    "hero_image": "media:beans-closeup.jpg",
+    "hero_image_alt": "Close-up of freshly roasted coffee beans",
+    "primary_cta_label": "Shop coffee",
+    "primary_cta_url": "/shop",
+    "secondary_cta_label": "Find a café",
+    "secondary_cta_url": "/cafes",
+    "sections": [
+      {
+        "type": "feature_grid",
+        "fields": {
+          "heading": "Why our coffee tastes different",
+          "intro": "Three habits we have kept since the first batch in 2014.",
+          "columns": "3",
+          "items": [
+            {
+              "icon": "media:icon-flame.svg",
+              "title": "Roasted to order",
+              "text": "We roast three days a week and ship within 48 hours. No warehouse shelves, no best-before dates a year away.",
+              "link_url": "/about"
+            },
+            {
+              "icon": "media:icon-leaf.svg",
+              "title": "Bought by name",
+              "text": "Every coffee comes from a farm, mill or cooperative we know, and we publish what we paid for it.",
+              "link_url": "/journal/what-we-paid-for-green-coffee-2025"
+            },
+            {
+              "icon": "media:icon-cup.svg",
+              "title": "Brewed by people who care",
+              "text": "Our baristas train for six weeks before they work a shift alone, and they write the brew guides you use at home.",
+              "link_url": "/brew-guides"
+            }
+          ]
+        }
+      },
+      {
+        "type": "product_highlight",
+        "fields": {
+          "heading": "This month's coffees",
+          "intro": "Winter Hearth is back, and the last bags of this year's Gesha are on the shelf.",
+          "products": [
+            "@products/winter-hearth-blend",
+            "@products/guji-highlands",
+            "@products/foundry-espresso",
+            "@products/boquete-gesha"
+          ],
+          "cta_label": "See all coffees",
+          "cta_url": "/shop"
+        }
+      },
+      {
+        "type": "image_text",
+        "fields": {
+          "heading": "From the farm to our roaster",
+          "body": "<p>Sol, our green coffee buyer, spends about ten weeks a year at origin. We buy from eleven producers in eight countries, most of them for five years or more, and we pay well above the commodity price for coffee that is worth it.</p><p>Back in Cedar Falls, Maren and the roasting team cup every batch before it ships. If it does not taste right, it does not go out.</p>",
+          "image": "media:roaster-cooling-tray.jpg",
+          "image_alt": "Freshly roasted coffee turning in the roaster's cooling tray",
+          "image_position": "left",
+          "cta_label": "How we source and roast",
+          "cta_url": "/about"
+        }
+      },
+      {
+        "type": "stats",
+        "fields": {
+          "heading": "Ember & Oak in numbers",
+          "items": [
+            {
+              "value": "12",
+              "label": "years roasting in Cedar Falls"
+            },
+            {
+              "value": "11",
+              "label": "producer partners in 8 countries"
+            },
+            {
+              "value": "48 h",
+              "label": "from roaster to shipping box"
+            },
+            {
+              "value": "3",
+              "label": "cafés in town"
+            }
+          ]
+        }
+      },
+      {
+        "type": "quote",
+        "fields": {
+          "quote": "They taste every lot with us and come back the next year. That is what lets us plan, replant and pay our pickers better.",
+          "attribution": "Liliana Herrera",
+          "role": "Finca Los Arrayanes, Huila, Colombia",
+          "image": "media:cherries-branch.jpg",
+          "image_alt": "Red and green coffee cherries ripening on a branch"
+        }
+      },
+      {
+        "type": "guide_list",
+        "fields": {
+          "heading": "Brew better at home",
+          "intro": "Clear recipes with real numbers, written by our baristas.",
+          "guides": [
+            "@page/pour-over",
+            "@page/french-press",
+            "@page/cold-brew",
+            "@page/espresso-at-home"
+          ]
+        }
+      },
+      {
+        "type": "location_list",
+        "fields": {
+          "heading": "Visit our cafés",
+          "intro": "Three cafés in Cedar Falls, each with its own character.",
+          "cafes": [
+            "@cafes/foundry-street",
+            "@cafes/millrace",
+            "@cafes/juniper-hill"
+          ]
+        }
+      },
+      {
+        "type": "cta_banner",
+        "fields": {
+          "heading": "Never run out",
+          "text": "Pick a coffee and a schedule. Ten percent off, free shipping, skip or cancel any time.",
+          "button_label": "Start a subscription",
+          "button_url": "/subscriptions",
+          "background": "primary"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Ember & Oak Coffee: small-batch specialty roaster",
+    "description": "Single-origin coffees and house blends, roasted in small batches in Cedar Falls and shipped within 48 hours. Free brew guides and three cafés.",
+    "og_image": "media:og-home.png",
+    "og_image_alt": "Ember & Oak Coffee: small-batch coffee, roasted slow and shipped fresh",
+    "twitter_card": "summary_large_image",
+    "focus_keyword": "small-batch coffee",
+    "schema_type": "WebPage",
+    "answer": "Ember & Oak Coffee is a specialty roaster in Cedar Falls, Oregon. We roast single-origin coffees and house blends in 15-kilo batches, ship every order within 48 hours of roasting, run three cafés, and publish free guides for pour-over, French press, espresso and cold brew."
+  },
+  "locales": {
+    "fr": {
+      "title": "Accueil",
+      "fields": {
+        "headline": "Du café torréfié lentement, en petits lots, expédié frais",
+        "subheadline": "Nous torréfions par lots de 15 kilos à Cedar Falls et expédions sous 48 heures : le paquet que vous ouvrez a le goût qu'il avait sur notre table de dégustation.",
+        "hero_image": "media:beans-closeup.jpg",
+        "hero_image_alt": "Gros plan sur des grains de café fraîchement torréfiés",
+        "primary_cta_label": "Acheter du café",
+        "primary_cta_url": "/shop",
+        "secondary_cta_label": "Trouver un café",
+        "secondary_cta_url": "/cafes",
+        "sections": [
+          {
+            "type": "feature_grid",
+            "fields": {
+              "heading": "Pourquoi notre café a un goût différent",
+              "intro": "Trois habitudes que nous gardons depuis le premier lot, en 2014.",
+              "columns": "3",
+              "items": [
+                {
+                  "icon": "media:icon-flame.svg",
+                  "title": "Torréfié à la commande",
+                  "text": "Nous torréfions trois jours par semaine et expédions sous 48 heures. Pas d’entrepôt, pas de date limite à un an.",
+                  "link_url": "/about"
+                },
+                {
+                  "icon": "media:icon-leaf.svg",
+                  "title": "Acheté en connaissant le producteur",
+                  "text": "Chaque café vient d’une ferme, d’une station de lavage ou d’une coopérative que nous connaissons, et nous publions le prix payé.",
+                  "link_url": "/journal/what-we-paid-for-green-coffee-2025"
+                },
+                {
+                  "icon": "media:icon-cup.svg",
+                  "title": "Préparé par des gens passionnés",
+                  "text": "Nos baristas se forment six semaines avant de tenir le comptoir seuls, et ce sont eux qui écrivent les guides que vous utilisez chez vous.",
+                  "link_url": "/brew-guides"
+                }
+              ]
+            }
+          },
+          {
+            "type": "product_highlight",
+            "fields": {
+              "heading": "Les cafés du mois",
+              "intro": "Winter Hearth est de retour, et les derniers paquets du Gesha de l’année sont en rayon.",
+              "products": [
+                "@products/winter-hearth-blend",
+                "@products/guji-highlands",
+                "@products/foundry-espresso",
+                "@products/boquete-gesha"
+              ],
+              "cta_label": "Voir tous les cafés",
+              "cta_url": "/shop"
+            }
+          },
+          {
+            "type": "image_text",
+            "fields": {
+              "heading": "De la ferme à notre torréfacteur",
+              "body": "<p>Sol, notre acheteur de café vert, passe une dizaine de semaines par an dans les pays producteurs. Nous achetons à onze producteurs dans huit pays, la plupart depuis au moins cinq ans, et nous payons bien au-dessus du cours mondial pour les cafés qui le méritent.</p><p>De retour à Cedar Falls, Maren et l’équipe de torréfaction goûtent chaque lot avant l’expédition. S’il n’a pas le bon goût, il ne part pas.</p>",
+              "image": "media:roaster-cooling-tray.jpg",
+              "image_alt": "Café fraîchement torréfié qui tourne dans le bac de refroidissement",
+              "image_position": "left",
+              "cta_label": "Notre façon d’acheter et de torréfier",
+              "cta_url": "/about"
+            }
+          },
+          {
+            "type": "stats",
+            "fields": {
+              "heading": "Ember & Oak en chiffres",
+              "items": [
+                {
+                  "value": "12",
+                  "label": "ans de torréfaction à Cedar Falls"
+                },
+                {
+                  "value": "11",
+                  "label": "producteurs partenaires dans 8 pays"
+                },
+                {
+                  "value": "48 h",
+                  "label": "entre le torréfacteur et le colis"
+                },
+                {
+                  "value": "3",
+                  "label": "cafés en ville"
+                }
+              ]
+            }
+          },
+          {
+            "type": "quote",
+            "fields": {
+              "quote": "Ils goûtent chaque lot avec nous et reviennent l’année suivante. C’est ce qui nous permet de prévoir, de replanter et de mieux payer nos cueilleurs.",
+              "attribution": "Liliana Herrera",
+              "role": "Finca Los Arrayanes, Huila, Colombie",
+              "image": "media:cherries-branch.jpg"
+            }
+          },
+          {
+            "type": "guide_list",
+            "fields": {
+              "heading": "Mieux préparer son café chez soi",
+              "intro": "Des recettes claires, avec de vrais chiffres, écrites par nos baristas.",
+              "guides": [
+                "@page/pour-over",
+                "@page/french-press",
+                "@page/cold-brew",
+                "@page/espresso-at-home"
+              ]
+            }
+          },
+          {
+            "type": "location_list",
+            "fields": {
+              "heading": "Venez nous voir",
+              "intro": "Trois cafés à Cedar Falls, chacun avec son caractère.",
+              "cafes": [
+                "@cafes/foundry-street",
+                "@cafes/millrace",
+                "@cafes/juniper-hill"
+              ]
+            }
+          },
+          {
+            "type": "cta_banner",
+            "fields": {
+              "heading": "Ne soyez jamais à court",
+              "text": "Choisissez un café et une fréquence. Dix pour cent de remise, livraison offerte, pause ou résiliation à tout moment.",
+              "button_label": "Commencer un abonnement",
+              "button_url": "/subscriptions",
+              "background": "primary"
+            }
+          }
+        ]
+      },
+      "seo": {
+        "title": "Ember & Oak Coffee : torréfacteur artisanal",
+        "description": "Cafés d'origine et assemblages maison, torréfiés en petits lots à Cedar Falls et expédiés sous 48 heures. Guides d'infusion gratuits et trois cafés.",
+        "og_image_alt": "Ember & Oak Coffee : du café torréfié lentement, en petits lots, expédié frais",
+        "focus_keyword": "café de spécialité torréfié en petits lots",
+        "answer": "Ember & Oak Coffee est un torréfacteur de spécialité installé à Cedar Falls, dans l'Oregon. Nous torréfions des cafés d'origine et des assemblages maison par lots de 15 kilos, expédions chaque commande sous 48 heures, tenons trois cafés et publions des guides gratuits pour le filtre, la cafetière à piston, l'espresso et le cold brew."
+      }
+    }
+  }
+}

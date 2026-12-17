@@ -1,0 +1,138 @@
+[
+  {
+    "id": "requests",
+    "fields": {
+      "question": "Do you take requests?",
+      "slug": "requests",
+      "answer": "<p>Yes, before and on the night. Before the event you get a shared playlist for must-plays and do-not-plays. On the night, requests go into the set when they fit the floor.</p>",
+      "topic": "music",
+      "sort_order": 1
+    },
+    "seo": {
+      "title": "Do you take requests? | Halcyon Hart",
+      "description": "Do you take requests? Yes, before and on the night. Before the event you get a shared playlist for must-plays and do-not-plays. On the night,.",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Halcyon Hart FAQ",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "do-not-play",
+    "fields": {
+      "question": "Can we have a do-not-play list?",
+      "slug": "do-not-play",
+      "answer": "<p>Please. It is as useful as the must-play list, and it is never ignored.</p>",
+      "topic": "music",
+      "sort_order": 2
+    },
+    "seo": {
+      "title": "Can we have a do-not-play list? | Halcyon Hart",
+      "description": "Can we have a do-not-play list? Please. It is as useful as the must-play list, and it is never.",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Halcyon Hart FAQ",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "first-dance",
+    "fields": {
+      "question": "Can you edit our first dance?",
+      "slug": "first-dance",
+      "answer": "<p>Yes. Send the song and the length you rehearsed to, and you get an edit that ends where your choreography does.</p>",
+      "topic": "music",
+      "sort_order": 3
+    },
+    "seo": {
+      "title": "Can you edit our first dance? | Halcyon Hart",
+      "description": "Can you edit our first dance? Yes. Send the song and the length you rehearsed to, and you get an edit that ends where your choreography.",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Halcyon Hart FAQ",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "equipment",
+    "fields": {
+      "question": "What equipment do you bring?",
+      "slug": "equipment",
+      "answer": "<p>Two powered speakers and a subwoofer for up to 200 guests, a booth, wireless microphones and dance-floor lighting. Larger rooms and outdoor events get a bigger system. The full list is in the tech rider in the press kit.</p>",
+      "topic": "logistics",
+      "sort_order": 4
+    },
+    "seo": {
+      "title": "What equipment do you bring? | Halcyon Hart",
+      "description": "What equipment do you bring? Two powered speakers and a subwoofer for up to 200 guests, a booth, wireless microphones and dance-floor lighting..",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Halcyon Hart FAQ",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "space-and-power",
+    "fields": {
+      "question": "How much space and power do you need?",
+      "slug": "space-and-power",
+      "answer": "<p>A 2 m by 1 m space near the dance floor and one standard socket within 10 m. For outdoor events without power, a battery system runs the ceremony and cocktail hour.</p>",
+      "topic": "logistics",
+      "sort_order": 5
+    },
+    "seo": {
+      "title": "How much space and power do you need? | Halcyon Hart",
+      "description": "How much space and power do you need? A 2 m by 1 m space near the dance floor and one standard socket within 10 m. For outdoor events without power,.",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Halcyon Hart FAQ",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "travel",
+    "fields": {
+      "question": "Do you travel?",
+      "slug": "travel",
+      "answer": "<p>Everywhere in Lumen County is included. Further away there is a travel fee, and an overnight stay above three hours’ drive.</p>",
+      "topic": "logistics",
+      "sort_order": 6
+    },
+    "seo": {
+      "title": "Do you travel? | Halcyon Hart",
+      "description": "Do you travel? Everywhere in Lumen County is included. Further away there is a travel fee, and an overnight stay above three hours’.",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Halcyon Hart FAQ",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "deposit",
+    "fields": {
+      "question": "How do deposits work?",
+      "slug": "deposit",
+      "answer": "<p>A 25 percent deposit holds the date, and the rest is due two weeks before. This is a demo site, so no real deposits are taken.</p>",
+      "topic": "booking",
+      "sort_order": 7
+    },
+    "seo": {
+      "title": "How do deposits work? | Halcyon Hart",
+      "description": "How do deposits work? A 25 percent deposit holds the date, and the rest is due two weeks before. This is a demo site, so no real deposits are.",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Halcyon Hart FAQ",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "how-far-ahead",
+    "fields": {
+      "question": "How far ahead should we book?",
+      "slug": "how-far-ahead",
+      "answer": "<p>Saturdays from May to September usually go 9 to 12 months ahead. Fridays, Sundays and winter dates are often free with a few weeks’ notice.</p>",
+      "topic": "booking",
+      "sort_order": 8
+    },
+    "seo": {
+      "title": "How far ahead should we book? | Halcyon Hart",
+      "description": "How far ahead should we book? Saturdays from May to September usually go 9 to 12 months ahead. Fridays, Sundays and winter dates are often free with.",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Halcyon Hart FAQ",
+      "schema_type": "Question"
+    }
+  }
+]

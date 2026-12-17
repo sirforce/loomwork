@@ -1,0 +1,129 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`aspnetcore > writes a standalone Dockerfile 1`] = `
+"#   docker build -t my-loomwork-site .
+#   docker run -p 8080:8080 --env-file .env my-loomwork-site
+# For .NET 8 (LTS): --build-arg DOTNET_VERSION=8.0 --build-arg TARGET_FRAMEWORK=net8.0
+ARG DOTNET_VERSION=11.0
+
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
+ARG TARGET_FRAMEWORK=net11.0
+WORKDIR /src
+COPY src/Loomwork.Starter/ src/Loomwork.Starter/
+RUN dotnet publish src/Loomwork.Starter/Loomwork.Starter.csproj \\
+    -c Release -f \${TARGET_FRAMEWORK} -o /app /p:UseAppHost=false
+
+FROM mcr.microsoft.com/dotnet/aspnet:\${DOTNET_VERSION}
+WORKDIR /app
+COPY --from=build /app .
+ENV ASPNETCORE_HTTP_PORTS=8080
+EXPOSE 8080
+USER $APP_UID
+ENTRYPOINT ["dotnet", "Loomwork.Starter.dll"]
+"
+`;
+
+exports[`astro > writes a standalone Dockerfile 1`] = `
+"# The Astro site as a Node server (LOOMWORK_ADAPTER=node): pages render on request with an
+# in-memory cache, and preview and the revalidation webhook are available.
+#   docker build -t my-loomwork-site .
+#   docker run -p 4101:4101 --env-file .env my-loomwork-site
+# For a fully static site, run \`pnpm build\` and deploy dist/ to a static host instead.
+FROM node:22-alpine AS build
+RUN corepack enable
+WORKDIR /app
+COPY package.json pnpm-lock.yaml* ./
+RUN if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; else pnpm install; fi
+COPY . .
+ARG LOOMWORK_API_URL=http://localhost:3960
+ARG LOOMWORK_MEDIA_ORIGINS
+ENV LOOMWORK_ADAPTER=node LOOMWORK_API_URL=$LOOMWORK_API_URL LOOMWORK_MEDIA_ORIGINS=$LOOMWORK_MEDIA_ORIGINS ASTRO_TELEMETRY_DISABLED=1
+RUN pnpm build && pnpm prune --prod
+
+FROM node:22-alpine
+WORKDIR /app
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=4101
+COPY --from=build /app/package.json ./
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/dist ./dist
+USER node
+EXPOSE 4101
+CMD ["node", "dist/server/entry.mjs"]
+"
+`;
+
+exports[`nextjs > writes a standalone Dockerfile 1`] = `
+"# Build and run:
+#   docker build -t my-loomwork-site .
+#   docker run -p 4100:4100 --env-file .env my-loomwork-site
+# Pages are prerendered when the API is reachable at build time (pass the build args);
+# with LOOMWORK_PRERENDER=false everything renders on first request instead.
+FROM node:22-alpine AS build
+RUN corepack enable
+WORKDIR /app
+COPY package.json pnpm-lock.yaml* ./
+RUN if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; else pnpm install; fi
+COPY . .
+ARG LOOMWORK_API_URL
+ARG LOOMWORK_READ_TOKEN
+ARG LOOMWORK_MEDIA_ORIGINS
+ARG LOOMWORK_PRERENDER=false
+ENV NEXT_OUTPUT=standalone NEXT_TELEMETRY_DISABLED=1 \\
+    LOOMWORK_API_URL=$LOOMWORK_API_URL LOOMWORK_READ_TOKEN=$LOOMWORK_READ_TOKEN \\
+    LOOMWORK_MEDIA_ORIGINS=$LOOMWORK_MEDIA_ORIGINS LOOMWORK_PRERENDER=$LOOMWORK_PRERENDER
+RUN pnpm build
+
+FROM node:22-alpine
+WORKDIR /app
+ENV NODE_ENV=production PORT=4100 HOSTNAME=0.0.0.0 NEXT_TELEMETRY_DISABLED=1
+COPY --from=build /app/.next/standalone ./
+COPY --from=build /app/.next/static ./.next/static
+USER node
+EXPOSE 4100
+CMD ["node", "server.js"]
+"
+`;
+
+exports[`nuxt > writes a standalone Dockerfile 1`] = `
+"#   docker build -t my-loomwork-site .
+#   docker run -p 4200:3000 --env-file .env my-loomwork-site
+FROM node:22-alpine AS build
+RUN corepack enable
+WORKDIR /app
+COPY package.json pnpm-lock.yaml* ./
+RUN if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; else pnpm install; fi
+COPY . .
+RUN pnpm build
+
+FROM node:22-alpine
+WORKDIR /app
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000
+COPY --from=build /app/.output ./.output
+USER node
+EXPOSE 3000
+CMD ["node", ".output/server/index.mjs"]
+"
+`;
+
+exports[`sveltekit > writes a standalone Dockerfile 1`] = `
+"#   docker build -t my-loomwork-site .
+#   docker run -p 4201:3000 --env-file .env my-loomwork-site
+FROM node:22-alpine AS build
+RUN corepack enable
+WORKDIR /app
+COPY package.json pnpm-lock.yaml* ./
+RUN if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; else pnpm install; fi
+COPY . .
+RUN pnpm build && pnpm prune --prod
+
+FROM node:22-alpine
+WORKDIR /app
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000
+COPY --from=build /app/build ./build
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/package.json ./package.json
+USER node
+EXPOSE 3000
+CMD ["node", "build"]
+"
+`;

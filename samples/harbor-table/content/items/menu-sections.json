@@ -1,0 +1,122 @@
+[
+  {
+    "id": "raw-bar",
+    "fields": {
+      "name": "Raw bar",
+      "slug": "raw-bar",
+      "description": "Oysters from Gannet Ledge, day-boat scallops and chilled shellfish, shucked to order. Served at the bar from 4 pm and all evening in the dining room.",
+      "sort_order": 1,
+      "served": "all-day",
+      "hours_note": "Tuesday to Sunday from 4 pm",
+      "image": "media:menu-raw-bar.png",
+      "image_alt": "Harbor Table raw bar menu card with dishes and prices"
+    },
+    "seo": {
+      "title": "Raw bar: oysters and shellfish | Harbor Table",
+      "description": "Gannet Ledge oysters, scallop crudo and a chilled seafood platter, shucked to order on the Port Tamsin waterfront.",
+      "og_image": "media:oysters-on-ice.jpg",
+      "og_image_alt": "Raw oysters on the half shell with lemon wedges",
+      "schema_type": "MenuSection"
+    }
+  },
+  {
+    "id": "small-plates",
+    "fields": {
+      "name": "Small plates",
+      "slug": "small-plates",
+      "description": "Soup, salads, bread and shellfish to share. Two or three make a light dinner; one is a good start before a main.",
+      "sort_order": 2,
+      "served": "dinner",
+      "hours_note": "Dinner, Tuesday to Sunday",
+      "image": "media:menu-small-plates.png",
+      "image_alt": "Harbor Table small plates menu card with dishes and prices"
+    },
+    "seo": {
+      "title": "Small plates | Harbor Table",
+      "description": "Squash soup, steamed clams, house sourdough and seasonal salads to share before a main or as a light dinner.",
+      "og_image": "media:steamed-clams.jpg",
+      "og_image_alt": "A pan of steamed clams in broth with lemon and bread",
+      "schema_type": "MenuSection"
+    }
+  },
+  {
+    "id": "mains",
+    "fields": {
+      "name": "Mains",
+      "slug": "mains",
+      "description": "Whole-fish nights, pasta made each afternoon and one vegetable main that is never an afterthought.",
+      "sort_order": 3,
+      "served": "dinner",
+      "hours_note": "Dinner, Tuesday to Sunday",
+      "image": "media:menu-mains.png",
+      "image_alt": "Harbor Table mains menu card with dishes and prices"
+    },
+    "seo": {
+      "title": "Mains: fish, pasta and vegetables | Harbor Table",
+      "description": "Day-boat halibut, seared scallops, hake and chips, fresh pasta and a vegetable main, priced $25 to $54.",
+      "og_image": "media:seared-halibut.jpg",
+      "og_image_alt": "Pan-seared white fish on green beans with herb oil",
+      "schema_type": "MenuSection"
+    }
+  },
+  {
+    "id": "desserts",
+    "fields": {
+      "name": "Desserts",
+      "slug": "desserts",
+      "description": "Wren Haldane's pies, tarts and cakes, made each morning. Sorbet is always vegan.",
+      "sort_order": 4,
+      "served": "all-day",
+      "hours_note": "Dinner and Sunday brunch",
+      "image": "media:menu-desserts.png",
+      "image_alt": "Harbor Table desserts menu card with dishes and prices"
+    },
+    "seo": {
+      "title": "Desserts and pie | Harbor Table",
+      "description": "Lemon meringue pie, dark chocolate cake and fruit tarts from pastry chef Wren Haldane, plus vegan sorbet.",
+      "og_image": "media:lemon-meringue-pie.jpg",
+      "og_image_alt": "Lemon meringue pie with toasted peaks next to a bowl of lemons",
+      "schema_type": "MenuSection"
+    }
+  },
+  {
+    "id": "brunch",
+    "fields": {
+      "name": "Sunday brunch",
+      "slug": "brunch",
+      "description": "Eggs, fish and bread from the morning bake. Sundays only, 10 am to 2 pm, with a short walk-in list.",
+      "sort_order": 5,
+      "served": "brunch",
+      "hours_note": "Sundays, 10 am to 2 pm",
+      "image": "media:menu-brunch.png",
+      "image_alt": "Harbor Table sunday brunch menu card with dishes and prices"
+    },
+    "seo": {
+      "title": "Sunday brunch | Harbor Table",
+      "description": "Sunday brunch from 10 am to 2 pm: crab cake benedict, smoked fish hash, eggs and the morning bake.",
+      "og_image": "media:asparagus-egg.jpg",
+      "og_image_alt": "Asparagus spears with a fried egg and ground cherries",
+      "schema_type": "MenuSection"
+    }
+  },
+  {
+    "id": "bar",
+    "fields": {
+      "name": "Bar",
+      "slug": "bar",
+      "description": "House cocktails, zero-proof drinks made with the same care, cider and a short list of coastal wines by the glass.",
+      "sort_order": 6,
+      "served": "bar",
+      "hours_note": "Tuesday to Saturday from 4 pm, Sunday from 10 am",
+      "image": "media:menu-bar.png",
+      "image_alt": "Harbor Table bar menu card with dishes and prices"
+    },
+    "seo": {
+      "title": "Bar: cocktails, zero proof and wine | Harbor Table",
+      "description": "House cocktails, zero-proof drinks, local cider and coastal wines by the glass at the Harbor Table bar.",
+      "og_image": "media:gin-cocktail.jpg",
+      "og_image_alt": "A clear highball cocktail in a balloon glass with lemon peel and ice",
+      "schema_type": "MenuSection"
+    }
+  }
+]

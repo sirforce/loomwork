@@ -1,0 +1,143 @@
+[
+  {
+    "id": "free",
+    "fields": {
+      "name": "Free",
+      "slug": "free",
+      "tagline": "For a single small team that wants to stop scheduling in a spreadsheet.",
+      "monthly_price": 0,
+      "annual_price_per_month": 0,
+      "currency": "USD",
+      "billing_unit": "free forever",
+      "seat_limit": 10,
+      "locations_limit": 1,
+      "features_included": [
+        "Up to 10 staff at 1 location",
+        "Drag-and-drop weekly schedule",
+        "Staff availability",
+        "Mobile app for every staff member",
+        "Shift reminders by push and email",
+        "3 months of schedule history"
+      ],
+      "highlighted": false,
+      "cta_label": "Start free",
+      "cta_url": "https://app.relayshifts.example/signup?plan=free",
+      "sort_order": 1
+    },
+    "seo": {
+      "title": "Relay Free plan: scheduling for up to 10 staff",
+      "description": "Relay Free covers one location and up to 10 staff: weekly schedules, availability, shift reminders and the mobile app, free for as long as you like.",
+      "og_image": "media:og-pricing.png",
+      "og_image_alt": "Relay pricing: free for small teams, simple per-user pricing after that",
+      "schema_type": "Offer",
+      "answer": "Relay Free is a no-cost plan for one location with up to 10 staff. It includes the drag-and-drop weekly schedule, staff availability, the mobile app, push and email shift reminders, and three months of schedule history. There is no time limit and no card needed, and you can upgrade to Team whenever you need swaps or time-off requests."
+    }
+  },
+  {
+    "id": "team",
+    "fields": {
+      "name": "Team",
+      "slug": "team",
+      "tagline": "For growing teams that want staff to handle swaps and time off themselves.",
+      "monthly_price": 4,
+      "annual_price_per_month": 3.2,
+      "currency": "USD",
+      "billing_unit": "per active user per month",
+      "seat_limit": 150,
+      "locations_limit": 3,
+      "features_included": [
+        "Everything in Free",
+        "Up to 150 staff at 3 locations",
+        "Shift swaps and open shifts with approval",
+        "Time-off requests and balances",
+        "Labor cost tracking against a weekly budget",
+        "Calendar feeds (iCal) for every staff member",
+        "Unlimited schedule history",
+        "Email and chat support"
+      ],
+      "highlighted": true,
+      "cta_label": "Try Team free for 14 days",
+      "cta_url": "https://app.relayshifts.example/signup?plan=team",
+      "sort_order": 2
+    },
+    "seo": {
+      "title": "Relay Team plan: $4 per user, swaps and time off",
+      "description": "Relay Team adds shift swaps, open shifts, time-off requests, labor cost tracking and calendar feeds for up to 150 staff at three locations.",
+      "og_image": "media:og-pricing.png",
+      "og_image_alt": "Relay pricing: free for small teams, simple per-user pricing after that",
+      "schema_type": "Offer",
+      "answer": "Relay Team costs $4 per active user per month, or $3.20 billed annually. It covers up to 150 staff at three locations and adds shift swaps and open shifts with manager approval, time-off requests with balances, labor cost tracking against a weekly budget, calendar feeds and unlimited schedule history. A 14-day trial is free."
+    }
+  },
+  {
+    "id": "business",
+    "fields": {
+      "name": "Business",
+      "slug": "business",
+      "tagline": "For multi-site operators who need payroll-ready hours and tighter rules.",
+      "monthly_price": 7,
+      "annual_price_per_month": 5.6,
+      "currency": "USD",
+      "billing_unit": "per active user per month",
+      "seat_limit": 1000,
+      "locations_limit": 0,
+      "features_included": [
+        "Everything in Team",
+        "Up to 1,000 staff, unlimited locations",
+        "Timesheets and payroll export with column mapping",
+        "Labor budgets and forecasts per location",
+        "Scheduling rules: rest periods, overtime, minors",
+        "Location and regional manager roles",
+        "Single sign-on (SAML)",
+        "Priority support with a 4-hour response target"
+      ],
+      "highlighted": false,
+      "cta_label": "Try Business free for 14 days",
+      "cta_url": "https://app.relayshifts.example/signup?plan=business",
+      "sort_order": 3
+    },
+    "seo": {
+      "title": "Relay Business plan: payroll export and SSO",
+      "description": "Relay Business adds timesheets, payroll export, labor forecasts, scheduling rules, regional roles and single sign-on for up to 1,000 staff.",
+      "og_image": "media:og-pricing.png",
+      "og_image_alt": "Relay pricing: free for small teams, simple per-user pricing after that",
+      "schema_type": "Offer",
+      "answer": "Relay Business costs $7 per active user per month, or $5.60 billed annually, for up to 1,000 staff across unlimited locations. It adds timesheets with payroll export, labor budgets and forecasts per location, rules for rest periods, overtime and minors, regional manager roles, single sign-on and priority support."
+    }
+  },
+  {
+    "id": "enterprise",
+    "fields": {
+      "name": "Enterprise",
+      "slug": "enterprise",
+      "tagline": "For large organizations with procurement, compliance and integration needs.",
+      "currency": "USD",
+      "price_note": "Custom pricing",
+      "billing_unit": "annual contract",
+      "seat_limit": 0,
+      "locations_limit": 0,
+      "features_included": [
+        "Everything in Business",
+        "No limit on staff or locations",
+        "User provisioning (SCIM) and audit log export",
+        "Data residency in the US or EU",
+        "Custom data processing agreement",
+        "99.9% uptime commitment",
+        "Named customer success manager",
+        "Guided rollout and admin training"
+      ],
+      "highlighted": false,
+      "cta_label": "Talk to sales",
+      "cta_url": "/book-a-demo",
+      "sort_order": 4
+    },
+    "seo": {
+      "title": "Relay Enterprise: custom plans for large teams",
+      "description": "Relay Enterprise adds user provisioning, audit log export, US or EU data residency, an uptime commitment and a named success manager.",
+      "og_image": "media:og-pricing.png",
+      "og_image_alt": "Relay pricing: free for small teams, simple per-user pricing after that",
+      "schema_type": "Offer",
+      "answer": "Relay Enterprise is an annual plan with custom pricing for organizations with more than 1,000 staff or specific compliance needs. It includes everything in Business plus user provisioning, audit log export, data residency in the US or EU, a custom data processing agreement, a 99.9% uptime commitment and a named customer success manager."
+    }
+  }
+]

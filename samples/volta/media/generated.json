@@ -1,0 +1,669 @@
+[
+  {
+    "file": "logo.svg",
+    "kind": "logo",
+    "alt": "Volta Cycleworks logo"
+  },
+  {
+    "file": "mark.svg",
+    "kind": "logo",
+    "alt": "Volta Cycleworks mark"
+  },
+  {
+    "file": "logo.png",
+    "kind": "logo",
+    "alt": "Volta Cycleworks logo"
+  },
+  {
+    "file": "og-default.png",
+    "kind": "og",
+    "alt": "Volta Cycleworks: Volta One: the electric bike drawn in one line"
+  },
+  {
+    "file": "og-home.png",
+    "kind": "og",
+    "alt": "Volta One: The electric bike drawn in one line"
+  },
+  {
+    "file": "og-design.png",
+    "kind": "og",
+    "alt": "The design story: From a napkin sketch to a frame you can ride"
+  },
+  {
+    "file": "og-specs.png",
+    "kind": "og",
+    "alt": "Specifications: Every number behind the Volta One"
+  },
+  {
+    "file": "og-gallery.png",
+    "kind": "og",
+    "alt": "Gallery: The Volta One from every side"
+  },
+  {
+    "file": "og-pre-order.png",
+    "kind": "og",
+    "alt": "Pre-order: Reserve a Volta One with a refundable deposit"
+  },
+  {
+    "file": "og-test-rides.png",
+    "kind": "og",
+    "alt": "Test rides: Ride it before you decide"
+  },
+  {
+    "file": "og-newsletter.png",
+    "kind": "og",
+    "alt": "Newsletter: Launch news, once a month"
+  },
+  {
+    "file": "og-contact.png",
+    "kind": "og",
+    "alt": "Contact: Talk to the Volta team"
+  },
+  {
+    "file": "og-faq.png",
+    "kind": "og",
+    "alt": "FAQ: Questions about the Volta One, answered"
+  },
+  {
+    "file": "og-colours.png",
+    "kind": "og",
+    "alt": "Colourways: Ember, Graphite, Glacier and Moss"
+  },
+  {
+    "file": "avatar-ines-varga.png",
+    "kind": "avatar",
+    "alt": "Monogram avatar for Ines Varga"
+  },
+  {
+    "file": "avatar-teo-lindqvist.png",
+    "kind": "avatar",
+    "alt": "Monogram avatar for Teo Lindqvist"
+  },
+  {
+    "file": "avatar-amara-osei.png",
+    "kind": "avatar",
+    "alt": "Monogram avatar for Amara Osei"
+  },
+  {
+    "file": "icon-bolt.svg",
+    "kind": "icon",
+    "alt": "Spark icon"
+  },
+  {
+    "file": "icon-shield.svg",
+    "kind": "icon",
+    "alt": "Shield icon"
+  },
+  {
+    "file": "icon-pin.svg",
+    "kind": "icon",
+    "alt": "Map pin icon"
+  },
+  {
+    "file": "icon-calendar.svg",
+    "kind": "icon",
+    "alt": "Calendar icon"
+  },
+  {
+    "file": "icon-lock.svg",
+    "kind": "icon",
+    "alt": "Padlock icon"
+  },
+  {
+    "file": "icon-layers.svg",
+    "kind": "icon",
+    "alt": "Stacked layers icon"
+  },
+  {
+    "file": "hero-sky.webp",
+    "kind": "hero-layer",
+    "alt": "A dusk sky fading from deep indigo to amber over a low sun",
+    "layer": "background"
+  },
+  {
+    "file": "hero-city.webp",
+    "kind": "hero-layer",
+    "alt": "A city skyline in silhouette with lit windows",
+    "layer": "midground"
+  },
+  {
+    "file": "hero-road.webp",
+    "kind": "hero-layer",
+    "alt": "A dark street with streaks of passing lights",
+    "layer": "foreground"
+  },
+  {
+    "file": "hero-bike-ember.webp",
+    "kind": "hero-layer",
+    "alt": "The Volta One electric bike in Ember, seen from the front three-quarters",
+    "layer": "subject",
+    "colourway": "ember"
+  },
+  {
+    "file": "hero-bike-graphite.webp",
+    "kind": "hero-layer",
+    "alt": "The Volta One electric bike in Graphite, seen from the front three-quarters",
+    "layer": "subject",
+    "colourway": "graphite"
+  },
+  {
+    "file": "hero-bike-glacier.webp",
+    "kind": "hero-layer",
+    "alt": "The Volta One electric bike in Glacier, seen from the front three-quarters",
+    "layer": "subject",
+    "colourway": "glacier"
+  },
+  {
+    "file": "hero-bike-moss.webp",
+    "kind": "hero-layer",
+    "alt": "The Volta One electric bike in Moss, seen from the front three-quarters",
+    "layer": "subject",
+    "colourway": "moss"
+  },
+  {
+    "file": "explode-frame.webp",
+    "kind": "exploded-layer",
+    "alt": "Exploded view layer: the frame of the Volta One",
+    "part": "frame",
+    "canvas": {
+      "width": 1400,
+      "height": 960
+    },
+    "explode": {
+      "x": 0,
+      "y": -9.4
+    },
+    "anchor": {
+      "x": 50.4,
+      "y": 40
+    },
+    "label": "Frame"
+  },
+  {
+    "file": "explode-battery.webp",
+    "kind": "exploded-layer",
+    "alt": "Exploded view layer: the battery of the Volta One",
+    "part": "battery",
+    "canvas": {
+      "width": 1400,
+      "height": 960
+    },
+    "explode": {
+      "x": 6.4,
+      "y": 9.4
+    },
+    "anchor": {
+      "x": 57.6,
+      "y": 48.7
+    },
+    "label": "Battery"
+  },
+  {
+    "file": "explode-motor.webp",
+    "kind": "exploded-layer",
+    "alt": "Exploded view layer: the motor of the Volta One",
+    "part": "motor",
+    "canvas": {
+      "width": 1400,
+      "height": 960
+    },
+    "explode": {
+      "x": 2.6,
+      "y": 20
+    },
+    "anchor": {
+      "x": 44.6,
+      "y": 71.8
+    },
+    "label": "Motor"
+  },
+  {
+    "file": "explode-drivetrain.webp",
+    "kind": "exploded-layer",
+    "alt": "Exploded view layer: the drivetrain of the Volta One",
+    "part": "drivetrain",
+    "canvas": {
+      "width": 1400,
+      "height": 960
+    },
+    "explode": {
+      "x": -7.7,
+      "y": 12.5
+    },
+    "anchor": {
+      "x": 36.5,
+      "y": 71.6
+    },
+    "label": "Drivetrain"
+  },
+  {
+    "file": "explode-wheel-rear.webp",
+    "kind": "exploded-layer",
+    "alt": "Exploded view layer: the rear wheel of the Volta One",
+    "part": "wheel-rear",
+    "canvas": {
+      "width": 1400,
+      "height": 960
+    },
+    "explode": {
+      "x": -10.3,
+      "y": 0
+    },
+    "anchor": {
+      "x": 25.1,
+      "y": 82.2
+    },
+    "label": "Rear wheel"
+  },
+  {
+    "file": "explode-wheel-front.webp",
+    "kind": "exploded-layer",
+    "alt": "Exploded view layer: the front wheel of the Volta One",
+    "part": "wheel-front",
+    "canvas": {
+      "width": 1400,
+      "height": 960
+    },
+    "explode": {
+      "x": 10.3,
+      "y": 0
+    },
+    "anchor": {
+      "x": 74.9,
+      "y": 82.2
+    },
+    "label": "Front wheel"
+  },
+  {
+    "file": "spin-01.webp",
+    "kind": "sequence-frame",
+    "alt": "The Volta One turned 0 degrees",
+    "sequence": "spin",
+    "frame": 0,
+    "angle": 0
+  },
+  {
+    "file": "spin-02.webp",
+    "kind": "sequence-frame",
+    "alt": "The Volta One turned 10 degrees",
+    "sequence": "spin",
+    "frame": 1,
+    "angle": 10
+  },
+  {
+    "file": "spin-03.webp",
+    "kind": "sequence-frame",
+    "alt": "The Volta One turned 20 degrees",
+    "sequence": "spin",
+    "frame": 2,
+    "angle": 20
+  },
+  {
+    "file": "spin-04.webp",
+    "kind": "sequence-frame",
+    "alt": "The Volta One turned 30 degrees",
+    "sequence": "spin",
+    "frame": 3,
+    "angle": 30
+  },
+  {
+    "file": "spin-05.webp",
+    "kind": "sequence-frame",
+    "alt": "The Volta One turned 40 degrees",
+    "sequence": "spin",
+    "frame": 4,
+    "angle": 40
+  },
+  {
+    "file": "spin-06.webp",
+    "kind": "sequence-frame",
+    "alt": "The Volta One turned 50 degrees",
+    "sequence": "spin",
+    "frame": 5,
+    "angle": 50
+  },
+  {
+    "file": "spin-07.webp",
+    "kind": "sequence-frame",
+    "alt": "The Volta One turned 60 degrees",
+    "sequence": "spin",
+    "frame": 6,
+    "angle": 60
+  },
+  {
+    "file": "spin-08.webp",
+    "kind": "sequence-frame",
+    "alt": "The Volta One turned 70 degrees",
+    "sequence": "spin",
+    "frame": 7,
+    "angle": 70
+  },
+  {
+    "file": "spin-09.webp",
+    "kind": "sequence-frame",
+    "alt": "The Volta One turned 80 degrees",
+    "sequence": "spin",
+    "frame": 8,
+    "angle": 80
+  },
+  {
+    "file": "spin-10.webp",
+    "kind": "sequence-frame",
+    "alt": "The Volta One turned 90 degrees",
+    "sequence": "spin",
+    "frame": 9,
+    "angle": 90
+  },
+  {
+    "file": "spin-11.webp",
+    "kind": "sequence-frame",
+    "alt": "The Volta One turned 100 degrees",
+    "sequence": "spin",
+    "frame": 10,
+    "angle": 100
+  },
+  {
+    "file": "spin-12.webp",
+    "kind": "sequence-frame",
+    "alt": "The Volta One turned 110 degrees",
+    "sequence": "spin",
+    "frame": 11,
+    "angle": 110
+  },
+  {
+    "file": "spin-13.webp",
+    "kind": "sequence-frame",
+    "alt": "The Volta One turned 120 degrees",
+    "sequence": "spin",
+    "frame": 12,
+    "angle": 120
+  },
+  {
+    "file": "spin-14.webp",
+    "kind": "sequence-frame",
+    "alt": "The Volta One turned 130 degrees",
+    "sequence": "spin",
+    "frame": 13,
+    "angle": 130
+  },
+  {
+    "file": "spin-15.webp",
+    "kind": "sequence-frame",
+    "alt": "The Volta One turned 140 degrees",
+    "sequence": "spin",
+    "frame": 14,
+    "angle": 140
+  },
+  {
+    "file": "spin-16.webp",
+    "kind": "sequence-frame",
+    "alt": "The Volta One turned 150 degrees",
+    "sequence": "spin",
+    "frame": 15,
+    "angle": 150
+  },
+  {
+    "file": "spin-17.webp",
+    "kind": "sequence-frame",
+    "alt": "The Volta One turned 160 degrees",
+    "sequence": "spin",
+    "frame": 16,
+    "angle": 160
+  },
+  {
+    "file": "spin-18.webp",
+    "kind": "sequence-frame",
+    "alt": "The Volta One turned 170 degrees",
+    "sequence": "spin",
+    "frame": 17,
+    "angle": 170
+  },
+  {
+    "file": "spin-19.webp",
+    "kind": "sequence-frame",
+    "alt": "The Volta One turned 180 degrees",
+    "sequence": "spin",
+    "frame": 18,
+    "angle": 180
+  },
+  {
+    "file": "spin-20.webp",
+    "kind": "sequence-frame",
+    "alt": "The Volta One turned 190 degrees",
+    "sequence": "spin",
+    "frame": 19,
+    "angle": 190
+  },
+  {
+    "file": "spin-21.webp",
+    "kind": "sequence-frame",
+    "alt": "The Volta One turned 200 degrees",
+    "sequence": "spin",
+    "frame": 20,
+    "angle": 200
+  },
+  {
+    "file": "spin-22.webp",
+    "kind": "sequence-frame",
+    "alt": "The Volta One turned 210 degrees",
+    "sequence": "spin",
+    "frame": 21,
+    "angle": 210
+  },
+  {
+    "file": "spin-23.webp",
+    "kind": "sequence-frame",
+    "alt": "The Volta One turned 220 degrees",
+    "sequence": "spin",
+    "frame": 22,
+    "angle": 220
+  },
+  {
+    "file": "spin-24.webp",
+    "kind": "sequence-frame",
+    "alt": "The Volta One turned 230 degrees",
+    "sequence": "spin",
+    "frame": 23,
+    "angle": 230
+  },
+  {
+    "file": "spin-25.webp",
+    "kind": "sequence-frame",
+    "alt": "The Volta One turned 240 degrees",
+    "sequence": "spin",
+    "frame": 24,
+    "angle": 240
+  },
+  {
+    "file": "spin-26.webp",
+    "kind": "sequence-frame",
+    "alt": "The Volta One turned 250 degrees",
+    "sequence": "spin",
+    "frame": 25,
+    "angle": 250
+  },
+  {
+    "file": "spin-27.webp",
+    "kind": "sequence-frame",
+    "alt": "The Volta One turned 260 degrees",
+    "sequence": "spin",
+    "frame": 26,
+    "angle": 260
+  },
+  {
+    "file": "spin-28.webp",
+    "kind": "sequence-frame",
+    "alt": "The Volta One turned 270 degrees",
+    "sequence": "spin",
+    "frame": 27,
+    "angle": 270
+  },
+  {
+    "file": "spin-29.webp",
+    "kind": "sequence-frame",
+    "alt": "The Volta One turned 280 degrees",
+    "sequence": "spin",
+    "frame": 28,
+    "angle": 280
+  },
+  {
+    "file": "spin-30.webp",
+    "kind": "sequence-frame",
+    "alt": "The Volta One turned 290 degrees",
+    "sequence": "spin",
+    "frame": 29,
+    "angle": 290
+  },
+  {
+    "file": "spin-31.webp",
+    "kind": "sequence-frame",
+    "alt": "The Volta One turned 300 degrees",
+    "sequence": "spin",
+    "frame": 30,
+    "angle": 300
+  },
+  {
+    "file": "spin-32.webp",
+    "kind": "sequence-frame",
+    "alt": "The Volta One turned 310 degrees",
+    "sequence": "spin",
+    "frame": 31,
+    "angle": 310
+  },
+  {
+    "file": "spin-33.webp",
+    "kind": "sequence-frame",
+    "alt": "The Volta One turned 320 degrees",
+    "sequence": "spin",
+    "frame": 32,
+    "angle": 320
+  },
+  {
+    "file": "spin-34.webp",
+    "kind": "sequence-frame",
+    "alt": "The Volta One turned 330 degrees",
+    "sequence": "spin",
+    "frame": 33,
+    "angle": 330
+  },
+  {
+    "file": "spin-35.webp",
+    "kind": "sequence-frame",
+    "alt": "The Volta One turned 340 degrees",
+    "sequence": "spin",
+    "frame": 34,
+    "angle": 340
+  },
+  {
+    "file": "spin-36.webp",
+    "kind": "sequence-frame",
+    "alt": "The Volta One turned 350 degrees",
+    "sequence": "spin",
+    "frame": 35,
+    "angle": 350
+  },
+  {
+    "file": "colour-ember.webp",
+    "kind": "colourway",
+    "alt": "The Volta One in Ember, side on",
+    "colourway": "ember"
+  },
+  {
+    "file": "colour-graphite.webp",
+    "kind": "colourway",
+    "alt": "The Volta One in Graphite, side on",
+    "colourway": "graphite"
+  },
+  {
+    "file": "colour-glacier.webp",
+    "kind": "colourway",
+    "alt": "The Volta One in Glacier, side on",
+    "colourway": "glacier"
+  },
+  {
+    "file": "colour-moss.webp",
+    "kind": "colourway",
+    "alt": "The Volta One in Moss, side on",
+    "colourway": "moss"
+  },
+  {
+    "file": "detail-motor.webp",
+    "kind": "detail",
+    "alt": "Close-up of the Volta One mid-drive motor housing around the bottom bracket, with the belt sprocket"
+  },
+  {
+    "file": "detail-battery.webp",
+    "kind": "detail",
+    "alt": "Close-up of the battery slab sitting flush under the down tube, with its key lock and accent stripe"
+  },
+  {
+    "file": "detail-belt.webp",
+    "kind": "detail",
+    "alt": "Close-up of the carbon belt wrapping the rear sprocket and the cast six-spoke rear wheel"
+  },
+  {
+    "file": "detail-cockpit.webp",
+    "kind": "detail",
+    "alt": "Close-up of the cockpit: the flat bar, grips and the ride display set into the top tube"
+  },
+  {
+    "file": "detail-light.webp",
+    "kind": "detail",
+    "alt": "Close-up of the integrated headlight at the front of the head tube, glowing warm white"
+  },
+  {
+    "file": "detail-frame.webp",
+    "kind": "detail",
+    "alt": "Close-up of the seat cluster, where the top tube curves into the seat stays, with the rear light"
+  },
+  {
+    "file": "detail-wheel.webp",
+    "kind": "detail",
+    "alt": "Close-up of the front wheel hub with its 180 mm brake rotor and hydraulic caliper"
+  },
+  {
+    "file": "story-sketch.webp",
+    "kind": "story",
+    "alt": "A pencil line drawing of an early Volta One design on cream paper"
+  },
+  {
+    "file": "story-blueprint.webp",
+    "kind": "story",
+    "alt": "A blueprint of the Volta One frame drawn in white lines on a blue grid"
+  },
+  {
+    "file": "story-prototype.webp",
+    "kind": "story",
+    "alt": "An unpainted aluminium prototype of the Volta One in the workshop"
+  },
+  {
+    "file": "assist-curve.png",
+    "kind": "illustration",
+    "alt": "A chart of motor support rising with pedal effort in the Eco, Tour and Boost modes"
+  },
+  {
+    "file": "range-map.png",
+    "kind": "illustration",
+    "alt": "A map with three range rings around a starting point: Eco up to 120 km, Tour 90 km, Boost 60 km"
+  },
+  {
+    "file": "acc-pannier.png",
+    "kind": "product",
+    "alt": "A charcoal commuter pannier with a roll-top flap and an orange reflective stripe"
+  },
+  {
+    "file": "acc-lock.png",
+    "kind": "product",
+    "alt": "A steel U-lock with a charcoal crossbar"
+  },
+  {
+    "file": "acc-charger.png",
+    "kind": "product",
+    "alt": "A compact fast charger with its cable and plug"
+  },
+  {
+    "file": "acc-rack.png",
+    "kind": "product",
+    "alt": "A tubular rear rack with mounting points"
+  }
+]

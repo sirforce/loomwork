@@ -1,0 +1,535 @@
+/**
+ * CMS forms on the site (spec 053), framework-neutral:
+ *  - the renderer's state machine (steps, jumps, conditional fields, validation, progress, the payload),
+ *    built on the shared engine @loomwork/forms, so the site behaves exactly like the API's validation;
+ *  - the server side of the site's own submit route, which forwards to the CMS with the server-held key
+ *    and maps API errors to field errors and friendly messages;
+ *  - a built-in contact form for environments with no published `contact` form (spec 052 legacy body).
+ */
+import {
+  calculate,
+  cleanAnswers,
+  endingFor,
+  isDisplay,
+  nextStep,
+  pathFor,
+  stepsFor,
+  validateStep,
+  visibleFields,
+  type Answers,
+  type Ending,
+  type Field,
+  type FormDefinition,
+  type Hidden,
+  type Step,
+} from '@loomwork/forms';
+
+export type { Answers, Ending, Field, FormDefinition, Hidden, Step };
+import type { NativeForm } from './form-native';
+
+/** A form as the page receives it from the site's server. */
+export interface FormPayload {
+  key: string;
+  name: string;
+  definition: FormDefinition;
+  settings: { turnstile: boolean; closed: boolean; closed_message?: string | null };
+  started_token?: string;
+  /** The built-in contact form: submitted with the spec 052 body (name, email, message). */
+  legacy?: boolean;
+  /** Set by the page's server: where the form returns without JavaScript, and that submit's result (form-native.ts). */
+  native?: NativeForm;
+}
+
+/** An ending as the API returns it. */
+export interface ApiEnding {
+  id?: string;
+  title?: string;
+  message?: string;
+  redirect_url?: string | null;
+}
+
+export const FORM_KEY = /^[a-z0-9][a-z0-9-]{0,39}$/;
+
+/** The plain contact form used when the CMS has no published `contact` form. */
+export function fallbackContactForm(topics: string[] = []): FormPayload {
+  const fields: Field[] = [
+    { key: 'name', type: 'short_text', label: 'Your name', required: true, validation: { max_length: 200 } },
+    { key: 'email', type: 'email', label: 'Email', required: true },
+    ...(topics.length
+      ? [{ key: 'topic', type: 'dropdown', label: 'Topic', options: topics.map((t) => ({ value: slugify(t), label: t })) } as Field]
+      : []),
+    { key: 'message', type: 'long_text', label: 'Message', required: true, validation: { max_length: 5000 } },
+  ];
+  return {
+    key: 'contact',
+    name: 'Contact',
+    definition: { version: 1, layout: 'single', fields, endings: [{ id: 'sent', title: 'Thank you', message: 'Your message has been sent.' }] },
+    settings: { turnstile: true, closed: false },
+    legacy: true,
+  };
+}
+
+export const slugify = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 60);
+
+// =============================================================================
+// Renderer state
+// =============================================================================
+
+export interface FormState {
+  /** The step on screen. */
+  step: string;
+  /** Steps visited before it, for Back. */
+  history: string[];
+  answers: Answers;
+  hidden: Hidden;
+  errors: Record<string, string>;
+  started: boolean;
+}
+
+/** Hidden fields from the query string, and defaults, plus any query prefill matching a choice. */
+export function initialState(def: FormDefinition, query: URLSearchParams | Record<string, string> = {}): FormState {
+  const q = query instanceof URLSearchParams ? query : new URLSearchParams(query);
+  const hidden: Hidden = {};
+  const answers: Answers = {};
+  for (const f of def.fields) {
+    if (f.admin_only) continue;
+    const fromQuery = q.get(f.key);
+    if (f.type === 'hidden') {
+      const v = f.source === 'query' ? fromQuery : null;
+      if (v) hidden[f.key] = v.slice(0, 500);
+      else if (f.default !== undefined && f.default !== null) hidden[f.key] = String(f.default);
+      continue;
+    }
+    if (f.default !== undefined) answers[f.key] = f.default;
+    // ?topic=private-dining preselects a matching choice (the CMS links to /contact?topic=...).
+    if (fromQuery && f.options?.length) {
+      const match = f.options.find((o) => o.value === fromQuery || slugify(o.label) === slugify(fromQuery));
+      if (match) answers[f.key] = f.type === 'multi_choice' ? [match.value] : match.value;
+    }
+  }
+  const first = pathFor(def, answers, hidden).steps[0] ?? stepsFor(def)[0]?.id ?? 'all';
+  return { step: first, history: [], answers, hidden, errors: {}, started: false };
+}
+
+const fieldMap = (def: FormDefinition) => new Map(def.fields.map((f) => [f.key, f]));
+
+/** The fields to render on the current step: visible, not hidden, not admin-only. */
+export function stepFields(def: FormDefinition, state: FormState): Field[] {
+  const step = stepsFor(def).find((s) => s.id === state.step);
+  if (!step) return [];
+  const shown = new Set(visibleFields(def, state.answers, state.hidden).map((f) => f.key));
+  const map = fieldMap(def);
+  const keys = new Set(step.fields);
+  // Calculations not placed on a step show with the fields (one page) or on the last step.
+  const placed = new Set(stepsFor(def).flatMap((s) => s.fields));
+  const calcs = def.fields.filter((f) => f.type === 'calculation' && !placed.has(f.key));
+  if (calcs.length && (def.layout === 'single' || nextStep(def, state.step, state.answers, state.hidden).type === 'end')) calcs.forEach((f) => keys.add(f.key));
+  const ordered = def.layout === 'single' ? def.fields.map((f) => f.key).filter((k) => keys.has(k)) : [...keys];
+  return ordered.map((k) => map.get(k)).filter((f): f is Field => !!f && shown.has(f.key) && f.type !== 'hidden' && !f.admin_only);
+}
+
+export function currentStep(def: FormDefinition, state: FormState): Step | undefined {
+  return stepsFor(def).find((s) => s.id === state.step);
+}
+
+export function isLastStep(def: FormDefinition, state: FormState): boolean {
+  return def.layout === 'single' || nextStep(def, state.step, state.answers, state.hidden).type === 'end';
+}
+
+/** "Step 2 of 4": the position on the path these answers take (it changes as jumps change). */
+export function progress(def: FormDefinition, state: FormState): { index: number; total: number } {
+  const path = pathFor(def, state.answers, state.hidden).steps;
+  const total = Math.max(path.length, state.history.length + 1);
+  const at = path.indexOf(state.step);
+  return { index: (at >= 0 ? at : state.history.length) + 1, total };
+}
+
+/** Calculation fields' current values (read-only outputs). */
+export function calculations(def: FormDefinition, state: FormState): Record<string, number | undefined> {
+  const clean = cleanAnswers(def, state.answers, state.hidden);
+  const out: Record<string, number | undefined> = {};
+  for (const f of def.fields) if (f.type === 'calculation' && f.formula) out[f.key] = calculate(f.formula, clean, f.decimals ?? 2);
+  return out;
+}
+
+/** Uploads are not available on these sites, so file fields never block a step. */
+function stepErrors(def: FormDefinition, state: FormState): Record<string, string> {
+  const errors = validateStep(def, state.step, state.answers, state.hidden);
+  const map = fieldMap(def);
+  for (const k of Object.keys(errors)) if (map.get(k)?.type === 'file') delete errors[k];
+  return errors;
+}
+
+export type Advance =
+  | { type: 'invalid'; state: FormState; focus: string }
+  | { type: 'step'; state: FormState }
+  | { type: 'submit'; state: FormState; ending?: string };
+
+/** Next (or Enter): validate this step, then go to the next step on the path, or ask to submit. */
+export function advance(def: FormDefinition, state: FormState): Advance {
+  const errors = stepErrors(def, state);
+  if (Object.keys(errors).length) {
+    const order = stepFields(def, state).map((f) => f.key);
+    const focus = order.find((k) => errors[k]) ?? Object.keys(errors)[0]!;
+    return { type: 'invalid', state: { ...state, errors }, focus };
+  }
+  const clean = { ...state, errors: {} };
+  if (def.layout === 'single') return { type: 'submit', state: clean };
+  const next = nextStep(def, state.step, state.answers, state.hidden);
+  if (next.type === 'end') return { type: 'submit', state: clean, ...(next.ending && { ending: next.ending }) };
+  return { type: 'step', state: { ...clean, step: next.id, history: [...state.history, state.step] } };
+}
+
+export function back(state: FormState): FormState {
+  if (!state.history.length) return state;
+  return { ...state, step: state.history[state.history.length - 1]!, history: state.history.slice(0, -1), errors: {} };
+}
+
+/** Set one answer; clears that field's error. */
+export function answer(state: FormState, key: string, value: unknown): FormState {
+  const { [key]: _gone, ...errors } = state.errors;
+  return { ...state, answers: { ...state.answers, [key]: value }, errors, started: true };
+}
+
+/** Field errors from the server, keyed by field: shown on the step that holds the first one. */
+export function withServerErrors(def: FormDefinition, state: FormState, errors: Record<string, string>): { state: FormState; focus?: string } {
+  const steps = stepsFor(def);
+  const order = def.fields.map((f) => f.key);
+  const keys = Object.keys(errors).sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  const first = keys.find((k) => order.includes(k));
+  if (!first || def.layout === 'single') return { state: { ...state, errors }, ...(first && { focus: first }) };
+  const target = steps.find((s) => s.fields.includes(first))?.id ?? state.step;
+  const at = state.history.indexOf(target);
+  const history = at >= 0 ? state.history.slice(0, at) : state.history;
+  return { state: { ...state, step: target, history, errors }, focus: first };
+}
+
+/** The ending to show: from the API's response, else the engine's choice. */
+export function endingToShow(def: FormDefinition, state: FormState, fromApi?: ApiEnding | null): Ending {
+  if (fromApi && (fromApi.title || fromApi.message)) {
+    const { redirect_url, ...rest } = fromApi;
+    return { id: fromApi.id ?? 'end', ...rest, ...(redirect_url && { redirect_url }) } as Ending;
+  }
+  return endingFor(def, state.answers, state.hidden);
+}
+
+/** What the browser posts to the site's own route (never the CMS directly). */
+export interface SiteSubmission {
+  answers: Answers;
+  hidden?: Hidden;
+  page_url?: string;
+  started_token?: string;
+  turnstile_token?: string;
+  website?: string;
+  legacy?: boolean;
+}
+
+export function submission(def: FormDefinition, state: FormState, extra: Omit<SiteSubmission, 'answers' | 'hidden'>): SiteSubmission {
+  const answers: Answers = {};
+  const keep = new Set(visibleFields(def, state.answers, state.hidden).filter((f) => !isDisplay(f) && f.type !== 'hidden' && f.type !== 'calculation' && f.type !== 'file').map((f) => f.key));
+  for (const [k, v] of Object.entries(state.answers)) if (keep.has(k)) answers[k] = v;
+  return { answers, ...(Object.keys(state.hidden).length && { hidden: state.hidden }), ...extra };
+}
+
+// =============================================================================
+// The site's submit route (server)
+// =============================================================================
+
+export interface FormsApi {
+  // The client types the body as its two submission shapes; this module builds one of them.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  submit(key: string, body: any, visitor?: FormVisitor): Promise<{ received: boolean; ending?: ApiEnding | null }>;
+}
+
+/** The visitor behind a submission the site server sends on: their address and browser (the client's VisitorOptions). */
+export interface FormVisitor {
+  visitorIp?: string;
+  visitorUserAgent?: string;
+}
+
+/**
+ * The visitor from the request's headers. The API uses them (on requests with a key) for its per-visitor rate limit,
+ * Turnstile and the stored entry; without them every visitor looks like the site server.
+ */
+export function formVisitor(get: (name: string) => string | null | undefined): FormVisitor {
+  const out: FormVisitor = {};
+  const ip = (get('cf-connecting-ip') ?? get('x-forwarded-for')?.split(',')[0] ?? get('x-real-ip') ?? '').trim();
+  if (ip && /^[0-9a-f:.]{3,45}$/i.test(ip)) out.visitorIp = ip;
+  const ua = get('user-agent')?.trim();
+  if (ua) out.visitorUserAgent = ua.slice(0, 500);
+  return out;
+}
+
+export type SubmitResult =
+  | { status: 200; body: { ok: true; ending: ApiEnding | null } }
+  | { status: number; body: { ok: false; code: string; message: string; errors?: Record<string, string> } };
+
+const MESSAGES: Record<string, string> = {
+  VALIDATION_ERROR: 'Please check the highlighted fields.',
+  TURNSTILE_FAILED: 'The spam check did not pass. Please complete it again and resend.',
+  FORM_CLOSED: 'This form is closed and no longer accepts responses.',
+  RATE_LIMITED: 'Too many messages from your network in a short time. Please wait a few minutes and try again.',
+  NOT_FOUND: 'This form is not available.',
+  BAD_REQUEST: 'The form could not be read. Please reload the page and try again.',
+  UNAVAILABLE: 'We could not send your response just now. Please try again in a few minutes.',
+};
+
+const fail = (status: number, code: string, errors?: Record<string, string>): SubmitResult => ({
+  status,
+  body: { ok: false, code, message: MESSAGES[code] ?? MESSAGES.UNAVAILABLE!, ...(errors && { errors }) },
+});
+
+const str = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : undefined);
+
+/** Map an API error (LoomworkError: status, code, body) to the site's answer. */
+export function mapSubmitError(e: unknown): SubmitResult {
+  const err = e as { status?: number; code?: string; body?: { code?: string; details?: { errors?: Record<string, string[] | string> } } };
+  const status = typeof err?.status === 'number' ? err.status : 0;
+  const code = err?.code ?? err?.body?.code;
+  if (status === 422 || code === 'VALIDATION_ERROR') {
+    const raw = err.body?.details?.errors ?? {};
+    const errors = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, Array.isArray(v) ? String(v[0] ?? 'Invalid value') : String(v)]));
+    return fail(422, 'VALIDATION_ERROR', errors);
+  }
+  if (status === 403 && code === 'TURNSTILE_FAILED') return fail(403, 'TURNSTILE_FAILED');
+  if (status === 409 || code === 'FORM_CLOSED') return fail(409, 'FORM_CLOSED');
+  if (status === 429) return fail(429, 'RATE_LIMITED');
+  if (status === 404) return fail(404, 'NOT_FOUND');
+  return fail(502, 'UNAVAILABLE');
+}
+
+/**
+ * Forward a browser submission to the CMS. Builder forms send `{ answers, hidden, ... }`; the built-in
+ * contact form (`legacy: true`) sends the spec 052 body. The honeypot (`website`) is passed through untouched:
+ * the API accepts a filled one with 202 and drops it, so bots learn nothing.
+ */
+export async function submitForm(api: FormsApi, key: string, raw: unknown, visitor?: FormVisitor): Promise<SubmitResult> {
+  if (!FORM_KEY.test(key)) return fail(404, 'NOT_FOUND');
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return fail(400, 'BAD_REQUEST');
+  const b = raw as Record<string, unknown>;
+  const answers = b.answers;
+  if (!answers || typeof answers !== 'object' || Array.isArray(answers)) return fail(400, 'BAD_REQUEST');
+  if (JSON.stringify(answers).length > 100_000) return fail(400, 'BAD_REQUEST');
+  const common = {
+    ...(str(b.page_url, 2000) && { page_url: str(b.page_url, 2000) }),
+    ...(str(b.turnstile_token, 4096) && { turnstile_token: str(b.turnstile_token, 4096) }),
+    website: str(b.website, 500) ?? '',
+  };
+  let body: Record<string, unknown>;
+  if (b.legacy === true) {
+    const a = answers as Record<string, unknown>;
+    const fields: Record<string, string> = {};
+    for (const [k, v] of Object.entries(a)) {
+      if (['name', 'email', 'message'].includes(k) || typeof v !== 'string' || !v) continue;
+      if (Object.keys(fields).length < 20) fields[k.slice(0, 40)] = v.slice(0, 1000);
+    }
+    body = {
+      ...(str(a.name, 200) && { name: str(a.name, 200) }),
+      email: str(a.email, 320) ?? '',
+      message: str(a.message, 5000) ?? '',
+      ...(Object.keys(fields).length && { fields }),
+      ...common,
+    };
+  } else {
+    const hidden: Record<string, string> = {};
+    if (b.hidden && typeof b.hidden === 'object' && !Array.isArray(b.hidden)) {
+      for (const [k, v] of Object.entries(b.hidden as Record<string, unknown>)) if (typeof v === 'string') hidden[k.slice(0, 40)] = v.slice(0, 500);
+    }
+    body = {
+      answers,
+      ...(Object.keys(hidden).length && { hidden }),
+      ...(str(b.started_token, 4096) && { started_token: str(b.started_token, 4096) }),
+      ...common,
+    };
+  }
+  try {
+    const receipt = await (visitor && Object.keys(visitor).length ? api.submit(key, body, visitor) : api.submit(key, body));
+    return { status: 200, body: { ok: true, ending: receipt?.ending ?? null } };
+  } catch (e) {
+    return mapSubmitError(e);
+  }
+}
+
+/** A published form from the API (client.forms.get) as the page receives it. */
+export function toFormPayload(form: {
+  key: string;
+  name: string;
+  definition: unknown;
+  settings?: { turnstile?: boolean; closed?: boolean; closed_message?: string | null };
+  started_token?: string;
+}): FormPayload {
+  const def = form.definition as FormDefinition;
+  return {
+    key: form.key,
+    name: form.name,
+    definition: { ...def, fields: (def?.fields ?? []).filter((f) => !f.admin_only) },
+    settings: { turnstile: form.settings?.turnstile ?? false, closed: form.settings?.closed ?? false, closed_message: form.settings?.closed_message ?? null },
+    ...(form.started_token && { started_token: form.started_token }),
+  };
+}
+
+// =============================================================================
+// Controls (shared by the Vue and Svelte renderers)
+// =============================================================================
+
+export type Control =
+  | 'input'
+  | 'textarea'
+  | 'radios'
+  | 'checkboxes'
+  | 'select'
+  | 'checkbox'
+  | 'parts'
+  | 'output'
+  | 'file'
+  | 'statement'
+  | 'heading';
+
+/** Which native control renders a field. */
+export function controlFor(f: Field): Control {
+  switch (f.type) {
+    case 'long_text':
+      return 'textarea';
+    case 'single_choice':
+    case 'yes_no':
+    case 'rating':
+    case 'nps':
+    case 'scale':
+      return 'radios';
+    case 'multi_choice':
+      return 'checkboxes';
+    case 'dropdown':
+      return 'select';
+    case 'consent':
+      return 'checkbox';
+    case 'name':
+    case 'address':
+      return 'parts';
+    case 'calculation':
+      return 'output';
+    case 'file':
+      return 'file';
+    case 'statement':
+      return 'statement';
+    case 'heading':
+    case 'section':
+      return 'heading';
+    default:
+      return 'input';
+  }
+}
+
+/** The `type` attribute of an <input>. */
+export function inputType(f: Field): string {
+  return { email: 'email', phone: 'tel', url: 'url', number: 'number', date: 'date', time: 'time' }[f.type as string] ?? 'text';
+}
+
+export function autocompleteFor(f: Field, part?: string): string | undefined {
+  if (part) {
+    return {
+      prefix: 'honorific-prefix', first: 'given-name', middle: 'additional-name', last: 'family-name', suffix: 'honorific-suffix',
+      line1: 'address-line1', line2: 'address-line2', city: 'address-level2', region: 'address-level1', postal_code: 'postal-code', country: 'country-name',
+    }[part];
+  }
+  if (f.type === 'email') return 'email';
+  if (f.type === 'phone') return 'tel';
+  if (f.type === 'url') return 'url';
+  if (f.type === 'short_text' && /^(full_)?name$/.test(f.key)) return 'name';
+  if (f.type === 'short_text' && /company|organi[sz]ation/.test(f.key)) return 'organization';
+  return undefined;
+}
+
+export const PART_LABELS: Record<string, string> = {
+  prefix: 'Title', first: 'First name', middle: 'Middle name', last: 'Last name', suffix: 'Suffix',
+  line1: 'Address', line2: 'Address line 2 (optional)', city: 'City', region: 'State, province or region', postal_code: 'Postal code', country: 'Country',
+};
+
+/** The sub-fields of a name or address field. */
+export function partsFor(f: Field): string[] {
+  if (f.type === 'name') return f.parts?.length ? f.parts : ['first', 'last'];
+  if (f.type === 'address') return f.parts?.length ? f.parts : ['line1', 'line2', 'city', 'region', 'postal_code', 'country'];
+  return [];
+}
+
+/** Radio and select choices for every choice-like field, as strings (yes/no and scales included). */
+export function choicesFor(f: Field): Array<{ value: string; label: string }> {
+  switch (f.type) {
+    case 'yes_no':
+      return [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }];
+    case 'rating':
+      return range(1, f.max ?? 5).map((n) => ({ value: String(n), label: `${n} of ${f.max ?? 5}` }));
+    case 'nps':
+      return range(0, 10).map((n) => ({ value: String(n), label: String(n) }));
+    case 'scale':
+      return range(f.min ?? 1, f.max ?? 10).map((n) => ({ value: String(n), label: String(n) }));
+    default:
+      return (f.options ?? []).map((o) => ({ value: o.value, label: o.label }));
+  }
+}
+
+const range = (a: number, b: number) => (b >= a && b - a <= 100 ? Array.from({ length: b - a + 1 }, (_, i) => a + i) : []);
+
+/** A radio or select value back to the answer's type. */
+export function fromChoice(f: Field, value: string): unknown {
+  if (f.type === 'yes_no') return value === 'true';
+  if (f.type === 'rating' || f.type === 'nps' || f.type === 'scale') return Number(value);
+  return value;
+}
+
+/** The answer as the control's string value, for `checked` and `selected`. */
+export function choiceValue(v: unknown): string {
+  return v === undefined || v === null ? '' : String(v);
+}
+
+/** ids for a field's control, help and error, so errors are linked with aria-describedby. */
+export function fieldIds(formKey: string, f: Field) {
+  const id = `lwf-${formKey}-${f.key}`;
+  return { id, help: `${id}-help`, error: `${id}-error` };
+}
+
+export function describedBy(formKey: string, f: Field, error?: string): string | undefined {
+  const ids = fieldIds(formKey, f);
+  const out = [f.help ? ids.help : '', error ? ids.error : ''].filter(Boolean).join(' ');
+  return out || undefined;
+}
+
+// =============================================================================
+// Browser → the site's own routes (the CMS key stays on the server)
+// =============================================================================
+
+export const submitPath = (key: string) => `/api/forms/${encodeURIComponent(key)}/submit`;
+export const eventsPath = (key: string) => `/api/forms/${encodeURIComponent(key)}/events`;
+
+export async function postSubmission(key: string, body: SiteSubmission, doFetch: typeof fetch = fetch): Promise<SubmitResult['body']> {
+  try {
+    const res = await doFetch(submitPath(key), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    const json = (await res.json().catch(() => null)) as SubmitResult['body'] | null;
+    return json && typeof json.ok === 'boolean' ? json : { ok: false, code: 'UNAVAILABLE', message: MESSAGES.UNAVAILABLE! };
+  } catch {
+    return { ok: false, code: 'UNAVAILABLE', message: 'You seem to be offline. Please check your connection and try again.' };
+  }
+}
+
+/** `view` and `start` funnel events (spec 053). Fire and forget. */
+export function sendFormEvent(key: string, type: 'view' | 'start', doFetch: typeof fetch = fetch): void {
+  doFetch(eventsPath(key), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ type }), keepalive: true }).catch(() => {});
+}
+
+/** The site's events route: forward a valid event, never fail the page. */
+export async function forwardFormEvent(api: { event(key: string, type: 'view' | 'start'): Promise<void> }, key: string, raw: unknown): Promise<{ status: number }> {
+  const type = (raw as { type?: unknown } | null)?.type;
+  if (!FORM_KEY.test(key) || (type !== 'view' && type !== 'start')) return { status: 400 };
+  try {
+    await api.event(key, type);
+  } catch {
+    /* counters are best effort */
+  }
+  return { status: 202 };
+}

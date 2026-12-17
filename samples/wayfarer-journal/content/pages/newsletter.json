@@ -1,0 +1,83 @@
+{
+  "page_type": "landing-page",
+  "title": "Newsletter",
+  "fields": {
+    "headline": "One good story and one useful thing, every other Thursday",
+    "subheadline": "The Wayfarer Dispatch is our free newsletter: a new story, a practical tip and a short note from the editors. No ads, no sponsored content.",
+    "hero_image": "media:morocco-mint-tea.jpg",
+    "hero_image_alt": "Silver teapots and small glasses of mint tea on a tray",
+    "sections": [
+      {
+        "type": "signup_form",
+        "fields": {
+          "heading": "Get the Wayfarer Dispatch",
+          "text": "One new story, one useful tip and a short note from the editors, every other Thursday morning.",
+          "placeholder": "you@example.com",
+          "button_label": "Subscribe free",
+          "frequency": "fortnightly",
+          "privacy_note": "We only use your email to send the Dispatch. No ads, no sharing, one-click unsubscribe in every issue."
+        }
+      },
+      {
+        "type": "feature_grid",
+        "fields": {
+          "heading": "What you get",
+          "columns": "3",
+          "items": [
+            {
+              "icon": "media:icon-pen.svg",
+              "title": "A new story",
+              "text": "The latest long read or photo essay, before it is shared anywhere else."
+            },
+            {
+              "icon": "media:icon-compass.svg",
+              "title": "One practical tip",
+              "text": "A booking window, a packing trick or a season worth considering."
+            },
+            {
+              "icon": "media:icon-inbox.svg",
+              "title": "A note from the editors",
+              "text": "Short, personal and occasionally about the weather."
+            }
+          ]
+        }
+      },
+      {
+        "type": "issue_list",
+        "fields": {
+          "heading": "Recent issues",
+          "intro": "Read a few before you decide.",
+          "issues": [
+            "@newsletter-issues/the-practical-issue",
+            "@newsletter-issues/into-the-wind",
+            "@newsletter-issues/red-dunes-white-pans",
+            "@newsletter-issues/slow-boats-and-river-towns",
+            "@newsletter-issues/up-before-the-crowds",
+            "@newsletter-issues/rain-is-not-the-enemy",
+            "@newsletter-issues/huts-and-thunder",
+            "@newsletter-issues/the-long-way-north"
+          ]
+        }
+      },
+      {
+        "type": "faq_list",
+        "fields": {
+          "heading": "About the Dispatch",
+          "faqs": [
+            "@faqs/how-often-is-the-newsletter-sent",
+            "@faqs/what-do-you-do-with-my-email"
+          ]
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "The Wayfarer Dispatch newsletter",
+    "description": "A free, ad-free travel newsletter every other Thursday: one new story, one practical tip and a short note from the Wayfarer Journal editors.",
+    "og_image": "media:og-newsletter.png",
+    "og_image_alt": "The Wayfarer Dispatch: one good story and one useful thing, every other Thursday",
+    "schema_type": "WebPage",
+    "focus_keyword": "travel newsletter",
+    "answer": "The Wayfarer Dispatch is Wayfarer Journal’s free travel newsletter, sent every other Thursday morning. Each issue includes one new story, one practical travel tip and a short note from the editors. It carries no ads or sponsored content, email addresses are never shared, and every issue has a one-click unsubscribe link."
+  }
+}

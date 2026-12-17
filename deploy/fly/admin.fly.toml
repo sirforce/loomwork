@@ -1,0 +1,43 @@
+# Loomwork Admin UI on Fly.io (public).
+#
+#   fly deploy . --config deploy/fly/admin.fly.toml --dockerfile admin/Dockerfile
+app = "loomwork-admin"
+primary_region = "iad"
+
+[build]
+  build-target = "runtime"
+
+  [build.args]
+    # Compiled into the browser bundle: the URL people open the Admin UI at
+    NEXT_PUBLIC_APP_URL = "https://loomwork-admin.fly.dev"
+
+[env]
+  NODE_ENV = "production"
+  PORT = "3801"
+  NEXT_PUBLIC_APP_URL = "https://loomwork-admin.fly.dev"
+  BETTER_AUTH_URL = "https://loomwork-admin.fly.dev"
+  # Private network, incl. /v2/internal/*
+  CMS_API_URL = "http://loomwork-api.internal:3800"
+  EMAIL_PROVIDER = "console"
+  ENABLE_GOOGLE_AUTH = "false"
+
+# Secrets: DATABASE_URL (admin database), BETTER_AUTH_SECRET,
+# PROVISIONING_SECRET, KEY_ENCRYPTION_SECRET
+
+[http_service]
+  internal_port = 3801
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    grace_period = "40s"
+    interval = "15s"
+    method = "GET"
+    timeout = "5s"
+    path = "/login"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "1gb"

@@ -1,0 +1,57 @@
+---
+import type { Chrome } from '@/lib/loomwork/page-model';
+import { CART_PATH } from '@/lib/loomwork/commerce';
+import { navFit, navToggleAttrs } from '@/lib/loomwork/nav';
+interface Props {
+  chrome: Chrome;
+}
+const { chrome } = Astro.props;
+const isCurrent = (href: string) => chrome.path === href || (href !== '/' && chrome.path.startsWith(`${href}/`));
+const current = (href: string) => {
+  const prefix = chrome.homeHref === '/' ? '' : chrome.homeHref;
+  return isCurrent(href.slice(prefix.length) || '/') ? 'page' : undefined;
+};
+/** The CMS has a commerce catalog (spec 057): show the cart with its count (a CMS page can also sit at /shop). */
+const shop = !!chrome.commerce;
+/** Estimated width for one row (logo, links, cart): CSS shows the menu button below it until the browser measures. */
+const fit = navFit(chrome.name, chrome.nav.map((l) => l.label), shop ? ['Cart'] : []);
+---
+<header class="site-header" data-lw-nav data-nav-fit={fit}>
+  <div class="container site-header__inner" data-lw-nav-row>
+    <a href={chrome.homeHref} class="brand">
+      {chrome.logo && <img src={chrome.logo} alt="" width="40" height="40" class="brand__logo" />}
+      <span>{chrome.name}</span>
+    </a>
+    {
+      chrome.nav.length > 0 && (
+        <button type="button" class="nav-toggle" data-lw-nav-toggle {...navToggleAttrs('site-menu')}>
+          <span class="nav-toggle__icon" aria-hidden="true" />
+          <span class="nav-toggle__label">Menu</span>
+        </button>
+      )
+    }
+    {
+      chrome.nav.length > 0 && (
+        <nav aria-label="Main" class="site-nav" id="site-menu" data-lw-nav-menu>
+          <ul role="list" data-lw-nav-list>
+            {chrome.nav.map((l) => <li><a href={l.href} aria-current={current(l.href)}>{l.label}</a></li>)}
+          </ul>
+        </nav>
+      )
+    }
+    {
+      shop && (
+        <a href={CART_PATH} class="cart-link" aria-current={chrome.path === CART_PATH ? 'page' : undefined}>
+          Cart <span class="cart-link__count" data-lw-cart-count hidden />
+        </a>
+      )
+    }
+  </div>
+</header>
+
+<script>
+  import { mountCartBadges } from '@/lib/loomwork/commerce-dom';
+  import { enhanceNav } from '@/lib/loomwork/nav';
+  if (document.querySelector('[data-lw-cart-count]')) mountCartBadges(document);
+  document.querySelectorAll<HTMLElement>('[data-lw-nav]').forEach((header) => enhanceNav(header));
+</script>

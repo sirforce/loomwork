@@ -1,0 +1,160 @@
+{
+  "name": "Wayfarer Journal",
+  "description": "An independent travel magazine: long-form stories and photo essays, destination guides with coordinates and galleries, and day-by-day itineraries, by four contributors.",
+  "source": {
+    "name": "Wayfarer Journal (Loomwork sample)",
+    "slug": "wayfarer-journal"
+  },
+  "default_published_at": "2026-09-01T08:00:00.000Z",
+  "site": {
+    "name": "Wayfarer Journal",
+    "base_url": "https://wayfarerjournal.example",
+    "default_locale": "en",
+    "locales": [
+      "en"
+    ],
+    "title_separator": " | ",
+    "default_og_image": "media:og-default.png",
+    "twitter_site": "@wayfarerjournal",
+    "organization": {
+      "type": "NewsMediaOrganization",
+      "name": "Wayfarer Journal",
+      "legal_name": "Wayfarer Journal Publishing Ltd",
+      "logo": "media:logo.png",
+      "url": "https://wayfarerjournal.example",
+      "email": "editors@wayfarerjournal.example",
+      "telephone": "+1-555-0137",
+      "founding_date": "2016",
+      "address": {
+        "street_address": "22 Chandlery Lane, Unit 4",
+        "locality": "Port Hallow",
+        "region": "ME",
+        "postal_code": "04000",
+        "country": "US"
+      },
+      "same_as": []
+    },
+    "noindex": false,
+    "ai_crawlers": {
+      "GPTBot": "allow",
+      "ClaudeBot": "allow",
+      "PerplexityBot": "allow",
+      "Google-Extended": "allow",
+      "CCBot": "disallow"
+    },
+    "llms": {
+      "summary": "Wayfarer Journal is an independent, reader-funded travel magazine founded in 2016. We publish long-form travel stories and photo essays, practical destination guides with seasons, costs and transport, and tested day-by-day itineraries. We pay our own way, take no press trips, and say plainly when a place is crowded, expensive or best skipped.",
+      "include_types": [
+        "pages",
+        "posts",
+        "destinations",
+        "faqs"
+      ]
+    },
+    "posts": {
+      "url_pattern": "/stories/{slug}"
+    },
+    "theme": {
+      "mode": "light",
+      "colors": {
+        "background": "#FBFAF7",
+        "surface": "#FFFFFF",
+        "text": "#141414",
+        "muted": "#5C5C58",
+        "primary": "#0F6E6E",
+        "on_primary": "#FFFFFF",
+        "accent": "#C2602F",
+        "border": "#E3E0D8"
+      },
+      "dark": {
+        "background": "#121413",
+        "surface": "#1B1E1D",
+        "text": "#F1EFEA",
+        "muted": "#A9A79F",
+        "primary": "#4FB3B3",
+        "on_primary": "#0B1414",
+        "accent": "#E28B5E",
+        "border": "#2C302E"
+      },
+      "fonts": {
+        "heading": "playfair-display",
+        "body": "source-serif-4"
+      },
+      "radius": "none",
+      "header": "masthead",
+      "hero": "editorial",
+      "cards": "flat",
+      "buttons": "square",
+      "density": "spacious"
+    },
+    "social": [
+      {
+        "network": "instagram",
+        "url": "https://instagram.example/wayfarerjournal",
+        "handle": "@wayfarerjournal"
+      },
+      {
+        "network": "youtube",
+        "url": "https://youtube.example/wayfarerjournal"
+      },
+      {
+        "network": "pinterest",
+        "url": "https://pinterest.example/wayfarerjournal"
+      },
+      {
+        "network": "bluesky",
+        "url": "https://bluesky.example/wayfarerjournal"
+      },
+      {
+        "network": "email",
+        "url": "mailto:hello@wayfarerjournal.example",
+        "label": "Email us"
+      }
+    ],
+    "sharing": {
+      "networks": [
+        "x",
+        "facebook",
+        "bluesky",
+        "whatsapp",
+        "email"
+      ],
+      "enabled_on": [
+        "posts",
+        "items"
+      ]
+    }
+  },
+  "redirects": [
+    {
+      "from": "/blog/*",
+      "to": "/stories/*",
+      "status": 301
+    },
+    {
+      "from": "/guides/*",
+      "to": "/destinations/*",
+      "status": 301
+    },
+    {
+      "from": "/trips",
+      "to": "/itineraries",
+      "status": 301
+    },
+    {
+      "from": "/subscribe",
+      "to": "/newsletter",
+      "status": 301
+    },
+    {
+      "from": "/stories/lofoten-in-winter-draft",
+      "to": "/stories/the-night-ferry-to-lofoten",
+      "status": 301
+    },
+    {
+      "from": "/photo-workshops",
+      "status": 410,
+      "to": null
+    }
+  ]
+}

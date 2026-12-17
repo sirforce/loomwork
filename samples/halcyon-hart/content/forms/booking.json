@@ -1,0 +1,442 @@
+{
+  "name": "Book a date",
+  "description": "Check a date, choose a package and add-ons, see an estimate. Weddings go to a review step; corporate requests to the corporate lead.",
+  "status": "published",
+  "definition": {
+    "version": 1,
+    "layout": "steps",
+    "fields": [
+      {
+        "key": "demo_notice",
+        "type": "statement",
+        "text": "This is a demo of Loomwork. Halcyon Hart is a fictional DJ: the services and prices here are not real, and nothing you send is booked. Messages go to the Loomwork team."
+      },
+      {
+        "key": "event_date",
+        "type": "date",
+        "label": "Event date",
+        "required": true,
+        "width": "half",
+        "help": "We check it against the calendar before anything else.",
+        "prefill": true
+      },
+      {
+        "key": "event_type",
+        "type": "single_choice",
+        "label": "What are you planning?",
+        "required": true,
+        "options": [
+          {
+            "value": "wedding",
+            "label": "A wedding",
+            "score": 20
+          },
+          {
+            "value": "corporate",
+            "label": "A corporate or brand event",
+            "score": 15
+          },
+          {
+            "value": "private_party",
+            "label": "A private party",
+            "score": 10
+          },
+          {
+            "value": "other",
+            "label": "Something else",
+            "score": 5
+          }
+        ]
+      },
+      {
+        "key": "guests",
+        "type": "number",
+        "label": "Number of guests",
+        "required": true,
+        "width": "half",
+        "validation": {
+          "min": 10,
+          "max": 1000
+        }
+      },
+      {
+        "key": "venue",
+        "type": "short_text",
+        "label": "Venue",
+        "width": "half",
+        "placeholder": "Name and town, or “not booked yet”"
+      },
+      {
+        "key": "start_time",
+        "type": "time",
+        "label": "Music starts",
+        "width": "half"
+      },
+      {
+        "key": "package",
+        "type": "single_choice",
+        "label": "Package",
+        "required": true,
+        "options": [
+          {
+            "value": "3192",
+            "label": "The Whole Day (wedding), from $3,192"
+          },
+          {
+            "value": "2527",
+            "label": "Brand Night (corporate), from $2,527"
+          },
+          {
+            "value": "1596",
+            "label": "House Party (private party), from $1,596"
+          }
+        ],
+        "help": "Prices are “from”: the estimate below adds your add-ons."
+      },
+      {
+        "key": "addon_lighting",
+        "type": "yes_no",
+        "label": "Uplighting and dance-floor lights (+$599)",
+        "width": "half"
+      },
+      {
+        "key": "addon_mc",
+        "type": "yes_no",
+        "label": "MC and announcements (+$333)",
+        "width": "half"
+      },
+      {
+        "key": "addon_sax",
+        "type": "yes_no",
+        "label": "Live saxophone (+$865)",
+        "width": "half"
+      },
+      {
+        "key": "addon_ceremony",
+        "type": "yes_no",
+        "label": "Ceremony sound (+$399)",
+        "width": "half",
+        "show_if": {
+          "field": "event_type",
+          "op": "eq",
+          "value": "wedding"
+        }
+      },
+      {
+        "key": "extra_hours",
+        "type": "number",
+        "label": "Extra hours (+$333 each)",
+        "width": "half",
+        "validation": {
+          "min": 0,
+          "max": 4
+        }
+      },
+      {
+        "key": "estimate",
+        "type": "calculation",
+        "label": "Estimated total (USD)",
+        "formula": "{package} + {addon_lighting} * 599 + {addon_mc} * 333 + {addon_sax} * 865 + {addon_ceremony} * 399 + {extra_hours} * 333",
+        "decimals": 0
+      },
+      {
+        "key": "name",
+        "type": "short_text",
+        "label": "Your name",
+        "required": true,
+        "width": "half"
+      },
+      {
+        "key": "email",
+        "type": "email",
+        "label": "Email",
+        "required": true,
+        "width": "half"
+      },
+      {
+        "key": "phone",
+        "type": "phone",
+        "label": "Phone",
+        "width": "half"
+      },
+      {
+        "key": "notes",
+        "type": "long_text",
+        "label": "Anything else? Must-plays, timings, the story of the night"
+      },
+      {
+        "key": "internal_notes",
+        "type": "long_text",
+        "label": "Internal notes",
+        "admin_only": true
+      }
+    ],
+    "steps": [
+      {
+        "id": "check",
+        "title": "Check your date",
+        "fields": [
+          "demo_notice",
+          "event_date",
+          "event_type"
+        ],
+        "next": [
+          {
+            "when": {
+              "field": "event_date",
+              "op": "in",
+              "value": [
+                "2027-01-16",
+                "2027-01-23",
+                "2027-02-14",
+                "2027-02-20",
+                "2027-03-06",
+                "2027-04-10",
+                "2027-05-08",
+                "2027-05-22",
+                "2027-05-29",
+                "2027-06-12",
+                "2027-07-03"
+              ]
+            },
+            "goto": "already_booked"
+          }
+        ]
+      },
+      {
+        "id": "event",
+        "title": "Your event",
+        "fields": [
+          "guests",
+          "venue",
+          "start_time"
+        ]
+      },
+      {
+        "id": "package",
+        "title": "Package and add-ons",
+        "fields": [
+          "package",
+          "addon_lighting",
+          "addon_mc",
+          "addon_sax",
+          "addon_ceremony",
+          "extra_hours"
+        ]
+      },
+      {
+        "id": "contact",
+        "title": "How to reach you",
+        "fields": [
+          "name",
+          "email",
+          "phone",
+          "notes",
+          "internal_notes"
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "already_booked",
+        "title": "That date is already booked",
+        "message": "Sorry: Halcyon Hart is already playing on {event_date}. Try a nearby Friday or Sunday, or see the open dates on the events page. (Halcyon Hart is a demo: nothing is booked.)",
+        "when": {
+          "field": "event_date",
+          "op": "in",
+          "value": [
+            "2027-01-16",
+            "2027-01-23",
+            "2027-02-14",
+            "2027-02-20",
+            "2027-03-06",
+            "2027-04-10",
+            "2027-05-08",
+            "2027-05-22",
+            "2027-05-29",
+            "2027-06-12",
+            "2027-07-03"
+          ]
+        }
+      },
+      {
+        "id": "wedding",
+        "title": "Thank you, {name}!",
+        "message": "Your estimate for {event_date} is {estimate} USD. A wedding request gets a personal reply within 24 hours, with a link to book a planning call. (Halcyon Hart is a demo: nothing is booked.)",
+        "when": {
+          "field": "event_type",
+          "op": "eq",
+          "value": "wedding"
+        }
+      },
+      {
+        "id": "thanks",
+        "title": "Thank you, {name}!",
+        "message": "Your estimate for {event_date} is {estimate} USD. You will hear back within 24 hours. (Halcyon Hart is a demo: nothing is booked.)"
+      }
+    ]
+  },
+  "settings": {
+    "workflow": {
+      "statuses": [
+        "new",
+        "quoted",
+        "on_hold",
+        "booked",
+        "done"
+      ],
+      "dispositions": [
+        "booked",
+        "declined",
+        "date_taken",
+        "no_reply"
+      ]
+    },
+    "pipeline": {
+      "steps": [
+        {
+          "id": "route",
+          "name": "Route by date and event type",
+          "type": "branch",
+          "config": {
+            "paths": [
+              {
+                "name": "Date already taken",
+                "when": {
+                  "field": "event_date",
+                  "op": "in",
+                  "value": [
+                    "2027-01-16",
+                    "2027-01-23",
+                    "2027-02-14",
+                    "2027-02-20",
+                    "2027-03-06",
+                    "2027-04-10",
+                    "2027-05-08",
+                    "2027-05-22",
+                    "2027-05-29",
+                    "2027-06-12",
+                    "2027-07-03"
+                  ]
+                },
+                "goto": "date-taken"
+              },
+              {
+                "name": "Weddings",
+                "when": {
+                  "field": "event_type",
+                  "op": "eq",
+                  "value": "wedding"
+                },
+                "goto": "review"
+              },
+              {
+                "name": "Corporate",
+                "when": {
+                  "field": "event_type",
+                  "op": "eq",
+                  "value": "corporate"
+                },
+                "goto": "assign-corporate"
+              }
+            ],
+            "otherwise": "notify"
+          }
+        },
+        {
+          "id": "date-taken",
+          "name": "Date taken",
+          "type": "update",
+          "config": {
+            "disposition": "date_taken",
+            "status": "done",
+            "tags_add": [
+              "date-taken"
+            ]
+          },
+          "next": "stop"
+        },
+        {
+          "id": "review",
+          "name": "Wedding review",
+          "type": "review",
+          "config": {
+            "reviewers": [
+              "bookings@halcyonhart.example"
+            ],
+            "instructions": "Is the date and venue workable? Approve to put the date on hold and send the planning-call link.",
+            "due_in_hours": 24,
+            "reminder_hours": 12,
+            "on_approve": "hold-date",
+            "on_reject": "decline"
+          }
+        },
+        {
+          "id": "hold-date",
+          "name": "Hold the date",
+          "type": "update",
+          "config": {
+            "status": "on_hold",
+            "tags_add": [
+              "wedding",
+              "date-held"
+            ],
+            "due_in_hours": 168
+          },
+          "next": "notify"
+        },
+        {
+          "id": "decline",
+          "name": "Decline",
+          "type": "update",
+          "config": {
+            "disposition": "declined",
+            "status": "done"
+          },
+          "next": "stop"
+        },
+        {
+          "id": "assign-corporate",
+          "name": "Assign to the corporate lead",
+          "type": "assign",
+          "config": {
+            "to": "corporate@halcyonhart.example"
+          },
+          "next": "tag-corporate"
+        },
+        {
+          "id": "tag-corporate",
+          "name": "Tag corporate",
+          "type": "update",
+          "config": {
+            "tags_add": [
+              "corporate"
+            ],
+            "due_in_hours": 24
+          },
+          "next": "notify"
+        },
+        {
+          "id": "notify",
+          "name": "Notify",
+          "type": "notify",
+          "config": {
+            "to": [],
+            "subject": "Booking request: {event_type} on {event_date} for {guests} guests (about {estimate} USD)",
+            "body": "{all_fields}\n\nLead score: {score}"
+          }
+        },
+        {
+          "id": "stop",
+          "name": "End",
+          "type": "end"
+        }
+      ]
+    },
+    "spam": {
+      "min_seconds": 4
+    },
+    "save_and_continue": true,
+    "partial_entries": true
+  }
+}

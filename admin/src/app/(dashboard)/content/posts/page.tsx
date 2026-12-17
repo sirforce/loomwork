@@ -1,0 +1,259 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { Plus, Search, FileText } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { cmsApi, type Post, type Author, type Category } from '@/lib/cms-api';
+import { CreatePostDialog } from '@/components/content/create-post-dialog';
+
+export default function PostsListPage() {
+  const router = useRouter();
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [authors, setAuthors] = useState<Author[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedAuthor, setSelectedAuthor] = useState<string>('all');
+  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [selectedStatus, setSelectedStatus] = useState<string>('all');
+  const [createOpen, setCreateOpen] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
+
+  const pageSize = 10;
+
+  useEffect(() => {
+    fetchAuthors();
+    fetchCategories();
+  }, []);
+
+  useEffect(() => {
+    fetchPosts();
+  }, [selectedAuthor, selectedCategory, selectedStatus, currentPage]);
+
+  async function fetchAuthors() {
+    try {
+      const data = await cmsApi.listAuthors();
+      setAuthors(data);
+    } catch (err) {
+      console.error('Failed to fetch authors:', err);
+    }
+  }
+
+  async function fetchCategories() {
+    try {
+      const data = await cmsApi.listCategories();
+      setCategories(data);
+    } catch (err) {
+      console.error('Failed to fetch categories:', err);
+    }
+  }
+
+  async function fetchPosts() {
+    setLoading(true);
+    setError(null);
+    try {
+      const response = await cmsApi.listPosts({
+        page: currentPage,
+        page_size: pageSize,
+        author_slug: selectedAuthor === 'all' ? undefined : selectedAuthor,
+        category_slug: selectedCategory === 'all' ? undefined : selectedCategory,
+        preview: selectedStatus === 'draft' ? 1 : undefined,
+      });
+      setPosts(response.data);
+      setTotalCount(response.meta.count);
+    } catch (err) {
+      console.error('Failed to fetch posts:', err);
+      setError('Failed to load posts. Make sure the CMS API is running.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const filteredPosts = posts.filter((post) => {
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase();
+      if (!post.title.toLowerCase().includes(query)) return false;
+    }
+    return true;
+  });
+
+  const totalPages = Math.ceil(totalCount / pageSize);
+
+  function formatDate(dateString: string | null) {
+    if (!dateString) return '';
+    return new Date(dateString).toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    });
+  }
+
+  return (
+    <div className="container mx-auto py-8">
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 className="text-2xl font-bold">Blog Posts</h1>
+          <p className="text-muted-foreground">
+            Manage your blog content
+          </p>
+        </div>
+        <Button onClick={() => setCreateOpen(true)}>
+          <Plus className="h-4 w-4 mr-2" />
+          Create Post
+        </Button>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <div className="flex flex-col sm:flex-row gap-4">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search posts..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-10"
+              />
+            </div>
+            <Select value={selectedAuthor} onValueChange={setSelectedAuthor}>
+              <SelectTrigger className="w-[180px]">
+                <SelectValue placeholder="Author" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Authors</SelectItem>
+                {authors.map((author) => (
+                  <SelectItem key={author.slug} value={author.slug}>
+                    {author.first_name} {author.last_name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+              <SelectTrigger className="w-[180px]">
+                <SelectValue placeholder="Category" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Categories</SelectItem>
+                {categories.map((cat) => (
+                  <SelectItem key={cat.slug} value={cat.slug}>
+                    {cat.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={selectedStatus} onValueChange={setSelectedStatus}>
+              <SelectTrigger className="w-[150px]">
+                <SelectValue placeholder="Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Status</SelectItem>
+                <SelectItem value="published">Published</SelectItem>
+                <SelectItem value="draft">Draft</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {error ? (
+            <div className="text-center py-8">
+              <p className="text-destructive">{error}</p>
+              <Button variant="outline" onClick={fetchPosts} className="mt-4">
+                Retry
+              </Button>
+            </div>
+          ) : loading ? (
+            <div className="text-center py-8 text-muted-foreground">
+              Loading posts...
+            </div>
+          ) : filteredPosts.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground">
+              No posts found
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {filteredPosts.map((post) => (
+                <div
+                  key={post.slug}
+                  className="flex items-center justify-between p-4 border rounded-lg hover:bg-muted/50 cursor-pointer transition-colors"
+                  onClick={() => router.push(`/content/posts/${post.slug}`)}
+                >
+                  <div className="flex items-center gap-3">
+                    <FileText className="h-5 w-5 text-muted-foreground" />
+                    <div>
+                      <div className="font-medium">{post.title}</div>
+                      <div className="text-sm text-muted-foreground">
+                        {post.author
+                          ? `${post.author.first_name} ${post.author.last_name}`
+                          : 'No author'}{' '}
+                        · {post.categories.map((c) => c.name).join(', ') || 'Uncategorized'}{' '}
+                        · {formatDate(post.published || post.created)}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Badge
+                      variant={post.status === 'published' ? 'default' : 'secondary'}
+                    >
+                      {post.status}
+                    </Badge>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between mt-6 pt-4 border-t">
+              <div className="text-sm text-muted-foreground">
+                Showing {(currentPage - 1) * pageSize + 1}-
+                {Math.min(currentPage * pageSize, totalCount)} of {totalCount}
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={currentPage === 1}
+                  onClick={() => setCurrentPage((p) => p - 1)}
+                >
+                  Previous
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={currentPage === totalPages}
+                  onClick={() => setCurrentPage((p) => p + 1)}
+                >
+                  Next
+                </Button>
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <CreatePostDialog
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        authors={authors}
+        categories={categories}
+        onPostCreated={() => {
+          fetchPosts();
+          setCreateOpen(false);
+        }}
+      />
+    </div>
+  );
+}

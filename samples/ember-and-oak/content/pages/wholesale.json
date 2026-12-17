@@ -1,0 +1,132 @@
+{
+  "page_type": "landing-page",
+  "title": "Wholesale",
+  "fields": {
+    "headline": "Coffee, training and support for cafés, restaurants and offices",
+    "subheadline": "We roast to order for about 60 businesses across Oregon and beyond. You get fresh coffee, a person who answers the phone and a trainer who will come and stand behind your bar.",
+    "hero_image": "media:coffee-sacks.jpg",
+    "hero_image_alt": "Jute sacks of green coffee stacked in a warehouse",
+    "primary_cta_label": "Ask about wholesale",
+    "primary_cta_url": "/contact",
+    "secondary_cta_label": "Download the price list",
+    "secondary_cta_url": "media:ember-and-oak-wholesale-price-list.pdf",
+    "sections": [
+      {
+        "type": "feature_grid",
+        "fields": {
+          "heading": "What every account gets",
+          "columns": "4",
+          "items": [
+            {
+              "icon": "media:icon-flame.svg",
+              "title": "Roasted to order",
+              "text": "We roast your order on the next roast day and deliver or ship within 48 hours."
+            },
+            {
+              "icon": "media:icon-users.svg",
+              "title": "Barista training",
+              "text": "An on-site setup visit and two free training sessions a year for café accounts."
+            },
+            {
+              "icon": "media:icon-check.svg",
+              "title": "Equipment advice",
+              "text": "Honest advice on grinders, brewers and espresso machines. We do not sell or lease equipment, so we have no reason to upsell."
+            },
+            {
+              "icon": "media:icon-clock.svg",
+              "title": "A real person",
+              "text": "One account manager who knows your menu, reachable by phone or email the same day."
+            }
+          ]
+        }
+      },
+      {
+        "type": "rich_text",
+        "fields": {
+          "heading": "How it works",
+          "body": "<ol><li><strong>Tell us about your business.</strong> What you serve, how much coffee you go through and what equipment you have.</li><li><strong>Taste samples.</strong> We send 3 to 5 coffees, or cup them with you at Foundry Street.</li><li><strong>Set up.</strong> For cafés, Jonah visits to dial in your grinder and espresso machine and trains your team. For offices, we set up the brewer and write a one-page recipe for the wall.</li><li><strong>Order.</strong> Set a standing order or order as you go, online or by email, by 10:00 the day before a roast day.</li></ol>"
+        }
+      },
+      {
+        "type": "stats",
+        "fields": {
+          "heading": "Minimums and pricing",
+          "items": [
+            {
+              "value": "10 kg",
+              "label": "minimum per month"
+            },
+            {
+              "value": "From $13.50",
+              "label": "per kg, house blends at 25 kg a month"
+            },
+            {
+              "value": "40 miles",
+              "label": "free delivery radius from Cedar Falls"
+            },
+            {
+              "value": "Net 30",
+              "label": "payment terms after three months"
+            }
+          ]
+        }
+      },
+      {
+        "type": "image_text",
+        "fields": {
+          "heading": "Training that sticks",
+          "body": "<p>Jonah has trained every barista in our three cafés and about 200 more in wholesale cafés. Sessions are hands-on and built around your machine and your menu: dialling in, milk texture, workflow on a busy morning and daily cleaning.</p><p>Extra sessions cost $120 per two hours, at your place or ours.</p>",
+          "image": "media:latte-pour.jpg",
+          "image_alt": "A barista's hands pouring steamed milk into an espresso cup",
+          "image_position": "right"
+        }
+      },
+      {
+        "type": "faq_list",
+        "fields": {
+          "heading": "Wholesale questions",
+          "faqs": [
+            "@faqs/wholesale-minimums",
+            "@faqs/wholesale-training",
+            "@faqs/how-fresh-is-my-coffee",
+            "@faqs/how-to-store-coffee"
+          ]
+        }
+      },
+      {
+        "type": "cta_banner",
+        "fields": {
+          "heading": "Let's talk about your coffee",
+          "text": "Tell us what you serve and we will send samples within a week.",
+          "button_label": "Contact our wholesale team",
+          "button_url": "/contact",
+          "background": "accent"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Wholesale coffee for cafés and offices | Ember & Oak",
+    "description": "Roast-to-order wholesale coffee from 10 kg a month, with barista training, equipment advice and free delivery within 40 miles of Cedar Falls.",
+    "og_image": "media:og-wholesale.png",
+    "og_image_alt": "Ember & Oak wholesale: coffee and training for cafés, restaurants and offices",
+    "twitter_card": "summary_large_image",
+    "focus_keyword": "wholesale coffee oregon",
+    "schema_type": "WebPage",
+    "answer": "Ember & Oak supplies roast-to-order wholesale coffee to cafés, restaurants and offices from a minimum of 10 kg a month. Café accounts get an on-site setup visit and two free barista training sessions a year. Delivery is free within 40 miles of Cedar Falls, and house blends start at $13.50 per kilo.",
+    "faq": [
+      {
+        "question": "What is the minimum wholesale order?",
+        "answer": "Wholesale accounts start at 10 kg of coffee a month."
+      },
+      {
+        "question": "Do you offer barista training?",
+        "answer": "Yes. Café accounts get an on-site setup visit and two free training sessions a year; extra sessions cost $120 per two hours."
+      },
+      {
+        "question": "Do you deliver?",
+        "answer": "Delivery is free within 40 miles of Cedar Falls. We ship everywhere else in the US."
+      }
+    ]
+  }
+}

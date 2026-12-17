@@ -1,0 +1,78 @@
+{
+  "page_type": "landing-page",
+  "title": "About",
+  "fields": {
+    "headline": "We build scheduling software for people who work in shifts",
+    "subheadline": "Relay started in a 24-hour grocery store, on a whiteboard that got rewritten every Thursday. Five years later, more than 2,300 teams use it to plan their week.",
+    "hero_image": "media:cafe-counter.jpg",
+    "hero_image_alt": "A café counter with pastries under glass domes",
+    "primary_cta_label": "See open roles",
+    "primary_cta_url": "/about#careers",
+    "secondary_cta_label": "Contact us",
+    "secondary_cta_url": "/contact",
+    "sections": [
+      {
+        "type": "rich_text",
+        "fields": {
+          "heading": "Why we started",
+          "body": "<p>Noor Castellan spent six years running the floor of a grocery store that never closed. Every week she built the schedule on a whiteboard, photographed it, posted the photo in a group chat, and spent the next six days fielding swap requests by text. When she added up the hours one month, scheduling took more of her time than anything else she did.</p><p>She and Theo Marchetti, who had built rostering tools for a hospital network, started Relay in 2021 with a simple idea: the people who work the shifts should be able to handle most of the changes themselves, and the manager should only have to check the ones that matter.</p>"
+        }
+      },
+      {
+        "type": "stats",
+        "fields": {
+          "heading": "Relay today",
+          "items": [
+            { "value": "2,300+", "label": "teams scheduling every week" },
+            { "value": "180,000", "label": "people with the app on their phone" },
+            { "value": "38", "label": "people on the Relay team" },
+            { "value": "2021", "label": "the year we started" }
+          ]
+        }
+      },
+      {
+        "type": "feature_grid",
+        "fields": {
+          "heading": "How we work",
+          "columns": "3",
+          "items": [
+            { "icon": "media:icon-users.svg", "title": "Time on the floor", "text": "Everyone at Relay spends a day a quarter with a customer team: in a kitchen, a clinic or a warehouse, watching the schedule get used." },
+            { "icon": "media:icon-check.svg", "title": "Plain and honest", "text": "We say what Relay does and doesn't do. If a spreadsheet is enough for you, we'll tell you." },
+            { "icon": "media:icon-clock.svg", "title": "Respect for people's time", "text": "Our customers' staff work early, late and on weekends. Notifications should earn their place, and so should meetings." }
+          ]
+        }
+      },
+      {
+        "type": "image_text",
+        "fields": {
+          "heading": "Careers",
+          "body": "<p>We're a team of 38, based in Millbrook, Minnesota, and remote across North America. We hire slowly and for the long term, and we pay the same salary bands in every location.</p><p>Open roles right now:</p><ul><li><strong>Senior mobile engineer</strong>, remote</li><li><strong>Customer success manager, healthcare</strong>, remote or Millbrook</li><li><strong>Product designer</strong>, remote</li></ul><p>Don't see your role? Write to <a href=\"mailto:jobs@relayshifts.example\">jobs@relayshifts.example</a> and tell us what you'd like to work on.</p>",
+          "image": "media:planning-desk.jpg",
+          "image_alt": "Paper sketches of app screens on a desk",
+          "image_position": "right",
+          "cta_label": "Email us about a role",
+          "cta_url": "mailto:jobs@relayshifts.example"
+        }
+      },
+      {
+        "type": "cta_banner",
+        "fields": {
+          "heading": "Want to see what we've built?",
+          "text": "Relay is free for teams of up to 10 people.",
+          "button_label": "Start free",
+          "button_url": "https://app.relayshifts.example/signup",
+          "background": "primary"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "About Relay: scheduling for shift workers",
+    "description": "Relay started on a grocery store whiteboard in 2021. Today 2,300 teams use it to schedule their week. Meet the team and see open roles.",
+    "og_image": "media:og-about.png",
+    "og_image_alt": "About Relay: we build scheduling software for people who work in shifts",
+    "twitter_card": "summary_large_image",
+    "schema_type": "AboutPage",
+    "answer": "Relay was founded in 2021 by Noor Castellan, a former grocery store floor manager, and Theo Marchetti, who built rostering tools for a hospital network. The company makes team-scheduling software for shift-based teams, is based in Millbrook, Minnesota, has 38 employees and is used by more than 2,300 teams."
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "categories": [
+    { "slug": "seasonal-specials", "name": "Seasonal specials" },
+    { "slug": "kitchen-notes", "name": "Kitchen notes" },
+    { "slug": "suppliers", "name": "Suppliers" },
+    { "slug": "events", "name": "Events" },
+    { "slug": "recipes", "name": "Recipes" }
+  ],
+  "tags": [
+    { "slug": "scallops", "name": "Scallops" },
+    { "slug": "oysters", "name": "Oysters" },
+    { "slug": "lobster", "name": "Lobster" },
+    { "slug": "clams", "name": "Clams" },
+    { "slug": "day-boat-fish", "name": "Day-boat fish" },
+    { "slug": "vegetables", "name": "Vegetables" },
+    { "slug": "farm-partners", "name": "Farm partners" },
+    { "slug": "bread", "name": "Bread" },
+    { "slug": "pastry", "name": "Pastry" },
+    { "slug": "cocktails", "name": "Cocktails" },
+    { "slug": "zero-proof", "name": "Zero proof" },
+    { "slug": "behind-the-pass", "name": "Behind the pass" },
+    { "slug": "winter-menu", "name": "Winter menu" },
+    { "slug": "spring-menu", "name": "Spring menu" },
+    { "slug": "summer-menu", "name": "Summer menu" },
+    { "slug": "clambake", "name": "Clambake" }
+  ]
+}

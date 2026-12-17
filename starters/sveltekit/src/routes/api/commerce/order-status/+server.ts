@@ -1,0 +1,5 @@
+/** GET ?order=&token= → `{ status, test_mode }` (`GET /v2/commerce/orders/:id/status/`); no personal data. */
+import { commerce } from '#lib/server/loomwork';
+import type { RequestHandler } from './$types';
+
+export const GET: RequestHandler = ({ request, url }) => commerce('order-status', request, url.origin);

@@ -1,0 +1,200 @@
+[
+  {
+    "id": "the-long-way-north",
+    "published_at": "2025-09-18T07:00:00.000Z",
+    "fields": {
+      "number": 41,
+      "title": "The long way north",
+      "slug": "the-long-way-north",
+      "sent_on": "2025-09-18",
+      "summary": "A night ferry to Lofoten, how to read a Norwegian weather forecast, and why we left the car at home for a week.",
+      "body": "<p>This fortnight Tova takes the ferry from Bodø to Moskenes and finds that arriving slowly changes everything about a place. Our practical tip is short: on Lofoten, check the wind forecast before the rain forecast. A dry, gusty day on a ridge is harder than a wet, still one.</p>",
+      "image": "media:lofoten-boats.jpg",
+      "image_alt": "Weathered wooden fishing boats on a quay below a cloud-capped mountain",
+      "destinations": [
+        "@destinations/lofoten-islands"
+      ]
+    },
+    "seo": {
+      "title": "Dispatch 41: The long way north",
+      "description": "A night ferry to Lofoten, how to read a Norwegian weather forecast, and why we left the car at home for a week.",
+      "og_image": "media:lofoten-boats.jpg",
+      "og_image_alt": "Weathered wooden fishing boats on a quay below a cloud-capped mountain",
+      "schema_type": "NewsArticle"
+    }
+  },
+  {
+    "id": "huts-and-thunder",
+    "published_at": "2025-10-09T07:00:00.000Z",
+    "fields": {
+      "number": 42,
+      "title": "Huts, thunder and the art of starting early",
+      "slug": "huts-and-thunder",
+      "sent_on": "2025-10-09",
+      "summary": "Joel walks hut to hut in the Dolomites, plus a five-line guide to booking mountain huts before they fill.",
+      "body": "<p>Joel spent a week walking between mountain huts in the Dolomites and came back with a strong opinion: be on the trail by seven. Afternoon storms build fast in July and August. Our tip: book huts for the middle of September, when they are quieter and the weather is often steadier.</p>",
+      "image": "media:dolomites-trail.jpg",
+      "image_alt": "A gravel path curving toward pale limestone towers under a blue sky",
+      "destinations": [
+        "@destinations/dolomites"
+      ]
+    },
+    "seo": {
+      "title": "Dispatch 42: Huts, thunder and the art of starting early",
+      "description": "Joel walks hut to hut in the Dolomites, plus a five-line guide to booking mountain huts before they fill.",
+      "og_image": "media:dolomites-trail.jpg",
+      "og_image_alt": "A gravel path curving toward pale limestone towers under a blue sky",
+      "schema_type": "NewsArticle"
+    }
+  },
+  {
+    "id": "rain-is-not-the-enemy",
+    "published_at": "2025-11-13T07:00:00.000Z",
+    "fields": {
+      "number": 44,
+      "title": "Rain is not the enemy",
+      "slug": "rain-is-not-the-enemy",
+      "sent_on": "2025-11-13",
+      "summary": "Porto in a downpour, Skye in a gale, and a short case for travelling in the wet season.",
+      "body": "<p>Two of our writers went somewhere wet on purpose this month. Anjali found Porto’s tiled cafés and covered markets at their best in the rain; Callum found Skye’s waterfalls doubled overnight. The tip: pack a proper waterproof, not a showerproof one. The difference matters by day two.</p>",
+      "image": "media:porto-rabelo.jpg",
+      "image_alt": "A flat-bottomed wooden boat on the Douro with the old town behind",
+      "destinations": [
+        "@destinations/porto",
+        "@destinations/isle-of-skye"
+      ]
+    },
+    "seo": {
+      "title": "Dispatch 44: Rain is not the enemy",
+      "description": "Porto in a downpour, Skye in a gale, and a short case for travelling in the wet season.",
+      "og_image": "media:porto-rabelo.jpg",
+      "og_image_alt": "A flat-bottomed wooden boat on the Douro with the old town behind",
+      "schema_type": "NewsArticle"
+    }
+  },
+  {
+    "id": "up-before-the-crowds",
+    "published_at": "2026-02-19T07:00:00.000Z",
+    "fields": {
+      "number": 50,
+      "title": "Up before the crowds",
+      "slug": "up-before-the-crowds",
+      "sent_on": "2026-02-19",
+      "summary": "Kyoto before eight in the morning, and our short list of famous places that are still worth it if you go early.",
+      "body": "<p>Anjali set an alarm for five every day for a week in Kyoto, and it worked. The torii paths, the bamboo groves and the temple gardens were hers for an hour or two. The tip is simple and works almost everywhere: be first in, then spend the busy middle of the day somewhere nobody has heard of.</p>",
+      "image": "media:kyoto-bamboo.jpg",
+      "image_alt": "Tall green bamboo stems in a dense grove",
+      "destinations": [
+        "@destinations/kyoto",
+        "@destinations/hoi-an"
+      ]
+    },
+    "seo": {
+      "title": "Dispatch 50: Up before the crowds",
+      "description": "Kyoto before eight in the morning, and our short list of famous places that are still worth it if you go early.",
+      "og_image": "media:kyoto-bamboo.jpg",
+      "og_image_alt": "Tall green bamboo stems in a dense grove",
+      "schema_type": "NewsArticle"
+    }
+  },
+  {
+    "id": "slow-boats-and-river-towns",
+    "published_at": "2026-03-12T07:00:00.000Z",
+    "fields": {
+      "number": 52,
+      "title": "Slow boats and river towns",
+      "slug": "slow-boats-and-river-towns",
+      "sent_on": "2026-03-12",
+      "summary": "Two days down the Mekong to Luang Prabang, and what to pack for a long river journey.",
+      "body": "<p>Tova spent two days on a wooden slow boat on the Mekong and arrived in Luang Prabang calmer than she has been in years. The tip: bring a cushion. The seats are hard, the views are long, and an inflatable pillow is the best thing you can pack for any boat, bus or night train.</p>",
+      "image": "media:mekong-village.jpg",
+      "image_alt": "A riverside village on a misty, forested bank of the Mekong",
+      "destinations": [
+        "@destinations/luang-prabang",
+        "@destinations/hoi-an"
+      ]
+    },
+    "seo": {
+      "title": "Dispatch 52: Slow boats and river towns",
+      "description": "Two days down the Mekong to Luang Prabang, and what to pack for a long river journey.",
+      "og_image": "media:mekong-village.jpg",
+      "og_image_alt": "A riverside village on a misty, forested bank of the Mekong",
+      "schema_type": "NewsArticle"
+    }
+  },
+  {
+    "id": "red-dunes-white-pans",
+    "published_at": "2026-05-14T07:00:00.000Z",
+    "fields": {
+      "number": 55,
+      "title": "Red dunes, white pans",
+      "slug": "red-dunes-white-pans",
+      "sent_on": "2026-05-14",
+      "summary": "A photo essay from the Namib at first light, and three things we wish we had known before driving to Sossusvlei.",
+      "body": "<p>Callum’s photographs from the Namib are the reason this issue is late; he would not stop choosing. Alongside them, three practical lessons: fill the fuel tank at every chance, drive gravel roads slower than feels necessary, and carry twice the water you planned.</p>",
+      "image": "media:namib-dead-tree.jpg",
+      "image_alt": "A single twisted dead tree on a flat clay pan with dunes behind",
+      "destinations": [
+        "@destinations/namib-desert",
+        "@destinations/marrakech-high-atlas"
+      ]
+    },
+    "seo": {
+      "title": "Dispatch 55: Red dunes, white pans",
+      "description": "A photo essay from the Namib at first light, and three things we wish we had known before driving to Sossusvlei.",
+      "og_image": "media:namib-dead-tree.jpg",
+      "og_image_alt": "A single twisted dead tree on a flat clay pan with dunes behind",
+      "schema_type": "NewsArticle"
+    }
+  },
+  {
+    "id": "into-the-wind",
+    "published_at": "2026-07-16T07:00:00.000Z",
+    "fields": {
+      "number": 59,
+      "title": "Into the wind",
+      "slug": "into-the-wind",
+      "sent_on": "2026-07-16",
+      "summary": "Walking the W trek in a Patagonian gale, a market crawl through Oaxaca, and how to pack for four seasons in one day.",
+      "body": "<p>This issue swings from the windiest place Joel has ever walked to the most delicious place Anjali has ever eaten. The tip comes from Patagonia: pack layers you can put on without taking your pack off. If it takes two minutes to find your jacket, the wind has already won.</p>",
+      "image": "media:patagonia-torres.jpg",
+      "image_alt": "Granite towers above a valley of red-flowering shrubs in Torres del Paine",
+      "destinations": [
+        "@destinations/torres-del-paine",
+        "@destinations/oaxaca"
+      ]
+    },
+    "seo": {
+      "title": "Dispatch 59: Into the wind",
+      "description": "Walking the W trek in a Patagonian gale, a market crawl through Oaxaca, and how to pack for four seasons in one day.",
+      "og_image": "media:patagonia-torres.jpg",
+      "og_image_alt": "Granite towers above a valley of red-flowering shrubs in Torres del Paine",
+      "schema_type": "NewsArticle"
+    }
+  },
+  {
+    "id": "the-practical-issue",
+    "published_at": "2026-10-15T07:00:00.000Z",
+    "fields": {
+      "number": 65,
+      "title": "The practical issue",
+      "slug": "the-practical-issue",
+      "sent_on": "2026-10-15",
+      "summary": "Packing for a month in one bag, booking Great Walks and hut routes, and the travel insurance questions worth asking.",
+      "body": "<p>Once a year we hand the Dispatch to the practical desk. Anjali explains how she travels for a month with one carry-on bag, and we round up booking windows for popular multi-day walks in New Zealand, Tasmania, Patagonia and the Alps. Read the small print on any insurance policy before you need it.</p>",
+      "image": "media:map-compass.jpg",
+      "image_alt": "An old compass resting on a printed map",
+      "destinations": [
+        "@destinations/tasmania",
+        "@destinations/fiordland"
+      ]
+    },
+    "seo": {
+      "title": "Dispatch 65: The practical issue",
+      "description": "Packing for a month in one bag, booking Great Walks and hut routes, and the travel insurance questions worth asking.",
+      "og_image": "media:map-compass.jpg",
+      "og_image_alt": "An old compass resting on a printed map",
+      "schema_type": "NewsArticle"
+    }
+  }
+]

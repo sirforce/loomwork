@@ -1,0 +1,500 @@
+import { creditsFromPackage } from '../media/media-credits.js';
+import { randomUUID } from 'node:crypto';
+import { Prisma, type ContentStatus, type VersionStatus } from '@prisma/client';
+import { prisma } from '../../shared/database/client.js';
+import { getStorageDriver } from '../../shared/storage/index.js';
+import { ApiError } from '../../shared/errors/api-error.js';
+import { getStoredSite, mergeImportedSite, saveSite } from '../seo/site.service.js';
+import { siteSettingsSchema } from '../seo/seo.schemas.js';
+import type { SiteSettings } from '../seo/seo.types.js';
+import { validateDefinition, type FormDefinition } from '@loomwork/forms';
+import { parseSettings } from '../forms/settings.js';
+import { stableJson } from '../forms/definition.js';
+import { remapFieldReferences } from './remap-references.js';
+import {
+  PACKAGE_FORMAT,
+  PACKAGE_VERSION,
+  CONTENT_KINDS,
+  collectionReferenceFields,
+  emptyCounts,
+  type ContentKind,
+  type ImportMode,
+  type ImportReport,
+  type LoomworkPackage,
+  type Status,
+} from './package.types.js';
+
+export interface ImportOptions {
+  mode?: ImportMode | undefined;
+  dryRun?: boolean | undefined;
+}
+
+type Tx = Prisma.TransactionClient;
+
+const dbStatus = (s: Status | undefined): ContentStatus =>
+  s === 'published' ? 'PUBLISHED' : s === 'scheduled' ? 'SCHEDULED' : 'DRAFT';
+const versionStatus = (isDraft: boolean): VersionStatus => (isDraft ? 'DRAFT' : 'PUBLISHED');
+const date = (s: string | null | undefined) => (s ? new Date(s) : null);
+const json = (v: unknown) => (v ?? {}) as Prisma.InputJsonValue;
+/** Spread into a version create: seo values (spec 039) only when present */
+const seoData = (seo: unknown) => (seo && typeof seo === 'object' ? { seo: seo as Prisma.InputJsonValue } : {});
+
+function validatePackage(pkg: unknown): asserts pkg is LoomworkPackage {
+  const p = pkg as Partial<LoomworkPackage> | null;
+  if (!p || p.format !== PACKAGE_FORMAT) {
+    throw ApiError.validationError({ package: ['Not a Loomwork package (format must be "loomwork-package")'] });
+  }
+  if (p.version !== PACKAGE_VERSION) {
+    throw ApiError.validationError({ package: [`Unsupported package version ${String(p.version)}; this server reads version ${PACKAGE_VERSION}`] });
+  }
+  for (const kind of CONTENT_KINDS) {
+    if (p[kind] !== undefined && !Array.isArray(p[kind])) {
+      throw ApiError.validationError({ package: [`"${kind}" must be a list`] });
+    }
+  }
+}
+
+/**
+ * Site settings from a package: unknown keys (e.g. from a newer version) are
+ * dropped with a warning; invalid values of known keys still fail the import.
+ */
+function cleanSite(site: unknown, warnings: string[]): unknown {
+  if (site === undefined) return undefined;
+  const strict = siteSettingsSchema.safeParse(site);
+  if (strict.success) return site;
+  const unknownKeys = strict.error.issues.flatMap((i) => (i.code === 'unrecognized_keys' ? i.keys : []));
+  const lenient = siteSettingsSchema.strip().safeParse(site);
+  if (!lenient.success || strict.error.issues.some((i) => i.code !== 'unrecognized_keys')) {
+    throw ApiError.validationError({ package: ['"site" is not valid site settings'] });
+  }
+  for (const key of unknownKeys) warnings.push(`Ignored unknown site setting "${key}"`);
+  return lenient.data;
+}
+
+/** Replace every occurrence of each old URL with its new URL, in any string, recursively. */
+function rewriteUrls<T>(value: T, urlMap: Map<string, string>): T {
+  if (urlMap.size === 0) return value;
+  const rewrite = (v: unknown): unknown => {
+    if (typeof v === 'string') {
+      let out = v;
+      for (const [from, to] of urlMap) if (out.includes(from)) out = out.split(from).join(to);
+      return out;
+    }
+    if (Array.isArray(v)) return v.map(rewrite);
+    if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, rewrite(x)]));
+    return v;
+  };
+  return rewrite(value) as T;
+}
+
+/** Kinds this import replaces: all of them for a full package, else those it contains. */
+function replacedKinds(pkg: LoomworkPackage): Set<ContentKind> {
+  if (pkg.scope?.kind === 'full') return new Set(CONTENT_KINDS);
+  return new Set(CONTENT_KINDS.filter((k) => (pkg[k]?.length ?? 0) > 0));
+}
+
+async function deleteKinds(tx: Tx, organizationId: string, kinds: Set<ContentKind>, report: ImportReport) {
+  const org = { organizationId };
+  // Children before parents
+  if (kinds.has('posts')) report.deleted.posts = (await tx.post.deleteMany({ where: org })).count;
+  if (kinds.has('pages')) report.deleted.pages = (await tx.page.deleteMany({ where: org })).count;
+  if (kinds.has('collection_items')) report.deleted.collection_items = (await tx.collectionItem.deleteMany({ where: org })).count;
+  if (kinds.has('page_types')) report.deleted.page_types = (await tx.pageType.deleteMany({ where: { ...org, pages: { none: {} } } })).count;
+  if (kinds.has('collections')) report.deleted.collections = (await tx.collection.deleteMany({ where: { ...org, items: { none: {} } } })).count;
+  if (kinds.has('authors')) report.deleted.authors = (await tx.author.deleteMany({ where: { ...org, posts: { none: {} } } })).count;
+  if (kinds.has('categories')) report.deleted.categories = (await tx.category.deleteMany({ where: org })).count;
+  if (kinds.has('tags')) report.deleted.tags = (await tx.tag.deleteMany({ where: org })).count;
+  // Media records only: files stay in storage, other content may still link to them
+  if (kinds.has('media')) report.deleted.media = (await tx.media.deleteMany({ where: org })).count;
+  if (kinds.has('redirects')) report.deleted.redirects = (await tx.redirect.deleteMany({ where: org })).count;
+  // Forms that still have responses are kept (and updated from the package): responses are personal data that
+  // packages never carry, so a restore must not delete them
+  if (kinds.has('forms')) report.deleted.forms = (await tx.form.deleteMany({ where: { ...org, submissions: { none: {} } } })).count;
+}
+
+/**
+ * Import a Loomwork package into an organization (environment).
+ * Media files are uploaded first; all database writes happen in one transaction.
+ */
+export async function importPackage(
+  organizationId: string,
+  input: LoomworkPackage,
+  options: ImportOptions = {}
+): Promise<ImportReport> {
+  validatePackage(input);
+  const mode: ImportMode = options.mode ?? 'merge';
+  const dryRun = options.dryRun === true;
+  const report: ImportReport = {
+    dry_run: dryRun,
+    mode,
+    created: emptyCounts(),
+    updated: emptyCounts(),
+    skipped: emptyCounts(),
+    deleted: emptyCounts(),
+    warnings: [],
+  };
+  const site = cleanSite(input.site, report.warnings);
+  const pkg: LoomworkPackage = {
+    ...input,
+    ...(site !== undefined && { site: site as LoomworkPackage['site'] }),
+    ...Object.fromEntries(CONTENT_KINDS.map((k) => [k, input[k] ?? []])),
+  } as LoomworkPackage;
+
+  const target = await prisma.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { slug: true } });
+  const sameEnvironment = pkg.source?.slug === target.slug;
+
+  // --- Media files (outside the transaction: storage is not transactional) -------
+  const urlMap = new Map<string, string>();
+  const mediaRows: Array<Prisma.MediaCreateManyInput & { sourceRef: string }> = [];
+  const existingMediaUrls = new Set(
+    (await prisma.media.findMany({ where: { organizationId, deletedAt: null }, select: { url: true } })).map((m) => m.url)
+  );
+  const replacing = mode === 'replace' ? replacedKinds(pkg) : new Set<ContentKind>();
+  const driver = getStorageDriver();
+  let storageReady = false;
+  for (const m of pkg.media) {
+    const exists = !replacing.has('media') && existingMediaUrls.has(m.url);
+    if (exists) {
+      report.skipped.media++;
+      continue;
+    }
+    if (m.data) {
+      if (!driver) throw ApiError.internal('Storage is not configured; cannot import media files');
+      if (!storageReady && !dryRun) {
+        await driver.ensureReady();
+        storageReady = true;
+      }
+      const storageKey = `${organizationId}/imported/${randomUUID()}-${m.filename.replace(/[^\w.-]+/g, '_')}`;
+      if (!dryRun) await driver.put(storageKey, Buffer.from(m.data, 'base64'), m.mime_type);
+      const url = driver.publicUrl(storageKey);
+      urlMap.set(m.url, url);
+      mediaRows.push(mediaRow(organizationId, m, url, storageKey));
+    } else {
+      // Reference-only package: keep pointing at the same file
+      mediaRows.push(mediaRow(organizationId, m, m.url, storageKeyFromUrl(m.url)));
+      report.warnings.push(`Media "${m.filename}" was exported without its file; it still points at ${m.url}`);
+    }
+    report.created.media++;
+  }
+
+  const content = rewriteUrls(
+    { authors: pkg.authors, pages: pkg.pages, posts: pkg.posts, collection_items: pkg.collection_items, site: pkg.site },
+    urlMap
+  );
+
+  const run = async (tx: Tx) => {
+    if (mode === 'replace') await deleteKinds(tx, organizationId, replacing, report);
+    if (mediaRows.length) await tx.media.createMany({ data: mediaRows.map(({ sourceRef: _ref, ...row }) => row) });
+
+    const decide = async <T>(kind: ContentKind, existing: T | null, create: () => Promise<unknown>, update: (e: T) => Promise<unknown>) => {
+      if (!existing) {
+        await create();
+        report.created[kind]++;
+      } else if (mode === 'skip_existing') {
+        report.skipped[kind]++;
+      } else {
+        await update(existing);
+        report.updated[kind]++;
+      }
+    };
+
+    // --- Schemas and taxonomy ---------------------------------------------------
+    const pageTypeIds = new Map<string, string>();
+    for (const t of pkg.page_types) {
+      const existing = await tx.pageType.findUnique({ where: { slug_organizationId: { slug: t.slug, organizationId } } });
+      await decide('page_types', existing,
+        async () => pageTypeIds.set(t.slug, (await tx.pageType.create({ data: { organizationId, slug: t.slug, name: t.name, schema: json(t.schema) } })).id),
+        async (e) => pageTypeIds.set(t.slug, (await tx.pageType.update({ where: { id: e.id }, data: { name: t.name, schema: json(t.schema) } })).id));
+      if (existing && mode === 'skip_existing') pageTypeIds.set(t.slug, existing.id);
+    }
+    const collectionIds = new Map<string, { id: string; refFields: string[] }>();
+    for (const c of pkg.collections) {
+      const existing = await tx.collection.findUnique({ where: { key_organizationId: { key: c.key, organizationId } } });
+      await decide('collections', existing,
+        async () => collectionIds.set(c.key, { id: (await tx.collection.create({ data: { organizationId, key: c.key, name: c.name, schema: json(c.schema) } })).id, refFields: collectionReferenceFields(c.schema) }),
+        async (e) => collectionIds.set(c.key, { id: (await tx.collection.update({ where: { id: e.id }, data: { name: c.name, schema: json(c.schema) } })).id, refFields: collectionReferenceFields(c.schema) }));
+      if (existing && mode === 'skip_existing') collectionIds.set(c.key, { id: existing.id, refFields: collectionReferenceFields(existing.schema) });
+    }
+    for (const a of content.authors) {
+      const data = {
+        firstName: a.first_name, lastName: a.last_name, email: a.email, bio: a.bio, title: a.title, profileImage: a.profile_image,
+        linkedin: a.social?.linkedin ?? null, twitter: a.social?.twitter ?? null, facebook: a.social?.facebook ?? null,
+        instagram: a.social?.instagram ?? null, pinterest: a.social?.pinterest ?? null,
+      };
+      const existing = await tx.author.findUnique({ where: { slug_organizationId: { slug: a.slug, organizationId } } });
+      await decide('authors', existing,
+        () => tx.author.create({ data: { organizationId, slug: a.slug, ...data } }),
+        (e) => tx.author.update({ where: { id: e.id }, data }));
+    }
+    for (const [kind, terms] of [['categories', pkg.categories], ['tags', pkg.tags]] as const) {
+      for (const term of terms) {
+        const model = (kind === 'categories' ? tx.category : tx.tag) as unknown as {
+          findUnique(a: unknown): Promise<{ id: string } | null>;
+          create(a: unknown): Promise<unknown>;
+          update(a: unknown): Promise<unknown>;
+        };
+        const existing = await model.findUnique({ where: { slug_organizationId: { slug: term.slug, organizationId } } });
+        await decide(kind, existing,
+          () => model.create({ data: { organizationId, slug: term.slug, name: term.name } }),
+          (e) => model.update({ where: { id: e.id }, data: { name: term.name } }));
+      }
+    }
+
+    // Look up schemas the package references but doesn't carry (e.g. already in the target)
+    const pageTypeId = async (slug: string) => {
+      if (!pageTypeIds.has(slug)) {
+        const found = await tx.pageType.findUnique({ where: { slug_organizationId: { slug, organizationId } } });
+        if (found) pageTypeIds.set(slug, found.id);
+      }
+      return pageTypeIds.get(slug);
+    };
+    const collection = async (key: string) => {
+      if (!collectionIds.has(key)) {
+        const found = await tx.collection.findUnique({ where: { key_organizationId: { key, organizationId } } });
+        if (found) collectionIds.set(key, { id: found.id, refFields: collectionReferenceFields(found.schema) });
+      }
+      return collectionIds.get(key);
+    };
+
+    // --- Collection item numbers first, so references anywhere can be remapped ---
+    const refMaps = new Map<string, Map<number, number>>(); // collection key -> package ref -> numeric id
+    const itemPlans: Array<{ item: (typeof content.collection_items)[number]; numericId: number; existingId: string | null }> = [];
+    for (const item of content.collection_items) {
+      const col = await collection(item.collection);
+      if (!col) {
+        report.warnings.push(`Skipped collection item ${item.ref}: collection "${item.collection}" not found`);
+        report.skipped.collection_items++;
+        continue;
+      }
+      // Within the same environment refs are the real numeric ids; elsewhere they are fresh items
+      const existing = sameEnvironment
+        ? await tx.collectionItem.findFirst({ where: { organizationId, numericId: item.ref, collectionId: col.id } })
+        : null;
+      let numericId = existing?.numericId;
+      if (numericId === undefined) {
+        const org = await tx.organization.update({ where: { id: organizationId }, data: { collectionItemCounter: { increment: 1 } }, select: { collectionItemCounter: true } });
+        numericId = org.collectionItemCounter;
+      }
+      if (!refMaps.has(item.collection)) refMaps.set(item.collection, new Map());
+      refMaps.get(item.collection)!.set(item.ref, numericId);
+      itemPlans.push({ item, numericId, existingId: existing?.id ?? null });
+    }
+    const remapAll = (fields: Record<string, unknown>, schema: unknown) => remapFieldReferences(fields, schema, refMaps);
+
+    for (const { item, numericId, existingId } of itemPlans) {
+      const col = (await collection(item.collection))!;
+      const schema = pkg.collections.find((c) => c.key === item.collection)?.schema
+        ?? (await tx.collection.findUnique({ where: { id: col.id } }))?.schema;
+      const versions = item.versions.map((v) => ({ ...v, fields: remapAll(v.fields, schema) }));
+      const data = { status: dbStatus(item.status), publishedAt: date(item.published_at) };
+      if (existingId && mode === 'skip_existing') {
+        report.skipped.collection_items++;
+        continue;
+      }
+      if (existingId) {
+        await tx.collectionItem.update({ where: { id: existingId }, data });
+        await appendVersions(tx, 'collectionItem', existingId, versions.map((v) => ({ locale: v.locale, isDraft: v.is_draft, fields: v.fields, seo: v.seo })));
+        report.updated.collection_items++;
+      } else {
+        await tx.collectionItem.create({
+          data: {
+            ...data, organizationId, collectionId: col.id, numericId,
+            versions: { create: versions.map((v) => ({ locale: v.locale, versionNumber: 1, status: versionStatus(v.is_draft), fields: json(v.fields), isDraft: v.is_draft, ...seoData(v.seo) })) },
+          },
+        });
+        report.created.collection_items++;
+      }
+    }
+
+    // --- Pages ------------------------------------------------------------------
+    for (const page of content.pages) {
+      const typeId = page.page_type ? await pageTypeId(page.page_type) : null;
+      if (page.page_type && !typeId) {
+        report.warnings.push(`Skipped page "${page.slug}": page type "${page.page_type}" not found`);
+        report.skipped.pages++;
+        continue;
+      }
+      const schema = page.page_type
+        ? pkg.page_types.find((t) => t.slug === page.page_type)?.schema ?? (await tx.pageType.findUnique({ where: { id: typeId! } }))?.schema
+        : null;
+      const versions = page.versions.map((v) => ({ locale: v.locale, isDraft: v.is_draft, title: v.title, fields: remapAll(v.fields, schema), seo: v.seo }));
+      const data = { status: dbStatus(page.status), publishedAt: date(page.published_at), pageTypeId: typeId ?? null };
+      const existing = await tx.page.findUnique({ where: { slug_organizationId: { slug: page.slug, organizationId } } });
+      await decide('pages', existing,
+        () => tx.page.create({
+          data: {
+            ...data, organizationId, slug: page.slug,
+            versions: { create: versions.map((v) => ({ locale: v.locale, versionNumber: 1, status: versionStatus(v.isDraft), title: v.title, fields: json(v.fields), isDraft: v.isDraft, ...seoData(v.seo) })) },
+          },
+        }),
+        async (e) => {
+          await tx.page.update({ where: { id: e.id }, data: { ...data, deletedAt: null } });
+          await appendVersions(tx, 'page', e.id, versions);
+        });
+    }
+
+    // --- Posts ------------------------------------------------------------------
+    for (const post of content.posts) {
+      const author = await tx.author.findUnique({ where: { slug_organizationId: { slug: post.author, organizationId } } });
+      if (!author) {
+        report.warnings.push(`Skipped post "${post.slug}": author "${post.author}" not found`);
+        report.skipped.posts++;
+        continue;
+      }
+      const data = { status: dbStatus(post.status), publishedAt: date(post.published_at), authorId: author.id };
+      const versions = post.versions.map((v) => ({
+        locale: v.locale, isDraft: v.is_draft, title: v.title, body: v.body, summary: v.summary,
+        featuredImage: v.featured_image, featuredImageAlt: v.featured_image_alt, seoTitle: v.seo_title, seoDescription: v.seo_description,
+        ...seoData(v.seo),
+      }));
+      const existing = await tx.post.findUnique({ where: { slug_organizationId: { slug: post.slug, organizationId } } });
+      let postId: string | null = null;
+      await decide('posts', existing,
+        async () => {
+          postId = (await tx.post.create({
+            data: {
+              ...data, organizationId, slug: post.slug,
+              versions: { create: versions.map((v) => ({ ...v, versionNumber: 1, status: versionStatus(v.isDraft) })) },
+            },
+          })).id;
+        },
+        async (e) => {
+          postId = e.id;
+          await tx.post.update({ where: { id: e.id }, data: { ...data, deletedAt: null } });
+          await appendVersions(tx, 'post', e.id, versions);
+        });
+      if (postId) await linkTaxonomy(tx, organizationId, postId, post.categories, post.tags, report);
+    }
+
+    // --- Redirects and site settings (spec 039) ----------------------------------------
+    for (const r of pkg.redirects) {
+      const existing = await tx.redirect.findUnique({ where: { organizationId_from: { organizationId, from: r.from } } });
+      await decide('redirects', existing,
+        () => tx.redirect.create({ data: { organizationId, from: r.from, to: r.to ?? '', status: r.status ?? 301 } }),
+        (e) => tx.redirect.update({ where: { id: e.id }, data: { to: r.to ?? '', status: r.status ?? 301, isActive: true } }));
+    }
+    // --- Forms (spec 053) -------------------------------------------------------------
+    for (const f of pkg.forms) {
+      const draft = (f.definition && typeof f.definition === 'object' ? f.definition : { fields: [] }) as Prisma.InputJsonValue;
+      const parsedSettings = parseSettings(f.settings ?? {});
+      if (!parsedSettings.success) report.warnings.push(`Form "${f.key}": invalid settings were not imported (${Object.keys(parsedSettings.errors).join(', ')})`);
+      const settings = (parsedSettings.success ? parsedSettings.data : {}) as Prisma.InputJsonValue;
+      let published = f.published?.definition ?? null;
+      if (published && !validateDefinition(published as FormDefinition).ok) {
+        report.warnings.push(`Form "${f.key}": its published definition is not valid, so it was not published`);
+        published = null;
+      }
+      const existing = await tx.form.findUnique({ where: { organizationId_key: { organizationId, key: f.key } } });
+      const status = published ? (f.status === 'closed' ? 'closed' : 'published') : 'draft';
+      const publish = async (formId: string, current: number | null) => {
+        if (!published) return { publishedVersion: current };
+        const latest = current ? await tx.formVersion.findUnique({ where: { formId_version: { formId, version: current } } }) : null;
+        if (latest && stableJson(latest.definition) === stableJson(published)) return { publishedVersion: current };
+        const version = (current ?? 0) + 1;
+        await tx.formVersion.create({ data: { formId, version, definition: published as Prisma.InputJsonValue } });
+        return { publishedVersion: version };
+      };
+      await decide('forms', existing,
+        async () => {
+          const created = await tx.form.create({ data: { organizationId, key: f.key, name: f.name, description: f.description ?? null, definition: draft, settings, status } });
+          await tx.form.update({ where: { id: created.id }, data: await publish(created.id, null) });
+        },
+        async (e) => {
+          await tx.form.update({
+            where: { id: e.id },
+            data: { name: f.name, description: f.description ?? null, definition: draft, settings, ...(published ? { status, ...(await publish(e.id, e.publishedVersion)) } : {}) },
+          });
+        });
+    }
+
+    if (content.site && Object.keys(content.site).length) {
+      const current = await getStoredSite(organizationId, tx);
+      await saveSite(organizationId, mergeImportedSite(current, content.site as SiteSettings), tx);
+    }
+  };
+
+  if (dryRun) {
+    // Run every write, then roll back, so the report reflects exactly what would happen
+    await prisma
+      .$transaction(async (tx) => {
+        await run(tx);
+        throw new DryRunRollback();
+      }, { timeout: 120_000 })
+      .catch((e) => {
+        if (!(e instanceof DryRunRollback)) throw e;
+      });
+  } else {
+    await prisma.$transaction(run, { timeout: 120_000 });
+  }
+  return report;
+}
+
+class DryRunRollback extends Error {}
+
+function mediaRow(organizationId: string, m: LoomworkPackage['media'][number], url: string, storageKey: string) {
+  return {
+    sourceRef: m.ref,
+    organizationId,
+    filename: m.filename,
+    mimeType: m.mime_type,
+    size: m.size,
+    url,
+    storageKey,
+    width: m.width,
+    height: m.height,
+    duration: m.duration,
+    metadata: m.metadata === null || m.metadata === undefined ? Prisma.DbNull : (m.metadata as Prisma.InputJsonValue),
+    ...creditsFromPackage(m as unknown as Record<string, unknown>),
+  };
+}
+
+function storageKeyFromUrl(url: string): string {
+  try {
+    return new URL(url).pathname.replace(/^\/+/, '');
+  } catch {
+    return url;
+  }
+}
+
+/** Add new versions (next version number per locale and draft flag) to existing content. */
+async function appendVersions(
+  tx: Tx,
+  kind: 'page' | 'post' | 'collectionItem',
+  id: string,
+  versions: Array<{ locale: string; isDraft: boolean } & Record<string, unknown>>
+) {
+  for (const v of versions) {
+    const { locale, isDraft, ...rest } = v;
+    if (kind === 'page') {
+      const last = await tx.pageVersion.findFirst({ where: { pageId: id, locale }, orderBy: { versionNumber: 'desc' } });
+      await tx.pageVersion.create({
+        data: { pageId: id, locale, isDraft, versionNumber: (last?.versionNumber ?? 0) + 1, status: versionStatus(isDraft), title: rest.title as string, fields: json(rest.fields), ...seoData(rest.seo) },
+      });
+    } else if (kind === 'post') {
+      const last = await tx.postVersion.findFirst({ where: { postId: id, locale }, orderBy: { versionNumber: 'desc' } });
+      await tx.postVersion.create({
+        data: { postId: id, locale, isDraft, versionNumber: (last?.versionNumber ?? 0) + 1, status: versionStatus(isDraft), ...(rest as { title: string; body: string }) },
+      });
+    } else {
+      const last = await tx.collectionItemVersion.findFirst({ where: { collectionItemId: id, locale }, orderBy: { versionNumber: 'desc' } });
+      await tx.collectionItemVersion.create({
+        data: { collectionItemId: id, locale, isDraft, versionNumber: (last?.versionNumber ?? 0) + 1, status: versionStatus(isDraft), fields: json(rest.fields), ...seoData(rest.seo) },
+      });
+    }
+  }
+}
+
+async function linkTaxonomy(tx: Tx, organizationId: string, postId: string, categories: string[], tags: string[], report: ImportReport) {
+  await tx.postCategory.deleteMany({ where: { postId } });
+  await tx.postTag.deleteMany({ where: { postId } });
+  for (const slug of categories) {
+    const c = await tx.category.findUnique({ where: { slug_organizationId: { slug, organizationId } } });
+    if (c) await tx.postCategory.create({ data: { postId, categoryId: c.id } });
+    else report.warnings.push(`Category "${slug}" not found; not linked`);
+  }
+  for (const slug of tags) {
+    const t = await tx.tag.findUnique({ where: { slug_organizationId: { slug, organizationId } } });
+    if (t) await tx.postTag.create({ data: { postId, tagId: t.id } });
+    else report.warnings.push(`Tag "${slug}" not found; not linked`);
+  }
+}

@@ -1,0 +1,28 @@
+/**
+ * Environment variables (SvelteKit 3). All private: read on the server when the
+ * app starts, importable only from server code via `$app/env/private`.
+ */
+import { defineEnvVars } from '@sveltejs/kit/env';
+
+const optional = (value: string | undefined) => value ?? '';
+
+export const variables = defineEnvVars({
+  // Required at runtime; validated by the loader on the first request so builds work without them.
+  LOOMWORK_API_URL: { schema: optional, description: 'The Loomwork API, e.g. https://cms.example.com' },
+  LOOMWORK_READ_TOKEN: { schema: optional, description: 'An environment read key (published content)' },
+  LOOMWORK_PREVIEW_TOKEN: { schema: optional, description: 'A write key for draft preview. Server-side only' },
+  LOOMWORK_PREVIEW_SECRET: { schema: optional, description: 'Shared secret for /api/preview' },
+  LOOMWORK_WEBHOOK_SECRET: { schema: optional, description: 'Secret of the Loomwork webhook that calls /api/revalidate' },
+  SITE_URL: { schema: optional, description: "This site's public URL; replaces the CMS base_url in canonicals and text outputs" },
+  // Launch features (spec 052): all optional, each off when unset.
+  LOOMWORK_DEMO: { schema: optional, description: '"true" shows the demo banner, notices and "(Loomwork demo)" titles' },
+  LOOMWORK_DEMO_LINKS: { schema: optional, description: 'Demo footer "More demos": Label|https://url,Label|https://url (default: the showcase demos)' },
+  LOOMWORK_SITE_ID: { schema: optional, description: 'A `site` property on analytics events, e.g. "saas"' },
+  TURNSTILE_SITE_KEY: { schema: optional, description: 'Cloudflare Turnstile site key (public) for the form widget' },
+  POSTHOG_KEY: { schema: optional, description: 'PostHog project key: cookieless analytics' },
+  POSTHOG_HOST: { schema: optional, description: 'PostHog host (default https://us.i.posthog.com)' },
+  PLAUSIBLE_DOMAIN: { schema: optional, description: 'Plausible site domain: cookieless analytics' },
+  PLAUSIBLE_SRC: { schema: optional, description: 'Plausible script URL, for self-hosted Plausible' },
+  GA4_MEASUREMENT_ID: { schema: optional, description: 'Google Analytics 4 measurement id (G-...). Loads after cookie consent' },
+  GTM_CONTAINER_ID: { schema: optional, description: 'Google Tag Manager container id (GTM-...). Loads after cookie consent' },
+});

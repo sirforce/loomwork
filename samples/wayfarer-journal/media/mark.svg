@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100" role="img" aria-label="Wayfarer Journal">
+  <title>Wayfarer Journal</title>
+  <g transform="scale(1)">
+    <circle cx="50" cy="50" r="48" fill="#F6F1E7" stroke="#1F4E5F" stroke-width="4"/>
+    <circle cx="50" cy="50" r="36" fill="none" stroke="#1F4E5F" stroke-width="1.5" stroke-dasharray="2 4"/>
+    <polygon points="50,8 58,42 50,50 42,42" fill="#D9803F"/>
+    <polygon points="92,50 58,58 50,50 58,42" fill="#1F4E5F"/>
+    <polygon points="50,92 42,58 50,50 58,58" fill="#1F4E5F"/>
+    <polygon points="8,50 42,42 50,50 42,58" fill="#1F4E5F"/>
+    <circle cx="50" cy="50" r="5" fill="#F6F1E7" stroke="#1F4E5F" stroke-width="2"/></g>
+</svg>

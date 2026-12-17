@@ -1,0 +1,217 @@
+[
+  {
+    "id": "brand-strategy",
+    "fields": {
+      "name": "Brand strategy and naming",
+      "slug": "brand-strategy",
+      "summary": "Research, positioning and naming that give everyone the same answer to “who are we for, and why us?” Five to seven weeks, from $18,000.",
+      "description": "<p>Strategy is where we find out what the brand has to do before anyone draws anything. We interview your leadership, staff and customers, look hard at the people you compete with for attention, and run two working sessions with your team.</p>\n<p>The result is a short positioning document, not a deck of adjectives: who you serve, what you promise them, the proof behind it, and how that shows up in tone of voice. If you need a new name, we run naming in the same phase, with legal screening by your counsel before anything goes on a shortlist.</p>\n<h3>How the phase runs</h3>\n<ul><li>Week 1: interviews and an audit of everything you currently publish</li><li>Week 2: customer conversations, usually eight to twelve</li><li>Week 3: positioning workshop with your decision-makers</li><li>Weeks 4 to 5: positioning, messaging and (if needed) naming shortlists</li><li>Weeks 6 to 7: refinement and sign-off</li></ul>",
+      "deliverables": [
+        "Stakeholder and customer interviews",
+        "Positioning statement",
+        "Messaging framework",
+        "Tone of voice guide",
+        "Naming shortlist with screening notes"
+      ],
+      "typical_duration_weeks": 6,
+      "duration_label": "5 to 7 weeks",
+      "starting_price": 18000,
+      "icon": "media:icon-strategy.svg",
+      "image": "media:sticky-notes.jpg",
+      "image_alt": "Nine blank sticky notes in a grid on a textured wall",
+      "related_case_studies": [
+        "@page/fenwick-mutual-rebrand",
+        "@page/brightwater-donation-flow"
+      ],
+      "sort_order": 1
+    },
+    "seo": {
+      "title": "Brand strategy and naming | Northlight Studio",
+      "description": "Research, positioning and naming that give everyone the same answer to “who are we for, and why us?” Five to seven weeks, from $18,000.",
+      "og_image": "media:sticky-notes.jpg",
+      "og_image_alt": "Nine blank sticky notes in a grid on a textured wall",
+      "schema_type": "Service",
+      "answer": "Brand strategy at Northlight is a five-to-seven-week phase of interviews, customer conversations and a positioning workshop. It ends in a short positioning document, a messaging framework and a tone of voice guide, plus a naming shortlist if you need one. It starts at $18,000 and is usually the first phase of an identity project."
+    }
+  },
+  {
+    "id": "visual-identity",
+    "fields": {
+      "name": "Visual identity systems",
+      "slug": "visual-identity",
+      "summary": "Logo, type, color, imagery and the rules that hold them together, tested on real applications before we call it done. Eight to twelve weeks, from $45,000.",
+      "description": "<p>An identity is a set of decisions that other people will have to make again without us in the room. So we design the system, not just the mark: logo and its variants, type pairing, color with contrast-checked combinations, image direction, layout grids and the small rules that stop things drifting.</p>\n<p>We show two or three directions at the first presentation, each applied to the things you actually make: a sign, an email, a statement, a social post, a product label. You pick one; we refine it over two rounds and then build the guidelines and templates.</p>\n<p>Every identity ships with editable templates and a guidelines site your team can search, not a PDF that goes out of date.</p>",
+      "deliverables": [
+        "Logo suite and mark",
+        "Typography and color system",
+        "Image and illustration direction",
+        "Templates for your top ten applications",
+        "Online brand guidelines"
+      ],
+      "typical_duration_weeks": 10,
+      "duration_label": "8 to 12 weeks",
+      "starting_price": 45000,
+      "icon": "media:icon-identity.svg",
+      "image": "media:swatch-deck-rainbow.jpg",
+      "image_alt": "A full color swatch deck fanned out across the whole spectrum",
+      "related_case_studies": [
+        "@page/fenwick-mutual-rebrand",
+        "@page/ostra-clayworks-shop",
+        "@page/kestrel-trail-app"
+      ],
+      "sort_order": 2
+    },
+    "seo": {
+      "title": "Visual identity systems | Northlight Studio",
+      "description": "Logo, type, color, imagery and the rules that hold them together, tested on real applications before we call it done. Eight to twelve weeks, from $45,000.",
+      "og_image": "media:swatch-deck-rainbow.jpg",
+      "og_image_alt": "A full color swatch deck fanned out across the whole spectrum",
+      "schema_type": "Service",
+      "answer": "A Northlight visual identity takes eight to twelve weeks and starts at $45,000. It includes the logo suite, typography, a contrast-checked color system, image direction, templates for your ten most-used applications and an online guidelines site. We present two or three directions applied to real materials, then refine one over two rounds."
+    }
+  },
+  {
+    "id": "websites",
+    "fields": {
+      "name": "Websites and content design",
+      "slug": "websites",
+      "summary": "Sites planned around what visitors came to do, written before they are laid out, and built on a CMS your team can run. Ten to sixteen weeks, from $60,000.",
+      "description": "<p>Most website problems are content problems. We start with your analytics, your support inbox and a round of task testing to learn what people come to do, then plan the structure and write the key pages before we design them.</p>\n<p>Design and build run together: our developers are in the room from the first sketch, and you see working pages in a browser from week five, not a set of static mockups. We build on a headless CMS with a content model your editors helped shape, and we train them before launch.</p>\n<p>Every site we launch meets WCAG 2.2 AA, loads its main content in under two seconds on a mid-range phone, and comes with three months of support.</p>",
+      "deliverables": [
+        "Content audit and task testing",
+        "Information architecture",
+        "Page content for key templates",
+        "Design and front-end build",
+        "CMS content model and editor training",
+        "Three months of post-launch support"
+      ],
+      "typical_duration_weeks": 13,
+      "duration_label": "10 to 16 weeks",
+      "starting_price": 60000,
+      "icon": "media:icon-websites.svg",
+      "image": "media:floor-plan-review.jpg",
+      "image_alt": "Hands at a laptop showing a floor plan, with printed plans spread across the desk",
+      "related_case_studies": [
+        "@page/saltmarsh-museum-wayfinding",
+        "@page/fenwick-mutual-rebrand",
+        "@page/ostra-clayworks-shop"
+      ],
+      "sort_order": 3
+    },
+    "seo": {
+      "title": "Websites and content design | Northlight Studio",
+      "description": "Sites planned around what visitors came to do, written before they are laid out, and built on a CMS your team can run. Ten to sixteen weeks, from $60,000.",
+      "og_image": "media:floor-plan-review.jpg",
+      "og_image_alt": "Hands at a laptop showing a floor plan, with printed plans spread across the desk",
+      "schema_type": "Service",
+      "answer": "Northlight designs and builds websites in ten to sixteen weeks, from $60,000. We start with task testing and a content audit, write key pages before designing them, and show working pages in a browser from week five. Sites meet WCAG 2.2 AA, run on a headless CMS your editors can use, and include three months of support."
+    }
+  },
+  {
+    "id": "product-design",
+    "fields": {
+      "name": "Product and app design",
+      "slug": "product-design",
+      "summary": "Research-led design for apps, donation flows, dashboards and the hard screens in between. Twelve to twenty weeks, from $80,000.",
+      "description": "<p>We design products with the people who will use them, starting with interviews and a look at the data you already have. We prototype in the first fortnight and test every two weeks after that, usually with five to eight participants a round.</p>\n<p>We work best embedded with your product and engineering team: shared tickets, shared standups, and designs delivered as components your developers can build, not as a handoff file. When you don’t have an in-house team, we partner with independent developers we have shipped with before.</p>",
+      "deliverables": [
+        "Discovery research",
+        "Journey maps and flows",
+        "Interactive prototypes",
+        "Usability testing every two weeks",
+        "Production-ready UI and specifications"
+      ],
+      "typical_duration_weeks": 16,
+      "duration_label": "12 to 20 weeks",
+      "starting_price": 80000,
+      "icon": "media:icon-product.svg",
+      "image": "media:markers-and-notes.jpg",
+      "image_alt": "A bundle of markers and stacks of sticky notes on a meeting room table",
+      "related_case_studies": [
+        "@page/kestrel-trail-app",
+        "@page/brightwater-donation-flow",
+        "@page/quarrylane-design-system"
+      ],
+      "sort_order": 4
+    },
+    "seo": {
+      "title": "Product and app design | Northlight Studio",
+      "description": "Research-led design for apps, donation flows, dashboards and the hard screens in between. Twelve to twenty weeks, from $80,000.",
+      "og_image": "media:markers-and-notes.jpg",
+      "og_image_alt": "A bundle of markers and stacks of sticky notes on a meeting room table",
+      "schema_type": "Service",
+      "answer": "Northlight’s product and app design engagements run twelve to twenty weeks and start at $80,000. We begin with interviews and your existing data, prototype in the first two weeks and test with five to eight people every fortnight. We work embedded with your engineers and deliver production-ready components rather than static handoff files."
+    }
+  },
+  {
+    "id": "design-systems",
+    "fields": {
+      "name": "Design systems",
+      "slug": "design-systems",
+      "summary": "Tokens, components and documentation built with your engineers, adopted team by team. Eight to fourteen weeks, from $55,000.",
+      "description": "<p>A design system succeeds when teams choose to use it. We start by inventorying what you already ship (often forty shades of grey and eleven kinds of button) and agree with your engineers on what the system will and won’t cover.</p>\n<p>Then we build the foundations as tokens, the twenty or so components that make up most of your screens, and documentation with real usage examples. We migrate one product team first, fix what they find, and only then roll out to the next.</p>",
+      "deliverables": [
+        "Interface inventory",
+        "Design tokens (color, type, spacing, motion)",
+        "Core component library in design and code",
+        "Documentation site",
+        "Adoption plan and contribution model"
+      ],
+      "typical_duration_weeks": 11,
+      "duration_label": "8 to 14 weeks",
+      "starting_price": 55000,
+      "icon": "media:icon-systems.svg",
+      "image": "media:color-chart-loupe.jpg",
+      "image_alt": "A printed blue color chart with a small magnifying loupe on top",
+      "related_case_studies": [
+        "@page/quarrylane-design-system",
+        "@page/kestrel-trail-app"
+      ],
+      "sort_order": 5
+    },
+    "seo": {
+      "title": "Design systems | Northlight Studio",
+      "description": "Tokens, components and documentation built with your engineers, adopted team by team. Eight to fourteen weeks, from $55,000.",
+      "og_image": "media:color-chart-loupe.jpg",
+      "og_image_alt": "A printed blue color chart with a small magnifying loupe on top",
+      "schema_type": "Service",
+      "answer": "A Northlight design system engagement takes eight to fourteen weeks and starts at $55,000. We inventory your current interfaces, agree scope with your engineers, and build tokens, about twenty core components in design and code, and a documentation site. We migrate one product team first, fix what they find, then roll out further."
+    }
+  },
+  {
+    "id": "packaging-and-wayfinding",
+    "fields": {
+      "name": "Packaging, print and wayfinding",
+      "slug": "packaging-and-wayfinding",
+      "summary": "Packaging systems, signage and print that work at shelf distance and walking pace. Six to twelve weeks, from $30,000.",
+      "description": "<p>Physical design is where an identity meets the real world: a shelf under supermarket lights, a sign read while walking with a toddler, a poster at a bus stop in the rain. We design for those conditions and test full-size prototypes in place before anything goes to production.</p>\n<p>For packaging we build templated systems, so a new product needs a filled-in template rather than a design project. For wayfinding we survey the building, map the decisions a visitor has to make, and design the fewest signs that answer them.</p>\n<p>We manage print and fabrication suppliers on your behalf if you want us to, and we sign off proofs on press.</p>",
+      "deliverables": [
+        "Packaging architecture and templates",
+        "Wayfinding strategy and sign family",
+        "Full-size prototypes tested in place",
+        "Artwork and fabrication drawings",
+        "Supplier management and press checks"
+      ],
+      "typical_duration_weeks": 9,
+      "duration_label": "6 to 12 weeks",
+      "starting_price": 30000,
+      "icon": "media:icon-packaging.svg",
+      "image": "media:type-case-drawers.jpg",
+      "image_alt": "A wooden cabinet of labelled letterpress type drawers",
+      "related_case_studies": [
+        "@page/common-acre-packaging",
+        "@page/saltmarsh-museum-wayfinding",
+        "@page/alder-bay-transit-map"
+      ],
+      "sort_order": 6
+    },
+    "seo": {
+      "title": "Packaging, print and wayfinding | Northlight Studio",
+      "description": "Packaging systems, signage and print that work at shelf distance and walking pace. Six to twelve weeks, from $30,000.",
+      "og_image": "media:type-case-drawers.jpg",
+      "og_image_alt": "A wooden cabinet of labelled letterpress type drawers",
+      "schema_type": "Service",
+      "answer": "Northlight’s packaging, print and wayfinding work runs six to twelve weeks and starts at $30,000. We design for real conditions, such as shelf lighting and walking pace, and test full-size prototypes in place. Packaging is delivered as a template system; wayfinding as a sign family with fabrication drawings. We can manage suppliers and press checks."
+    }
+  }
+]

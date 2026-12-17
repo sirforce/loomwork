@@ -1,0 +1,17 @@
+---
+import Base from '../layouts/Base.astro';
+import { PAGES } from '../lib/pages';
+const p = PAGES.notFound;
+---
+<Base title={p.title} description={p.description} image="/og/404.png" noindex>
+  <section class="container section nf">
+    <p class="eyebrow">404</p>
+    <h1>A loose thread</h1>
+    <p class="lead">We couldn't find that page. It may have moved, or the link may be mistyped.</p>
+    <div class="ctas">
+      <a class="btn btn-primary" href="/">Home</a>
+      <a class="btn btn-secondary" href="/docs/">Developer guide</a>
+      <a class="btn btn-secondary" href="/blog/">Blog</a>
+    </div>
+  </section>
+</Base>

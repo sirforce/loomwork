@@ -1,0 +1,103 @@
+{
+  "page_type": "guide",
+  "published_at": "2026-09-01T09:00:00.000Z",
+  "title": "Set availability and time-off rules",
+  "fields": {
+    "headline": "Set availability and time-off rules",
+    "summary": "Configure how staff share their availability, how far ahead it locks, which leave types you offer and how balances and blackout dates work.",
+    "audience": "admins",
+    "difficulty": "intermediate",
+    "time_minutes": 25,
+    "hero_image": "media:mock-availability.png",
+    "hero_image_alt": "A Relay availability calendar with recurring rules and weekly limits",
+    "prerequisites": [
+      "Account admin access",
+      "Team plan or above for time-off requests",
+      "Your leave policy (types of leave and how they accrue)"
+    ],
+    "steps": [
+      {
+        "title": "Set availability options",
+        "text": "<p>Go to <strong>Settings → Availability</strong>. Choose whether staff can set <strong>preferences</strong> (would rather not) as well as <strong>unavailability</strong> (can't), and whether they can set a maximum number of hours per week.</p>"
+      },
+      {
+        "title": "Choose a lock window",
+        "text": "<p>Set the <strong>lock window</strong>, the number of days ahead in which availability changes no longer apply. Fourteen days suits most teams. Inside the window, people use swaps or time-off requests instead, which you see and approve.</p>",
+        "image": "media:mock-availability.png",
+        "image_alt": "The availability calendar with a 14-day lock window"
+      },
+      {
+        "title": "Create leave types",
+        "text": "<p>Under <strong>Settings → Time off → Leave types</strong>, add the kinds of leave you offer, such as vacation, sick, personal and unpaid. For each one, choose whether it is paid, whether it needs approval, and the earning code it uses in payroll exports.</p>"
+      },
+      {
+        "title": "Set balances and accrual",
+        "text": "<p>For each paid leave type, choose how balances work: a fixed allowance each year, or accrual per hour worked or per pay period. Enter starting balances under <strong>People → Balances</strong>, or import them from a spreadsheet.</p>"
+      },
+      {
+        "title": "Add blackout dates",
+        "text": "<p>Add <strong>blackout dates</strong> for your busiest periods, such as the week before a holiday. Staff can still request time off on those dates, but they see a warning and the request always needs a manager.</p>",
+        "image": "media:retail-floor.jpg",
+        "image_alt": "Clothing racks on a retail floor before a busy season"
+      },
+      {
+        "title": "Review a request end to end",
+        "text": "<p>Ask a staff member to request a day off, then open <strong>Requests → Time off</strong>. Check that the balance, the coverage check and any overlap with other leave look right, and approve it. It appears on the schedule and blocks auto-fill for that day.</p>"
+      }
+    ],
+    "tips": "<h3>Tips</h3><ul><li>Keep sick leave separate from vacation. Managers can log a sick call on someone's behalf, and it never needs approval.</li><li>If your policy differs by location or contract type, create a <strong>leave policy</strong> for each and assign people to it.</li><li>Balances are visible to each person in the app, which cuts down on \"how many days do I have left?\" questions.</li></ul>",
+    "related_features": [
+      "@features/availability",
+      "@features/time-off"
+    ],
+    "related_guides": [
+      "@page/configure-shift-swaps-and-approvals",
+      "@page/export-hours-to-payroll"
+    ]
+  },
+  "seo": {
+    "title": "How to set availability and time-off rules in Relay",
+    "description": "Configure availability options and a lock window, create leave types and balances, and add blackout dates for your busiest weeks.",
+    "og_image": "media:mock-availability.png",
+    "og_image_alt": "A Relay availability calendar with recurring rules and weekly limits",
+    "twitter_card": "summary_large_image",
+    "schema_type": "HowTo",
+    "answer": "In Relay, admins set availability rules under Settings, including whether staff can set preferences and a lock window such as 14 days. Under Time off they create leave types with pay and earning codes, choose fixed or accruing balances, and add blackout dates. Approved leave then appears on the schedule and blocks auto-fill.",
+    "howto": {
+      "name": "Set availability and time-off rules",
+      "total_time": "PT25M",
+      "steps": [
+        {
+          "name": "Set availability options",
+          "text": "Go to Settings → Availability. Choose whether staff can set preferences (would rather not) as well as unavailability (can't), and whether they can set a maximum number of hours per week.",
+          "image": null
+        },
+        {
+          "name": "Choose a lock window",
+          "text": "Set the lock window, the number of days ahead in which availability changes no longer apply. Fourteen days suits most teams. Inside the window, people use swaps or time-off requests instead, which you see and approve.",
+          "image": "media:mock-availability.png"
+        },
+        {
+          "name": "Create leave types",
+          "text": "Under Settings → Time off → Leave types, add the kinds of leave you offer, such as vacation, sick, personal and unpaid. For each one, choose whether it is paid, whether it needs approval, and the earning code it uses in payroll exports.",
+          "image": null
+        },
+        {
+          "name": "Set balances and accrual",
+          "text": "For each paid leave type, choose how balances work: a fixed allowance each year, or accrual per hour worked or per pay period. Enter starting balances under People → Balances, or import them from a spreadsheet.",
+          "image": null
+        },
+        {
+          "name": "Add blackout dates",
+          "text": "Add blackout dates for your busiest periods, such as the week before a holiday. Staff can still request time off on those dates, but they see a warning and the request always needs a manager.",
+          "image": "media:retail-floor.jpg"
+        },
+        {
+          "name": "Review a request end to end",
+          "text": "Ask a staff member to request a day off, then open Requests → Time off. Check that the balance, the coverage check and any overlap with other leave look right, and approve it. It appears on the schedule and blocks auto-fill for that day.",
+          "image": null
+        }
+      ]
+    }
+  }
+}

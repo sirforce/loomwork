@@ -1,0 +1,148 @@
+{
+  "page_type": "itinerary",
+  "title": "Kyoto, Kōya-san and the Kumano Kodo",
+  "fields": {
+    "summary": "A week by train, bus and on foot from Kyoto’s shrines to a night in a temple on Kōya-san and two days on the Kumano Kodo pilgrimage trail, ending in a hot-spring village in the mountains of the Kii Peninsula.",
+    "hero_image": "media:kyoto-torii.jpg",
+    "hero_image_alt": "A tunnel of vermilion torii gates along a stone path in Kyoto",
+    "route_map": "media:route-kansai.png",
+    "route_map_alt": "Schematic route sketch from Kyoto to Nara and Kōya-san by rail, then to Kii-Tanabe and on foot through Chikatsuyu to Hongū and Yunomine",
+    "duration_days": 7,
+    "best_season": "Late March to May and October to November",
+    "budget_level": "moderate",
+    "pace": "moderate",
+    "countries": [
+      "Japan"
+    ],
+    "regions": [
+      "Kansai",
+      "Nara",
+      "Wakayama",
+      "Kii Peninsula"
+    ],
+    "start_point": "Kyoto",
+    "end_point": "Yunomine Onsen",
+    "total_distance_km": 450,
+    "transport": [
+      "rail",
+      "cable car",
+      "local bus",
+      "on foot"
+    ],
+    "days": [
+      {
+        "day": 1,
+        "title": "Kyoto: gates and lanes",
+        "summary": "Start where most visitors end, at the gates of Fushimi Inari, but at dawn.",
+        "morning": "Walk up through the torii of Fushimi Inari before seven, when the paths are quiet. The upper loop takes two to three hours and empties out the higher you go.",
+        "afternoon": "Take the train back towards Gion and walk the lanes of Higashiyama, slowly, with stops for tea.",
+        "evening": "Walk along the Kamo River at dusk, when the restaurants along its banks light up.",
+        "overnight": "Small inn in central Kyoto",
+        "distance_km": 10,
+        "image": "media:kyoto-torii.jpg",
+        "image_alt": "A tunnel of vermilion torii gates along a stone path in Kyoto",
+        "destination": "@destinations/kyoto"
+      },
+      {
+        "day": 2,
+        "title": "Kyoto: bamboo and gold",
+        "summary": "The west and north of the city, timed to miss the crowds.",
+        "morning": "Be in the Arashiyama bamboo grove by eight, then walk on to the quieter temples further up the hillside.",
+        "afternoon": "Cross town by bus to Kinkaku-ji, the gold-leafed pavilion on its pond, and then to the moss and raked gravel of the smaller Zen gardens nearby.",
+        "evening": "Eat at a counter in Nishiki Market’s side streets before the shutters come down, early by European standards.",
+        "overnight": "Small inn in central Kyoto",
+        "distance_km": 15,
+        "image": "media:kyoto-bamboo.jpg",
+        "image_alt": "Tall green bamboo stems in a dense grove",
+        "destination": "@destinations/kyoto"
+      },
+      {
+        "day": 3,
+        "title": "Nara",
+        "summary": "An ancient capital an hour away by train, with deer in the park and a giant bronze Buddha.",
+        "morning": "Take an early train to Nara. Walk through the park to Tōdai-ji and its vast wooden hall before the school groups arrive.",
+        "afternoon": "Follow the lantern-lined paths to Kasuga Taisha and the forest behind it, then wander the old merchant quarter of Naramachi.",
+        "evening": "Nara is quiet after the day-trippers leave. Stay the night and walk the park in the cool of the evening.",
+        "overnight": "Guesthouse in Nara",
+        "distance_km": 45
+      },
+      {
+        "day": 4,
+        "title": "Up to Kōya-san",
+        "summary": "A mountain-top town of more than a hundred temples, reached by train and cable car.",
+        "morning": "Travel via Osaka and take the private railway up into the hills, then the cable car to Kōya-san at about 800 m.",
+        "afternoon": "Check in to a temple lodging, where monks serve shōjin ryōri, Buddhist vegetarian food, in your room. Walk to the Danjō Garan, the town’s central temple complex.",
+        "evening": "Walk the two-kilometre path through Okunoin, a cemetery of moss-covered stones under ancient cedars. It is at its most moving after dark, with lanterns along the way.",
+        "overnight": "Temple lodging on Kōya-san",
+        "distance_km": 120
+      },
+      {
+        "day": 5,
+        "title": "Down to the coast",
+        "summary": "Morning prayers, then a long, scenic rail day to Kii-Tanabe, gateway to the Kumano Kodo.",
+        "morning": "Join the early morning service in your temple, then take the cable car and train back down the mountain.",
+        "afternoon": "Change trains for the limited express south along the Kii coast to Kii-Tanabe. The journey takes most of the afternoon.",
+        "evening": "Pick up maps and bus times at the tourist office near the station and repack: from here, you carry what you need for two days on the trail.",
+        "overnight": "Business hotel or guesthouse in Tanabe",
+        "distance_km": 190
+      },
+      {
+        "day": 6,
+        "title": "Takijiri to Chikatsuyu",
+        "summary": "The first day on the Nakahechi route of the Kumano Kodo, a pilgrimage trail more than a thousand years old.",
+        "morning": "Take the bus to Takijiri-ōji, the traditional entrance to the mountains. The trail climbs steeply from the start, over roots and stone steps.",
+        "afternoon": "Walk through cedar and cypress forest past small roadside shrines, called ōji, and the occasional tea house clearing. Allow six to seven hours for about 13 km.",
+        "evening": "Soak in the bath at a family-run inn in Chikatsuyu and eat what the owners cook.",
+        "overnight": "Family-run inn in Chikatsuyu",
+        "distance_km": 13
+      },
+      {
+        "day": 7,
+        "title": "To Hongū and the hot springs",
+        "summary": "Bus part of the way, then walk the last, finest section into Kumano Hongū Taisha.",
+        "morning": "Take the morning bus to Hosshinmon-ōji and walk the last 7 km to Hongū through farmland and forest.",
+        "afternoon": "Visit Kumano Hongū Taisha and the giant torii on the river flats at Ōyunohara, where the shrine stood until a flood in 1889.",
+        "evening": "Walk the short Dainichi-goe path over the hill to Yunomine, one of Japan’s oldest hot-spring villages, and soak until you can no longer feel the trail.",
+        "overnight": "Hot-spring inn in Yunomine",
+        "distance_km": 55
+      }
+    ],
+    "know_before": "<h3>Seasons</h3><p>Spring and autumn are mild and beautiful, and busy in Kyoto. Summer is hot and humid, with typhoons possible from August to October. Winter is quiet and cold on Kōya-san.</p><h3>Bookings</h3><p>Book temple lodging on Kōya-san and inns along the Kumano Kodo well in advance: there are only a few in each village. Many will send your bag ahead to the next inn for a fee.</p><h3>Money</h3><p>Carry cash. Small inns and rural buses do not always take cards.</p><h3>Getting around</h3><p>A rechargeable transport card works on most trains and city buses. Check rural bus times the night before: some run only a few times a day.</p><h3>What to pack</h3><ul><li>Light, broken-in walking shoes; the trail is rooty and slippery when wet</li><li>An umbrella and a rain jacket</li><li>Socks without holes, for the many places where you take your shoes off</li></ul>",
+    "gallery": [
+      "media:kyoto-torii.jpg",
+      "media:kyoto-bamboo.jpg",
+      "media:kyoto-golden-pavilion.jpg"
+    ],
+    "gallery_alt": [
+      "Stone path through a tunnel of inscribed vermilion torii gates",
+      "Tall green bamboo stalks rising from a leaf-strewn forest floor",
+      "The gold-leafed Kinkaku-ji pavilion reflected in a pond framed by pines"
+    ],
+    "destinations": [
+      "@destinations/kyoto"
+    ],
+    "related_itineraries": [
+      "@page/dolomites-alta-via-1",
+      "@page/marrakech-to-the-high-atlas"
+    ]
+  },
+  "seo": {
+    "title": "Kyoto, Kōya-san and the Kumano Kodo in 7 days",
+    "description": "A week from Kyoto’s shrines to a temple stay on Kōya-san and two days on the Kumano Kodo, ending at a hot spring. Trains, inns and walking times.",
+    "og_image": "media:kyoto-torii.jpg",
+    "og_image_alt": "A tunnel of vermilion torii gates along a stone path in Kyoto",
+    "schema_type": "TouristTrip",
+    "focus_keyword": "Kumano Kodo itinerary",
+    "answer": "In seven days you can see Kyoto, Nara and Kōya-san and still walk two days of the Kumano Kodo. Spend two days in Kyoto, one in Nara, a night in a temple on Kōya-san, then take the train to Kii-Tanabe and walk from Takijiri to Hongū, ending at the Yunomine hot springs.",
+    "faq": [
+      {
+        "question": "When is the best time to walk the Kumano Kodo?",
+        "answer": "Spring and autumn, from late March to May and October to November. Summer is hot and humid, and the trail can be slippery after heavy rain at any time of year."
+      },
+      {
+        "question": "Do I need a guide for the Kumano Kodo?",
+        "answer": "No. The Nakahechi route is well signposted in English and Japanese. Book your inns ahead and carry a map and the bus timetable."
+      }
+    ]
+  }
+}

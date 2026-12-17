@@ -1,0 +1,86 @@
+{
+  "page_type": "landing-page",
+  "title": "FAQ",
+  "fields": {
+    "headline": "Questions about the Volta One, answered",
+    "subheadline": "Deposits, delivery, range, sizing, servicing and test rides.",
+    "primary_cta_label": "Contact us",
+    "primary_cta_url": "/contact",
+    "sections": [
+      {
+        "type": "faq_list",
+        "fields": {
+          "heading": "Pre-orders",
+          "faqs": [
+            "@faqs/how-does-the-deposit-work",
+            "@faqs/when-will-my-bike-ship",
+            "@faqs/can-i-change-colour-or-size"
+          ]
+        }
+      },
+      {
+        "type": "faq_list",
+        "fields": {
+          "heading": "Riding",
+          "faqs": [
+            "@faqs/how-far-does-it-go",
+            "@faqs/which-size-am-i",
+            "@faqs/is-it-legal-on-bike-paths"
+          ]
+        }
+      },
+      {
+        "type": "faq_list",
+        "fields": {
+          "heading": "Owning a Volta One",
+          "faqs": [
+            "@faqs/how-do-i-service-it",
+            "@faqs/what-does-a-test-ride-involve"
+          ]
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "FAQ: deposits, range, sizing and test rides | Volta",
+    "description": "Answers about the Volta One deposit, delivery, range per charge, frame sizes, bike-path rules, servicing and what a test ride involves.",
+    "og_image": "media:og-faq.png",
+    "og_image_alt": "Volta FAQ: questions about the Volta One, answered",
+    "twitter_card": "summary_large_image",
+    "schema_type": "FAQPage",
+    "faq": [
+      {
+        "question": "How does the pre-order deposit work?",
+        "answer": "A 150 USD deposit reserves a Volta One in your colour and frame size. It comes off the price when the bike ships, and it is fully refundable until then. This is a demo site: the deposit runs through a test checkout and nothing is charged."
+      },
+      {
+        "question": "When will my bike ship?",
+        "answer": "The first bikes are planned to ship in spring 2027, in the order deposits were placed. We email a delivery window four weeks ahead. (Volta is fictional, so no bike will actually ship.)"
+      },
+      {
+        "question": "Can I change the colour or size later?",
+        "answer": "Yes. You can change the colour or frame size at any time before your bike is built, from the link in your confirmation email."
+      },
+      {
+        "question": "How far does it go on a charge?",
+        "answer": "Up to 120 km in Eco, about 90 km in Tour and 60 km in Boost, for a 75 kg rider on mixed city roads. Cold weather, hills, headwind and heavy loads shorten it."
+      },
+      {
+        "question": "Which frame size am I?",
+        "answer": "Small fits riders from 160 to 172 cm, medium 170 to 184 cm and large 182 to 196 cm. Between two sizes, take the smaller one for a more upright ride or the larger for a longer one, or book a test ride."
+      },
+      {
+        "question": "Is it legal on bike paths?",
+        "answer": "The Volta One ships as a class 3 e-bike (assist up to 32 km/h) and can be set to 25 km/h for places where that is the limit. Check the rules where you ride."
+      },
+      {
+        "question": "How do I get it serviced?",
+        "answer": "The belt and the hub need almost no maintenance. We recommend a check every 5,000 km at a partner workshop; the motor and battery have a two-year warranty, the frame a lifetime one."
+      },
+      {
+        "question": "What does a test ride involve?",
+        "answer": "Thirty minutes with a guide on a set loop, after a quick fit. Bring closed shoes; we provide a helmet. Test rides are free."
+      }
+    ]
+  }
+}

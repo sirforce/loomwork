@@ -1,0 +1,272 @@
+[
+  {
+    "id": "screenshots/admin/api-keys",
+    "theme": "dark",
+    "src": "/images/screenshots/admin/api-keys-dark.jpg",
+    "alt": "Loomwork Admin UI, API keys (values masked), with the Ember & Oak Coffee sample content (dark mode)",
+    "width": 1440,
+    "height": 900,
+    "purpose": "Demo gallery: Admin UI API keys (values masked)"
+  },
+  {
+    "id": "screenshots/admin/api-keys",
+    "theme": "light",
+    "src": "/images/screenshots/admin/api-keys-light.jpg",
+    "alt": "Loomwork Admin UI, API keys (values masked), with the Ember & Oak Coffee sample content (light mode)",
+    "width": 1440,
+    "height": 900,
+    "purpose": "Demo gallery: Admin UI API keys (values masked)"
+  },
+  {
+    "id": "screenshots/admin/backups",
+    "theme": "dark",
+    "src": "/images/screenshots/admin/backups-dark.jpg",
+    "alt": "Loomwork Admin UI, backups, export and import, with the Ember & Oak Coffee sample content (dark mode)",
+    "width": 1440,
+    "height": 900,
+    "purpose": "Demo gallery: Admin UI backups, export and import"
+  },
+  {
+    "id": "screenshots/admin/backups",
+    "theme": "light",
+    "src": "/images/screenshots/admin/backups-light.jpg",
+    "alt": "Loomwork Admin UI, backups, export and import, with the Ember & Oak Coffee sample content (light mode)",
+    "width": 1440,
+    "height": 900,
+    "purpose": "Demo gallery: Admin UI backups, export and import"
+  },
+  {
+    "id": "screenshots/admin/collections",
+    "theme": "dark",
+    "src": "/images/screenshots/admin/collections-dark.jpg",
+    "alt": "Loomwork Admin UI, collections, with the Ember & Oak Coffee sample content (dark mode)",
+    "width": 1440,
+    "height": 900,
+    "purpose": "Demo gallery: Admin UI collections"
+  },
+  {
+    "id": "screenshots/admin/collections",
+    "theme": "light",
+    "src": "/images/screenshots/admin/collections-light.jpg",
+    "alt": "Loomwork Admin UI, collections, with the Ember & Oak Coffee sample content (light mode)",
+    "width": 1440,
+    "height": 900,
+    "purpose": "Demo gallery: Admin UI collections"
+  },
+  {
+    "id": "screenshots/admin/dashboard",
+    "theme": "dark",
+    "src": "/images/screenshots/admin/dashboard-dark.jpg",
+    "alt": "Loomwork Admin UI, the dashboard, with the Ember & Oak Coffee sample content (dark mode)",
+    "width": 1440,
+    "height": 900,
+    "purpose": "Demo gallery: Admin UI the dashboard"
+  },
+  {
+    "id": "screenshots/admin/dashboard",
+    "theme": "light",
+    "src": "/images/screenshots/admin/dashboard-light.jpg",
+    "alt": "Loomwork Admin UI, the dashboard, with the Ember & Oak Coffee sample content (light mode)",
+    "width": 1440,
+    "height": 900,
+    "purpose": "Demo gallery: Admin UI the dashboard"
+  },
+  {
+    "id": "screenshots/admin/environments",
+    "theme": "dark",
+    "src": "/images/screenshots/admin/environments-dark.jpg",
+    "alt": "Loomwork Admin UI, environment settings, with the Ember & Oak Coffee sample content (dark mode)",
+    "width": 1440,
+    "height": 900,
+    "purpose": "Demo gallery: Admin UI environment settings"
+  },
+  {
+    "id": "screenshots/admin/environments",
+    "theme": "light",
+    "src": "/images/screenshots/admin/environments-light.jpg",
+    "alt": "Loomwork Admin UI, environment settings, with the Ember & Oak Coffee sample content (light mode)",
+    "width": 1440,
+    "height": 900,
+    "purpose": "Demo gallery: Admin UI environment settings"
+  },
+  {
+    "id": "screenshots/admin/media",
+    "theme": "dark",
+    "src": "/images/screenshots/admin/media-dark.jpg",
+    "alt": "Loomwork Admin UI, the media library, with the Ember & Oak Coffee sample content (dark mode)",
+    "width": 1440,
+    "height": 900,
+    "purpose": "Demo gallery: Admin UI the media library"
+  },
+  {
+    "id": "screenshots/admin/media",
+    "theme": "light",
+    "src": "/images/screenshots/admin/media-light.jpg",
+    "alt": "Loomwork Admin UI, the media library, with the Ember & Oak Coffee sample content (light mode)",
+    "width": 1440,
+    "height": 900,
+    "purpose": "Demo gallery: Admin UI the media library"
+  },
+  {
+    "id": "screenshots/admin/page-editor",
+    "theme": "dark",
+    "src": "/images/screenshots/admin/page-editor-dark.jpg",
+    "alt": "Loomwork Admin UI, the page editor, with the Ember & Oak Coffee sample content (dark mode)",
+    "width": 1440,
+    "height": 900,
+    "purpose": "Demo gallery: Admin UI the page editor"
+  },
+  {
+    "id": "screenshots/admin/page-editor",
+    "theme": "light",
+    "src": "/images/screenshots/admin/page-editor-light.jpg",
+    "alt": "Loomwork Admin UI, the page editor, with the Ember & Oak Coffee sample content (light mode)",
+    "width": 1440,
+    "height": 900,
+    "purpose": "Demo gallery: Admin UI the page editor"
+  },
+  {
+    "id": "screenshots/admin/page-seo",
+    "theme": "dark",
+    "src": "/images/screenshots/admin/page-seo-dark.jpg",
+    "alt": "Loomwork Admin UI, the SEO tab of the page editor, with the Ember & Oak Coffee sample content (dark mode)",
+    "width": 1440,
+    "height": 900,
+    "purpose": "Demo gallery: Admin UI the SEO tab of the page editor"
+  },
+  {
+    "id": "screenshots/admin/page-seo",
+    "theme": "light",
+    "src": "/images/screenshots/admin/page-seo-light.jpg",
+    "alt": "Loomwork Admin UI, the SEO tab of the page editor, with the Ember & Oak Coffee sample content (light mode)",
+    "width": 1440,
+    "height": 900,
+    "purpose": "Demo gallery: Admin UI the SEO tab of the page editor"
+  },
+  {
+    "id": "screenshots/admin/pages",
+    "theme": "dark",
+    "src": "/images/screenshots/admin/pages-dark.jpg",
+    "alt": "Loomwork Admin UI, the pages list, with the Ember & Oak Coffee sample content (dark mode)",
+    "width": 1440,
+    "height": 900,
+    "purpose": "Demo gallery: Admin UI the pages list"
+  },
+  {
+    "id": "screenshots/admin/pages",
+    "theme": "light",
+    "src": "/images/screenshots/admin/pages-light.jpg",
+    "alt": "Loomwork Admin UI, the pages list, with the Ember & Oak Coffee sample content (light mode)",
+    "width": 1440,
+    "height": 900,
+    "purpose": "Demo gallery: Admin UI the pages list"
+  },
+  {
+    "id": "screenshots/admin/posts",
+    "theme": "dark",
+    "src": "/images/screenshots/admin/posts-dark.jpg",
+    "alt": "Loomwork Admin UI, the blog posts list, with the Ember & Oak Coffee sample content (dark mode)",
+    "width": 1440,
+    "height": 900,
+    "purpose": "Demo gallery: Admin UI the blog posts list"
+  },
+  {
+    "id": "screenshots/admin/posts",
+    "theme": "light",
+    "src": "/images/screenshots/admin/posts-light.jpg",
+    "alt": "Loomwork Admin UI, the blog posts list, with the Ember & Oak Coffee sample content (light mode)",
+    "width": 1440,
+    "height": 900,
+    "purpose": "Demo gallery: Admin UI the blog posts list"
+  },
+  {
+    "id": "screenshots/admin/seo-audit",
+    "theme": "dark",
+    "src": "/images/screenshots/admin/seo-audit-dark.jpg",
+    "alt": "Loomwork Admin UI, the SEO audit, with the Ember & Oak Coffee sample content (dark mode)",
+    "width": 1440,
+    "height": 900,
+    "purpose": "Demo gallery: Admin UI the SEO audit"
+  },
+  {
+    "id": "screenshots/admin/seo-audit",
+    "theme": "light",
+    "src": "/images/screenshots/admin/seo-audit-light.jpg",
+    "alt": "Loomwork Admin UI, the SEO audit, with the Ember & Oak Coffee sample content (light mode)",
+    "width": 1440,
+    "height": 900,
+    "purpose": "Demo gallery: Admin UI the SEO audit"
+  },
+  {
+    "id": "screenshots/admin/seo-settings",
+    "theme": "dark",
+    "src": "/images/screenshots/admin/seo-settings-dark.jpg",
+    "alt": "Loomwork Admin UI, site SEO settings, with the Ember & Oak Coffee sample content (dark mode)",
+    "width": 1440,
+    "height": 900,
+    "purpose": "Demo gallery: Admin UI site SEO settings"
+  },
+  {
+    "id": "screenshots/admin/seo-settings",
+    "theme": "light",
+    "src": "/images/screenshots/admin/seo-settings-light.jpg",
+    "alt": "Loomwork Admin UI, site SEO settings, with the Ember & Oak Coffee sample content (light mode)",
+    "width": 1440,
+    "height": 900,
+    "purpose": "Demo gallery: Admin UI site SEO settings"
+  },
+  {
+    "id": "screenshots/sites/coffee-brew-guide-desktop",
+    "theme": "light",
+    "src": "/images/screenshots/sites/coffee-brew-guide-desktop.jpg",
+    "alt": "Ember & Oak Coffee demo site (Next.js starter), brew guide page on a desktop",
+    "width": 1440,
+    "height": 900,
+    "purpose": "Demo gallery: coffee site, brew-guide, desktop"
+  },
+  {
+    "id": "screenshots/sites/coffee-brew-guide-mobile",
+    "theme": "light",
+    "src": "/images/screenshots/sites/coffee-brew-guide-mobile.jpg",
+    "alt": "Ember & Oak Coffee demo site (Next.js starter), brew guide page on a phone",
+    "width": 780,
+    "height": 1688,
+    "purpose": "Demo gallery: coffee site, brew-guide, mobile"
+  },
+  {
+    "id": "screenshots/sites/coffee-home-desktop",
+    "theme": "light",
+    "src": "/images/screenshots/sites/coffee-home-desktop.jpg",
+    "alt": "Ember & Oak Coffee demo site (Next.js starter), home page on a desktop",
+    "width": 1440,
+    "height": 900,
+    "purpose": "Demo gallery: coffee site, home, desktop"
+  },
+  {
+    "id": "screenshots/sites/coffee-home-mobile",
+    "theme": "light",
+    "src": "/images/screenshots/sites/coffee-home-mobile.jpg",
+    "alt": "Ember & Oak Coffee demo site (Next.js starter), home page on a phone",
+    "width": 780,
+    "height": 1688,
+    "purpose": "Demo gallery: coffee site, home, mobile"
+  },
+  {
+    "id": "screenshots/sites/coffee-product-desktop",
+    "theme": "light",
+    "src": "/images/screenshots/sites/coffee-product-desktop.jpg",
+    "alt": "Ember & Oak Coffee demo site (Next.js starter), product page on a desktop",
+    "width": 1440,
+    "height": 900,
+    "purpose": "Demo gallery: coffee site, product, desktop"
+  },
+  {
+    "id": "screenshots/sites/coffee-product-mobile",
+    "theme": "light",
+    "src": "/images/screenshots/sites/coffee-product-mobile.jpg",
+    "alt": "Ember & Oak Coffee demo site (Next.js starter), product page on a phone",
+    "width": 780,
+    "height": 1688,
+    "purpose": "Demo gallery: coffee site, product, mobile"
+  }
+]

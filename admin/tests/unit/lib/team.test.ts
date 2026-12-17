@@ -1,0 +1,492 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+// Mock prisma
+vi.mock('../../../src/lib/db', () => ({
+  prisma: {
+    tenantMember: {
+      findMany: vi.fn(),
+      findFirst: vi.fn(),
+      findUnique: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+      delete: vi.fn(),
+      count: vi.fn(),
+    },
+    invite: {
+      findMany: vi.fn(),
+      findFirst: vi.fn(),
+      findUnique: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+      delete: vi.fn(),
+    },
+    user: {
+      findUnique: vi.fn(),
+    },
+    $transaction: vi.fn(),
+  },
+}));
+
+// Mock hasMinimumRole
+vi.mock('../../../src/lib/permissions', () => ({
+  hasMinimumRole: vi.fn(),
+}));
+
+import { prisma } from '../../../src/lib/db';
+import {
+  listMembers,
+  listInvites,
+  inviteMember,
+  cancelInvite,
+  resendInvite,
+  getInviteByToken,
+  acceptInvite,
+  updateMember,
+  removeMember,
+  transferOwnership,
+} from '../../../src/lib/team';
+
+describe('Team Service', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  describe('listMembers', () => {
+    it('returns all members for a tenant', async () => {
+      const mockMembers = [
+        {
+          id: 'member-1',
+          role: 'OWNER',
+          user: { id: 'user-1', email: 'owner@test.com', name: 'Owner', image: null },
+          environmentAccess: [],
+        },
+        {
+          id: 'member-2',
+          role: 'EDITOR',
+          user: { id: 'user-2', email: 'editor@test.com', name: 'Editor', image: null },
+          environmentAccess: [{ environmentId: 'env-1', role: 'VIEWER' }],
+        },
+      ];
+
+      vi.mocked(prisma.tenantMember.findMany).mockResolvedValue(mockMembers as never);
+
+      const result = await listMembers('tenant-1');
+
+      expect(result).toEqual(mockMembers);
+      expect(prisma.tenantMember.findMany).toHaveBeenCalledWith({
+        where: { tenantId: 'tenant-1' },
+        include: {
+          user: {
+            select: { id: true, email: true, name: true, image: true },
+          },
+          environmentAccess: {
+            select: { environmentId: true, role: true },
+          },
+        },
+        orderBy: { createdAt: 'asc' },
+      });
+    });
+  });
+
+  describe('listInvites', () => {
+    it('returns pending invites for a tenant', async () => {
+      const mockInvites = [
+        {
+          id: 'invite-1',
+          email: 'new@test.com',
+          role: 'EDITOR',
+          sender: { name: 'Owner', email: 'owner@test.com' },
+          environmentAccess: [],
+        },
+      ];
+
+      vi.mocked(prisma.invite.findMany).mockResolvedValue(mockInvites as never);
+
+      const result = await listInvites('tenant-1');
+
+      expect(result).toEqual(mockInvites);
+      expect(prisma.invite.findMany).toHaveBeenCalled();
+    });
+  });
+
+  describe('inviteMember', () => {
+    it('creates an invite for a new email', async () => {
+      vi.mocked(prisma.tenantMember.findFirst).mockResolvedValue(null);
+      vi.mocked(prisma.invite.findFirst).mockResolvedValue(null);
+      vi.mocked(prisma.invite.create).mockResolvedValue({
+        id: 'invite-1',
+        email: 'new@test.com',
+        role: 'EDITOR',
+        token: 'secure-token',
+        tenant: { name: 'Test Tenant' },
+        sender: { name: 'Owner', email: 'owner@test.com' },
+        environmentAccess: [],
+      } as never);
+
+      const result = await inviteMember('tenant-1', 'user-1', {
+        email: 'new@test.com',
+        role: 'EDITOR',
+      });
+
+      expect(result.email).toBe('new@test.com');
+      expect(prisma.invite.create).toHaveBeenCalled();
+    });
+
+    it('throws if user is already a member', async () => {
+      vi.mocked(prisma.tenantMember.findFirst).mockResolvedValue({
+        id: 'member-1',
+      } as never);
+
+      await expect(
+        inviteMember('tenant-1', 'user-1', {
+          email: 'existing@test.com',
+          role: 'EDITOR',
+        })
+      ).rejects.toThrow('User is already a member of this tenant');
+    });
+
+    it('throws if invite is already pending', async () => {
+      vi.mocked(prisma.tenantMember.findFirst).mockResolvedValue(null);
+      vi.mocked(prisma.invite.findFirst).mockResolvedValue({
+        id: 'invite-1',
+      } as never);
+
+      await expect(
+        inviteMember('tenant-1', 'user-1', {
+          email: 'pending@test.com',
+          role: 'EDITOR',
+        })
+      ).rejects.toThrow('An invite is already pending for this email');
+    });
+  });
+
+  describe('cancelInvite', () => {
+    it('deletes a pending invite', async () => {
+      vi.mocked(prisma.invite.findFirst).mockResolvedValue({
+        id: 'invite-1',
+        tenantId: 'tenant-1',
+        acceptedAt: null,
+      } as never);
+      vi.mocked(prisma.invite.delete).mockResolvedValue({} as never);
+
+      await cancelInvite('tenant-1', 'invite-1');
+
+      expect(prisma.invite.delete).toHaveBeenCalledWith({
+        where: { id: 'invite-1' },
+      });
+    });
+
+    it('throws if invite not found', async () => {
+      vi.mocked(prisma.invite.findFirst).mockResolvedValue(null);
+
+      await expect(cancelInvite('tenant-1', 'invite-1')).rejects.toThrow(
+        'Invite not found'
+      );
+    });
+  });
+
+  describe('resendInvite', () => {
+    it('updates invite with new expiry and token', async () => {
+      vi.mocked(prisma.invite.findFirst).mockResolvedValue({
+        id: 'invite-1',
+        tenantId: 'tenant-1',
+        acceptedAt: null,
+      } as never);
+      vi.mocked(prisma.invite.update).mockResolvedValue({
+        id: 'invite-1',
+        email: 'test@test.com',
+        tenant: { name: 'Test' },
+        sender: { name: 'Owner', email: 'owner@test.com' },
+      } as never);
+
+      const result = await resendInvite('tenant-1', 'invite-1');
+
+      expect(result.email).toBe('test@test.com');
+      expect(prisma.invite.update).toHaveBeenCalled();
+    });
+  });
+
+  describe('getInviteByToken', () => {
+    it('returns invite with tenant and sender info', async () => {
+      const mockInvite = {
+        id: 'invite-1',
+        token: 'token-123',
+        tenant: { name: 'Test Tenant' },
+        sender: { name: 'Owner', email: 'owner@test.com' },
+        environmentAccess: [],
+      };
+
+      vi.mocked(prisma.invite.findUnique).mockResolvedValue(mockInvite as never);
+
+      const result = await getInviteByToken('token-123');
+
+      expect(result).toEqual(mockInvite);
+    });
+
+    it('returns null for invalid token', async () => {
+      vi.mocked(prisma.invite.findUnique).mockResolvedValue(null);
+
+      const result = await getInviteByToken('invalid-token');
+
+      expect(result).toBeNull();
+    });
+  });
+
+  describe('acceptInvite', () => {
+    it('creates membership and marks invite as accepted', async () => {
+      const now = new Date();
+      const futureDate = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+
+      vi.mocked(prisma.invite.findUnique).mockResolvedValue({
+        id: 'invite-1',
+        email: 'new@test.com',
+        tenantId: 'tenant-1',
+        role: 'EDITOR',
+        expiresAt: futureDate,
+        acceptedAt: null,
+        environmentAccess: [],
+      } as never);
+
+      vi.mocked(prisma.user.findUnique).mockResolvedValue({
+        id: 'user-1',
+        email: 'new@test.com',
+      } as never);
+
+      const mockMember = { id: 'member-1', role: 'EDITOR' };
+      vi.mocked(prisma.$transaction).mockImplementation(async (callback) => {
+        if (typeof callback === 'function') {
+          return callback({
+            tenantMember: { create: vi.fn().mockResolvedValue(mockMember) },
+            invite: { update: vi.fn().mockResolvedValue({}) },
+          } as never);
+        }
+        return mockMember;
+      });
+
+      const result = await acceptInvite('token-123', 'user-1');
+
+      expect(result).toEqual(mockMember);
+    });
+
+    it('throws if invite not found', async () => {
+      vi.mocked(prisma.invite.findUnique).mockResolvedValue(null);
+
+      await expect(acceptInvite('invalid-token', 'user-1')).rejects.toThrow(
+        'Invite not found'
+      );
+    });
+
+    it('throws if invite has expired', async () => {
+      const pastDate = new Date(Date.now() - 1000);
+
+      vi.mocked(prisma.invite.findUnique).mockResolvedValue({
+        id: 'invite-1',
+        expiresAt: pastDate,
+        acceptedAt: null,
+        environmentAccess: [],
+      } as never);
+
+      await expect(acceptInvite('token-123', 'user-1')).rejects.toThrow(
+        'Invite has expired'
+      );
+    });
+
+    it('throws if invite already accepted', async () => {
+      const futureDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+
+      vi.mocked(prisma.invite.findUnique).mockResolvedValue({
+        id: 'invite-1',
+        expiresAt: futureDate,
+        acceptedAt: new Date(),
+        environmentAccess: [],
+      } as never);
+
+      await expect(acceptInvite('token-123', 'user-1')).rejects.toThrow(
+        'Invite has already been accepted'
+      );
+    });
+
+    it('throws if email does not match', async () => {
+      const futureDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+
+      vi.mocked(prisma.invite.findUnique).mockResolvedValue({
+        id: 'invite-1',
+        email: 'invited@test.com',
+        expiresAt: futureDate,
+        acceptedAt: null,
+        environmentAccess: [],
+      } as never);
+
+      vi.mocked(prisma.user.findUnique).mockResolvedValue({
+        id: 'user-1',
+        email: 'different@test.com',
+      } as never);
+
+      await expect(acceptInvite('token-123', 'user-1')).rejects.toThrow(
+        'Email does not match invite'
+      );
+    });
+  });
+
+  describe('updateMember', () => {
+    it('updates member role and environment access', async () => {
+      vi.mocked(prisma.tenantMember.findUnique).mockResolvedValue({
+        id: 'member-1',
+        tenantId: 'tenant-1',
+        userId: 'user-2',
+        role: 'EDITOR',
+      } as never);
+
+      vi.mocked(prisma.tenantMember.update).mockResolvedValue({
+        id: 'member-1',
+        role: 'ADMIN',
+        user: { id: 'user-2', email: 'user@test.com', name: 'User', image: null },
+        environmentAccess: [],
+      } as never);
+
+      const result = await updateMember(
+        'tenant-1',
+        'member-1',
+        { role: 'ADMIN' },
+        'user-1'
+      );
+
+      expect(result.role).toBe('ADMIN');
+    });
+
+    it('throws if member not found', async () => {
+      vi.mocked(prisma.tenantMember.findUnique).mockResolvedValue(null);
+
+      await expect(
+        updateMember('tenant-1', 'member-1', { role: 'ADMIN' }, 'user-1')
+      ).rejects.toThrow('Member not found');
+    });
+
+    it('throws when trying to change owner role', async () => {
+      vi.mocked(prisma.tenantMember.findUnique).mockResolvedValue({
+        id: 'member-1',
+        tenantId: 'tenant-1',
+        role: 'OWNER',
+      } as never);
+
+      await expect(
+        updateMember('tenant-1', 'member-1', { role: 'ADMIN' }, 'user-1')
+      ).rejects.toThrow('Cannot change owner role');
+    });
+
+    it('throws when trying to demote the only owner (owner check first)', async () => {
+      // Note: The code checks if role is OWNER and being changed first,
+      // before checking if it's the only owner. So this test verifies
+      // that owner role cannot be changed at all.
+      vi.mocked(prisma.tenantMember.findUnique).mockResolvedValue({
+        id: 'member-1',
+        tenantId: 'tenant-1',
+        userId: 'user-1',
+        role: 'OWNER',
+      } as never);
+      vi.mocked(prisma.tenantMember.count).mockResolvedValue(1);
+
+      await expect(
+        updateMember('tenant-1', 'member-1', { role: 'ADMIN' }, 'user-1')
+      ).rejects.toThrow('Cannot change owner role');
+    });
+  });
+
+  describe('removeMember', () => {
+    it('deletes a member', async () => {
+      vi.mocked(prisma.tenantMember.findUnique).mockResolvedValue({
+        id: 'member-1',
+        tenantId: 'tenant-1',
+        userId: 'user-2',
+        role: 'EDITOR',
+      } as never);
+      vi.mocked(prisma.tenantMember.delete).mockResolvedValue({} as never);
+
+      await removeMember('tenant-1', 'member-1', 'user-1');
+
+      expect(prisma.tenantMember.delete).toHaveBeenCalledWith({
+        where: { id: 'member-1' },
+      });
+    });
+
+    it('throws if member not found', async () => {
+      vi.mocked(prisma.tenantMember.findUnique).mockResolvedValue(null);
+
+      await expect(
+        removeMember('tenant-1', 'member-1', 'user-1')
+      ).rejects.toThrow('Member not found');
+    });
+
+    it('throws when trying to remove owner', async () => {
+      vi.mocked(prisma.tenantMember.findUnique).mockResolvedValue({
+        id: 'member-1',
+        tenantId: 'tenant-1',
+        role: 'OWNER',
+      } as never);
+
+      await expect(
+        removeMember('tenant-1', 'member-1', 'user-1')
+      ).rejects.toThrow('Cannot remove tenant owner');
+    });
+
+    it('throws when trying to remove yourself', async () => {
+      vi.mocked(prisma.tenantMember.findUnique).mockResolvedValue({
+        id: 'member-1',
+        tenantId: 'tenant-1',
+        userId: 'user-1',
+        role: 'EDITOR',
+      } as never);
+
+      await expect(
+        removeMember('tenant-1', 'member-1', 'user-1')
+      ).rejects.toThrow('Cannot remove yourself');
+    });
+  });
+
+  describe('transferOwnership', () => {
+    it('transfers ownership to another member', async () => {
+      vi.mocked(prisma.tenantMember.findFirst)
+        .mockResolvedValueOnce({
+          id: 'member-1',
+          tenantId: 'tenant-1',
+          userId: 'user-1',
+          role: 'OWNER',
+        } as never)
+        .mockResolvedValueOnce({
+          id: 'member-2',
+          tenantId: 'tenant-1',
+          userId: 'user-2',
+          role: 'ADMIN',
+        } as never);
+
+      vi.mocked(prisma.$transaction).mockResolvedValue([{}, {}]);
+
+      await transferOwnership('tenant-1', 'user-2', 'user-1');
+
+      expect(prisma.$transaction).toHaveBeenCalled();
+    });
+
+    it('throws if current user is not owner', async () => {
+      vi.mocked(prisma.tenantMember.findFirst).mockResolvedValue(null);
+
+      await expect(
+        transferOwnership('tenant-1', 'user-2', 'user-1')
+      ).rejects.toThrow('Only the owner can transfer ownership');
+    });
+
+    it('throws if new owner is not a member', async () => {
+      vi.mocked(prisma.tenantMember.findFirst)
+        .mockResolvedValueOnce({
+          id: 'member-1',
+          tenantId: 'tenant-1',
+          userId: 'user-1',
+          role: 'OWNER',
+        } as never)
+        .mockResolvedValueOnce(null);
+
+      await expect(
+        transferOwnership('tenant-1', 'user-2', 'user-1')
+      ).rejects.toThrow('New owner must be a member of the tenant');
+    });
+  });
+});

@@ -1,0 +1,189 @@
+[
+  {
+    "id": "how-does-a-project-start",
+    "fields": {
+      "question": "How does a project start?",
+      "slug": "how-does-a-project-start",
+      "answer": "<p>With a 45-minute call about what you are trying to change, then a written proposal within a week. The proposal sets out phases, a fixed fee for each, the team and the dates. Once you sign, we book a half-day kickoff in person or on video and start interviews the same week.</p>",
+      "topic": "process",
+      "sort_order": 1
+    },
+    "seo": {
+      "title": "How does a project start?",
+      "description": "With a 45-minute call, then a written proposal within a week setting out phases, fees, team and dates. Kickoff follows the signature.",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Northlight Studio FAQ share image",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "do-you-pitch-for-free",
+    "fields": {
+      "question": "Do you do free pitches or spec work?",
+      "slug": "do-you-pitch-for-free",
+      "answer": "<p>No. We don’t design anything before we have done the research that tells us what to design. If you are running a competitive process, we will happily share case studies, references and a proposal, or run a paid one-week discovery sprint so you can see how we work.</p>",
+      "topic": "process",
+      "sort_order": 2
+    },
+    "seo": {
+      "title": "Do you do free pitches or spec work?",
+      "description": "No unpaid creative pitches. We share case studies, references and a proposal, or run a paid one-week discovery sprint instead.",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Northlight Studio FAQ share image",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "how-do-you-price-projects",
+    "fields": {
+      "question": "How do you price projects?",
+      "slug": "how-do-you-price-projects",
+      "answer": "<p>As a fixed fee per phase: strategy, design, build and so on. You know the full cost before we start, and you can stop after any phase with everything we made so far. If the scope changes we write a short change note with the cost before doing the extra work. We don’t bill by the hour for client projects.</p>",
+      "topic": "pricing",
+      "sort_order": 3
+    },
+    "seo": {
+      "title": "How do you price projects?",
+      "description": "A fixed fee per phase, agreed before we start. You can stop after any phase, and scope changes are priced in writing first.",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Northlight Studio FAQ share image",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "what-is-your-minimum-budget",
+    "fields": {
+      "question": "What is the smallest project you take on?",
+      "slug": "what-is-your-minimum-budget",
+      "answer": "<p>Our smallest standalone engagement is a brand strategy phase, from $18,000. Most of our projects fall between $60,000 and $220,000 because they combine two or three services. If your budget is smaller, ask anyway: we may know a good independent designer to recommend.</p>",
+      "topic": "pricing",
+      "sort_order": 4
+    },
+    "seo": {
+      "title": "What is the smallest project you take on?",
+      "description": "Our smallest engagement is a brand strategy phase from $18,000. Most projects fall between $60,000 and $220,000.",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Northlight Studio FAQ share image",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "how-long-does-a-rebrand-take",
+    "fields": {
+      "question": "How long does a full rebrand take?",
+      "slug": "how-long-does-a-rebrand-take",
+      "answer": "<p>Strategy, identity and a new website together usually take five to seven months. Strategy runs five to seven weeks, identity eight to twelve, and the website ten to sixteen, with some overlap. Physical rollout, such as signage, takes longer and depends on your suppliers.</p>",
+      "topic": "timelines",
+      "sort_order": 5
+    },
+    "seo": {
+      "title": "How long does a full rebrand take?",
+      "description": "Strategy, identity and a new website together usually take five to seven months, with physical rollout on top.",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Northlight Studio FAQ share image",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "how-soon-can-you-start",
+    "fields": {
+      "question": "How soon can you start?",
+      "slug": "how-soon-can-you-start",
+      "answer": "<p>We usually book new projects six to eight weeks ahead, because we run only four or five engagements at a time. Short strategy phases can sometimes start sooner. Tell us your deadline on the first call and we will be straight about whether we can meet it.</p>",
+      "topic": "timelines",
+      "sort_order": 6
+    },
+    "seo": {
+      "title": "How soon can you start?",
+      "description": "We usually book new projects six to eight weeks ahead, since we run only four or five engagements at a time.",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Northlight Studio FAQ share image",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "who-will-we-work-with",
+    "fields": {
+      "question": "Who will we actually work with?",
+      "slug": "who-will-we-work-with",
+      "answer": "<p>The people named in the proposal, from kickoff to launch. Every project has a lead designer, a strategist or content designer, a producer and, for digital work, a developer. Our creative director attends kickoff and every major presentation. We don’t hand work to people you haven’t met.</p>",
+      "topic": "working-together",
+      "sort_order": 7
+    },
+    "seo": {
+      "title": "Who will we actually work with?",
+      "description": "The people named in the proposal, from kickoff to launch: a lead designer, a strategist or writer, a producer and a developer.",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Northlight Studio FAQ share image",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "do-you-work-with-in-house-teams",
+    "fields": {
+      "question": "Do you work with in-house design and engineering teams?",
+      "slug": "do-you-work-with-in-house-teams",
+      "answer": "<p>Yes, and we prefer it. On product and design system work we join your standups, use your tracker and pair with your designers and engineers. The goal is that your team can carry the work on without us, so we plan the handover from the first week.</p>",
+      "topic": "working-together",
+      "sort_order": 8
+    },
+    "seo": {
+      "title": "Do you work with in-house design and engineering teams?",
+      "description": "Yes, and we prefer it. We join your standups, use your tracker and plan the handover from the first week.",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Northlight Studio FAQ share image",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "do-you-work-with-clients-elsewhere",
+    "fields": {
+      "question": "Do you work with clients outside Alder Bay?",
+      "slug": "do-you-work-with-clients-elsewhere",
+      "answer": "<p>About half our clients are elsewhere in North America. We work remotely day to day and travel for kickoff, workshops and key presentations. Travel is billed at cost and agreed in the proposal. Wayfinding and packaging projects need at least two site visits.</p>",
+      "topic": "working-together",
+      "sort_order": 9
+    },
+    "seo": {
+      "title": "Do you work with clients outside Alder Bay?",
+      "description": "About half our clients are elsewhere in North America. We work remotely and travel for kickoffs, workshops and key presentations.",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Northlight Studio FAQ share image",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "do-you-offer-internships",
+    "fields": {
+      "question": "Do you offer internships or apprenticeships?",
+      "slug": "do-you-offer-internships",
+      "answer": "<p>We run a paid six-month apprenticeship once a year, opening in March. Apprentices are paid $24 an hour, work on real client projects with a named mentor, and about half have stayed on as designers. We don’t offer unpaid internships.</p>",
+      "topic": "careers",
+      "sort_order": 10
+    },
+    "seo": {
+      "title": "Do you offer internships or apprenticeships?",
+      "description": "We run a paid six-month apprenticeship each year, opening in March. We don’t offer unpaid internships.",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Northlight Studio FAQ share image",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "how-do-you-hire",
+    "fields": {
+      "question": "What is your hiring process?",
+      "slug": "how-do-you-hire",
+      "answer": "<p>A portfolio review, a 30-minute call, a paid design or build exercise of two to three hours, and a final conversation with two people from the studio. We reply to every applicant within ten working days and share salary ranges in every job listing.</p>",
+      "topic": "careers",
+      "sort_order": 11
+    },
+    "seo": {
+      "title": "What is your hiring process?",
+      "description": "Portfolio review, a short call, a paid exercise and a final conversation. We reply to every applicant within ten working days.",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Northlight Studio FAQ share image",
+      "schema_type": "Question"
+    }
+  }
+]

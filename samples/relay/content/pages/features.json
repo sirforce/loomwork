@@ -1,0 +1,104 @@
+{
+  "page_type": "landing-page",
+  "title": "Features",
+  "fields": {
+    "headline": "Everything a shift manager does in a week, in one place",
+    "subheadline": "Build the schedule, handle swaps and time off, keep an eye on labor costs and send approved hours to payroll. Your team does their part from a free mobile app.",
+    "hero_image": "media:mock-schedule.png",
+    "hero_image_alt": "Relay weekly schedule grid with shifts for eight people",
+    "primary_cta_label": "Start free",
+    "primary_cta_url": "https://app.relayshifts.example/signup",
+    "secondary_cta_label": "See pricing",
+    "secondary_cta_url": "/pricing",
+    "sections": [
+      {
+        "type": "feature_list",
+        "fields": {
+          "heading": "Scheduling",
+          "intro": "Build a week that fits your people, then let them handle the changes.",
+          "features": ["@features/schedule-builder", "@features/shift-swaps", "@features/availability"],
+          "layout": "alternating"
+        }
+      },
+      {
+        "type": "screenshot",
+        "fields": {
+          "heading": "Every check, in plain language",
+          "image": "media:mock-swap.png",
+          "image_alt": "A Relay swap request listing the checks it passed",
+          "caption": "Relay checks roles, hours, rest and coverage before a swap reaches you.",
+          "frame": "browser"
+        }
+      },
+      {
+        "type": "feature_list",
+        "fields": {
+          "heading": "Your team",
+          "intro": "A free app for everyone, with time off and availability built in.",
+          "features": ["@features/mobile-app", "@features/time-off"],
+          "layout": "alternating"
+        }
+      },
+      {
+        "type": "feature_list",
+        "fields": {
+          "heading": "Time and pay",
+          "intro": "From the cost of a draft schedule to a payroll-ready export.",
+          "features": ["@features/labor-costs", "@features/timesheets"],
+          "layout": "alternating"
+        }
+      },
+      {
+        "type": "screenshot",
+        "fields": {
+          "heading": "Payroll in an afternoon",
+          "image": "media:mock-timesheets.png",
+          "image_alt": "Relay timesheets with scheduled and worked hours and a payroll export panel",
+          "caption": "Review flagged timesheets, approve the rest in bulk and export in your payroll provider's format.",
+          "frame": "browser"
+        }
+      },
+      {
+        "type": "feature_list",
+        "fields": {
+          "heading": "Admin and integrations",
+          "intro": "For operators with several sites, an identity provider and a calendar habit.",
+          "features": ["@features/multi-location", "@features/permissions-and-sso", "@features/calendar-feeds"],
+          "layout": "grid"
+        }
+      },
+      {
+        "type": "feature_grid",
+        "fields": {
+          "heading": "And the small things that add up",
+          "columns": "4",
+          "items": [
+            { "icon": "media:icon-bell.svg", "title": "Reminders", "text": "Push, email or text before each shift, as each person prefers." },
+            { "icon": "media:icon-layers.svg", "title": "Templates", "text": "Save a week or a rotation and reuse it." },
+            { "icon": "media:icon-users.svg", "title": "Announcements", "text": "Post a note to one location, one role or everyone." },
+            { "icon": "media:icon-lock.svg", "title": "Audit log", "text": "Every change to schedules and timesheets, with who and when." }
+          ]
+        }
+      },
+      {
+        "type": "cta_banner",
+        "fields": {
+          "heading": "See it with your own schedule",
+          "text": "Start free, or book a 30-minute demo and we'll build a week with your data.",
+          "button_label": "Book a demo",
+          "button_url": "/book-a-demo",
+          "background": "dark"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Features: scheduling, swaps, time off and payroll | Relay",
+    "description": "Relay covers the shift manager's week: schedule builder, swaps and open shifts, availability, time off, labor costs and payroll export.",
+    "og_image": "media:og-features.png",
+    "og_image_alt": "Relay features: everything a shift manager does in a week, in one place",
+    "twitter_card": "summary_large_image",
+    "schema_type": "WebPage",
+    "answer": "Relay's features cover a shift manager's whole week: a drag-and-drop schedule builder with auto-fill, shift swaps and open shifts with automatic checks, staff availability, time-off requests and balances, labor cost tracking against budgets, timesheets with payroll export, multi-location management, single sign-on, calendar feeds and a free offline mobile app."
+  }
+}

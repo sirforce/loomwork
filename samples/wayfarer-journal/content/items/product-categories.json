@@ -1,0 +1,34 @@
+[
+  {
+    "id": "guidebooks",
+    "fields": {
+      "title": "Guidebooks",
+      "slug": "guidebooks",
+      "description": "Printed guidebooks to the routes we have walked and ridden, with maps, stages and where to sleep.",
+      "image": "media:train-window.jpg"
+    },
+    "seo": {
+      "title": "Guidebooks | Wayfarer Journal",
+      "description": "Printed guidebooks to the routes we have walked and ridden, with maps, stages and where to sleep.",
+      "og_image": "media:train-window.jpg",
+      "og_image_alt": "A view of mountains through a train window",
+      "schema_type": "CollectionPage"
+    }
+  },
+  {
+    "id": "map-prints",
+    "fields": {
+      "title": "Map prints",
+      "slug": "map-prints",
+      "description": "Our illustrated destination maps, printed on heavy matte paper, framed or unframed.",
+      "image": "media:map-compass.jpg"
+    },
+    "seo": {
+      "title": "Map prints | Wayfarer Journal",
+      "description": "Our illustrated destination maps, printed on heavy matte paper, framed or unframed.",
+      "og_image": "media:map-compass.jpg",
+      "og_image_alt": "A compass resting on a paper map",
+      "schema_type": "CollectionPage"
+    }
+  }
+]

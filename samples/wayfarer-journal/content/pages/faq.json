@@ -1,0 +1,124 @@
+{
+  "page_type": "landing-page",
+  "title": "FAQ",
+  "fields": {
+    "headline": "How we work, how to pitch and how to plan",
+    "subheadline": "Answers to the questions readers, writers and photographers ask us most.",
+    "hero_image": "media:svalbard-sky.jpg",
+    "hero_image_alt": "Sunlight breaking through dark cloud over snowy Arctic peaks",
+    "sections": [
+      {
+        "type": "faq_list",
+        "fields": {
+          "heading": "Planning and our guides",
+          "faqs": [
+            "@faqs/how-do-you-choose-destinations",
+            "@faqs/how-are-itineraries-tested",
+            "@faqs/are-your-guides-up-to-date"
+          ]
+        }
+      },
+      {
+        "type": "faq_list",
+        "fields": {
+          "heading": "Writing and photography",
+          "faqs": [
+            "@faqs/how-do-i-pitch-a-story",
+            "@faqs/how-much-do-you-pay",
+            "@faqs/can-i-submit-photographs",
+            "@faqs/can-i-use-your-photos"
+          ]
+        }
+      },
+      {
+        "type": "faq_list",
+        "fields": {
+          "heading": "Newsletter",
+          "faqs": [
+            "@faqs/how-often-is-the-newsletter-sent",
+            "@faqs/what-do-you-do-with-my-email"
+          ]
+        }
+      },
+      {
+        "type": "faq_list",
+        "fields": {
+          "heading": "Independence and partnerships",
+          "faqs": [
+            "@faqs/do-you-accept-press-trips",
+            "@faqs/do-you-work-with-tourism-boards",
+            "@faqs/how-do-i-report-a-mistake"
+          ]
+        }
+      },
+      {
+        "type": "cta_banner",
+        "fields": {
+          "heading": "Still have a question?",
+          "text": "Write to the editors. We read everything.",
+          "button_label": "Contact us",
+          "button_url": "/contact",
+          "background": "light"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "FAQ | Wayfarer Journal",
+    "description": "Answers about how Wayfarer Journal works: press trips, pitching and pay, photo submissions, the newsletter, our itineraries and corrections.",
+    "og_image": "media:og-faq.png",
+    "og_image_alt": "Wayfarer Journal: how we work, how to pitch and how to plan",
+    "schema_type": "FAQPage",
+    "focus_keyword": "Wayfarer Journal FAQ",
+    "faq": [
+      {
+        "question": "How do you choose the places you write about?",
+        "answer": "We go where a contributor has a real reason to be: a place they know well, a route they have walked, a question they want to answer. We cover famous places as well as quiet ones, and we say plainly when somewhere is crowded, overpriced or better in another season."
+      },
+      {
+        "question": "Do you accept press trips or free stays?",
+        "answer": "No. Wayfarer Journal pays for every trip, room and meal we write about. Readers fund the magazine through memberships, and we do not run sponsored stories, affiliate links or paid placements. If a business offers us something for free, we decline."
+      },
+      {
+        "question": "Have you actually travelled the itineraries you publish?",
+        "answer": "Yes. Every itinerary is based on a route one of our writers has completed, usually more than once. We give honest distances and timings, note where a day is long or depends on weather, and update routes when readers tell us something has changed."
+      },
+      {
+        "question": "How do I pitch a story?",
+        "answer": "Send a short pitch of no more than 300 words to pitches@wayfarerjournal.example: the story in two sentences, why you are the person to write it, and when you travelled. Include two links to published work if you have them. Read our guidelines first."
+      },
+      {
+        "question": "Do you pay contributors?",
+        "answer": "Yes. We pay a flat fee per commissioned story and a separate fee per published photograph, agreed in writing before you start. We pay within 30 days of publication, and you keep the copyright in your work."
+      },
+      {
+        "question": "Can I submit photographs on their own?",
+        "answer": "Yes. Our photo editor welcomes portfolios and photo essays of six to twelve images with a short note on where and when they were taken. We look for honest pictures of real places and do not publish heavily composited or AI-generated images. Get consent from anyone recognisable in your frame."
+      },
+      {
+        "question": "How often is the newsletter sent?",
+        "answer": "The Wayfarer Dispatch goes out every other Thursday morning. Each issue has one new story, one practical tip and a short note from the editors. It is free, has no ads, and every issue has a one-click unsubscribe link."
+      },
+      {
+        "question": "What do you do with my email address?",
+        "answer": "We use it only to send the Dispatch and, if you join, membership updates. We never sell or share it. You can unsubscribe at any time, and we delete your address from our list when you do."
+      },
+      {
+        "question": "Can I use your photographs or text?",
+        "answer": "Please ask first. Most of our photographs belong to the photographers who took them, and our stories to their writers. Write to editors@wayfarerjournal.example with what you would like to use and where, and we will put you in touch."
+      },
+      {
+        "question": "Do you work with tourism boards or brands?",
+        "answer": "We do not accept money from tourism boards, airlines or travel brands for coverage. We are open to non-commercial partnerships, such as conservation charities or trail organisations, where the work is clearly labelled and our editors keep full control."
+      },
+      {
+        "question": "I found a mistake. How do I tell you?",
+        "answer": "Thank you. Email corrections@wayfarerjournal.example with the page and what has changed. We check every report, fix errors quickly and note significant corrections at the end of the story."
+      },
+      {
+        "question": "How up to date are your destination guides?",
+        "answer": "We review each guide at least once a year and after any major change, such as a new rail line or a closed trail. Opening times, transport and rules change often, so always check official sources for anything you are relying on."
+      }
+    ]
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "page_type": "case-study",
+  "status": "published",
+  "published_at": "2025-11-04T09:00:00.000Z",
+  "title": "A rebrand that kept the regulars",
+  "fields": {
+    "client": "Fenwick Mutual",
+    "client_industry": "Financial services",
+    "year": 2025,
+    "headline": "Rebranding a 112-year-old regional bank without losing its regulars",
+    "summary": "Fenwick Mutual is a savings bank with 41 branches and a customer base that skews older. It needed to win younger households without alienating the people who had banked there for forty years. We did the strategy, identity and website over seven months.",
+    "cover_image": "media:glass-facade.jpg",
+    "cover_image_alt": "Close-up of a modern glass and steel building facade",
+    "services": [
+      "@services/brand-strategy",
+      "@services/visual-identity",
+      "@services/websites"
+    ],
+    "team": [
+      "@team/ada-rennick",
+      "@team/priya-sandoval",
+      "@team/hana-morrow",
+      "@team/wes-okafor",
+      "@team/rosa-ibarra"
+    ],
+    "challenge": "<p>Fenwick’s research said the same thing two ways. Customers over 55 trusted it more than any other bank in the region. Households under 40 had mostly never heard of it, and the ones who had assumed it was “for my grandparents”.</p>\n<p>The old identity didn’t help: a crest drawn in 1971, eleven greens in use across branches, and a website organized around the bank’s departments rather than what people came to do. Any change had to survive 41 branch managers, a board that remembered the last rebrand going badly, and a regulator who reads every customer letter.</p>",
+    "approach": "<p>We started with 26 interviews: board members, branch staff, long-time customers and people who had chosen a competitor. The insight that shaped everything came from a branch manager: “People don’t stay because we’re old. They stay because we’re local.” The positioning became “banking that knows your street”.</p>\n<p>For the identity we kept the green and the idea of a doorway from the old crest, and redrew it as a simple arch that works at 16 pixels and on a branch fascia. We tested three directions with 40 existing customers in four branches before choosing. The arch direction was the only one nobody over 60 called “trendy”.</p>\n<p>The website was rebuilt around eight tasks that make up 80 percent of visits, found by reading a year of search queries and call-centre logs. Opening an account, finding a branch and reporting a lost card each moved to the home page.</p>",
+    "outcome": "<p>The new identity rolled out over five months, starting with the website and the app and ending with branch signage. Online account openings by under-40s rose, and customer complaints about the change stayed in single figures. The bank’s own staff survey recorded the highest pride score in its history.</p>",
+    "results": [
+      {
+        "metric": "+38%",
+        "label": "online account openings, ages 25 to 39",
+        "context": "First six months after launch, compared with the same period a year earlier."
+      },
+      {
+        "metric": "7",
+        "label": "complaints about the rebrand",
+        "context": "Logged across all 41 branches in the first three months. The bank had planned for several hundred."
+      },
+      {
+        "metric": "2.1 s",
+        "label": "to load the new home page on a mid-range phone",
+        "context": "Down from 6.8 seconds on the old site."
+      },
+      {
+        "metric": "41",
+        "label": "branches re-signed",
+        "context": "Over five months, using the existing fascia frames to keep fabrication costs down."
+      }
+    ],
+    "gallery": [
+      "media:fenwick-identity.png",
+      "media:fenwick-web.png",
+      "media:fenwick-cards.png",
+      "media:concrete-stairs.jpg"
+    ],
+    "gallery_alt": [
+      "Fenwick Mutual identity sheet with the green arch logo, ledger green and brass swatches and serif type",
+      "Fenwick Mutual website home page mockup headed Banking that knows your street",
+      "Fenwick Mutual green bank card, branch window card and letterhead mockups",
+      "Black and white photo of wide stone steps with railings casting zigzag shadows"
+    ],
+    "deliverables": [
+      "Positioning and messaging",
+      "Logo and arch mark",
+      "Color and type system",
+      "Branch signage family",
+      "Card and statement design",
+      "Website design and build",
+      "Online brand guidelines"
+    ],
+    "testimonial": "@testimonials/delia-ashcombe",
+    "project_url": "https://fenwickmutual.example",
+    "duration_weeks": 30,
+    "next_case_study": "@page/saltmarsh-museum-wayfinding"
+  },
+  "seo": {
+    "title": "Fenwick Mutual rebrand: case study | Northlight",
+    "description": "How we rebranded a 112-year-old regional bank for younger customers without losing its regulars: strategy, identity, signage and website.",
+    "og_image": "media:og-work-fenwick-mutual.png",
+    "og_image_alt": "Fenwick Mutual case study: Rebranding a 112-year-old regional bank without losing its regulars",
+    "schema_type": "CreativeWork",
+    "answer": "Northlight rebranded Fenwick Mutual, a 41-branch regional savings bank, over seven months. We interviewed 26 people, tested three identity directions with 40 existing customers, and rebuilt the website around eight tasks. Online account openings by people aged 25 to 39 rose 38 percent in six months, with only seven complaints about the change.",
+    "focus_keyword": "fenwick mutual"
+  }
+}

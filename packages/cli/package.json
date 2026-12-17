@@ -1,0 +1,43 @@
+{
+  "name": "@loomwork/cli",
+  "version": "0.1.0",
+  "description": "Loomwork command line: generate TypeScript or C# types from your content model and forms (loomwork codegen).",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "loomwork": "./dist/cli.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsup src/index.ts src/cli.ts --format esm --dts --clean",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "keywords": [
+    "loomwork",
+    "headless-cms",
+    "codegen",
+    "typescript",
+    "csharp"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsup": "^8.3.0",
+    "typescript": "^5.7.3",
+    "vitest": "^4.1.12"
+  }
+}

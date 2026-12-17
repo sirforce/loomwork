@@ -1,0 +1,136 @@
+[
+  {
+    "id": "gift-card",
+    "fields": {
+      "title": "Harbor Table gift card",
+      "slug": "gift-card",
+      "summary": "A gift card for dinner, brunch, the raw bar or one of our cooking classes, in a fixed amount.",
+      "description": "<p>Sent by email the moment it is bought, with a printable card. Good for two years at Harbor Table, including classes and events.</p>",
+      "images": [
+        "media:harbor-sunset.jpg"
+      ],
+      "image_alt": "Sunset over the harbor outside Harbor Table",
+      "category": "@product-categories/gift-cards",
+      "status": "active",
+      "variants": [
+        {
+          "sku": "HT-GIFT-025",
+          "title": "$25",
+          "options": [
+            {
+              "name": "amount",
+              "value": "$25"
+            }
+          ],
+          "price": 2500,
+          "currency": "USD",
+          "stock": null
+        },
+        {
+          "sku": "HT-GIFT-050",
+          "title": "$50",
+          "options": [
+            {
+              "name": "amount",
+              "value": "$50"
+            }
+          ],
+          "price": 5000,
+          "currency": "USD",
+          "stock": null
+        },
+        {
+          "sku": "HT-GIFT-100",
+          "title": "$100",
+          "options": [
+            {
+              "name": "amount",
+              "value": "$100"
+            }
+          ],
+          "price": 10000,
+          "currency": "USD",
+          "stock": null
+        },
+        {
+          "sku": "HT-GIFT-200",
+          "title": "$200",
+          "options": [
+            {
+              "name": "amount",
+              "value": "$200"
+            }
+          ],
+          "price": 20000,
+          "currency": "USD",
+          "stock": null
+        }
+      ],
+      "related": [
+        "@products/salt-and-tide-cookbook"
+      ]
+    },
+    "seo": {
+      "title": "Harbor Table gift card",
+      "description": "Harbor Table gift cards from $25 to $200, sent by email with a printable card and good for two years.",
+      "og_image": "media:harbor-sunset.jpg",
+      "og_image_alt": "Sunset over the harbor outside Harbor Table",
+      "schema_type": "Product"
+    }
+  },
+  {
+    "id": "salt-and-tide-cookbook",
+    "fields": {
+      "title": "Salt & Tide, the Harbor Table cookbook",
+      "slug": "salt-and-tide-cookbook",
+      "summary": "Ninety recipes from the waterfront kitchen, from steamed clams to lemon meringue pie, with notes from our fishers and growers.",
+      "description": "<p>Two hundred and forty pages, ninety recipes, and the people behind them: the oyster farm up the inlet, the boats at the town dock and the growers who fill our walk-in every week.</p>",
+      "images": [
+        "media:plating-hands.jpg"
+      ],
+      "image_alt": "A cook plating a dish by hand at the pass",
+      "category": "@product-categories/books",
+      "status": "active",
+      "variants": [
+        {
+          "sku": "HT-BOOK-HC",
+          "title": "Hardcover",
+          "options": [
+            {
+              "name": "edition",
+              "value": "Hardcover"
+            }
+          ],
+          "price": 3800,
+          "currency": "USD",
+          "stock": 120,
+          "weight_grams": 1100
+        },
+        {
+          "sku": "HT-BOOK-SIGNED",
+          "title": "Signed hardcover",
+          "options": [
+            {
+              "name": "edition",
+              "value": "Signed hardcover"
+            }
+          ],
+          "price": 4500,
+          "currency": "USD",
+          "stock": 12,
+          "weight_grams": 1100
+        }
+      ],
+      "related": [
+        "@products/gift-card"
+      ]
+    },
+    "seo": {
+      "title": "Salt & Tide, the Harbor Table cookbook",
+      "description": "Ninety recipes from the Harbor Table kitchen, in hardcover or signed by the chefs, with stories from our fishers and growers.",
+      "og_image": "media:plating-hands.jpg",
+      "og_image_alt": "A cook plating a dish by hand at the pass",
+      "schema_type": "Product"
+    }
+  }
+]

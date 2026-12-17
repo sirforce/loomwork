@@ -1,0 +1,242 @@
+[
+  {
+    "id": "schedule-builder",
+    "fields": {
+      "name": "Schedule builder",
+      "slug": "schedule-builder",
+      "tagline": "Build next week in minutes, not an afternoon.",
+      "summary": "Drag shifts onto a weekly grid, copy last week, or let auto-fill suggest who should work each shift based on availability, skills and hours.",
+      "body": "<p>The schedule is a weekly grid with your people down the side and the days across the top. Drag to create a shift, drag again to move it, and see each person's hours and the week's labor cost update as you go.</p><p>Most teams don't start from scratch. Copy last week, apply a saved template, or set up a rotating pattern (for example, a four-week rotation for weekend nurses), then adjust the exceptions.</p><h3>Auto-fill that shows its working</h3><p>Auto-fill suggests a person for every empty shift. It only picks people who hold the right role, are available, won't go into overtime and have had enough rest. Each suggestion says why it was chosen, and nothing is assigned until you accept it.</p><ul><li>Saved templates and rotating patterns</li><li>Roles and skills on every shift</li><li>Live hours and cost per person and per day</li><li>Publish the whole week, or one day at a time</li></ul>",
+      "icon": "media:icon-calendar.svg",
+      "screenshot": "media:mock-schedule.png",
+      "screenshot_alt": "Relay weekly schedule grid with colored shifts for eight clinic staff",
+      "category": "scheduling",
+      "available_on": ["@plans/free", "@plans/team", "@plans/business", "@plans/enterprise"],
+      "sort_order": 1
+    },
+    "seo": {
+      "title": "Schedule builder: build next week in minutes | Relay",
+      "description": "Drag-and-drop weekly schedules with templates, rotating patterns and auto-fill that respects availability, skills, rest and overtime.",
+      "og_image": "media:mock-schedule.png",
+      "og_image_alt": "Relay weekly schedule grid with colored shifts for eight clinic staff",
+      "schema_type": "WebPage",
+      "answer": "Relay's schedule builder is a weekly grid where managers drag shifts onto people, copy last week or apply templates and rotating patterns. Auto-fill suggests someone for each empty shift, picking only people with the right role and availability who won't hit overtime, and explains every suggestion before you accept it."
+    }
+  },
+  {
+    "id": "shift-swaps",
+    "fields": {
+      "name": "Shift swaps and open shifts",
+      "slug": "shift-swaps",
+      "tagline": "Staff trade shifts. You approve in one tap.",
+      "summary": "Staff offer, swap and pick up shifts from their phones. Relay checks roles, hours, rest and coverage before the request reaches you.",
+      "body": "<p>When someone can't work a shift, they offer it in the app. Coworkers who are qualified and available see it, and can take it outright or offer one of their own shifts in exchange. Shifts nobody is assigned to are posted as open shifts that anyone eligible can pick up.</p><p>Before a request reaches you, Relay checks it: both people hold the role, nobody goes over their weekly hours or into overtime, the minimum rest between shifts is respected, and the shift still has enough people on it. You see every check in plain language and approve or decline in one tap.</p><h3>Choose how much you want to approve</h3><ul><li>Approve every swap, or auto-approve swaps that pass all checks</li><li>Let open shifts go first-come, first-served, or review offers and choose</li><li>Add a premium to hard-to-fill shifts, such as weekend evenings</li><li>Everyone involved is notified when you decide</li></ul>",
+      "icon": "media:icon-swap.svg",
+      "screenshot": "media:mock-swap.png",
+      "screenshot_alt": "Relay swap request with five automatic checks and an Approve swap button",
+      "category": "scheduling",
+      "available_on": ["@plans/team", "@plans/business", "@plans/enterprise"],
+      "sort_order": 2
+    },
+    "seo": {
+      "title": "Shift swaps and open shifts | Relay",
+      "description": "Let staff swap and pick up shifts from their phones. Relay checks roles, hours, rest and coverage before you approve in one tap.",
+      "og_image": "media:mock-swap.png",
+      "og_image_alt": "Relay swap request with five automatic checks and an Approve swap button",
+      "schema_type": "WebPage",
+      "answer": "In Relay, staff offer, swap and pick up shifts in the mobile app. Before a request reaches a manager, Relay checks that both people hold the role, nobody goes into overtime, minimum rest is respected and the shift stays covered. Managers approve in one tap, or let swaps that pass every check approve themselves."
+    }
+  },
+  {
+    "id": "availability",
+    "fields": {
+      "name": "Availability",
+      "slug": "availability",
+      "tagline": "Know who can work before you schedule them.",
+      "summary": "Staff set recurring availability, preferences and weekly hour limits in the app. Managers see them on the schedule and get a warning before breaking one.",
+      "body": "<p>Each person sets when they can work: recurring rules (\"not Thursdays\", \"weekends before 2 PM\"), one-off exceptions, and a preferred number of hours per week. Preferences are separate from hard limits, so you can tell \"would rather not\" from \"can't\".</p><p>On the schedule, unavailable times are shaded for each person, and Relay warns you before you assign a shift that clashes. Auto-fill never assigns someone outside their availability.</p><h3>A lock window keeps schedules stable</h3><p>Set a lock window, such as 14 days, and availability changes only apply after it. Staff can still change their availability any time; it just can't undo a schedule you've already published.</p>",
+      "icon": "media:icon-clock.svg",
+      "screenshot": "media:mock-availability.png",
+      "screenshot_alt": "Relay availability calendar with recurring rules and weekly limits",
+      "category": "team",
+      "available_on": ["@plans/free", "@plans/team", "@plans/business", "@plans/enterprise"],
+      "sort_order": 3
+    },
+    "seo": {
+      "title": "Staff availability and preferences | Relay",
+      "description": "Staff set recurring availability, preferences and hour limits in the app. Relay warns managers before a shift breaks one of them.",
+      "og_image": "media:mock-availability.png",
+      "og_image_alt": "Relay availability calendar with recurring rules and weekly limits",
+      "schema_type": "WebPage",
+      "answer": "Relay lets staff set recurring availability, one-off exceptions, preferences and weekly hour limits from their phones. Managers see unavailable times shaded on the schedule and get a warning before assigning a clashing shift. A lock window, such as 14 days, stops late availability changes from undoing a published schedule."
+    }
+  },
+  {
+    "id": "time-off",
+    "fields": {
+      "name": "Time off",
+      "slug": "time-off",
+      "tagline": "Requests, balances and coverage in one list.",
+      "summary": "Staff request time off in the app. Managers see balances and whether the shift is still covered before approving.",
+      "body": "<p>Requests arrive in one list, with the dates, the type of leave, the person's balance after the request and a coverage check: will the affected shifts still have enough people, and does this overlap with leave you've already approved?</p><p>Approved time off appears on the schedule, blocks those days for auto-fill, and is included in timesheets with the right earning code.</p><ul><li>Leave types with their own rules: vacation, sick, personal, unpaid</li><li>Balances that accrue per pay period or are set once a year</li><li>Blackout dates for your busiest weeks</li><li>Managers can log time off on someone's behalf, for example a sick call</li></ul>",
+      "icon": "media:icon-inbox.svg",
+      "screenshot": "media:mock-time-off.png",
+      "screenshot_alt": "Relay time-off approvals with balances and coverage checks",
+      "category": "team",
+      "available_on": ["@plans/team", "@plans/business", "@plans/enterprise"],
+      "sort_order": 4
+    },
+    "seo": {
+      "title": "Time-off requests and balances | Relay",
+      "description": "Staff request time off in the Relay app. Managers see balances, overlaps and shift coverage in one list before they approve.",
+      "og_image": "media:mock-time-off.png",
+      "og_image_alt": "Relay time-off approvals with balances and coverage checks",
+      "schema_type": "WebPage",
+      "answer": "Relay collects time-off requests from the mobile app in one list. Each request shows the dates, leave type, the balance left afterwards, overlaps with leave already approved, and whether the affected shifts stay covered. Approved leave blocks auto-fill and flows into timesheets with the right earning code."
+    }
+  },
+  {
+    "id": "mobile-app",
+    "fields": {
+      "name": "Mobile app",
+      "slug": "mobile-app",
+      "tagline": "The schedule in every pocket, even without signal.",
+      "summary": "Staff see their shifts, swap, pick up open shifts, request time off and get reminders in a free app that works offline.",
+      "body": "<p>Every person on your team gets the Relay app for free, on any plan. It opens on their next shift and the rest of their week, with the location, role and any notes from the manager.</p><p>From the app they can set availability, offer or swap a shift, pick up open shifts and request time off. Reminders go out before each shift, and when the schedule changes, only the people affected are told.</p><h3>Works in the walk-in and the back of the warehouse</h3><p>The app keeps the next four weeks on the phone, so the schedule opens with no signal. Requests made offline are sent when the phone reconnects.</p><ul><li>Push, email or text message notifications, chosen by each person</li><li>Available in 14 languages</li><li>No smartphone? Staff can use the web version or get their schedule by email</li></ul>",
+      "icon": "media:icon-phone.svg",
+      "screenshot": "media:mock-mobile.png",
+      "screenshot_alt": "Two screens of the Relay mobile app: My shifts and Open shifts",
+      "category": "team",
+      "available_on": ["@plans/free", "@plans/team", "@plans/business", "@plans/enterprise"],
+      "sort_order": 5
+    },
+    "seo": {
+      "title": "Relay mobile app for shift workers",
+      "description": "A free app for every staff member: see shifts, swap, pick up open shifts, request time off and get reminders, even offline.",
+      "og_image": "media:mock-mobile.png",
+      "og_image_alt": "Two screens of the Relay mobile app: My shifts and Open shifts",
+      "schema_type": "SoftwareApplication",
+      "answer": "The Relay mobile app is free for every staff member on every plan. It shows upcoming shifts and lets people set availability, swap or pick up shifts and request time off. It sends reminders before each shift, keeps four weeks of schedule on the phone for use offline, and comes in 14 languages."
+    }
+  },
+  {
+    "id": "labor-costs",
+    "fields": {
+      "name": "Labor costs and budgets",
+      "slug": "labor-costs",
+      "tagline": "See the cost of the schedule before you publish it.",
+      "summary": "Set a weekly labor budget per location and watch scheduled cost, overtime and labor as a share of sales update while you build the week.",
+      "body": "<p>Add pay rates once and Relay prices every shift as you schedule it, including overtime, premiums and holiday rates. The week's total sits at the bottom of the schedule next to your budget, so you notice an overrun on Wednesday's draft, not on payday.</p><p>Connect your daily sales figures (by upload or through the API) and Relay reports labor as a share of sales, by day and by location. Forecasts use the last eight weeks to suggest how many people each day needs.</p><ul><li>Weekly budgets per location and per department</li><li>Overtime warnings before you assign the shift that causes it</li><li>Scheduled versus worked hours, once timesheets are in</li><li>Reports exported to CSV for your finance team</li></ul>",
+      "icon": "media:icon-chart.svg",
+      "screenshot": "media:mock-labor-report.png",
+      "screenshot_alt": "Relay labor cost report with weekly bars by location and a budget line",
+      "category": "time-and-pay",
+      "available_on": ["@plans/team", "@plans/business", "@plans/enterprise"],
+      "sort_order": 6
+    },
+    "seo": {
+      "title": "Labor cost tracking and budgets | Relay",
+      "description": "Price every shift as you schedule it. Track weekly labor cost, overtime and labor as a share of sales against a budget per location.",
+      "og_image": "media:mock-labor-report.png",
+      "og_image_alt": "Relay labor cost report with weekly bars by location and a budget line",
+      "schema_type": "WebPage",
+      "answer": "Relay prices every shift as you build the schedule, including overtime, premiums and holiday rates, and shows the week's total next to a budget you set per location. With daily sales added, it reports labor as a share of sales and forecasts staffing needs from the last eight weeks."
+    }
+  },
+  {
+    "id": "timesheets",
+    "fields": {
+      "name": "Timesheets and payroll export",
+      "slug": "timesheets",
+      "tagline": "Approved hours, ready for payroll.",
+      "summary": "Staff clock in and out from the app. Managers review scheduled versus worked hours, fix exceptions and export the pay period in your payroll format.",
+      "body": "<p>Staff clock in and out on their phones, optionally limited to a radius around the location. Each timesheet sits next to the scheduled shift, so late starts, missed breaks and long shifts stand out. Relay flags anything that needs a look; everything else can be approved in bulk.</p><p>At the end of the pay period, export approved hours as a CSV mapped to your payroll provider's columns and earning codes. Set the mapping up once and every export after that is one click.</p><ul><li>Regular, overtime, holiday and paid time off split automatically</li><li>Break rules per location</li><li>Edits are tracked with who changed what and when</li><li>Exports for any date range, location or department</li></ul>",
+      "icon": "media:icon-check.svg",
+      "screenshot": "media:mock-timesheets.png",
+      "screenshot_alt": "Relay timesheets comparing scheduled and worked hours, with an Export to payroll button",
+      "category": "time-and-pay",
+      "available_on": ["@plans/business", "@plans/enterprise"],
+      "sort_order": 7
+    },
+    "seo": {
+      "title": "Timesheets and payroll export | Relay",
+      "description": "Clock in from the app, compare scheduled and worked hours, approve timesheets in bulk and export pay periods in your payroll format.",
+      "og_image": "media:mock-timesheets.png",
+      "og_image_alt": "Relay timesheets comparing scheduled and worked hours, with an Export to payroll button",
+      "schema_type": "WebPage",
+      "answer": "Relay timesheets record clock-ins from the mobile app and show them next to the scheduled shift, flagging late starts, missed breaks and overtime. Managers approve the rest in bulk, then export the pay period as a CSV mapped to their payroll provider's columns and earning codes. The mapping is set up once."
+    }
+  },
+  {
+    "id": "calendar-feeds",
+    "fields": {
+      "name": "Calendar feeds",
+      "slug": "calendar-feeds",
+      "tagline": "Shifts in the calendar people already use.",
+      "summary": "Each person gets a private calendar feed (iCal) of their shifts that stays up to date in any calendar app.",
+      "body": "<p>Calendar feeds put each person's shifts into the calendar app they already use on their phone or computer, next to the rest of their life. The feed updates when the schedule changes, so nobody works from an old screenshot.</p><p>Managers can subscribe to a feed for a whole location or role, which is handy for a shared front-desk calendar or a wall display.</p><ul><li>Works with any calendar app that accepts iCal feeds</li><li>Includes location, role and notes on each shift</li><li>Each feed link is private and can be reset at any time</li><li>Correct times across time zones and daylight saving changes</li></ul>",
+      "icon": "media:icon-globe.svg",
+      "screenshot": "media:mock-calendar-feeds.png",
+      "screenshot_alt": "Relay calendar feed settings with a private iCal link, next to a personal calendar showing the week's shifts",
+      "category": "integrations",
+      "available_on": ["@plans/team", "@plans/business", "@plans/enterprise"],
+      "sort_order": 8
+    },
+    "seo": {
+      "title": "Calendar feeds (iCal) for every shift | Relay",
+      "description": "Give every staff member a private iCal feed of their shifts that updates when the schedule changes, in any calendar app.",
+      "og_image": "media:og-features.png",
+      "og_image_alt": "Relay features: everything a shift manager does in a week, in one place",
+      "schema_type": "WebPage",
+      "answer": "Relay gives each person a private iCal calendar feed of their shifts that works in any calendar app and updates whenever the schedule changes. Shifts include the location, role and notes. Managers can also subscribe to a feed for a whole location or role, and any feed link can be reset if it is shared by mistake."
+    }
+  },
+  {
+    "id": "multi-location",
+    "fields": {
+      "name": "Multiple locations",
+      "slug": "multi-location",
+      "tagline": "One account for every site, with the right people in charge of each.",
+      "summary": "Run every location from one account. Share staff across sites, give managers their own locations, and compare coverage and costs side by side.",
+      "body": "<p>Each location has its own schedule, roles, rules and budget, and its own managers. People can belong to more than one location; Relay counts their hours across all of them, so a shared employee doesn't drift into overtime unnoticed.</p><p>The locations overview shows every site on one screen: how much of next week is covered, how many shifts are still open, and labor as a share of sales. Regional managers see the locations they look after; owners see all of them.</p><ul><li>Location, regional and account admin roles</li><li>Staff shared across locations with combined hours</li><li>Per-location time zones, break rules and pay rates</li><li>Open a new location from a copy of an existing one</li></ul>",
+      "icon": "media:icon-pin.svg",
+      "screenshot": "media:mock-locations.png",
+      "screenshot_alt": "Relay locations overview with six location cards showing coverage and open shifts",
+      "category": "admin",
+      "available_on": ["@plans/team", "@plans/business", "@plans/enterprise"],
+      "sort_order": 9
+    },
+    "seo": {
+      "title": "Scheduling across multiple locations | Relay",
+      "description": "Run every site from one Relay account: local managers, staff shared across locations, combined hours and side-by-side coverage and costs.",
+      "og_image": "media:mock-locations.png",
+      "og_image_alt": "Relay locations overview with six location cards showing coverage and open shifts",
+      "schema_type": "WebPage",
+      "answer": "Relay runs every location from one account. Each site has its own schedule, rules, budget and managers, and staff can work at several sites with their hours counted together. A locations overview compares next week's coverage, open shifts and labor costs across all sites, and regional managers see only the locations they look after."
+    }
+  },
+  {
+    "id": "permissions-and-sso",
+    "fields": {
+      "name": "Permissions and single sign-on",
+      "slug": "permissions-and-sso",
+      "tagline": "The right access for every role, signed in your way.",
+      "summary": "Give owners, managers and staff exactly the access they need. Sign in with single sign-on (SAML) and provision users automatically on Enterprise.",
+      "body": "<p>Relay has four built-in roles: account admin, regional manager, location manager and staff. Each can be narrowed further, for example a shift lead who can approve swaps but can't see pay rates.</p><p>On Business and Enterprise, people sign in through your identity provider with single sign-on (SAML). Enterprise adds user provisioning (SCIM), so starters get an account and leavers lose access as soon as your HR system changes.</p><ul><li>Pay rates and labor costs hidden from anyone who doesn't need them</li><li>Two-step verification for all admins</li><li>An audit log of every change to schedules, timesheets and settings</li><li>Audit log export on Enterprise</li></ul>",
+      "icon": "media:icon-shield.svg",
+      "screenshot": "media:mock-permissions.png",
+      "screenshot_alt": "Relay permission settings with a custom shift lead role and single sign-on switched on",
+      "category": "admin",
+      "available_on": ["@plans/business", "@plans/enterprise"],
+      "sort_order": 10
+    },
+    "seo": {
+      "title": "Permissions, roles and single sign-on | Relay",
+      "description": "Built-in roles for admins, managers and staff, single sign-on (SAML), user provisioning (SCIM) and a full audit log in Relay.",
+      "og_image": "media:og-security.png",
+      "og_image_alt": "Relay security: how we protect your team's data",
+      "schema_type": "WebPage",
+      "answer": "Relay has four built-in roles, from account admin to staff, that can be narrowed further, such as a shift lead who approves swaps but can't see pay rates. Business and Enterprise plans support single sign-on with SAML, Enterprise adds SCIM user provisioning, and every change is recorded in an audit log."
+    }
+  }
+]

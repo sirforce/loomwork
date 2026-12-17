@@ -1,0 +1,61 @@
+---
+/** Features from the CMS: cards (home page) or one section per feature with its points (features page). */
+import Picture from './Picture.astro';
+import type { FeatureView } from '../lib/cms/model';
+interface Props {
+  features: FeatureView[];
+  detailed?: boolean;
+  startPlain?: boolean;
+}
+const { features, detailed = false, startPlain = true } = Astro.props;
+const badge = (status: string) => (status === 'Available' ? 'badge-ok' : 'badge-soon');
+---
+{
+  detailed ? (
+    <>
+      <nav class="container jump" aria-label="Features on this page">
+        <ul>
+          {features.map((f) => (
+            <li>
+              <a href={`#${f.slug}`}>{f.name}</a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      {features.map((f, i) => (
+        <section id={f.slug} class:list={['section', 'feature', { 'section-alt': (i % 2 === 0) !== startPlain }]} aria-labelledby={`${f.slug}-h`}>
+          <div class:list={['container', 'split', { 'split-left': i % 2 === 1 }]}>
+            <div>
+              <span class:list={['badge', badge(f.status)]}>{f.status}</span>
+              <h2 id={`${f.slug}-h`}>{f.name}</h2>
+              <p class="lead">{f.summary}</p>
+              <ul class="ticks">
+                {f.points.map((p) => (
+                  <li>{p}</li>
+                ))}
+              </ul>
+              {f.doc && (
+                <a class="doclink" href={f.doc.href}>
+                  {f.doc.label} guide →
+                </a>
+              )}
+            </div>
+            {f.image && <Picture pic={f.image} class="art" lightbox caption={`${f.name}: ${f.summary}`} />}
+          </div>
+        </section>
+      ))}
+    </>
+  ) : (
+    <ul class="grid grid-3 cards feature-cards" data-lightbox-group>
+      {features.map((f) => (
+        <li class="card">
+          {f.image && <Picture pic={f.image} class="card-art" lightbox caption={`${f.name}: ${f.summary}`} />}
+          <h3>
+            <a href={`/features/#${f.slug}`}>{f.name}</a> {f.status !== 'Available' && <span class={`badge ${badge(f.status)}`}>{f.status}</span>}
+          </h3>
+          <p>{f.summary}</p>
+        </li>
+      ))}
+    </ul>
+  )
+}

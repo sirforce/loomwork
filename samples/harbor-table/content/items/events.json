@@ -1,0 +1,408 @@
+[
+  {
+    "id": "fall-harvest-supper-2026",
+    "fields": {
+      "name": "Fall harvest supper with Hollis Brook Farm",
+      "slug": "fall-harvest-supper-2026",
+      "summary": "Five courses at long tables in the Hollis Brook barn, cooked from the last of the summer crops and the first of the fall ones, with the farmers at the table.",
+      "description": "<p>Once a year we pack the kitchen into a van and cook in the barn at Hollis Brook Farm. June and Raf walk guests through the fields at 5:30 pm, then we sit down at long tables for five courses built from what is in the ground that week.</p><p>The 2026 supper is over and was sold out. Thank you to everyone who came. Join our newsletter to hear about next year's date first.</p>",
+      "start_date": "2026-09-26T18:00:00-04:00",
+      "end_date": "2026-09-26T21:30:00-04:00",
+      "price": 95,
+      "currency": "USD",
+      "availability": "SoldOut",
+      "capacity": 48,
+      "event_status": "EventScheduled",
+      "attendance_mode": "OfflineEventAttendanceMode",
+      "location_name": "The barn at Hollis Brook Farm",
+      "location_address": "212 Hollis Brook Road, Alder Falls, ME",
+      "booking_url": "https://harbortable.example/events/fall-harvest-supper-2026#tickets",
+      "image": "media:poster-fall-harvest-supper-2026.png",
+      "image_alt": "Poster for Fall harvest supper with Hollis Brook Farm, Saturday, September 26, 2026",
+      "gallery": [
+        "media:market-vegetables.jpg",
+        "media:harvest-greens.jpg",
+        "media:heirloom-tomatoes.jpg"
+      ],
+      "gallery_alt": [
+        "Garlic, beets, carrots and spring onions in wooden market crates",
+        "Hands pulling fresh carrots from a leafy green garden bed",
+        "Red, yellow, green and dark heirloom tomatoes on a wooden board"
+      ],
+      "host": "@chefs/nadia-corvell",
+      "featured_dishes": [
+        "@dishes/heirloom-tomatoes",
+        "@dishes/grilled-sardines",
+        "@dishes/wild-blueberry-tart"
+      ],
+      "featured": false
+    },
+    "seo": {
+      "title": "Fall harvest supper at Hollis Brook Farm, 2026",
+      "description": "Five courses in the Hollis Brook Farm barn, cooked from the last summer crops. September 26, 2026. This supper is over and was sold out.",
+      "og_image": "media:market-vegetables.jpg",
+      "og_image_alt": "Garlic, spring onions, beets and carrots in wooden market crates",
+      "schema_type": "Event"
+    }
+  },
+  {
+    "id": "oyster-shucking-class-november-2026",
+    "fields": {
+      "name": "Oyster shucking class",
+      "slug": "oyster-shucking-class-november-2026",
+      "summary": "Two hours at the raw bar with Kiri Matsuda: how to hold the knife, find the hinge and open an oyster cleanly. You shuck and eat a dozen and take home a knife.",
+      "description": "<p>Kiri teaches the same method she teaches our cooks. You will learn to read an oyster, find the hinge, open it without grit or torn meat, and set it on ice so it looks the way it should.</p><p>Each guest shucks and eats a dozen Gannet Ledge oysters with a glass of cider, and takes home a shucking knife and glove. This class has passed; the next one is in spring.</p>",
+      "start_date": "2026-11-14T14:00:00-05:00",
+      "end_date": "2026-11-14T16:00:00-05:00",
+      "price": 65,
+      "currency": "USD",
+      "availability": "SoldOut",
+      "capacity": 14,
+      "event_status": "EventScheduled",
+      "attendance_mode": "OfflineEventAttendanceMode",
+      "location_name": "Harbor Table",
+      "location_address": "14 Wharf Row, Port Tamsin, ME 04599",
+      "booking_url": "https://harbortable.example/events/oyster-shucking-class-november-2026#tickets",
+      "image": "media:poster-oyster-shucking-class-november-2026.png",
+      "image_alt": "Poster for Oyster shucking class, Saturday, November 14, 2026",
+      "gallery": [
+        "media:oysters-on-ice.jpg",
+        "media:oyster-farm.jpg"
+      ],
+      "gallery_alt": [
+        "Freshly shucked oysters on a platter with lemon wedges",
+        "Rows of oyster farm posts stretching across shallow open water"
+      ],
+      "host": "@chefs/kiri-matsuda",
+      "featured_dishes": [
+        "@dishes/gannet-ledge-oysters"
+      ],
+      "featured": false
+    },
+    "seo": {
+      "title": "Oyster shucking class, November 2026 | Harbor Table",
+      "description": "Learn to shuck oysters cleanly with raw bar chef Kiri Matsuda. A dozen oysters, cider and a knife to keep. This class has passed.",
+      "og_image": "media:oysters-on-ice.jpg",
+      "og_image_alt": "Raw oysters on the half shell with lemon wedges",
+      "schema_type": "Event"
+    }
+  },
+  {
+    "id": "new-years-eve-2026",
+    "fields": {
+      "name": "New Year's Eve tasting menu",
+      "slug": "new-years-eve-2026",
+      "summary": "Six courses from the winter boats and the root cellar, a glass of sparkling wine at midnight and the fireworks over the harbor from every window. Sold out; join the waitlist.",
+      "description": "<p>One seating at 7 pm. Six courses, starting with Gannet Ledge oysters and scallop crudo and ending with Wren's lemon meringue pie, with an optional wine pairing for $85.</p><p>We are sold out. Email <a href=\"mailto:hello@harbortable.example\">hello@harbortable.example</a> with your party size to join the waitlist; we usually seat ten to fifteen people from it each year.</p>",
+      "start_date": "2026-12-31T19:00:00-05:00",
+      "end_date": "2027-01-01T00:30:00-05:00",
+      "price": 165,
+      "currency": "USD",
+      "availability": "SoldOut",
+      "capacity": 64,
+      "event_status": "EventScheduled",
+      "attendance_mode": "OfflineEventAttendanceMode",
+      "location_name": "Harbor Table",
+      "location_address": "14 Wharf Row, Port Tamsin, ME 04599",
+      "booking_url": "https://harbortable.example/events/new-years-eve-2026#tickets",
+      "image": "media:poster-new-years-eve-2026.png",
+      "image_alt": "Poster for New Year's Eve tasting menu, Thursday, December 31, 2026",
+      "gallery": [
+        "media:the-pass.jpg",
+        "media:seared-halibut.jpg",
+        "media:chocolate-cake.jpg"
+      ],
+      "gallery_alt": [
+        "Chefs' hands lining up plated steaks and fish at the kitchen pass",
+        "Seared halibut on asparagus with microgreens and a yellow sauce",
+        "A slice of layered chocolate cake with cream filling on a white plate"
+      ],
+      "host": "@chefs/nadia-corvell",
+      "featured_dishes": [
+        "@dishes/scallop-crudo",
+        "@dishes/ghee-poached-lobster",
+        "@dishes/lemon-meringue-pie"
+      ],
+      "featured": true
+    },
+    "seo": {
+      "title": "New Year's Eve tasting menu 2026 | Harbor Table",
+      "description": "Six winter courses, sparkling wine at midnight and the harbor fireworks. December 31, 2026, $165 a person. Sold out: join the waitlist.",
+      "og_image": "media:og-new-years-eve.png",
+      "og_image_alt": "Harbor Table New Year's Eve: six courses by the water",
+      "schema_type": "Event",
+      "answer": "Harbor Table's New Year's Eve 2026 dinner is a single 7 pm seating of six courses for $165 a person, with an optional $85 wine pairing and sparkling wine at midnight. It is sold out. Email hello@harbortable.example with your party size to join the waitlist; we usually seat ten to fifteen people from it."
+    }
+  },
+  {
+    "id": "scallop-season-dinner-2027",
+    "fields": {
+      "name": "Scallop season dinner",
+      "slug": "scallop-season-dinner-2027",
+      "summary": "Five courses built around dayboat scallops from the Margaret Rose, raw, cured, seared and baked in the shell, with Captain Jess Ellery at the table to talk about the winter fishery.",
+      "description": "<p>Maine's dayboat scallop season runs through the coldest months, and the scallops are at their sweetest now. Nadia cooks them five ways, from a crudo to scallops baked in the shell with cider ghee.</p><p>Jess Ellery of the Margaret Rose will talk about how the fishery is managed and what a winter day on the boat looks like. Wine pairing $60. Vegetarian guests: please let us know when you book.</p>",
+      "start_date": "2027-01-23T18:30:00-05:00",
+      "end_date": "2027-01-23T21:30:00-05:00",
+      "price": 110,
+      "currency": "USD",
+      "availability": "InStock",
+      "capacity": 48,
+      "event_status": "EventScheduled",
+      "attendance_mode": "OfflineEventAttendanceMode",
+      "location_name": "Harbor Table",
+      "location_address": "14 Wharf Row, Port Tamsin, ME 04599",
+      "booking_url": "https://harbortable.example/events/scallop-season-dinner-2027#tickets",
+      "image": "media:poster-scallop-season-dinner-2027.png",
+      "image_alt": "Poster for Scallop season dinner, Saturday, January 23, 2027",
+      "gallery": [
+        "media:seared-scallops.jpg",
+        "media:scallop-crudo.jpg"
+      ],
+      "gallery_alt": [
+        "Golden seared scallops in a cast-iron pan",
+        "Small squares of scallop crudo alternating with tomato on a long glass dish"
+      ],
+      "host": "@chefs/nadia-corvell",
+      "featured_dishes": [
+        "@dishes/scallop-crudo",
+        "@dishes/seared-scallops",
+        "@dishes/dark-chocolate-cake"
+      ],
+      "featured": true
+    },
+    "seo": {
+      "title": "Scallop season dinner, January 23, 2027 | Harbor Table",
+      "description": "Five courses of dayboat scallops from the Margaret Rose, with the captain at the table. Saturday, January 23, 2027, $110 a person.",
+      "og_image": "media:seared-scallops.jpg",
+      "og_image_alt": "Sea scallops browning in ghee in a cast-iron pan",
+      "schema_type": "Event",
+      "answer": "Harbor Table's scallop season dinner is on Saturday, January 23, 2027 at 6:30 pm. It is five courses of dayboat scallops from the F/V Margaret Rose, cooked raw, cured, seared and baked, for $110 a person plus an optional $60 wine pairing. Captain Jess Ellery joins to talk about the winter fishery."
+    }
+  },
+  {
+    "id": "sourdough-class-2027",
+    "fields": {
+      "name": "Sourdough at home, with Owen Pell",
+      "slug": "sourdough-class-2027",
+      "summary": "A Saturday-morning class in our kitchen: feeding a starter, mixing, folding, shaping and baking in a home oven. You leave with a loaf, a jar of our starter and a written schedule.",
+      "description": "<p>Owen bakes every loaf we serve. In four hours he will walk you through the whole process, from a healthy starter to a dark, blistered crust, scaled down for a home kitchen and a Dutch oven.</p><p>Coffee, pastries and a light lunch are included. Twelve places; a few are left.</p>",
+      "start_date": "2027-02-13T09:00:00-05:00",
+      "end_date": "2027-02-13T13:00:00-05:00",
+      "price": 85,
+      "currency": "USD",
+      "availability": "LimitedAvailability",
+      "capacity": 12,
+      "event_status": "EventScheduled",
+      "attendance_mode": "OfflineEventAttendanceMode",
+      "location_name": "Harbor Table",
+      "location_address": "14 Wharf Row, Port Tamsin, ME 04599",
+      "booking_url": "https://harbortable.example/events/sourdough-class-2027#tickets",
+      "image": "media:poster-sourdough-class-2027.png",
+      "image_alt": "Poster for Sourdough at home, with Owen Pell, Saturday, February 13, 2027",
+      "gallery": [
+        "media:sourdough-loaf.jpg",
+        "media:kitchen-line.jpg"
+      ],
+      "gallery_alt": [
+        "A cut sourdough loaf studded with olives on a wooden board",
+        "A cook at work in an open kitchen behind a set dining table"
+      ],
+      "host": "@chefs/owen-pell",
+      "featured_dishes": [
+        "@dishes/house-sourdough"
+      ],
+      "featured": false
+    },
+    "seo": {
+      "title": "Sourdough class with Owen Pell, February 2027",
+      "description": "Learn to bake sourdough at home with our baker Owen Pell. Saturday, February 13, 2027. Loaf, starter and lunch included, $85.",
+      "og_image": "media:sourdough-loaf.jpg",
+      "og_image_alt": "A dark-crusted sourdough loaf, cut to show its open crumb",
+      "schema_type": "Event"
+    }
+  },
+  {
+    "id": "cool-climate-wine-dinner-2027",
+    "fields": {
+      "name": "Cool-climate whites: a wine dinner",
+      "slug": "cool-climate-wine-dinner-2027",
+      "summary": "Four courses of fish and shellfish paired with whites from cold, coastal vineyards, poured and explained by Dev Ashcombe. Postponed from March 18; a new date will be announced.",
+      "description": "<p>Dev has been collecting whites from cool, wind-blown vineyards that taste the way our food does: saline, bright and clean. Four courses, five wines, and plenty of time to ask questions.</p><p><strong>This dinner is postponed.</strong> The kitchen renovation upstairs is running late, and we would rather wait than squeeze you in. Reserve now with no deposit, and we will hold your seats for the new date or cancel them if it does not suit.</p>",
+      "start_date": "2027-03-18T18:30:00-04:00",
+      "end_date": "2027-03-18T21:30:00-04:00",
+      "price": 125,
+      "currency": "USD",
+      "availability": "PreOrder",
+      "capacity": 40,
+      "event_status": "EventPostponed",
+      "attendance_mode": "OfflineEventAttendanceMode",
+      "location_name": "Harbor Table",
+      "location_address": "14 Wharf Row, Port Tamsin, ME 04599",
+      "booking_url": "https://harbortable.example/events/cool-climate-wine-dinner-2027#tickets",
+      "image": "media:poster-cool-climate-wine-dinner-2027.png",
+      "image_alt": "Poster for Cool-climate whites: a wine dinner, Thursday, March 18, 2027",
+      "gallery": [
+        "media:wine-table.jpg",
+        "media:seared-halibut.jpg",
+        "media:oysters-on-ice.jpg"
+      ],
+      "gallery_alt": [
+        "A wine bottle and empty glasses on a candlelit wooden dining table",
+        "Seared halibut on asparagus with microgreens and a yellow sauce",
+        "Freshly shucked oysters on a platter with lemon wedges"
+      ],
+      "host": "@chefs/nadia-corvell",
+      "featured_dishes": [
+        "@dishes/seared-halibut",
+        "@dishes/gannet-ledge-oysters"
+      ],
+      "featured": false
+    },
+    "seo": {
+      "title": "Cool-climate white wine dinner (postponed)",
+      "description": "Four fish courses paired with coastal whites, poured by Dev Ashcombe. Postponed from March 18, 2027; reserve now for the new date.",
+      "og_image": "media:wine-table.jpg",
+      "og_image_alt": "Wine glasses and a bottle on a set table by a bright window",
+      "schema_type": "Event"
+    }
+  },
+  {
+    "id": "oyster-and-cider-day-2027",
+    "fields": {
+      "name": "Oysters and cider on the wharf",
+      "slug": "oyster-and-cider-day-2027",
+      "summary": "Our spring opener on the town wharf: three oyster growers, two cider makers, a raw bar run by Kiri Matsuda and a shucking contest at 3 pm. Ticket includes six oysters and two pours.",
+      "description": "<p>Three growers from Tamsin Bay and two cider makers set up on the wharf, and our raw bar runs from noon until we run out. Hake and chips and mussels are sold from the kitchen window.</p><ul><li>Ticket: six oysters, two cider pours and a souvenir glass</li><li>Shucking contest at 3 pm: $10 to enter, winner gets dinner for two</li><li>Under-21s free with an adult; zero-proof cider on tap</li></ul><p>Rain or shine; there is a tent.</p>",
+      "start_date": "2027-05-01T12:00:00-04:00",
+      "end_date": "2027-05-01T17:00:00-04:00",
+      "price": 45,
+      "currency": "USD",
+      "availability": "InStock",
+      "capacity": 200,
+      "event_status": "EventScheduled",
+      "attendance_mode": "OfflineEventAttendanceMode",
+      "location_name": "Town wharf, Port Tamsin",
+      "location_address": "Wharf Row, Port Tamsin, ME 04599",
+      "booking_url": "https://harbortable.example/events/oyster-and-cider-day-2027#tickets",
+      "image": "media:poster-oyster-and-cider-day-2027.png",
+      "image_alt": "Poster for Oysters and cider on the wharf, Saturday, May 1, 2027",
+      "gallery": [
+        "media:oyster-farm.jpg",
+        "media:fishing-boats.jpg",
+        "media:oysters-on-ice.jpg"
+      ],
+      "gallery_alt": [
+        "Rows of oyster farm posts stretching across shallow open water",
+        "Shrimp boats moored at a wooden dock under a pink evening sky",
+        "Freshly shucked oysters on a platter with lemon wedges"
+      ],
+      "host": "@chefs/kiri-matsuda",
+      "featured_dishes": [
+        "@dishes/gannet-ledge-oysters",
+        "@dishes/tamsin-bay-mussels",
+        "@dishes/hake-and-chips"
+      ],
+      "featured": true
+    },
+    "seo": {
+      "title": "Oysters and cider on the wharf, May 1, 2027",
+      "description": "Three oyster growers, two cider makers and a shucking contest on the Port Tamsin wharf. May 1, 2027, noon to 5 pm. Tickets $45.",
+      "og_image": "media:og-oyster-festival.png",
+      "og_image_alt": "Harbor Table: oysters and cider on the wharf",
+      "schema_type": "Event",
+      "answer": "Oysters and cider on the wharf is Harbor Table's spring opener on the Port Tamsin town wharf on Saturday, May 1, 2027, from noon to 5 pm. A $45 ticket includes six oysters, two cider pours and a glass. There is a shucking contest at 3 pm, and it goes ahead rain or shine."
+    }
+  },
+  {
+    "id": "first-asparagus-supper-2027",
+    "fields": {
+      "name": "First asparagus supper",
+      "slug": "first-asparagus-supper-2027",
+      "summary": "A vegetarian four-course supper from Tomas Abreu built around the first asparagus, eggs and spring onions from Saltmeadow Growers. Tickets open on April 1.",
+      "description": "<p>The asparagus bed at Saltmeadow is fifteen years old and comes up in early May. Tomas cooks four vegetarian courses around it, with Priya Dunmore from the farm talking about the bed and the hens.</p><p>Tickets open on April 1. Reserve a place now and we will charge your card when they do.</p>",
+      "start_date": "2027-05-20T18:30:00-04:00",
+      "end_date": "2027-05-20T21:00:00-04:00",
+      "price": 95,
+      "currency": "USD",
+      "availability": "PreOrder",
+      "capacity": 48,
+      "event_status": "EventScheduled",
+      "attendance_mode": "OfflineEventAttendanceMode",
+      "location_name": "Harbor Table",
+      "location_address": "14 Wharf Row, Port Tamsin, ME 04599",
+      "booking_url": "https://harbortable.example/events/first-asparagus-supper-2027#tickets",
+      "image": "media:poster-first-asparagus-supper-2027.png",
+      "image_alt": "Poster for First asparagus supper, Thursday, May 20, 2027",
+      "gallery": [
+        "media:asparagus-salad.jpg",
+        "media:asparagus-egg.jpg",
+        "media:harvest-greens.jpg"
+      ],
+      "gallery_alt": [
+        "Green and white asparagus with strawberries, radish and mint on a white plate",
+        "Grilled asparagus topped with a fried egg, cape gooseberries and orange slices",
+        "Hands pulling fresh carrots from a leafy green garden bed"
+      ],
+      "host": "@chefs/tomas-abreu",
+      "featured_dishes": [
+        "@dishes/asparagus-salad",
+        "@dishes/asparagus-fried-egg"
+      ],
+      "featured": false
+    },
+    "seo": {
+      "title": "First asparagus supper, May 20, 2027 | Harbor Table",
+      "description": "A vegetarian four-course supper built around the first Saltmeadow asparagus and eggs. Thursday, May 20, 2027, $95. Tickets open April 1.",
+      "og_image": "media:asparagus-salad.jpg",
+      "og_image_alt": "Green asparagus with radishes, strawberries and herbs on a white plate",
+      "schema_type": "Event"
+    }
+  },
+  {
+    "id": "solstice-clambake-2027",
+    "fields": {
+      "name": "Summer solstice clambake",
+      "slug": "solstice-clambake-2027",
+      "summary": "The longest evening of the year on the wharf: a seaweed-steamed bake of Pell Point lobster, steamers, potatoes, corn and sausage, then pie, at long tables until the sun goes down.",
+      "description": "<p>We dig a pit on the wharf, fill it with rockweed and hot stones, and steam a lobster for every guest along with steamers, new potatoes, onions, corn and sausage. There is a vegetarian bake too; tell us when you book.</p><p>Tickets go on sale January 15, 2027 at 9 am. Last year we sold out in two days. The bar is open, and children under 12 eat for $40.</p>",
+      "start_date": "2027-06-19T17:00:00-04:00",
+      "end_date": "2027-06-19T21:30:00-04:00",
+      "price": 95,
+      "currency": "USD",
+      "availability": "PreOrder",
+      "capacity": 120,
+      "event_status": "EventScheduled",
+      "attendance_mode": "OfflineEventAttendanceMode",
+      "location_name": "Town wharf, Port Tamsin",
+      "location_address": "Wharf Row, Port Tamsin, ME 04599",
+      "booking_url": "https://harbortable.example/events/solstice-clambake-2027#tickets",
+      "image": "media:poster-solstice-clambake-2027.png",
+      "image_alt": "Poster for Summer solstice clambake, Saturday, June 19, 2027",
+      "gallery": [
+        "media:steamed-clams.jpg",
+        "media:lobster-traps-dock.jpg",
+        "media:harbor-sunset.jpg"
+      ],
+      "gallery_alt": [
+        "A pan of steamed clams in broth with lemon and crusty bread",
+        "Lobster traps, buoys and coiled rope stacked on a sunny wooden dock",
+        "A wooden boat moored in a calm harbor at sunset"
+      ],
+      "host": "@chefs/nadia-corvell",
+      "featured_dishes": [
+        "@dishes/ghee-poached-lobster",
+        "@dishes/steamed-clams",
+        "@dishes/lemon-meringue-pie"
+      ],
+      "featured": true
+    },
+    "seo": {
+      "title": "Summer solstice clambake, June 19, 2027",
+      "description": "A seaweed-steamed clambake with Pell Point lobster, steamers and corn on the Port Tamsin wharf. June 19, 2027. On sale January 15.",
+      "og_image": "media:og-clambake.png",
+      "og_image_alt": "Harbor Table: summer solstice clambake on the wharf",
+      "schema_type": "Event",
+      "answer": "Harbor Table's summer solstice clambake is on Saturday, June 19, 2027, from 5 pm on the Port Tamsin town wharf. Tickets are $95 ($40 for children under 12) and go on sale January 15, 2027 at 9 am. Each guest gets a lobster, steamers, potatoes, corn and pie; a vegetarian bake is available."
+    }
+  }
+]

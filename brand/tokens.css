@@ -1,0 +1,17 @@
+/* Loomwork brand tokens. Source of truth: brand/tokens.json */
+:root {
+  --lw-ink: #15172b;
+  --lw-night: #14162b;
+  --lw-warp-indigo: #3b4cca;
+  --lw-weft-saffron: #e8a33d;
+  --lw-linen: #f6f4ef;
+  --lw-warp-indigo-on-dark: #8a97ff;
+  --lw-weft-saffron-on-dark: #f2b654;
+  --lw-muted: #555a6e;
+  --lw-muted-on-dark: #b4b8cc;
+  --lw-border: #e4e1d8;
+  --lw-white: #ffffff;
+
+  --lw-font-display: 'Space Grotesk', sans-serif;
+  --lw-font-body: 'Inter', sans-serif;
+}

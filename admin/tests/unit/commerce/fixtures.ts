@@ -1,0 +1,27 @@
+/** Shared API-shaped fixtures for the commerce Admin UI tests. */
+export const apiOrder = {
+  id: 'ord_1',
+  number: '1001',
+  provider: 'stripe',
+  provider_ref: 'cs_test_123',
+  status: 'paid',
+  fulfillment_status: 'unfulfilled',
+  currency: 'USD',
+  subtotal: 3600,
+  shipping: 500,
+  tax: null,
+  total: 4100,
+  email: 'ada@example.com',
+  name: 'Ada Lovelace',
+  shipping_address: { name: 'Ada Lovelace', line1: '1 Analytical Way', city: 'London', postal_code: 'N1 9GU', country: 'GB' },
+  lines: [{ sku: 'EO-GUJI-340-WB', title: 'Ethiopia Guji', variant_title: '340 g / Whole bean', quantity: 2, unit_price: 1800 }],
+  notes: '',
+  test_mode: true,
+  created_at: '2026-12-15T10:00:00Z',
+  updated_at: '2026-12-15T10:05:00Z',
+  paid_at: '2026-12-15T10:05:00Z',
+  events: [
+    { id: 'e1', type: 'order.created', created_at: '2026-12-15T10:00:00Z' },
+    { id: 'e2', type: 'order.paid', message: 'Stripe checkout.session.completed', created_at: '2026-12-15T10:05:00Z' },
+  ],
+};

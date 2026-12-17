@@ -1,0 +1,68 @@
+---
+/** /blog/: the CMS posts, newest first, with the landing page `blog` (its newsletter section) around them. */
+import Base from '../../layouts/Base.astro';
+import NotFound from '../../components/NotFound.astro';
+import Sections from '../../components/Sections.astro';
+import { loadPosts, loadRoute } from '../../lib/cms/site';
+
+const [r, posts] = await Promise.all([loadRoute('/blog/'), loadPosts()]);
+if (!r) Astro.response.status = 404;
+const date = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+---
+{
+  r ? (
+    <Base title={r.page.title} description={r.page.description} trail={[{ name: 'Blog', path: '/blog/' }]}>
+      <section class="container section">
+        {r.page.eyebrow && <p class="eyebrow">{r.page.eyebrow}</p>}
+        <h1>{r.page.headline}</h1>
+        {r.page.subheadline && (
+          <p class="lead">
+            {r.page.subheadline} Subscribe with <a href="/rss.xml">RSS</a>.
+          </p>
+        )}
+        <ul class="posts">
+          {posts.map((post) => (
+            <li class="card post-card">
+              <p class="meta">
+                <time datetime={post.published.toISOString()}>{date(post.published)}</time>
+                {post.categories[0] && <> · {post.categories[0]}</>}
+              </p>
+              <h2>
+                <a href={post.path}>{post.title}</a>
+              </h2>
+              <p>{post.description}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <Sections sections={r.page.sections} data={r.data} startPlain={false} />
+    </Base>
+  ) : (
+    <NotFound />
+  )
+}
+<style>
+  .posts {
+    list-style: none;
+    padding: 0;
+    margin: 2rem 0 0;
+    display: grid;
+    gap: 1rem;
+    max-width: 50rem;
+  }
+  .posts h2 {
+    font-size: 1.4rem;
+  }
+  .posts h2 a {
+    color: var(--text);
+    text-decoration: none;
+  }
+  .posts h2 a:hover {
+    text-decoration: underline;
+  }
+  .meta {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    margin-bottom: 0.3rem;
+  }
+</style>

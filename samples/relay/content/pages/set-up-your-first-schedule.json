@@ -1,0 +1,103 @@
+{
+  "page_type": "guide",
+  "published_at": "2026-09-01T09:00:00.000Z",
+  "title": "Set up your first schedule",
+  "fields": {
+    "headline": "Set up your first schedule",
+    "summary": "Add your location, roles and people, build a week of shifts, check the cost and publish it to your team. Most managers finish in about 30 minutes.",
+    "audience": "managers",
+    "difficulty": "beginner",
+    "time_minutes": 30,
+    "hero_image": "media:mock-schedule.png",
+    "hero_image_alt": "A finished weekly schedule in Relay with colored shifts for eight people",
+    "prerequisites": [
+      "A Relay account (the Free plan is fine)",
+      "A list of your staff with phone numbers or email addresses",
+      "Your usual opening hours and shift times"
+    ],
+    "steps": [
+      {
+        "title": "Create your location",
+        "text": "<p>Go to <strong>Settings → Locations</strong> and choose <strong>Add location</strong>. Enter the name, address and time zone. The time zone matters: every shift time, reminder and calendar feed uses it.</p><p>Set your opening hours so empty days and times are shaded on the schedule.</p>"
+      },
+      {
+        "title": "Add roles",
+        "text": "<p>Under <strong>Settings → Roles</strong>, add the jobs people do on a shift, such as <em>Nurse</em>, <em>Front desk</em> or <em>Line cook</em>. Give each role a color; it is used for that role's shifts on the schedule.</p><p>Keep roles about what someone can do, not who they are. A person can hold several roles.</p>"
+      },
+      {
+        "title": "Add your people",
+        "text": "<p>Open <strong>People</strong> and choose <strong>Import</strong> to upload a spreadsheet, or <strong>Add person</strong> for a few at a time. For each person, add a phone number or email, their roles and, if you want cost tracking, their hourly rate.</p><p>Don't send invitations yet. You can build the schedule first and invite everyone when it is ready.</p>",
+        "image": "media:clinic-waiting-room.jpg",
+        "image_alt": "An empty clinic waiting room before opening"
+      },
+      {
+        "title": "Create shifts for the week",
+        "text": "<p>Open <strong>Schedule</strong> and pick next week. Click an empty cell in a person's row to create a shift, set the start and end time and the role, and save. Drag a shift to move it; hold <strong>Alt</strong> while dragging to copy it.</p><p>If you already have a schedule in a spreadsheet, choose <strong>Week menu → Paste from spreadsheet</strong> instead.</p>",
+        "image": "media:mock-schedule.png",
+        "image_alt": "Shifts being added to the Relay weekly schedule"
+      },
+      {
+        "title": "Check hours and cost",
+        "text": "<p>The footer shows scheduled hours, labor cost and open shifts for the week. Each person's hours appear under their name and turn amber as they approach their weekly limit. Fix anything that looks wrong before you publish.</p>"
+      },
+      {
+        "title": "Publish and invite your team",
+        "text": "<p>Choose <strong>Publish week</strong>. Relay asks whether to invite people who haven't joined yet; say yes. Each person gets a text or email with a link to the app and sees their shifts as soon as they sign in.</p><p>After publishing, any change you make notifies only the people affected.</p>"
+      }
+    ],
+    "tips": "<h3>Tips</h3><ul><li>Save the week as a template once you're happy with it. Next week starts from the template instead of a blank grid.</li><li>Not ready for everyone to see it? Publish one day at a time, or keep the week as a draft. Drafts are only visible to managers.</li><li>If someone says they didn't get an invitation, check the phone number format under <strong>People</strong>, then choose <strong>Resend invite</strong>.</li></ul>",
+    "related_features": [
+      "@features/schedule-builder",
+      "@features/mobile-app"
+    ],
+    "related_guides": [
+      "@page/invite-your-team",
+      "@page/set-availability-and-time-off-rules"
+    ]
+  },
+  "seo": {
+    "title": "How to set up your first schedule in Relay",
+    "description": "Add your location, roles and people, build a week of shifts, check the cost and publish it to your team in about 30 minutes.",
+    "og_image": "media:mock-schedule.png",
+    "og_image_alt": "A finished weekly schedule in Relay with colored shifts for eight people",
+    "twitter_card": "summary_large_image",
+    "schema_type": "HowTo",
+    "answer": "To set up your first schedule in Relay, create your location and time zone, add the roles people work, import your staff from a spreadsheet, then create next week's shifts on the schedule grid. Check hours and labor cost in the footer, and choose Publish week to notify everyone and invite anyone who hasn't joined yet.",
+    "howto": {
+      "name": "Set up your first schedule",
+      "total_time": "PT30M",
+      "steps": [
+        {
+          "name": "Create your location",
+          "text": "Go to Settings → Locations and choose Add location. Enter the name, address and time zone. The time zone matters: every shift time, reminder and calendar feed uses it.Set your opening hours so empty days and times are shaded on the schedule.",
+          "image": null
+        },
+        {
+          "name": "Add roles",
+          "text": "Under Settings → Roles, add the jobs people do on a shift, such as Nurse, Front desk or Line cook. Give each role a color; it is used for that role's shifts on the schedule.Keep roles about what someone can do, not who they are. A person can hold several roles.",
+          "image": null
+        },
+        {
+          "name": "Add your people",
+          "text": "Open People and choose Import to upload a spreadsheet, or Add person for a few at a time. For each person, add a phone number or email, their roles and, if you want cost tracking, their hourly rate.Don't send invitations yet. You can build the schedule first and invite everyone when it is ready.",
+          "image": "media:clinic-waiting-room.jpg"
+        },
+        {
+          "name": "Create shifts for the week",
+          "text": "Open Schedule and pick next week. Click an empty cell in a person's row to create a shift, set the start and end time and the role, and save. Drag a shift to move it; hold Alt while dragging to copy it.If you already have a schedule in a spreadsheet, choose Week menu → Paste from spreadsheet instead.",
+          "image": "media:mock-schedule.png"
+        },
+        {
+          "name": "Check hours and cost",
+          "text": "The footer shows scheduled hours, labor cost and open shifts for the week. Each person's hours appear under their name and turn amber as they approach their weekly limit. Fix anything that looks wrong before you publish.",
+          "image": null
+        },
+        {
+          "name": "Publish and invite your team",
+          "text": "Choose Publish week. Relay asks whether to invite people who haven't joined yet; say yes. Each person gets a text or email with a link to the app and sees their shifts as soon as they sign in.After publishing, any change you make notifies only the people affected.",
+          "image": null
+        }
+      ]
+    }
+  }
+}

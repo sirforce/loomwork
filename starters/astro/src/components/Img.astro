@@ -1,0 +1,51 @@
+---
+/**
+ * Responsive image. With known dimensions (from the media library) Astro generates resized
+ * WebP variants and a srcset; otherwise, or with LOOMWORK_IMAGES_UNOPTIMIZED=true, a plain <img>. Lazy unless `eager`.
+ * `lightbox` wraps it in a link to the full image that opens the lightbox, when it is eligible (lightbox.ts).
+ */
+import { Image } from 'astro:assets';
+import type { Img } from '@/lib/loomwork/content';
+import { lightboxable, lightboxAttrs, type LightboxLinkOptions } from '@/lib/loomwork/lightbox';
+
+interface Props {
+  image: Img;
+  sizes?: string;
+  eager?: boolean;
+  class?: string;
+  lightbox?: boolean | LightboxLinkOptions;
+}
+const { image, sizes = '(min-width: 1024px) 50vw, 100vw', eager = false, class: className, lightbox = false } = Astro.props;
+const zoom = lightbox === false ? null : lightbox === true ? {} : lightbox;
+const link = zoom && lightboxable(image, zoom) ? lightboxAttrs(image, zoom) : null;
+const Wrap = link ? 'a' : Fragment;
+const wrapProps = link ? { class: 'lw-lightbox-link', ...link } : {};
+const svg = /\.svg(\?|$)/i.test(image.src);
+const widths = image.width ? [320, 640, 960, 1280, 1600].filter((w) => w < image.width!).concat(image.width) : [];
+const optimise = !svg && !!image.width && !!image.height && import.meta.env.LOOMWORK_IMAGES_UNOPTIMIZED !== 'true';
+---
+<Wrap {...wrapProps}>{
+  optimise ? (
+    <Image
+      src={image.src}
+      alt={image.alt}
+      width={image.width!}
+      height={image.height!}
+      widths={widths}
+      sizes={sizes}
+      loading={eager ? 'eager' : 'lazy'}
+      fetchpriority={eager ? 'high' : undefined}
+      class={className}
+    />
+  ) : (
+    <img
+      src={image.src}
+      alt={image.alt}
+      width={image.width ?? (svg ? 48 : undefined)}
+      height={image.height ?? (svg ? 48 : undefined)}
+      loading={eager ? 'eager' : 'lazy'}
+      decoding="async"
+      class={className}
+    />
+  )
+}</Wrap>

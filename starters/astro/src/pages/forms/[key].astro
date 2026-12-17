@@ -1,0 +1,30 @@
+---
+/**
+ * /forms/<key>: any published CMS form (quote requests, surveys, registrations…), rendered on demand. Also where a
+ * form submitted without JavaScript lands (from any page): the signed result cookie gives the errors and values, the
+ * next step or the ending.
+ */
+import Base from '@/layouts/Base.astro';
+import FormPanel from '@/components/FormPanel.astro';
+import { demo, demoLinks, formsClient, getIndex } from '@/lib/cms';
+import { LOOMWORK_READ_TOKEN } from 'astro:env/server';
+import { FORM_KEY, loadForm } from '@/lib/loomwork/forms';
+import { readFlash } from '@/lib/loomwork/form-native';
+import { FORMS_BASE, siteChrome, siteSeo } from '@/lib/loomwork/site-pages';
+
+export const prerender = false;
+
+const key = Astro.params.key ?? '';
+const form = FORM_KEY.test(key) ? await loadForm(formsClient(), key).catch(() => null) : null;
+if (!form) return new Response(null, { status: 404, statusText: 'Not found' });
+const index = await getIndex();
+const path = `${FORMS_BASE}/${key}`;
+const flash = await readFlash(LOOMWORK_READ_TOKEN, form.key, (name) => Astro.cookies.get(name)?.value);
+Astro.response.headers.set('cache-control', 'private, no-store');
+---
+<Base seo={siteSeo(index, { title: form.name, path, demo })} chrome={siteChrome(index, path, demo, demoLinks)}>
+  <div class="container container--narrow section">
+    <h1>{form.name}</h1>
+    <FormPanel form={form} demo={demo} siteName={index.name} flash={flash} />
+  </div>
+</Base>

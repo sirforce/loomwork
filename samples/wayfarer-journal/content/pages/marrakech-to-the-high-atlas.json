@@ -1,0 +1,177 @@
+{
+  "page_type": "itinerary",
+  "title": "Marrakech to the High Atlas",
+  "fields": {
+    "summary": "Eight days in a loop from Marrakech: two days in the medina, two in a mountain village below Toubkal, then over the Tizi n’Tichka pass to the kasbahs, palm groves and gorges on the desert side of the Atlas, and back.",
+    "hero_image": "media:atlas-toubkal.jpg",
+    "hero_image_alt": "Rocky High Atlas summits with patches of snow under a blue sky",
+    "route_map": "media:route-morocco.png",
+    "route_map_alt": "Route sketch of a loop from Marrakech to Imlil, over the Tizi n’Tichka to Aït Benhaddou, Skoura and the Dadès Gorge, and back to Marrakech",
+    "duration_days": 8,
+    "best_season": "March to May and late September to November",
+    "budget_level": "moderate",
+    "pace": "moderate",
+    "countries": [
+      "Morocco"
+    ],
+    "regions": [
+      "Marrakech-Safi",
+      "High Atlas",
+      "Drâa-Tafilalet"
+    ],
+    "start_point": "Marrakech",
+    "end_point": "Marrakech",
+    "total_distance_km": 850,
+    "transport": [
+      "hire car or private driver",
+      "grand taxi",
+      "on foot"
+    ],
+    "days": [
+      {
+        "day": 1,
+        "title": "Into the medina",
+        "summary": "Arrive, find your riad and let the old city come to you.",
+        "morning": "Arrive in Marrakech and take a taxi to the edge of the medina; most riads are down lanes too narrow for cars, so someone will usually meet you.",
+        "afternoon": "Walk the walls to the carved gate of Bab Agnaou and the Saadian quarter. Rest through the heat of the day, as everyone else does.",
+        "evening": "Go to Jemaa el-Fnaa as the food stalls set up and the square fills with smoke, music and storytellers. Eat at a busy stall and keep your valuables close.",
+        "overnight": "Riad in the medina",
+        "distance_km": 5,
+        "image": "media:marrakech-gate.jpg",
+        "image_alt": "A carved sandstone gate in the red walls of the Marrakech medina",
+        "destination": "@destinations/marrakech-high-atlas"
+      },
+      {
+        "day": 2,
+        "title": "Souks and gardens",
+        "summary": "A day of getting lost on purpose.",
+        "morning": "Enter the souks early, before the crowds, and follow the trades: dyers, metalworkers, leather. Agree prices before anything changes hands, and enjoy the bargaining rather than winning it.",
+        "afternoon": "Escape the heat in a walled garden, then visit one of the restored palaces or old Koranic schools for their carved cedar and tilework.",
+        "evening": "Dinner on a riad roof terrace as the call to prayer rolls across the city.",
+        "overnight": "Riad in the medina",
+        "distance_km": 5,
+        "image": "media:marrakech-spices.jpg",
+        "image_alt": "Cones of ground spice stacked on a market stall in Marrakech",
+        "destination": "@destinations/marrakech-high-atlas"
+      },
+      {
+        "day": 3,
+        "title": "Up to Imlil",
+        "summary": "From the plain to a Berber village at 1,700 m in under two hours.",
+        "morning": "Drive south through Tahanaout and Asni as the road climbs into the foothills. Leave the car in Imlil; mules carry bags up to the higher houses.",
+        "afternoon": "Walk up to the neighbouring village of Aroumd, through walnut orchards and terraced fields watered by stone channels.",
+        "evening": "Mint tea on a roof terrace as the snow on the peaks turns pink, then tagine by the stove: nights are cold even in spring.",
+        "overnight": "Guesthouse in Imlil",
+        "distance_km": 65,
+        "image": "media:atlas-imlil.jpg",
+        "image_alt": "A guesthouse roof terrace looking up at the snow-capped High Atlas",
+        "destination": "@destinations/marrakech-high-atlas"
+      },
+      {
+        "day": 4,
+        "title": "A day in the mountains",
+        "summary": "A full day walk with a local guide over a high pass and back through the villages.",
+        "morning": "Walk with a licensed local mountain guide up to the Tizi n’Mzik pass at about 2,500 m, with views of Toubkal, North Africa’s highest peak.",
+        "afternoon": "Descend by a different valley and stop for bread, olive oil and tea in a village house. Allow six to seven hours in total.",
+        "evening": "Rest. If you want to climb Toubkal itself, add two days and a night in the mountain refuge.",
+        "overnight": "Guesthouse in Imlil",
+        "distance_km": 14,
+        "image": "media:atlas-toubkal.jpg",
+        "image_alt": "Rocky High Atlas summits with patches of snow under a blue sky",
+        "destination": "@destinations/marrakech-high-atlas"
+      },
+      {
+        "day": 5,
+        "title": "Over the Tizi n’Tichka",
+        "summary": "The great road over the Atlas, and the earth-built village of Aït Benhaddou on the other side.",
+        "morning": "Drive back down towards Marrakech and on to the N9, which climbs in long hairpins to the Tizi n’Tichka pass at about 2,260 m. Take it slowly: lorries and buses use the same road.",
+        "afternoon": "Turn off at the pass for the quieter road through Telouet and the Ounila valley, past crumbling kasbahs and green strips of fields.",
+        "evening": "Cross the river to Aït Benhaddou, the fortified village of earth houses on its hill, and climb to the granary at the top for sunset.",
+        "overnight": "Guesthouse in Aït Benhaddou",
+        "distance_km": 235,
+        "image": "media:atlas-valley.jpg",
+        "image_alt": "Bare folded ridges of the High Atlas above a winding road"
+      },
+      {
+        "day": 6,
+        "title": "Through the valley of the kasbahs",
+        "summary": "East along the south side of the mountains to the Dadès Gorge.",
+        "morning": "Drive past Ouarzazate to the palm grove of Skoura, and visit one of its restored kasbahs.",
+        "afternoon": "Continue east along the road the guidebooks call the valley of a thousand kasbahs, and turn north at Boumalne into the Dadès Gorge.",
+        "evening": "The road through the gorge twists back on itself in a set of tight hairpins. Watch the red rock change colour as the sun goes.",
+        "overnight": "Guesthouse in the Dadès Gorge",
+        "distance_km": 170
+      },
+      {
+        "day": 7,
+        "title": "Gorge walk and the palm grove",
+        "summary": "A morning on foot, then back west to sleep among the palms.",
+        "morning": "Walk into the side canyons of the Dadès with a local guide, through rock formations locals call the monkey fingers.",
+        "afternoon": "Drive back to Skoura and settle into a kasbah guesthouse in the palm grove.",
+        "evening": "Walk the paths between the date palms at dusk, when the irrigation channels run and the birds come in.",
+        "overnight": "Kasbah guesthouse in Skoura",
+        "distance_km": 90,
+        "image": "media:morocco-mint-tea.jpg",
+        "image_alt": "Silver teapots and small glasses of mint tea on a tray"
+      },
+      {
+        "day": 8,
+        "title": "Back to Marrakech",
+        "summary": "Over the pass once more, with time for the medina before you fly.",
+        "morning": "Leave early to cross the Tizi n’Tichka before the traffic builds.",
+        "afternoon": "Arrive in Marrakech by early afternoon. Return the car, or say goodbye to your driver, and go back to the souk for the thing you didn’t buy on day two.",
+        "evening": "A last dinner on a roof terrace, or the late flight home.",
+        "overnight": "Riad in the medina or onward travel",
+        "distance_km": 245,
+        "destination": "@destinations/marrakech-high-atlas"
+      }
+    ],
+    "know_before": "<h3>Seasons</h3><p>Spring and autumn are best. Summer in Marrakech is very hot, and in winter the Tizi n’Tichka can close for snow for a day or two at a time.</p><h3>Getting around</h3><p>Driving is straightforward outside the cities but the mountain roads are slow, so allow more time than the map suggests. Many travellers hire a driver for the whole loop instead.</p><h3>Guides</h3><p>Hire a licensed mountain guide for walks above Imlil. Your guesthouse can arrange one.</p><h3>Money</h3><p>Carry cash in dirhams. Cash machines are easy to find in Marrakech and Ouarzazate but scarce in the mountains.</p><h3>Respect</h3><p>Dress modestly away from the resorts, ask before photographing people, and expect Ramadan to change opening hours if your trip falls during it.</p><h3>What to pack</h3><ul><li>A warm layer and hat for mountain nights</li><li>Sun hat and sunscreen</li><li>Walking shoes with ankle support for the passes</li><li>A scarf for dust and sun on the road</li></ul>",
+    "gallery": [
+      "media:atlas-toubkal.jpg",
+      "media:atlas-valley.jpg",
+      "media:atlas-imlil.jpg",
+      "media:marrakech-gate.jpg",
+      "media:marrakech-spices.jpg",
+      "media:morocco-mint-tea.jpg"
+    ],
+    "gallery_alt": [
+      "Rust-red High Atlas summits streaked with snow under a wide blue sky",
+      "Bare brown folded ridges of the High Atlas above a winding mountain road",
+      "Rooftop terrace with sofas and chairs facing snow-capped mountains above bare trees",
+      "Horse-drawn carriage passing a carved stone gate in Marrakech's red city walls",
+      "Cone-shaped spice displays above sacks of minerals and bark at a market stall",
+      "Silver teapots and glasses of mint tea on engraved metal trays"
+    ],
+    "destinations": [
+      "@destinations/marrakech-high-atlas"
+    ],
+    "related_itineraries": [
+      "@page/kyoto-koyasan-kumano-kodo",
+      "@page/patagonia-w-trek"
+    ]
+  },
+  "seo": {
+    "title": "Marrakech and the High Atlas: an 8-day loop",
+    "description": "Eight days from Marrakech to Imlil, over the Tizi n’Tichka to Aït Benhaddou, Skoura and the Dadès Gorge, and back. Roads, walks and seasons.",
+    "og_image": "media:atlas-toubkal.jpg",
+    "og_image_alt": "Rocky High Atlas summits with patches of snow under a blue sky",
+    "schema_type": "TouristTrip",
+    "focus_keyword": "Marrakech High Atlas itinerary",
+    "answer": "An eight-day loop from Marrakech gives you two days in the medina, two in Imlil below Toubkal with a guided mountain walk, then the drive over the Tizi n’Tichka pass to Aït Benhaddou, Skoura and the Dadès Gorge before returning. Go in spring or autumn and allow extra time on mountain roads.",
+    "faq": [
+      {
+        "question": "When is the best time to visit the High Atlas?",
+        "answer": "March to May and late September to November. Summer is hot in Marrakech, and winter brings snow to the passes and cold nights in the villages."
+      },
+      {
+        "question": "Do I need a guide in the High Atlas?",
+        "answer": "For walks above Imlil, yes: hire a licensed local mountain guide. It supports the villages and keeps you on the right path when the weather turns."
+      },
+      {
+        "question": "Can I drive myself in Morocco?",
+        "answer": "Yes. Main roads are good, but mountain roads are slow and busy with lorries. Many visitors hire a driver for routes like this one."
+      }
+    ]
+  }
+}

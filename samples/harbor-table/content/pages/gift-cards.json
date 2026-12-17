@@ -1,0 +1,67 @@
+{
+  "page_type": "landing-page",
+  "title": "Gift cards",
+  "fields": {
+    "headline": "Gift cards",
+    "subheadline": "Give someone dinner by the water. Any amount from $25, emailed straight away or posted as a printed card for free. They never expire.",
+    "hero_image": "media:blueberry-tart.jpg",
+    "hero_image_alt": "A small tart heaped with blueberries and dusted with sugar",
+    "primary_cta_label": "Buy a gift card",
+    "primary_cta_url": "https://harbortable.example/gift-cards#buy",
+    "sections": [
+      {
+        "type": "feature_grid",
+        "fields": {
+          "heading": "How they work",
+          "columns": "3",
+          "items": [
+            {
+              "icon": "media:icon-ticket.svg",
+              "title": "Any amount",
+              "text": "From $25 up. $150 covers dinner for two with a bottle of wine."
+            },
+            {
+              "icon": "media:icon-clock.svg",
+              "title": "Never expire",
+              "text": "Use it next week or in five years. Any balance stays on the card."
+            },
+            {
+              "icon": "media:icon-heart.svg",
+              "title": "Use it for anything",
+              "text": "Dinner, brunch, the bar, events, classes and private dining."
+            }
+          ]
+        }
+      },
+      {
+        "type": "image_text",
+        "fields": {
+          "heading": "Give a class or a dinner",
+          "body": "<p>For the cook in your life, a place at the sourdough or oyster shucking class makes a good present. For everyone else, there is the clambake.</p><p>Buy a gift card for the ticket price and add a note; we will send the recipient the event details along with the card.</p>",
+          "image": "media:oysters-on-ice.jpg",
+          "image_alt": "Raw oysters on the half shell with lemon wedges",
+          "image_position": "left",
+          "cta_label": "See events",
+          "cta_url": "/events"
+        }
+      },
+      {
+        "type": "faq_list",
+        "fields": {
+          "heading": "Gift card questions",
+          "faqs": [
+            "@faqs/gift-cards"
+          ]
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Gift cards from $25 | Harbor Table",
+    "description": "Harbor Table gift cards from $25, emailed instantly or posted free. They never expire and work for dinner, brunch, events and classes.",
+    "og_image": "media:og-gift-cards.png",
+    "og_image_alt": "Harbor Table gift cards: give someone dinner by the water",
+    "schema_type": "WebPage",
+    "answer": "Harbor Table gift cards are available for any amount from $25 online or at the host stand. We email them straight away or post a printed card for free. They never expire, any balance stays on the card, and they can be used for dinner, brunch, the bar, events, classes and private dining."
+  }
+}

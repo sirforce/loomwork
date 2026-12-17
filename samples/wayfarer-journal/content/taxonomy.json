@@ -1,0 +1,34 @@
+{
+  "categories": [
+    { "slug": "europe", "name": "Europe" },
+    { "slug": "asia", "name": "Asia" },
+    { "slug": "africa", "name": "Africa" },
+    { "slug": "americas", "name": "The Americas" },
+    { "slug": "oceania", "name": "Oceania" },
+    { "slug": "polar", "name": "Polar regions" },
+    { "slug": "photo-essays", "name": "Photo essays" },
+    { "slug": "practical", "name": "Practical" }
+  ],
+  "tags": [
+    { "slug": "slow-travel", "name": "Slow travel" },
+    { "slug": "rail", "name": "Rail" },
+    { "slug": "hiking", "name": "Hiking" },
+    { "slug": "food", "name": "Food" },
+    { "slug": "markets", "name": "Markets" },
+    { "slug": "winter", "name": "Winter" },
+    { "slug": "islands", "name": "Islands" },
+    { "slug": "mountains", "name": "Mountains" },
+    { "slug": "deserts", "name": "Deserts" },
+    { "slug": "cities", "name": "Cities" },
+    { "slug": "ferries", "name": "Ferries" },
+    { "slug": "rivers", "name": "Rivers" },
+    { "slug": "coast", "name": "Coast" },
+    { "slug": "photography", "name": "Photography" },
+    { "slug": "wildlife", "name": "Wildlife" },
+    { "slug": "northern-lights", "name": "Northern lights" },
+    { "slug": "festivals", "name": "Festivals" },
+    { "slug": "packing", "name": "Packing" },
+    { "slug": "road-trips", "name": "Road trips" },
+    { "slug": "temples", "name": "Temples" }
+  ]
+}

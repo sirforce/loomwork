@@ -1,0 +1,8 @@
+.nuxt
+.output
+.data
+node_modules
+.env
+.env.local
+screenshots/*.tmp.png
+public/fonts/

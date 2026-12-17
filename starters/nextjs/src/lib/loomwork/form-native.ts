@@ -1,0 +1,336 @@
+/**
+ * CMS forms without JavaScript (progressive enhancement). Every form is rendered with `method="post"` and an
+ * `action` on this site's own form route, so a submit that happens before the script has loaded (slow connection,
+ * script error, JavaScript off) still posts, never puts what the visitor typed in a URL, and is handled here:
+ *
+ *  - the route reads the urlencoded body, rebuilds the form state (`_lw_state`: the step, earlier steps' answers,
+ *    hidden values and the started token), validates the step with the same engine as the browser, and either
+ *    moves to the next step, or submits through `handleSubmit` exactly as the script does;
+ *  - it then answers 303 (post/redirect/get) to the form's page (`/forms/<key>` unless the page says otherwise),
+ *    with the result in a short-lived, signed, HttpOnly cookie scoped to that page: the errors and the values
+ *    (re-rendered with an error summary), the next step, or the ending. Nothing personal goes in a URL;
+ *  - cross-site posts are refused (Sec-Fetch-Site / Origin), so another site can't submit in a visitor's name.
+ *
+ * Multi-step forms step through on the server, one step per request; Back needs JavaScript (the browser's own Back
+ * works). Framework-neutral and free of Node APIs (Web Crypto only).
+ */
+import type { Answers, Field, FormDefinition, Hidden } from '@loomwork/forms';
+import {
+  endingToShow,
+  goNext,
+  handleSubmit,
+  initialState,
+  layoutSteps,
+  loadForm,
+  submission,
+  withServerErrors,
+  type FormState,
+  type FormsClient,
+  type SiteForm,
+} from './forms';
+
+/** What the form page shows after a submit without JavaScript (also the state the script starts from). */
+export interface FormFlash {
+  /** Steps visited, the current one last. */
+  history?: string[];
+  answers?: Answers;
+  hidden?: Hidden;
+  errors?: Record<string, string>;
+  /** The error summary (or another message, such as "This form is closed"). */
+  message?: string;
+  ending?: { title?: string; message?: string };
+}
+
+/** The state the form markup carries for a submit without JavaScript (`_lw_state`). */
+export interface NativeState {
+  history?: string[];
+  answers?: Answers;
+  hidden?: Hidden;
+  started_token?: string | null;
+}
+
+export const STATE_FIELD = '_lw_state';
+/** Turnstile can't run without JavaScript: said instead of "the spam check did not pass". */
+export const NEEDS_SCRIPT = 'The spam check on this form needs JavaScript. Your answers are kept: please turn JavaScript on (or wait for the page to finish loading) and send again.';
+export const RETURN_FIELD = '_lw_return';
+/** How long the result of a submit is kept for the page (seconds). */
+export const FLASH_MAX_AGE = 600;
+const CHUNK = 3800;
+const MAX_CHUNKS = 4;
+
+export const flashCookieName = (key: string) => `lw_form_${key}`;
+export const defaultReturnPath = (key: string) => `/forms/${key}`;
+
+// =============================================================================
+// Same-origin check
+// =============================================================================
+
+/**
+ * Is this POST from a page of this site? Browsers send `Sec-Fetch-Site` and `Origin` on every POST; a cross-site
+ * form post or fetch is refused. Requests without either (servers, scripts, tests) are not a forgery risk and pass.
+ */
+export function isSameOrigin(get: (name: string) => string | null | undefined): boolean {
+  const site = get('sec-fetch-site');
+  if (site && site !== 'same-origin' && site !== 'none') return false;
+  const origin = get('origin');
+  if (!origin) return true;
+  if (origin === 'null') return false;
+  let host: string;
+  try {
+    host = new URL(origin).host.toLowerCase();
+  } catch {
+    return false;
+  }
+  const hosts = [get('x-forwarded-host')?.split(',')[0], get('host')].map((h) => h?.trim().toLowerCase()).filter(Boolean);
+  return hosts.includes(host);
+}
+
+// =============================================================================
+// Signed cookie
+// =============================================================================
+
+const enc = new TextEncoder();
+let processKey: Uint8Array<ArrayBuffer> | null = null;
+
+function b64url(bytes: Uint8Array): string {
+  let s = '';
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function fromB64url(s: string): Uint8Array {
+  const bin = atob(s.replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(bin, (c) => c.charCodeAt(0));
+}
+
+async function hmac(secret: string, data: string): Promise<string> {
+  // without a configured secret, a key for this process (flash values then live as long as the process)
+  const raw: Uint8Array<ArrayBuffer> = secret ? enc.encode(`loomwork-form-flash:${secret}`) : (processKey ??= crypto.getRandomValues(new Uint8Array(32)));
+  const key = await crypto.subtle.importKey('raw', raw, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return b64url(new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(data))));
+}
+
+/** Sign a flash for one form: `<payload>.<signature>`, split into cookie-sized chunks. */
+export async function signFlash(secret: string, key: string, flash: FormFlash): Promise<string[]> {
+  let value = flash;
+  let payload = b64url(enc.encode(JSON.stringify(value)));
+  // far beyond any form's limits: keep the errors and the message, drop the values
+  if (payload.length > CHUNK * MAX_CHUNKS - 100) {
+    value = { ...flash, answers: {} };
+    payload = b64url(enc.encode(JSON.stringify(value)));
+  }
+  const signed = `${payload}.${await hmac(secret, `${key}.${payload}`)}`;
+  const out: string[] = [];
+  for (let i = 0; i < signed.length; i += CHUNK) out.push(signed.slice(i, i + CHUNK));
+  return out;
+}
+
+/** Read and verify a form's flash from its cookies; null when absent, tampered with or unreadable. */
+export async function readFlash(secret: string, key: string, getCookie: (name: string) => string | undefined): Promise<FormFlash | null> {
+  const name = flashCookieName(key);
+  let signed = getCookie(name) ?? '';
+  for (let i = 1; i < MAX_CHUNKS && signed; i++) signed += getCookie(`${name}_${i}`) ?? '';
+  const dot = signed.lastIndexOf('.');
+  if (dot < 1) return null;
+  const payload = signed.slice(0, dot);
+  if ((await hmac(secret, `${key}.${payload}`)) !== signed.slice(dot + 1)) return null;
+  try {
+    const v = JSON.parse(new TextDecoder().decode(fromB64url(payload)));
+    return v && typeof v === 'object' && !Array.isArray(v) ? (v as FormFlash) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** `Set-Cookie` values for a flash (and clearing chunks a longer earlier flash left behind). */
+export function flashCookies(key: string, path: string, chunks: string[], secure: boolean): string[] {
+  const name = flashCookieName(key);
+  const attrs = `; Path=${path}; HttpOnly; SameSite=Lax${secure ? '; Secure' : ''}`;
+  const out: string[] = [];
+  for (let i = 0; i < MAX_CHUNKS; i++) {
+    const n = i ? `${name}_${i}` : name;
+    out.push(i < chunks.length ? `${n}=${chunks[i]}; Max-Age=${FLASH_MAX_AGE}${attrs}` : `${n}=; Max-Age=0${attrs}`);
+  }
+  return out;
+}
+
+// =============================================================================
+// Reading a native submit
+// =============================================================================
+
+/** A same-site path to come back to (the page the form is on); anything else falls back to /forms/<key>. */
+export function safeReturnPath(raw: unknown, key: string): string {
+  return typeof raw === 'string' && raw.length <= 300 && /^\/(?!\/)[A-Za-z0-9\-._~/%]*$/.test(raw) ? raw : defaultReturnPath(key);
+}
+
+function parseState(raw: string | null): NativeState {
+  if (!raw || raw.length > 200_000) return {};
+  try {
+    const v = JSON.parse(raw) as NativeState;
+    return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  } catch {
+    return {};
+  }
+}
+
+const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+const NOT_ANSWERED = new Set(['hidden', 'calculation', 'heading', 'section', 'statement', 'file']);
+
+/** A field's value from a urlencoded body, as the script would read it from the same controls. */
+export function readNativeValue(f: Field, body: URLSearchParams): unknown {
+  const s = (v: string | null) => (v === null ? undefined : v.slice(0, 20_000));
+  switch (f.type) {
+    case 'multi_choice':
+      return body.getAll(f.key).map((v) => v.slice(0, 500));
+    case 'consent':
+      return body.get(f.key) === 'true';
+    case 'name':
+    case 'address': {
+      const out: Record<string, string> = {};
+      for (const [k, v] of body) if (k.startsWith(`${f.key}.`)) out[k.slice(f.key.length + 1)] = v.slice(0, 1000);
+      return out;
+    }
+    case 'single_choice':
+    case 'yes_no':
+    case 'rating':
+    case 'nps':
+    case 'scale':
+      return s(body.get(f.key));
+    default:
+      return s(body.get(f.key)) ?? '';
+  }
+}
+
+/** The form state after a native submit: earlier answers from `_lw_state`, this step's from the controls. */
+export function nativeState(form: SiteForm, body: URLSearchParams): { state: FormState; started_token: string | null } {
+  const def: FormDefinition = form.definition;
+  const carried = parseState(body.get(STATE_FIELD));
+  const hidden: Hidden = {};
+  if (isRecord(carried.hidden)) for (const [k, v] of Object.entries(carried.hidden)) if (typeof v === 'string') hidden[k] = v.slice(0, 500);
+  const base = initialState(def, hidden);
+  const steps = layoutSteps(def);
+  const ids = new Set(steps.map((s) => s.id));
+  const history = Array.isArray(carried.history) ? carried.history.filter((h): h is string => typeof h === 'string' && ids.has(h)).slice(0, 50) : [];
+  const known = new Set(def.fields.map((f) => f.key));
+  const answers: Answers = { ...base.answers };
+  if (isRecord(carried.answers)) for (const [k, v] of Object.entries(carried.answers)) if (known.has(k)) answers[k] = v;
+  const state: FormState = { ...base, history: history.length ? history : base.history, answers };
+  const step = steps.find((s) => s.id === state.history[state.history.length - 1]);
+  for (const k of step?.fields ?? []) {
+    const f = def.fields.find((x) => x.key === k);
+    if (f && !NOT_ANSWERED.has(f.type) && !f.admin_only) state.answers[k] = readNativeValue(f, body);
+  }
+  const token = typeof carried.started_token === 'string' ? carried.started_token.slice(0, 2000) : null;
+  return { state, started_token: token };
+}
+
+/** The value of `_lw_state` for a rendered form. */
+export function nativeStateValue(form: SiteForm, flash: FormFlash | null | undefined): string {
+  const s: NativeState = {
+    ...(flash?.history?.length && { history: flash.history }),
+    ...(flash?.answers && Object.keys(flash.answers).length && { answers: flash.answers }),
+    ...(flash?.hidden && Object.keys(flash.hidden).length && { hidden: flash.hidden }),
+    ...(form.started_token && { started_token: form.started_token }),
+  };
+  return JSON.stringify(s);
+}
+
+// =============================================================================
+// The route
+// =============================================================================
+
+export interface NativeResult {
+  status: number;
+  /** For 303: where to go. */
+  location?: string;
+  cookies: string[];
+  /** For errors before anything could be read (403, 404, 413). */
+  text?: string;
+}
+
+export interface NativeOptions {
+  /** Signs the result cookie (the site's read key works: it never leaves the server). */
+  secret: string;
+  /** Request headers (same-origin check, page URL, https). */
+  get: (name: string) => string | null | undefined;
+  /** The request URL (scheme and host when there is no Origin header). */
+  url?: string;
+  /** A built-in form for keys the CMS has no published form for (the contact form has one already). */
+  fallback?: (key: string) => SiteForm | null;
+}
+
+/** Is this a form post (the no-JavaScript path) rather than the script's JSON? */
+export function isNativePost(contentType: string | null | undefined): boolean {
+  return /^(application\/x-www-form-urlencoded|multipart\/form-data)/i.test(contentType ?? '');
+}
+
+/**
+ * A form submitted without JavaScript: validate this step with the engine, go to the next step or submit through
+ * `handleSubmit` (the same body, headers and error mapping as the script), and redirect back with the result.
+ */
+export async function handleNativeSubmit(client: FormsClient, key: string, body: URLSearchParams, o: NativeOptions): Promise<NativeResult> {
+  if (!isSameOrigin(o.get)) return { status: 403, cookies: [], text: 'Cross-site form posts are not accepted.' };
+  const form = (await loadForm(client, key).catch(() => null)) ?? o.fallback?.(key) ?? null;
+  if (!form) return { status: 404, cookies: [], text: 'This form is not available.' };
+  const back = safeReturnPath(body.get(RETURN_FIELD), key);
+  // the scheme the browser used: its Origin, else the proxy's header, else the request URL
+  const origin = o.get('origin');
+  const proto = ((origin && /^https?:/i.test(origin) ? origin.split(':')[0] : '') || o.get('x-forwarded-proto')?.split(',')[0]?.trim() || (o.url ? new URL(o.url).protocol.replace(':', '') : 'http')).toLowerCase();
+  const host = o.get('x-forwarded-host')?.split(',')[0]?.trim() || o.get('host') || (o.url ? new URL(o.url).host : '');
+  const secure = proto === 'https';
+  const p = `lw-${key}`;
+
+  const done = async (flash: FormFlash, anchor: string): Promise<NativeResult> => ({
+    status: 303,
+    location: `${back}#${p}-${anchor}`,
+    cookies: flashCookies(key, back.split('#')[0]!, await signFlash(o.secret, key, flash), secure),
+  });
+  const keep = (s: FormState, message: string, errors = s.errors): FormFlash => ({
+    history: s.history,
+    answers: s.answers,
+    ...(Object.keys(s.hidden).length && { hidden: s.hidden }),
+    ...(Object.keys(errors).length && { errors }),
+    ...(message && { message }),
+  });
+
+  if (form.settings.closed) return done({ message: form.settings.closed_message || 'This form is closed and no longer accepts responses.' }, 'alert');
+  const { state: read, started_token } = nativeState(form, body);
+  const { state, done: complete } = goNext(read);
+  if (!complete) {
+    const invalid = Object.keys(state.errors).length > 0;
+    return done(keep(state, invalid ? 'Please correct the highlighted answers.' : ''), invalid ? 'alert' : 'form');
+  }
+  const result = await handleSubmit(
+    client,
+    key,
+    submission(state, {
+      page_url: host ? `${proto}://${host}${back}` : undefined,
+      started_token: started_token ?? form.started_token,
+      turnstile_token: body.get('cf-turnstile-response') ?? undefined,
+      website: body.get('website') ?? '',
+      legacy: form.legacy,
+    })
+  );
+  const b = result.body as { ok?: boolean; message?: string; errors?: Record<string, string>; ending?: Record<string, string> | null };
+  if (result.status === 200 && b.ok) {
+    const ending = endingToShow(state, b.ending);
+    if (ending.redirect_url && /^https?:\/\//i.test(ending.redirect_url)) {
+      return { status: 303, location: ending.redirect_url, cookies: flashCookies(key, back, [], secure) };
+    }
+    return done({ ending: { title: ending.title ?? 'Thank you', message: ending.message ?? '' } }, 'ending');
+  }
+  if (result.status === 422 && b.errors && Object.keys(b.errors).length) {
+    return done(keep(withServerErrors(state, b.errors), b.message ?? 'Please correct the highlighted answers.'), 'alert');
+  }
+  const noToken = result.status === 403 && !body.get('cf-turnstile-response');
+  return done(keep(state, noToken ? NEEDS_SCRIPT : b.message ?? 'Your message could not be sent. Please try again.', {}), 'alert');
+}
+
+/** Response headers for a native result (several Set-Cookie values). */
+export function nativeHeaders(r: NativeResult): Headers {
+  const h = new Headers({ 'cache-control': 'no-store' });
+  if (r.location) h.set('location', r.location);
+  if (r.text) h.set('content-type', 'text/plain; charset=utf-8');
+  for (const c of r.cookies) h.append('set-cookie', c);
+  return h;
+}

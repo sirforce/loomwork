@@ -1,0 +1,136 @@
+{
+  "page_type": "brew-guide",
+  "title": "Cold brew concentrate",
+  "fields": {
+    "summary": "Smooth, chocolatey and low in acidity, and it keeps for a week in the fridge. Make a litre of concentrate on Sunday night and dilute it 1:1 all week. The only hard part is waiting 14 hours.",
+    "hero_image": "media:cold-brew-iced.jpg",
+    "hero_image_alt": "A glass of cold brew over ice",
+    "method": "cold-brew",
+    "difficulty": "easy",
+    "total_minutes": 855,
+    "servings": 8,
+    "coffee_grams": 100,
+    "water_grams": 1000,
+    "water_temp_c": 4,
+    "grind": "coarse",
+    "equipment": [
+      {
+        "item": "Large jar or jug",
+        "note": "At least 1.5 litres"
+      },
+      {
+        "item": "Burr grinder",
+        "note": "Set to coarse"
+      },
+      {
+        "item": "Scale"
+      },
+      {
+        "item": "Fine mesh sieve"
+      },
+      {
+        "item": "Paper filter or cloth",
+        "note": "For the second filtering"
+      },
+      {
+        "item": "Bottle with a lid",
+        "note": "For storing the concentrate"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Grind the coffee",
+        "text": "Grind 100 g of coffee coarse, about like raw sugar.",
+        "seconds": 60
+      },
+      {
+        "title": "Combine with cold water",
+        "text": "Put the grounds in the jar and pour in 1,000 g of cold, filtered water. Stir until every ground is wet, with no dry clumps.",
+        "seconds": 60
+      },
+      {
+        "title": "Steep in the fridge",
+        "text": "Cover and refrigerate for 14 hours. Up to 18 hours is fine; past 20 it can turn woody.",
+        "image": "media:cold-brew-jar.jpg",
+        "seconds": 50400,
+        "image_alt": "A glass jar of cold brew over ice on a dark table"
+      },
+      {
+        "title": "First filter",
+        "text": "Pour through a fine mesh sieve to catch the grounds. Press them gently with a spoon to get the last of the liquid out.",
+        "seconds": 180
+      },
+      {
+        "title": "Second filter",
+        "text": "Pour the concentrate again through a paper filter or a clean cloth to remove the fine silt. This is slow; let gravity do it.",
+        "seconds": 480
+      },
+      {
+        "title": "Dilute and serve",
+        "text": "Mix concentrate and cold water or milk 1:1, pour over ice and drink. Store the rest, sealed, in the fridge for up to seven days.",
+        "seconds": 60
+      }
+    ],
+    "tips": "<p>Cold brew is less acidic and less aromatic than hot coffee, so pick coffees that lean on chocolate and nuts. Bright, floral coffees taste flat this way.</p><p>A 1:10 concentrate diluted 1:1 is a little stronger than regular filter coffee. For something gentler, dilute 1:2.</p>",
+    "recommended_coffees": [
+      "@products/cerrado-boa-vista",
+      "@products/huila-los-arrayanes",
+      "@products/winter-hearth-blend"
+    ],
+    "related_guides": [
+      "@page/french-press",
+      "@page/batch-brewer"
+    ]
+  },
+  "seo": {
+    "title": "Cold brew concentrate recipe: 14 hours | Ember & Oak",
+    "description": "Make a week of cold brew: 100 g coarse coffee to 1 litre cold water, steep 14 hours in the fridge, filter twice and dilute 1:1.",
+    "og_image": "media:cold-brew-iced.jpg",
+    "og_image_alt": "A glass of cold brew over ice",
+    "twitter_card": "summary_large_image",
+    "focus_keyword": "cold brew recipe",
+    "schema_type": "HowTo",
+    "answer": "To make cold brew concentrate, stir 100 g of coarse coffee into 1,000 g of cold filtered water and steep it in the fridge for 14 hours. Filter twice, through a sieve and then paper. Dilute the concentrate 1:1 with water or milk and serve over ice. It keeps for seven days.",
+    "howto": {
+      "name": "Cold brew concentrate",
+      "total_time": "PT14H15M",
+      "steps": [
+        {
+          "name": "Grind the coffee",
+          "text": "Grind 100 g of coffee coarse, about like raw sugar."
+        },
+        {
+          "name": "Combine with cold water",
+          "text": "Put the grounds in the jar and pour in 1,000 g of cold, filtered water. Stir until every ground is wet, with no dry clumps."
+        },
+        {
+          "name": "Steep in the fridge",
+          "text": "Cover and refrigerate for 14 hours. Up to 18 hours is fine; past 20 it can turn woody.",
+          "image": "media:cold-brew-jar.jpg"
+        },
+        {
+          "name": "First filter",
+          "text": "Pour through a fine mesh sieve to catch the grounds. Press them gently with a spoon to get the last of the liquid out."
+        },
+        {
+          "name": "Second filter",
+          "text": "Pour the concentrate again through a paper filter or a clean cloth to remove the fine silt. This is slow; let gravity do it."
+        },
+        {
+          "name": "Dilute and serve",
+          "text": "Mix concentrate and cold water or milk 1:1, pour over ice and drink. Store the rest, sealed, in the fridge for up to seven days."
+        }
+      ]
+    },
+    "faq": [
+      {
+        "question": "How long does cold brew last?",
+        "answer": "Sealed in the fridge, concentrate keeps for up to seven days. Once diluted, drink it the same day."
+      },
+      {
+        "question": "Can I steep cold brew at room temperature?",
+        "answer": "Yes, for 12 hours instead of 14, but it tastes heavier and is harder to keep food-safe. We steep in the fridge."
+      }
+    ]
+  }
+}

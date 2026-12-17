@@ -1,0 +1,44 @@
+---
+/**
+ * A CMS form (spec 053). The markup is rendered here from the definition (`formHtml`); the shared controller
+ * (`mountForm`) takes over in the browser: steps, logic, validation, Turnstile and the submit through
+ * /api/forms/<key> (an on-demand route), so keys stay on the server. On prerendered pages the controller fetches a
+ * fresh definition and started token when the page loads. Until the script runs (or without JavaScript) the form
+ * posts to the same route, which redirects to /forms/<key> with the result.
+ */
+import { formHtml } from '@/lib/loomwork/form-html';
+import type { SiteForm } from '@/lib/loomwork/forms';
+import type { FormFlash } from '@/lib/loomwork/form-native';
+interface Props {
+  form: SiteForm;
+  submitLabel?: string;
+  /** The result of a submit without JavaScript (on /forms/<key>). */
+  flash?: FormFlash | null;
+}
+const { form, submitLabel, flash = null } = Astro.props;
+const opts = { idPrefix: `lw-${form.key}`, submitLabel, fileNote: 'File uploads are not available on this site.', flash };
+---
+<lw-form class="cms-form" data-form={JSON.stringify(form)} data-options={JSON.stringify(opts)}>
+  <Fragment set:html={formHtml(form, opts)} />
+</lw-form>
+<script>
+  import { loadSiteConfig, track } from '@/lib/loomwork/analytics-client';
+  import { mountForm } from '@/lib/loomwork/form-dom';
+
+  class LoomworkForm extends HTMLElement {
+    cleanup?: () => void;
+    connectedCallback() {
+      const form = JSON.parse(this.dataset.form ?? 'null');
+      const opts = JSON.parse(this.dataset.options ?? '{}');
+      if (!form) return;
+      void loadSiteConfig().then((config) => {
+        if (!this.isConnected) return;
+        this.cleanup = mountForm(this, form, { ...opts, turnstileSiteKey: config?.turnstileSiteKey ?? null, track });
+      });
+    }
+    disconnectedCallback() {
+      this.cleanup?.();
+    }
+  }
+  if (!customElements.get('lw-form')) customElements.define('lw-form', LoomworkForm);
+</script>

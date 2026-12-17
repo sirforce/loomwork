@@ -1,0 +1,103 @@
+---
+/**
+ * /start/<framework>/: a framework quick start (spec 055 §5) from the CMS page type `quick-start`: copy-ready
+ * commands, the ten-minute walkthrough, deploying, and the matching live demo. HowTo JSON-LD.
+ */
+import { Code } from 'astro:components';
+import Base from '../../layouts/Base.astro';
+import NotFound from '../../components/NotFound.astro';
+import Button from '../../components/Button.astro';
+import Picture from '../../components/Picture.astro';
+import { loadQuickStart } from '../../lib/cms/site';
+import { demoShot } from '../../lib/demos';
+import { repoTree, SITE } from '../../lib/site';
+import { quickStartPath } from '../../lib/routes';
+
+const q = await loadQuickStart(Astro.params.framework ?? '');
+if (!q) Astro.response.status = 404;
+const themes = { light: 'github-light', dark: 'github-dark-default' } as const;
+const lang = (l: string) => (['bash', 'powershell', 'ts', 'csharp'].includes(l) ? l : 'text') as 'bash';
+const path = quickStartPath(Astro.params.framework ?? '');
+const strip = (html: string) => html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+const howTo = q && {
+  '@context': 'https://schema.org',
+  '@type': 'HowTo',
+  name: q.headline,
+  description: q.summary,
+  url: `${SITE.url}${path}`,
+  ...(q.minutes && { totalTime: `PT${q.minutes}M` }),
+  step: q.steps.map((s, i) => ({ '@type': 'HowToStep', position: i + 1, name: s.title, text: [strip(s.html), s.command].filter(Boolean).join(' ') })),
+};
+const shot = q?.demo ? demoShot(q.demo) : null;
+---
+{
+  q ? (
+    <Base title={q.title} description={q.description} trail={[{ name: 'Starters', path: '/starters/' }, { name: q.headline, path }]} jsonLd={[howTo!]}>
+      <section class="hero">
+        <div class:list={['container', q.framework?.image ? 'hero-grid' : 'hero-plain']}>
+          <div>
+            <p class="eyebrow">Quick start{q.minutes && ` · about ${q.minutes} minutes`}</p>
+            <h1>{q.headline}</h1>
+            <p class="lead">{q.summary}</p>
+            {q.prerequisites.length > 0 && (
+              <p class="prereq">
+                <strong>You need:</strong>{' '}{q.prerequisites.join(' · ')}
+              </p>
+            )}
+          </div>
+          {q.framework?.image && <Picture pic={q.framework.image} eager class="fw-hero" />}
+        </div>
+      </section>
+      <section class="section section-alt" aria-labelledby="walkthrough">
+        <div class="container narrow">
+          <h2 id="walkthrough">The walkthrough</h2>
+          <ol class="walkthrough">
+            {q.steps.map((s, i) => (
+              <li id={`step-${i + 1}`}>
+                <h3>{s.title}</h3>
+                <div class="rich" set:html={s.html} />
+                {s.command && <Code code={s.command} lang={lang(s.language)} themes={themes} />}
+              </li>
+            ))}
+          </ol>
+          {q.deployHtml && (
+            <>
+              <h2 id="deploy">Deploy it</h2>
+              <div class="rich" set:html={q.deployHtml} />
+            </>
+          )}
+        </div>
+      </section>
+      {q.demo && (
+        <section class="section" aria-labelledby="demo">
+          <div class="container split">
+            <div>
+              <p class="eyebrow">The matching demo</p>
+              <h2 id="demo">{q.demo.name}, live on {q.framework?.name ?? 'this starter'}</h2>
+              <p>{q.demo.summary}</p>
+              <p class="small muted">{q.demo.name} is a fictional business, shown as a demo.</p>
+              <div class="ctas">
+                <Button href={q.demo.url} newTab>Open {q.demo.host}</Button>
+                {q.framework && (
+                  <Button href={repoTree(`starters/${q.framework.slug}`)} variant="secondary">
+                    Starter source
+                  </Button>
+                )}
+              </div>
+            </div>
+            {shot ? <Picture pic={shot} class="art" lightbox caption={`${q.demo.name} (${q.demo.host})`} /> : <div class="shot shot-placeholder"><span>{q.demo.name}</span></div>}
+          </div>
+        </section>
+      )}
+      <section class="section cta-banner cta-dark" aria-labelledby="other">
+        <div class="container center">
+          <h2 id="other">Not your framework?</h2>
+          <p class="lead">Every starter renders every sample, with the same SEO, forms, analytics and revalidation.</p>
+          <Button href="/starters/" variant="accent">Compare the starters</Button>
+        </div>
+      </section>
+    </Base>
+  ) : (
+    <NotFound />
+  )
+}

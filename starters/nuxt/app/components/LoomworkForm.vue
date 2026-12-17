@@ -1,0 +1,217 @@
+<script setup lang="ts">
+/**
+ * Renders a CMS form with the shared engine (@loomwork/forms via shared/loomwork/forms.ts): one page or
+ * step by step with progress, Back and Next (Enter continues), conditional fields, calculations, Turnstile
+ * on the last step and the ending from the API. Posts to this site's /api/forms/<key>/submit, never to the CMS.
+ * The form also posts there before the script runs (or without JavaScript): the route redirects back to this page
+ * with the result, which the page's server puts in `form.native` (shared/loomwork/form-native.ts).
+ */
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import {
+  advance,
+  answer,
+  back,
+  calculations,
+  currentStep,
+  endingToShow,
+  isLastStep,
+  postSubmission,
+  progress,
+  sendFormEvent,
+  stepFields,
+  submission,
+  submitPath,
+  withServerErrors,
+  type Ending,
+  type FormPayload,
+} from '../../shared/loomwork/forms';
+import { flashState, nativeStateValue, RETURN_FIELD, STATE_FIELD } from '../../shared/loomwork/form-native';
+import FormField from './FormField.vue';
+
+const props = defineProps<{
+  form: FormPayload;
+  query?: Record<string, string>;
+  turnstileSiteKey?: string;
+  heading?: string;
+  intro?: string;
+  /** Demo sites: who really receives the message. */
+  note?: string;
+}>();
+
+const def = computed(() => props.form.definition);
+const state = ref(flashState(props.form, props.query ?? {}));
+const fields = computed(() => stepFields(def.value, state.value));
+const step = computed(() => currentStep(def.value, state.value));
+const last = computed(() => isLastStep(def.value, state.value));
+const multi = computed(() => def.value.layout !== 'single');
+const pos = computed(() => progress(def.value, state.value));
+const calc = computed(() => calculations(def.value, state.value));
+const website = ref('');
+const token = ref('');
+const sending = ref(false);
+const message = ref(props.form.native?.flash?.message ?? '');
+const flashEnding = props.form.native?.flash?.ending;
+const ending = ref<Ending | null>(flashEnding ? { id: 'sent', ...flashEnding } : null);
+// Back works only with the script; until then the form steps forward through the server
+const mounted = ref(false);
+const root = ref<HTMLElement | null>(null);
+const turnstileEl = ref<HTMLElement | null>(null);
+const useTurnstile = computed(() => !!props.turnstileSiteKey && props.form.settings.turnstile);
+let widget: { reset(): void; remove(): void } | undefined;
+let analytics: typeof import('../../shared/loomwork/analytics-browser') | undefined;
+const headingId = `lwf-${props.form.key}-title`;
+
+const track = (event: string) => analytics?.track(event, { form: props.form.key });
+
+onMounted(async () => {
+  mounted.value = true;
+  // Funnel counters exist for CMS forms only, not the built-in contact form.
+  if (!props.form.legacy) sendFormEvent(props.form.key, 'view');
+  analytics = await import('../../shared/loomwork/analytics-browser');
+  track('form_view');
+});
+onBeforeUnmount(() => widget?.remove());
+
+watch(
+  [last, turnstileEl],
+  async () => {
+    if (!import.meta.client || !useTurnstile.value || !last.value || !turnstileEl.value || widget) return;
+    try {
+      const { renderTurnstile } = await import('../../shared/loomwork/turnstile');
+      widget = await renderTurnstile(turnstileEl.value, props.turnstileSiteKey!, (t) => (token.value = t));
+    } catch {
+      message.value = 'The spam check could not load. Please allow challenges.cloudflare.com, or email us instead.';
+    }
+  },
+  { flush: 'post' }
+);
+watch(last, (isLast) => {
+  if (!isLast && widget) {
+    widget.remove();
+    widget = undefined;
+    token.value = '';
+  }
+});
+
+function set(key: string, value: unknown) {
+  const first = !state.value.started;
+  state.value = answer(state.value, key, value);
+  if (first) {
+    if (!props.form.legacy) sendFormEvent(props.form.key, 'start');
+    track('form_start');
+  }
+}
+
+async function focusField(key: string) {
+  await nextTick();
+  const el = root.value?.querySelector<HTMLElement>(
+    `[data-field="${key}"] input:not([type=hidden]), [data-field="${key}"] select, [data-field="${key}"] textarea, [data-field="${key}"] fieldset`
+  );
+  el?.focus();
+}
+
+async function focusStep() {
+  await nextTick();
+  root.value?.querySelector<HTMLElement>('.form-step-title, .form-progress')?.focus();
+}
+
+function goBack() {
+  state.value = back(state.value);
+  message.value = '';
+  focusStep();
+}
+
+async function onSubmit() {
+  if (sending.value) return;
+  message.value = '';
+  const r = advance(def.value, state.value);
+  state.value = r.state;
+  if (r.type === 'invalid') return focusField(r.focus);
+  if (r.type === 'step') return focusStep();
+  if (useTurnstile.value && !token.value) {
+    message.value = 'Please complete the spam check before sending.';
+    return;
+  }
+  sending.value = true;
+  const res = await postSubmission(
+    props.form.key,
+    submission(def.value, state.value, {
+      page_url: location.href,
+      ...(props.form.started_token && { started_token: props.form.started_token }),
+      ...(token.value && { turnstile_token: token.value }),
+      website: website.value,
+      ...(props.form.legacy && { legacy: true }),
+    })
+  );
+  sending.value = false;
+  if (res.ok) {
+    track('form_submit');
+    ending.value = endingToShow(def.value, state.value, res.ending);
+    widget?.remove();
+    widget = undefined;
+    const url = ending.value.redirect_url;
+    if (url && /^https?:\/\//i.test(url)) location.assign(url);
+    await nextTick();
+    root.value?.querySelector<HTMLElement>('.form-ending')?.focus();
+    return;
+  }
+  message.value = res.message;
+  if (res.code === 'TURNSTILE_FAILED') {
+    widget?.reset();
+    token.value = '';
+  }
+  if (res.errors && Object.keys(res.errors).length) {
+    const moved = withServerErrors(def.value, state.value, res.errors);
+    state.value = moved.state;
+    if (moved.focus) return focusField(moved.focus);
+  }
+  await nextTick();
+  root.value?.querySelector<HTMLElement>('.form-message')?.focus();
+}
+</script>
+
+<template>
+  <div ref="root" class="lw-form" :id="`lwf-${form.key}`" style="scroll-margin-top:8rem" :data-form="form.key">
+    <h2 v-if="heading" :id="headingId">{{ heading }}</h2>
+    <p v-if="intro">{{ intro }}</p>
+    <p v-if="note" class="demo-notice">{{ note }}</p>
+    <p v-if="form.settings.closed" class="form-closed" role="status">{{ form.settings.closed_message || 'This form is closed and no longer accepts responses.' }}</p>
+    <div v-else-if="ending" class="form-ending" role="status" tabindex="-1">
+      <h3>{{ ending.title ?? 'Thank you' }}</h3>
+      <p v-if="ending.message" class="pre-line">{{ ending.message }}</p>
+    </div>
+    <form v-else class="contact-form" method="post" :action="submitPath(form.key)" novalidate :aria-labelledby="heading ? headingId : undefined" :aria-label="heading ? undefined : form.name" @submit.prevent="onSubmit">
+      <template v-if="multi">
+        <p class="form-progress" tabindex="-1">Step {{ pos.index }} of {{ pos.total }}</p>
+        <progress :value="pos.index" :max="pos.total" aria-hidden="true" />
+      </template>
+      <h3 v-if="multi && step?.title" class="form-step-title" tabindex="-1">{{ step.title }}</h3>
+      <p v-if="multi && step?.description">{{ step.description }}</p>
+      <p v-if="message" class="form-message" role="alert" tabindex="-1">{{ message }}</p>
+      <div class="form-grid">
+        <FormField
+          v-for="field in fields"
+          :key="field.key"
+          :form-key="form.key"
+          :field="field"
+          :value="state.answers[field.key]"
+          :error="state.errors[field.key]"
+          :calculated="calc[field.key]"
+          @update="(v) => set(field.key, v)"
+        />
+      </div>
+      <div class="lw-hp" aria-hidden="true">
+        <label>Leave this empty <input v-model="website" name="website" tabindex="-1" autocomplete="off" /></label>
+      </div>
+      <input type="hidden" :name="STATE_FIELD" :value="nativeStateValue(form, state)" />
+      <input type="hidden" :name="RETURN_FIELD" :value="form.native?.returnTo ?? `/forms/${form.key}`" />
+      <div v-if="last && useTurnstile" ref="turnstileEl" class="turnstile" />
+      <p class="form-actions">
+        <button v-if="mounted && state.history.length" type="button" class="button button-secondary" @click="goBack">Back</button>
+        <button type="submit" class="button" :disabled="sending" :aria-busy="sending ? 'true' : undefined">
+          {{ !last ? 'Next' : sending ? 'Sending…' : 'Send' }}
+        </button>
+      </p>
+    </form>
+  </div>
+</template>

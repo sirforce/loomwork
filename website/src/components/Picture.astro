@@ -1,0 +1,54 @@
+---
+/**
+ * A CMS image with an optional dark-theme variant. Both are in the markup; CSS shows the one for the current theme
+ * (`data-theme` on <html>), and lazy loading keeps the hidden one from downloading. When `eager` (the page's main
+ * image), both variants load eagerly at high priority: either may be the one on screen, and lazy-loading the
+ * largest image delays the page's largest paint. Known graphics get width and height so they reserve their space.
+ *
+ * `lightbox`: wrap it in a link to the full image (the SVG original for generated graphics) that opens in the
+ * lightbox; the link follows the theme (see src/lib/lightbox-site.ts). `caption` and `group` go to the lightbox.
+ */
+import type { Pic } from '../lib/cms/model';
+import { pictureLightbox } from '../lib/lightbox-site';
+import { dimensionsFor } from '../lib/images';
+interface Props {
+  pic: Pic;
+  eager?: boolean;
+  class?: string;
+  sizes?: string;
+  lightbox?: boolean;
+  caption?: string | null;
+  group?: string | null;
+}
+const { pic, eager = false, class: cls, lightbox = false, caption, group } = Astro.props;
+const loading = eager ? 'eager' : 'lazy';
+const darkLoading = eager ? 'eager' : 'lazy';
+const priority = eager ? 'high' : undefined;
+const size = dimensionsFor(pic.light) ?? dimensionsFor(pic.dark) ?? {};
+const { class: linkClass, ...link } = lightbox ? pictureLightbox(pic, { caption, group }) : { class: null };
+---
+{
+  linkClass ? (
+    <a {...link} class:list={[linkClass, cls]}>
+      <span class="pic">
+        {pic.dark ? (
+          <>
+            <img class="pic-light" src={pic.light} alt={pic.alt} loading={loading} fetchpriority={priority} decoding="async" {...size} />
+            <img class="pic-dark" src={pic.dark} alt={pic.alt} loading={darkLoading} fetchpriority={priority} decoding="async" {...size} />
+          </>
+        ) : (
+          <img src={pic.light} alt={pic.alt} loading={loading} fetchpriority={priority} decoding="async" {...size} />
+        )}
+      </span>
+    </a>
+  ) : pic.dark ? (
+    <span class:list={['pic', cls]}>
+      <img class="pic-light" src={pic.light} alt={pic.alt} loading={loading} fetchpriority={priority} decoding="async" {...size} />
+      <img class="pic-dark" src={pic.dark} alt={pic.alt} loading={darkLoading} fetchpriority={priority} decoding="async" {...size} />
+    </span>
+  ) : (
+    <span class:list={['pic', cls]}>
+      <img src={pic.light} alt={pic.alt} loading={loading} fetchpriority={priority} decoding="async" {...size} />
+    </span>
+  )
+}

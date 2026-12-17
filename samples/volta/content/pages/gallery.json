@@ -1,0 +1,132 @@
+{
+  "page_type": "landing-page",
+  "title": "Gallery",
+  "fields": {
+    "eyebrow": "Gallery",
+    "headline": "The Volta One from every side",
+    "subheadline": "Renders, details, the four colourways and the roads it was tested on.",
+    "hero_image": "media:hero-bike-glacier.webp",
+    "hero_image_alt": "The Volta One electric bike in Glacier, seen from the front three-quarters",
+    "sections": [
+      {
+        "type": "gallery",
+        "fields": {
+          "heading": "Colourways",
+          "images": [
+            "media:colour-ember.webp",
+            "media:colour-graphite.webp",
+            "media:colour-glacier.webp",
+            "media:colour-moss.webp"
+          ],
+          "images_alt": [
+            "Volta One e-bike in Ember orange, side view illustration",
+            "Volta One e-bike in Graphite dark grey with orange accents, side view illustration",
+            "Volta One e-bike in Glacier pale grey with blue accents, side view illustration",
+            "Volta One e-bike in Moss green with yellow accents, side view illustration"
+          ],
+          "caption": "Ember, Graphite, Glacier and Moss."
+        }
+      },
+      {
+        "type": "gallery",
+        "fields": {
+          "heading": "Details",
+          "images": [
+            "media:detail-motor.webp",
+            "media:detail-belt.webp",
+            "media:detail-cockpit.webp",
+            "media:detail-light.webp",
+            "media:detail-frame.webp",
+            "media:detail-wheel.webp",
+            "media:detail-battery.webp"
+          ],
+          "images_alt": [
+            "Close-up illustration of the mid-drive motor and crank on an orange Volta One frame",
+            "Close-up illustration of the belt drive at the rear hub of the orange Volta One",
+            "Close-up illustration of the handlebar and glowing blue top tube display on the Volta One",
+            "Close-up illustration of the integrated front light at the Volta One head tube",
+            "Close-up illustration of the orange frame junction below the Volta One saddle",
+            "Close-up illustration of the Volta One front wheel hub and spokes with the orange fork",
+            "Close-up illustration of the battery integrated into the orange Volta One down tube"
+          ],
+          "caption": "Close-ups of the Volta One in Ember."
+        }
+      },
+      {
+        "type": "gallery",
+        "fields": {
+          "heading": "Where we ride",
+          "images": [
+            "media:night-street.jpg",
+            "media:night-bridge.jpg",
+            "media:hills-road.jpg",
+            "media:skyline-silhouette.jpg"
+          ],
+          "images_alt": [
+            "Empty city boulevard at night lit by rows of bright street lamps",
+            "Illuminated suspension bridge over a river with a lit city skyline at night",
+            "Narrow paved road curving through green hills under an overcast sky",
+            "City high-rises silhouetted against an orange sunset sky"
+          ],
+          "caption": "Test routes around the three launch cities."
+        }
+      },
+      {
+        "type": "image_sequence",
+        "fields": {
+          "heading": "All the way round",
+          "intro": "Thirty-six renders, ten degrees apart. Scroll to turn the bike.",
+          "frames": [
+            "media:spin-01.webp",
+            "media:spin-02.webp",
+            "media:spin-03.webp",
+            "media:spin-04.webp",
+            "media:spin-05.webp",
+            "media:spin-06.webp",
+            "media:spin-07.webp",
+            "media:spin-08.webp",
+            "media:spin-09.webp",
+            "media:spin-10.webp",
+            "media:spin-11.webp",
+            "media:spin-12.webp",
+            "media:spin-13.webp",
+            "media:spin-14.webp",
+            "media:spin-15.webp",
+            "media:spin-16.webp",
+            "media:spin-17.webp",
+            "media:spin-18.webp",
+            "media:spin-19.webp",
+            "media:spin-20.webp",
+            "media:spin-21.webp",
+            "media:spin-22.webp",
+            "media:spin-23.webp",
+            "media:spin-24.webp",
+            "media:spin-25.webp",
+            "media:spin-26.webp",
+            "media:spin-27.webp",
+            "media:spin-28.webp",
+            "media:spin-29.webp",
+            "media:spin-30.webp",
+            "media:spin-31.webp",
+            "media:spin-32.webp",
+            "media:spin-33.webp",
+            "media:spin-34.webp",
+            "media:spin-35.webp",
+            "media:spin-36.webp"
+          ],
+          "frames_alt": "The Volta One in Ember turning a full circle on a dark studio floor",
+          "scroll_length": "medium",
+          "caption": "Renders of the Volta One in Ember."
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Volta One gallery: renders, details and colours",
+    "description": "Renders and close-ups of the Volta One electric bike in Ember, Graphite, Glacier and Moss, a 360° spin and the roads it was tested on.",
+    "og_image": "media:og-gallery.png",
+    "og_image_alt": "Gallery: the Volta One from every side",
+    "twitter_card": "summary_large_image",
+    "schema_type": "ImageGallery"
+  }
+}

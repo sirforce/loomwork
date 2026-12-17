@@ -1,0 +1,70 @@
+{
+  "page_type": "landing-page",
+  "title": "Test rides",
+  "fields": {
+    "eyebrow": "Test rides",
+    "headline": "Ride it before you decide",
+    "subheadline": "Thirty minutes with a guide on a set loop, after a quick fit. Free, every weekend, in three cities.",
+    "hero_image": "media:night-bridge.jpg",
+    "hero_image_alt": "A lit steel bridge over a wide river at night, with city lights along both banks",
+    "primary_cta_label": "Book a test ride",
+    "primary_cta_url": "/forms/book-test-ride",
+    "sections": [
+      {
+        "type": "feature_grid",
+        "fields": {
+          "heading": "Where we ride",
+          "columns": "3",
+          "items": [
+            {
+              "icon": "media:icon-pin.svg",
+              "title": "Port Linden",
+              "text": "From the Foundry Lane studio along the waterfront and over the river bridge. Saturdays and Sundays."
+            },
+            {
+              "icon": "media:icon-pin.svg",
+              "title": "Ashvale",
+              "text": "Through the old town and up Kiln Hill, the steepest street on any of our loops. Saturdays."
+            },
+            {
+              "icon": "media:icon-pin.svg",
+              "title": "Northmere",
+              "text": "Along the lake path and back through the park. Sundays."
+            }
+          ]
+        }
+      },
+      {
+        "type": "image_text",
+        "fields": {
+          "heading": "What to expect",
+          "body": "<p>We fit the bike to you, explain the three assist modes and then ride a 30 minute loop together. Bring closed shoes; we provide a helmet. You will hear from the studio in your city to confirm a time.</p>",
+          "image": "media:night-street.jpg",
+          "image_alt": "An empty city street at night lit by a row of cool white street lamps",
+          "image_position": "right",
+          "cta_label": "Book a test ride",
+          "cta_url": "/forms/book-test-ride"
+        }
+      },
+      {
+        "type": "faq_list",
+        "fields": {
+          "heading": "Before you ride",
+          "faqs": [
+            "@faqs/what-does-a-test-ride-involve",
+            "@faqs/which-size-am-i",
+            "@faqs/is-it-legal-on-bike-paths"
+          ]
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Book a Volta One test ride",
+    "description": "Free 30 minute Volta One test rides with a guide in Port Linden, Ashvale and Northmere, every weekend. Book a date and a time online.",
+    "og_image": "media:og-test-rides.png",
+    "og_image_alt": "Test rides: ride it before you decide",
+    "twitter_card": "summary_large_image",
+    "schema_type": "WebPage"
+  }
+}

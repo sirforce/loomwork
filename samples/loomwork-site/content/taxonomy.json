@@ -1,0 +1,15 @@
+{
+  "categories": [
+    { "slug": "announcements", "name": "Announcements" },
+    { "slug": "guides", "name": "Guides" },
+    { "slug": "behind-the-scenes", "name": "Behind the scenes" }
+  ],
+  "tags": [
+    { "slug": "announcement", "name": "Announcement" },
+    { "slug": "open-source", "name": "Open source" },
+    { "slug": "demos", "name": "Demos" },
+    { "slug": "starters", "name": "Starters" },
+    { "slug": "sample-content", "name": "Sample content" },
+    { "slug": "dogfooding", "name": "Dogfooding" }
+  ]
+}

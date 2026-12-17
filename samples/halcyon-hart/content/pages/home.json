@@ -1,0 +1,228 @@
+{
+  "page_type": "home",
+  "title": "Home",
+  "fields": {
+    "headline": "Halcyon Hart",
+    "subheadline": "Dance floors that people talk about on Monday. An open-format DJ for weddings, brand nights and parties in Lumen Bay.",
+    "hero_image": "media:hero-poster.jpg",
+    "hero_image_alt": "A DJ in silhouette behind a glowing booth, light beams in violet, amber and cyan sweeping over a crowd with hands in the air",
+    "primary_cta_label": "Book a date",
+    "primary_cta_url": "/booking",
+    "secondary_cta_label": "Hear the mixes",
+    "secondary_cta_url": "#mixes",
+    "sections": [
+      {
+        "type": "video_hero",
+        "fields": {
+          "eyebrow": "Open-format event DJ · Lumen Bay",
+          "video_webm": "media:hero-loop-1080.webm",
+          "video_mp4": "media:hero-loop-1080.mp4",
+          "video_webm_720": "media:hero-loop-720.webm",
+          "video_mp4_720": "media:hero-loop-720.mp4",
+          "poster": "media:hero-poster.jpg",
+          "poster_alt": "A DJ in silhouette behind a glowing booth, light beams in violet, amber and cyan sweeping over a crowd with hands in the air",
+          "caption": "A looping animation of a DJ booth with sweeping coloured light beams, lasers and a dancing crowd in silhouette."
+        }
+      },
+      {
+        "type": "anchor_nav",
+        "fields": {
+          "heading": "On this page",
+          "links": [
+            {
+              "label": "Meet",
+              "anchor": "meet"
+            },
+            {
+              "label": "Mixes",
+              "anchor": "mixes"
+            },
+            {
+              "label": "Work",
+              "anchor": "see"
+            },
+            {
+              "label": "Theme nights",
+              "anchor": "theme-nights"
+            },
+            {
+              "label": "Packages",
+              "anchor": "packages"
+            },
+            {
+              "label": "Events",
+              "anchor": "events"
+            },
+            {
+              "label": "Book a date",
+              "anchor": "/booking"
+            }
+          ]
+        }
+      },
+      {
+        "type": "image_text",
+        "fields": {
+          "heading": "Meet Halcyon",
+          "body": "<p>Halcyon Hart has played more than 400 weddings, launches and late nights since 2014. The job, as Halcyon sees it, is not a playlist: it is reading a room of people who did not choose each other and finding the song that gets them all up.</p><p>Every set is planned by hand the week before, from your must-plays and do-not-plays, and then changed on the night as the room tells it to.</p>",
+          "image": "media:press-silhouette.jpg",
+          "image_alt": "Halcyon Hart in silhouette wearing headphones against violet and amber light",
+          "image_position": "left",
+          "cta_label": "More about Halcyon",
+          "cta_url": "/about"
+        }
+      },
+      {
+        "type": "feature_grid",
+        "fields": {
+          "heading": "Three things every night gets",
+          "columns": "3",
+          "items": [
+            {
+              "icon": "media:icon-heart.svg",
+              "title": "A room that is read, not a playlist",
+              "text": "Grandparents at nine, university friends at midnight. The set follows the floor.",
+              "link_url": "/about"
+            },
+            {
+              "icon": "media:icon-calendar.svg",
+              "title": "A plan you can see",
+              "text": "A planning call, a shared playlist and a run sheet your venue and planner get a week ahead.",
+              "link_url": "/packages"
+            },
+            {
+              "icon": "media:icon-sparkle.svg",
+              "title": "Production that looks the part",
+              "text": "Clean booth, warm uplighting and a sound system sized for your room, not the biggest one in the van.",
+              "link_url": "/press"
+            }
+          ]
+        }
+      },
+      {
+        "type": "mix_list",
+        "fields": {
+          "heading": "Mixes",
+          "anchor": "mixes",
+          "intro": "Short previews of six moods. Press play and keep browsing: the player stays with you.",
+          "mixes": [
+            "@mixes/glass-hour",
+            "@mixes/mirrorball-sunday",
+            "@mixes/low-tide",
+            "@mixes/harbour-lights"
+          ],
+          "cta_label": "All mixes",
+          "cta_url": "/mixes"
+        }
+      },
+      {
+        "type": "case_studies",
+        "fields": {
+          "heading": "See it",
+          "anchor": "see",
+          "intro": "Short films from four very different nights.",
+          "studies": [
+            "@case-studies/wrenfield-barn-wedding",
+            "@case-studies/ninth-pier-launch",
+            "@case-studies/halyard-yacht-club",
+            "@case-studies/kiln-warehouse-night"
+          ]
+        }
+      },
+      {
+        "type": "testimonials",
+        "fields": {
+          "heading": "What people say",
+          "anchor": "testimonials",
+          "testimonials": [
+            "@testimonials/mara-and-tobi",
+            "@testimonials/ines-okafor",
+            "@testimonials/dev-calloway"
+          ]
+        }
+      },
+      {
+        "type": "theme_nights",
+        "fields": {
+          "heading": "Theme nights",
+          "anchor": "theme-nights",
+          "intro": "Four sets with a story. Each has a sample mix: press play on the card.",
+          "nights": [
+            "@theme-nights/yacht-rock",
+            "@theme-nights/disco",
+            "@theme-nights/eighties-nineties",
+            "@theme-nights/house"
+          ]
+        }
+      },
+      {
+        "type": "pricing_packages",
+        "fields": {
+          "heading": "Packages",
+          "anchor": "packages",
+          "intro": "Clear starting prices. Your estimate updates as you choose in the booking form.",
+          "packages": [
+            "@packages/whole-day",
+            "@packages/brand-night",
+            "@packages/house-party"
+          ],
+          "add_ons": [
+            "@add-ons/lighting",
+            "@add-ons/mc",
+            "@add-ons/live-sax"
+          ],
+          "cta_label": "Build your estimate",
+          "cta_url": "/booking"
+        }
+      },
+      {
+        "type": "event_calendar",
+        "fields": {
+          "heading": "Coming up",
+          "anchor": "events",
+          "intro": "Public nights you can buy a ticket for.",
+          "events": [
+            "@events/new-years-eve-glassmoor-2026",
+            "@events/winter-glasshouse-session-2027",
+            "@events/yacht-rock-brunch-2027",
+            "@events/mirrorball-saturday-2027"
+          ],
+          "show_ics": true,
+          "cta_label": "All events and open dates",
+          "cta_url": "/events"
+        }
+      },
+      {
+        "type": "streaming_embeds",
+        "fields": {
+          "heading": "Also on Spotify and Mixcloud",
+          "anchor": "listen",
+          "intro": "Playlists for every theme night on Spotify, and full-length sets on Mixcloud.",
+          "spotify_url": "https://open.spotify.com/playlist/0000000000000000000000",
+          "spotify_profile_url": "https://open.spotify.com/playlist/0000000000000000000000",
+          "mixcloud_url": "https://www.mixcloud.com/halcyon-hart-example/sunset-session-example/",
+          "mixcloud_profile_url": "https://www.mixcloud.com/halcyon-hart-example/",
+          "note": "Placeholder IDs: Halcyon Hart is fictional, so these players are empty. On your own site, paste your playlist and show URLs into these fields."
+        }
+      },
+      {
+        "type": "cta_banner",
+        "fields": {
+          "heading": "Is your date still free?",
+          "text": "Check it in ten seconds, then build an estimate. Replies within 24 hours.",
+          "button_label": "Check your date",
+          "button_url": "/booking",
+          "background": "accent"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Halcyon Hart: event DJ in Lumen Bay",
+    "description": "Halcyon Hart is an open-format event DJ for weddings, brand nights and parties in Lumen Bay. Mixes, packages from $1,596 and open dates.",
+    "og_image": "media:og-home.png",
+    "og_image_alt": "Halcyon Hart: dance floors that people talk about on Monday",
+    "schema_type": "WebPage",
+    "answer": "Halcyon Hart is a fictional open-format event DJ in Lumen Bay, made up for the Loomwork demo. Halcyon plays weddings, brand nights and private parties, runs four public theme nights, and offers packages from $1,596 with add-ons for lighting, an MC and live saxophone. Check a date and get an estimate on the booking page."
+  }
+}

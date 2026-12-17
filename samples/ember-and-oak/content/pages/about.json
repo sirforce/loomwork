@@ -1,0 +1,129 @@
+{
+  "page_type": "landing-page",
+  "title": "About us",
+  "fields": {
+    "headline": "We roast coffee we would want to drink every day",
+    "subheadline": "Ember & Oak started in 2014 with a secondhand 5-kilo roaster in a garage on Foundry Street. Twelve years later we roast about 62 tonnes a year, still in small batches, still tasting every one.",
+    "hero_image": "media:roaster-cooling-beans.jpg",
+    "hero_image_alt": "Stirring arms moving roasted beans in a cooling tray",
+    "primary_cta_label": "Shop coffee",
+    "primary_cta_url": "/shop",
+    "secondary_cta_label": "Read the journal",
+    "secondary_cta_url": "/journal",
+    "sections": [
+      {
+        "type": "rich_text",
+        "fields": {
+          "heading": "Our story",
+          "body": "<p>Maren Holt was roasting for a wholesale company in Portland when she realized most of the coffee she worked on was weeks old before anyone drank it. In 2014 she moved home to Cedar Falls, bought a used 5-kilo roaster and started selling bags at the Saturday market.</p><p>The first café opened in the front of the roastery on Foundry Street in 2016. Millrace followed in 2019 and Juniper Hill in 2023. In 2021 we replaced the old roaster with a 15-kilo drum roaster and hired Sol to buy our green coffee full time.</p><p>We are 38 people now. We still roast three days a week, still ship within 48 hours and still put a roast date on every bag.</p>"
+        }
+      },
+      {
+        "type": "image_text",
+        "fields": {
+          "heading": "How we roast",
+          "body": "<p>We roast for sweetness first. Every coffee gets its own profile, built on our 1-kilo sample roaster and adjusted batch by batch on the 15-kilo drum. We log bean temperature and rate of rise for every roast, and we cup every batch the morning after.</p><p>Most of our coffees are light to medium. We roast darker only when a coffee tastes better that way, which is less often than you might think.</p>",
+          "image": "media:beans-bowl.jpg",
+          "image_alt": "A wooden bowl of medium-roasted coffee beans",
+          "image_position": "right",
+          "cta_label": "Read: reading a roast curve",
+          "cta_url": "/journal/reading-a-roast-curve"
+        }
+      },
+      {
+        "type": "image_text",
+        "fields": {
+          "heading": "How we buy",
+          "body": "<p>We buy from eleven producers in eight countries. Most relationships are five years old or more, and we agree prices before harvest based on quality and the farmer's costs, not the commodity market.</p><p>In 2025 we paid an average of $4.48 per pound free-on-board for our regular coffees, while the commodity price swung between about $2.80 and $4.30. We publish the full list, coffee by coffee, every spring.</p>",
+          "image": "media:green-beans-sorting.jpg",
+          "image_alt": "A hand sorting green coffee beans in a wide basket",
+          "image_position": "left",
+          "cta_label": "See what we paid in 2025",
+          "cta_url": "/journal/what-we-paid-for-green-coffee-2025"
+        }
+      },
+      {
+        "type": "stats",
+        "fields": {
+          "heading": "The numbers",
+          "items": [
+            {
+              "value": "2014",
+              "label": "first batch roasted"
+            },
+            {
+              "value": "62 t",
+              "label": "green coffee roasted in 2025"
+            },
+            {
+              "value": "38",
+              "label": "people on the team"
+            },
+            {
+              "value": "$4.48",
+              "label": "average price paid per pound, 2025"
+            }
+          ]
+        }
+      },
+      {
+        "type": "feature_grid",
+        "fields": {
+          "heading": "The people you will hear from",
+          "intro": "A few of the people behind the coffee, and the ones who write our journal.",
+          "columns": "3",
+          "items": [
+            {
+              "icon": "media:avatar-maren-holt.png",
+              "title": "Maren Holt",
+              "text": "Co-founder and head roaster. Builds every roast profile and still cups every batch.",
+              "link_url": "/journal"
+            },
+            {
+              "icon": "media:avatar-sol-abernathy.png",
+              "title": "Sol Abernathy",
+              "text": "Green coffee buyer. Spends ten weeks a year at origin and grades every sample we buy.",
+              "link_url": "/journal/ten-days-in-huila"
+            },
+            {
+              "icon": "media:avatar-jonah-whitlock.png",
+              "title": "Jonah Whitlock",
+              "text": "Café manager and barista trainer. Runs all three cafés and writes our brew guides.",
+              "link_url": "/brew-guides"
+            }
+          ]
+        }
+      },
+      {
+        "type": "quote",
+        "fields": {
+          "quote": "If a batch does not taste right on the cupping table, it does not leave the building. That rule has cost us money a few times, and it is the reason people come back.",
+          "attribution": "Maren Holt",
+          "role": "Co-founder and head roaster",
+          "image": "media:avatar-maren-holt.png",
+          "image_alt": "Portrait of Maren Holt"
+        }
+      },
+      {
+        "type": "cta_banner",
+        "fields": {
+          "heading": "Taste it for yourself",
+          "text": "Come to the free public cupping at Foundry Street, every Saturday at 10:00.",
+          "button_label": "Find the café",
+          "button_url": "/cafes/foundry-street",
+          "background": "dark"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "About Ember & Oak: our story, roasting and sourcing",
+    "description": "How Ember & Oak grew from a garage roaster on Foundry Street into a 38-person roastery with three cafés, and how we buy and roast coffee today.",
+    "og_image": "media:og-about.png",
+    "og_image_alt": "About Ember & Oak: twelve years of roasting in Cedar Falls",
+    "twitter_card": "summary_large_image",
+    "focus_keyword": "Ember & Oak",
+    "schema_type": "AboutPage",
+    "answer": "Ember & Oak Coffee was founded by Maren Holt in Cedar Falls, Oregon in 2014. It now roasts about 62 tonnes of green coffee a year on a 15-kilo drum roaster, buys from eleven producers in eight countries, runs three cafés and employs 38 people."
+  }
+}

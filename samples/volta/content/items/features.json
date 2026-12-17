@@ -1,0 +1,146 @@
+[
+  {
+    "id": "mid-drive-motor",
+    "fields": {
+      "name": "Mid-drive motor",
+      "slug": "mid-drive-motor",
+      "tagline": "Power that feels like your own legs",
+      "summary": "An 85 Nm mid-drive motor sits around the bottom bracket and reads how hard you pedal 1,000 times a second, so support arrives smoothly and never surges.",
+      "body": "<p>The motor drives the cranks, not the wheel, so it works through the gears and climbs like a much bigger bike. A torque sensor measures your effort a thousand times a second and adds support in proportion: push harder and it pushes harder, ease off and it fades away.</p><p>It is quiet enough that you hear the tyres first, and it switches off cleanly at 32 km/h, the limit for a class 3 e-bike in most places.</p>",
+      "image": "media:detail-motor.webp",
+      "image_alt": "Close-up of the Volta One mid-drive motor housing around the bottom bracket, with the belt sprocket",
+      "icon": "media:icon-bolt.svg",
+      "stat_value": "85 Nm",
+      "stat_label": "of torque",
+      "sort_order": 1
+    },
+    "seo": {
+      "title": "Mid-drive motor: Power that feels like your own legs",
+      "description": "An 85 Nm mid-drive motor sits around the bottom bracket and reads how hard you pedal 1,000 times a second, so support arrives smoothly and never surges.",
+      "og_image": "media:detail-motor.webp",
+      "og_image_alt": "Close-up of the Volta One mid-drive motor housing around the bottom bracket, with the belt sprocket",
+      "twitter_card": "summary_large_image",
+      "schema_type": "WebPage"
+    }
+  },
+  {
+    "id": "removable-battery",
+    "fields": {
+      "name": "Removable battery",
+      "slug": "removable-battery",
+      "tagline": "Charge it at your desk",
+      "summary": "The 540 Wh battery slides out of the down tube with one turn of the key, weighs 2.9 kg and charges from flat to 80 % in two and a half hours.",
+      "body": "<p>The battery is part of the frame, so the bike looks like a bike. When you need to charge it indoors, turn the key under the down tube and it slides out on a rail. It weighs 2.9 kg and has a carry handle that folds flush.</p><p>The 4 A fast charger takes it from empty to 80 % in two and a half hours, and to full in three and a half.</p>",
+      "image": "media:detail-battery.webp",
+      "image_alt": "Close-up of the battery slab sitting flush under the down tube, with its key lock and accent stripe",
+      "icon": "media:icon-lock.svg",
+      "stat_value": "540 Wh",
+      "stat_label": "battery",
+      "sort_order": 2
+    },
+    "seo": {
+      "title": "Removable battery: Charge it at your desk",
+      "description": "The 540 Wh battery slides out of the down tube with one turn of the key, weighs 2.9 kg and charges from flat to 80 % in two and a half hours.",
+      "og_image": "media:detail-battery.webp",
+      "og_image_alt": "Close-up of the battery slab sitting flush under the down tube, with its key lock and accent stripe",
+      "twitter_card": "summary_large_image",
+      "schema_type": "WebPage"
+    }
+  },
+  {
+    "id": "belt-drive",
+    "fields": {
+      "name": "Belt drive",
+      "slug": "belt-drive",
+      "tagline": "No oil, no chain, no rust",
+      "summary": "A carbon belt and a sealed five-speed hub replace the chain and derailleur: nothing to oil, nothing to catch your trousers and nothing to rust in the rain.",
+      "body": "<p>The carbon belt is quieter than a chain, needs no oil and lasts about three times as long. It runs on a sealed five-speed hub that shifts while you are standing still at the lights.</p><p>The rear dropout opens so the belt can be changed without cutting the frame.</p>",
+      "image": "media:detail-belt.webp",
+      "image_alt": "Close-up of the carbon belt wrapping the rear sprocket and the cast six-spoke rear wheel",
+      "icon": "media:icon-layers.svg",
+      "stat_value": "30,000 km",
+      "stat_label": "belt life",
+      "sort_order": 3
+    },
+    "seo": {
+      "title": "Belt drive: No oil, no chain, no rust",
+      "description": "A carbon belt and a sealed five-speed hub replace the chain and derailleur: nothing to oil, nothing to catch your trousers and nothing to rust in the rain.",
+      "og_image": "media:detail-belt.webp",
+      "og_image_alt": "Close-up of the carbon belt wrapping the rear sprocket and the cast six-spoke rear wheel",
+      "twitter_card": "summary_large_image",
+      "schema_type": "WebPage"
+    }
+  },
+  {
+    "id": "integrated-lights",
+    "fields": {
+      "name": "Integrated lights",
+      "slug": "integrated-lights",
+      "tagline": "Seen from every side",
+      "summary": "A 600 lumen headlight sits in the head tube and a rear light in the seat cluster. Both run from the main battery and switch on by themselves at dusk.",
+      "body": "<p>The headlight is built into the front of the head tube, with a cut-off beam that lights the road without blinding anyone coming the other way. The rear light sits in the seat cluster and brightens when you brake.</p><p>Both run from the main battery, so there is nothing to charge separately, and an ambient light sensor switches them on in tunnels and at dusk.</p>",
+      "image": "media:detail-light.webp",
+      "image_alt": "Close-up of the integrated headlight at the front of the head tube, glowing warm white",
+      "icon": "media:icon-shield.svg",
+      "stat_value": "600 lm",
+      "stat_label": "headlight",
+      "sort_order": 4
+    },
+    "seo": {
+      "title": "Integrated lights: Seen from every side",
+      "description": "A 600 lumen headlight sits in the head tube and a rear light in the seat cluster. Both run from the main battery and switch on by themselves at dusk.",
+      "og_image": "media:detail-light.webp",
+      "og_image_alt": "Close-up of the integrated headlight at the front of the head tube, glowing warm white",
+      "twitter_card": "summary_large_image",
+      "schema_type": "WebPage"
+    }
+  },
+  {
+    "id": "ride-display",
+    "fields": {
+      "name": "Ride display",
+      "slug": "ride-display",
+      "tagline": "Everything you need, nothing you don't",
+      "summary": "A small display set into the top tube shows speed, assist level and range, readable in direct sunlight and dimmed at night.",
+      "body": "<p>The display is set flush into the top tube, close enough to glance at without looking away from the road. It shows speed, the assist level and the range left at your current pace.</p><p>Two buttons on the left grip change the assist level and turn the lights on. There is no app to install.</p>",
+      "image": "media:detail-cockpit.webp",
+      "image_alt": "Close-up of the cockpit: the flat bar, grips and the ride display set into the top tube",
+      "icon": "media:icon-calendar.svg",
+      "stat_value": "1.6 in",
+      "stat_label": "display",
+      "sort_order": 5
+    },
+    "seo": {
+      "title": "Ride display: Everything you need, nothing you don't",
+      "description": "A small display set into the top tube shows speed, assist level and range, readable in direct sunlight and dimmed at night.",
+      "og_image": "media:detail-cockpit.webp",
+      "og_image_alt": "Close-up of the cockpit: the flat bar, grips and the ride display set into the top tube",
+      "twitter_card": "summary_large_image",
+      "schema_type": "WebPage"
+    }
+  },
+  {
+    "id": "adaptive-assist",
+    "fields": {
+      "name": "Adaptive assist",
+      "slug": "adaptive-assist",
+      "tagline": "Three modes that learn your commute",
+      "summary": "Eco, Tour and Boost each follow a different support curve. Tour adapts over your first rides so the bike feels the same on every hill.",
+      "body": "<p>Eco stretches the range to 120 km and gives a gentle hand on the flat. Tour is the everyday mode: it learns your usual effort over the first few rides and smooths the support so every hill feels about the same. Boost gives everything the motor has, for heavy loads and the steepest streets.</p>",
+      "image": "media:assist-curve.png",
+      "image_alt": "A chart of motor support rising with pedal effort in the Eco, Tour and Boost modes",
+      "icon": "media:icon-pin.svg",
+      "stat_value": "3",
+      "stat_label": "assist modes",
+      "sort_order": 6
+    },
+    "seo": {
+      "title": "Adaptive assist: Three modes that learn your commute",
+      "description": "Eco, Tour and Boost each follow a different support curve. Tour adapts over your first rides so the bike feels the same on every hill.",
+      "og_image": "media:assist-curve.png",
+      "og_image_alt": "A chart of motor support rising with pedal effort in the Eco, Tour and Boost modes",
+      "twitter_card": "summary_large_image",
+      "schema_type": "WebPage"
+    }
+  }
+]

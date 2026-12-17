@@ -1,0 +1,113 @@
+{
+  "page_type": "brew-guide",
+  "title": "Flat-bottom batch brewer",
+  "fields": {
+    "summary": "A good automatic brewer with a flat-bottom basket can make coffee as good as pour-over, a litre at a time. The secret is the right ratio, a medium grind and drinking it within half an hour. This is how we brew at Juniper Hill.",
+    "hero_image": "media:batch-brew-counter.jpg",
+    "hero_image_alt": "A brewer and glass carafe on a café counter in warm light",
+    "method": "batch",
+    "difficulty": "easy",
+    "total_minutes": 8,
+    "servings": 4,
+    "coffee_grams": 60,
+    "water_grams": 1000,
+    "water_temp_c": 93,
+    "grind": "medium",
+    "equipment": [
+      {
+        "item": "Flat-bottom batch brewer",
+        "note": "One that heats water to 92 to 96 °C"
+      },
+      {
+        "item": "Flat-bottom paper filter"
+      },
+      {
+        "item": "Burr grinder"
+      },
+      {
+        "item": "Scale"
+      },
+      {
+        "item": "Thermal carafe",
+        "note": "Better than a hotplate"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Fill the reservoir",
+        "text": "Fill the reservoir with 1,000 g of fresh, filtered water. The brewer will heat it to 93 °C or so.",
+        "seconds": 30
+      },
+      {
+        "title": "Rinse the filter",
+        "text": "Put the filter in the basket and rinse it with hot water from the kettle. Pour the rinse water away.",
+        "seconds": 20
+      },
+      {
+        "title": "Grind and level",
+        "text": "Grind 60 g of coffee medium, like sand. Tip it into the filter and shake the basket gently so the bed is flat.",
+        "image": "media:beans-scoop.jpg",
+        "seconds": 30,
+        "image_alt": "A black measuring scoop full of dark roasted coffee beans, with ground coffee blurred behind it"
+      },
+      {
+        "title": "Brew",
+        "text": "Start the brewer. If your machine has a pre-infusion or bloom setting, turn it on. A litre should take five to six minutes.",
+        "seconds": 330
+      },
+      {
+        "title": "Stir and serve",
+        "text": "When the brewer finishes, swirl or stir the carafe; the first and last coffee through are very different strengths. Serve within 30 minutes and never leave it on a hotplate.",
+        "seconds": 30
+      }
+    ],
+    "tips": "<p>Use 60 g per litre and scale it: 30 g for half a litre, 90 g for 1.5 litres. Small batches in a big basket can run thin; some brewers have a small-batch setting for this.</p><p>Clean the basket and carafe with a coffee detergent once a week. Old coffee oils taste rancid.</p>",
+    "recommended_coffees": [
+      "@products/daybreak-blend",
+      "@products/huila-los-arrayanes",
+      "@products/winter-hearth-blend",
+      "@products/huehuetenango-flor-de-cumbre"
+    ],
+    "related_guides": [
+      "@page/pour-over",
+      "@page/cold-brew"
+    ]
+  },
+  "seo": {
+    "title": "Batch brewer coffee: 60 g per litre | Ember & Oak",
+    "description": "Café-quality coffee from a flat-bottom batch brewer: 60 g of medium-ground coffee per litre of water at 93 °C. Stir and serve within 30 minutes.",
+    "og_image": "media:batch-brew-counter.jpg",
+    "og_image_alt": "A brewer and glass carafe on a café counter in warm light",
+    "twitter_card": "summary_large_image",
+    "focus_keyword": "batch brew coffee",
+    "schema_type": "HowTo",
+    "answer": "For a flat-bottom batch brewer, use 60 g of medium-ground coffee per litre of water at about 93 °C. Rinse the paper filter, level the bed and let the brewer run for five to six minutes. Stir the carafe before serving and drink within 30 minutes; never keep it on a hotplate.",
+    "howto": {
+      "name": "Flat-bottom batch brewer",
+      "total_time": "PT8M",
+      "steps": [
+        {
+          "name": "Fill the reservoir",
+          "text": "Fill the reservoir with 1,000 g of fresh, filtered water. The brewer will heat it to 93 °C or so."
+        },
+        {
+          "name": "Rinse the filter",
+          "text": "Put the filter in the basket and rinse it with hot water from the kettle. Pour the rinse water away."
+        },
+        {
+          "name": "Grind and level",
+          "text": "Grind 60 g of coffee medium, like sand. Tip it into the filter and shake the basket gently so the bed is flat.",
+          "image": "media:beans-scoop.jpg"
+        },
+        {
+          "name": "Brew",
+          "text": "Start the brewer. If your machine has a pre-infusion or bloom setting, turn it on. A litre should take five to six minutes."
+        },
+        {
+          "name": "Stir and serve",
+          "text": "When the brewer finishes, swirl or stir the carafe; the first and last coffee through are very different strengths. Serve within 30 minutes and never leave it on a hotplate."
+        }
+      ]
+    }
+  }
+}

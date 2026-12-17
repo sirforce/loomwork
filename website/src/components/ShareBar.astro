@@ -1,0 +1,21 @@
+---
+/**
+ * The share bar (spec 062), from the shared core's markup: share links built on the server for the page's canonical
+ * URL, plus "Copy link" and the device's share sheet, which /lw-share.js (deferred, same origin, loaded only on pages
+ * with a bar) reveals where the browser supports them. Shares go to the analytics adapter as `share` events.
+ */
+import type { ShareView } from '../lib/loomwork/page-model';
+import { SHARE_SCRIPT_PATH, shareBarHtml } from '../lib/loomwork/social';
+interface Props {
+  share?: ShareView | null;
+}
+const { share } = Astro.props;
+---
+{
+  share && (
+    <>
+      <Fragment set:html={shareBarHtml(share)} />
+      <script is:inline src={SHARE_SCRIPT_PATH} defer />
+    </>
+  )
+}

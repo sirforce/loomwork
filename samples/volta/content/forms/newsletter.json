@@ -1,0 +1,73 @@
+{
+  "name": "Newsletter",
+  "description": "Sign-up for the monthly Volta launch newsletter.",
+  "status": "published",
+  "definition": {
+    "version": 1,
+    "layout": "single",
+    "fields": [
+      {
+        "key": "demo_notice",
+        "type": "statement",
+        "text": "This is a demo of Loomwork. Volta is a fictional company: your address is stored in the demo CMS only, and no newsletter will be sent."
+      },
+      {
+        "key": "email",
+        "type": "email",
+        "label": "Email",
+        "required": true
+      },
+      {
+        "key": "cities",
+        "type": "multi_choice",
+        "label": "Test-ride dates for",
+        "options": [
+          {
+            "value": "port_linden",
+            "label": "Port Linden"
+          },
+          {
+            "value": "ashvale",
+            "label": "Ashvale"
+          },
+          {
+            "value": "northmere",
+            "label": "Northmere"
+          }
+        ]
+      },
+      {
+        "key": "consent",
+        "type": "consent",
+        "label": "Send me the Volta newsletter. I can unsubscribe at any time.",
+        "required": true
+      }
+    ],
+    "endings": [
+      {
+        "id": "thanks",
+        "title": "You're on the list",
+        "message": "The first issue would arrive at the start of next month. (Volta is a demo: nothing will be sent.)"
+      }
+    ]
+  },
+  "settings": {
+    "spam": {
+      "min_seconds": 2
+    },
+    "pipeline": {
+      "steps": [
+        {
+          "id": "tag",
+          "name": "Tag subscriber",
+          "type": "update",
+          "config": {
+            "tags_add": [
+              "newsletter"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

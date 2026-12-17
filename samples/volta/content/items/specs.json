@@ -1,0 +1,207 @@
+[
+  {
+    "id": "motor-and-assist",
+    "fields": {
+      "name": "Motor and assist",
+      "slug": "motor-and-assist",
+      "summary": "The mid-drive motor, its sensor and the three assist modes.",
+      "image": "media:detail-motor.webp",
+      "image_alt": "Close-up of the Volta One mid-drive motor housing around the bottom bracket, with the belt sprocket",
+      "rows": [
+        {
+          "label": "Motor",
+          "value": "85 Nm mid-drive, 250 W nominal"
+        },
+        {
+          "label": "Sensor",
+          "value": "Torque, cadence and speed"
+        },
+        {
+          "label": "Assist modes",
+          "value": "Eco, Tour (adaptive), Boost"
+        },
+        {
+          "label": "Top assisted speed",
+          "value": "32 km/h (class 3); 25 km/h setting"
+        },
+        {
+          "label": "Walk assist",
+          "value": "6 km/h"
+        }
+      ],
+      "sort_order": 1
+    },
+    "seo": {
+      "title": "Motor and assist: Volta One specifications",
+      "description": "Volta One motor and assist specifications: motor 85 Nm mid-drive, 250 W nominal; sensor Torque, cadence and speed.",
+      "og_image": "media:detail-motor.webp",
+      "og_image_alt": "Close-up of the Volta One mid-drive motor housing around the bottom bracket, with the belt sprocket",
+      "twitter_card": "summary_large_image",
+      "schema_type": "WebPage"
+    }
+  },
+  {
+    "id": "battery-and-range",
+    "fields": {
+      "name": "Battery and range",
+      "slug": "battery-and-range",
+      "summary": "The removable battery, charging times and range in each mode.",
+      "image": "media:range-map.png",
+      "image_alt": "A map with three range rings around a starting point: Eco up to 120 km, Tour 90 km, Boost 60 km",
+      "rows": [
+        {
+          "label": "Battery",
+          "value": "540 Wh lithium-ion, removable"
+        },
+        {
+          "label": "Battery weight",
+          "value": "2.9 kg"
+        },
+        {
+          "label": "Range",
+          "value": "Up to 120 km (Eco), 90 km (Tour), 60 km (Boost)"
+        },
+        {
+          "label": "Charger",
+          "value": "4 A, 0 to 80 % in 2.5 h"
+        },
+        {
+          "label": "Charge port",
+          "value": "On the frame and on the battery"
+        }
+      ],
+      "sort_order": 2
+    },
+    "seo": {
+      "title": "Battery and range: Volta One specifications",
+      "description": "Volta One battery and range specifications: battery 540 Wh lithium-ion, removable; battery weight 2.9 kg.",
+      "og_image": "media:range-map.png",
+      "og_image_alt": "A map with three range rings around a starting point: Eco up to 120 km, Tour 90 km, Boost 60 km",
+      "twitter_card": "summary_large_image",
+      "schema_type": "WebPage"
+    }
+  },
+  {
+    "id": "frame-and-fit",
+    "fields": {
+      "name": "Frame and fit",
+      "slug": "frame-and-fit",
+      "summary": "Frame material, sizes, rider heights and the total weight.",
+      "image": "media:detail-frame.webp",
+      "image_alt": "Close-up of the seat cluster, where the top tube curves into the seat stays, with the rear light",
+      "rows": [
+        {
+          "label": "Frame",
+          "value": "Hydroformed 6061 aluminium, internal cabling"
+        },
+        {
+          "label": "Fork",
+          "value": "Aluminium, 12 mm thru-axle"
+        },
+        {
+          "label": "Sizes",
+          "value": "S (160–172 cm), M (170–184 cm), L (182–196 cm)"
+        },
+        {
+          "label": "Weight",
+          "value": "21 kg with battery (size M)"
+        },
+        {
+          "label": "Maximum load",
+          "value": "130 kg rider and cargo"
+        }
+      ],
+      "sort_order": 3
+    },
+    "seo": {
+      "title": "Frame and fit: Volta One specifications",
+      "description": "Volta One frame and fit specifications: frame Hydroformed 6061 aluminium, internal cabling; fork Aluminium, 12 mm thru-axle.",
+      "og_image": "media:detail-frame.webp",
+      "og_image_alt": "Close-up of the seat cluster, where the top tube curves into the seat stays, with the rear light",
+      "twitter_card": "summary_large_image",
+      "schema_type": "WebPage"
+    }
+  },
+  {
+    "id": "drivetrain-and-brakes",
+    "fields": {
+      "name": "Drivetrain and brakes",
+      "slug": "drivetrain-and-brakes",
+      "summary": "The belt, the hub gears, the wheels and the brakes.",
+      "image": "media:detail-wheel.webp",
+      "image_alt": "Close-up of the front wheel hub with its 180 mm brake rotor and hydraulic caliper",
+      "rows": [
+        {
+          "label": "Drive",
+          "value": "Carbon belt, 30,000 km rated"
+        },
+        {
+          "label": "Gears",
+          "value": "Sealed 5-speed hub"
+        },
+        {
+          "label": "Brakes",
+          "value": "Hydraulic disc, 180 mm rotors front and rear"
+        },
+        {
+          "label": "Wheels",
+          "value": "Cast six-spoke, 27.5 in"
+        },
+        {
+          "label": "Tyres",
+          "value": "27.5 × 2.2 in, puncture-resistant, reflective walls"
+        }
+      ],
+      "sort_order": 4
+    },
+    "seo": {
+      "title": "Drivetrain and brakes: Volta One specifications",
+      "description": "Volta One drivetrain and brakes specifications: drive Carbon belt, 30,000 km rated; gears Sealed 5-speed hub.",
+      "og_image": "media:detail-wheel.webp",
+      "og_image_alt": "Close-up of the front wheel hub with its 180 mm brake rotor and hydraulic caliper",
+      "twitter_card": "summary_large_image",
+      "schema_type": "WebPage"
+    }
+  },
+  {
+    "id": "lights-and-electronics",
+    "fields": {
+      "name": "Lights and electronics",
+      "slug": "lights-and-electronics",
+      "summary": "The integrated lights, the display and the controls.",
+      "image": "media:detail-light.webp",
+      "image_alt": "Close-up of the integrated headlight at the front of the head tube, glowing warm white",
+      "rows": [
+        {
+          "label": "Headlight",
+          "value": "600 lm, cut-off beam, automatic"
+        },
+        {
+          "label": "Rear light",
+          "value": "Integrated, brightens when braking"
+        },
+        {
+          "label": "Display",
+          "value": "1.6 in, set into the top tube"
+        },
+        {
+          "label": "Controls",
+          "value": "Two-button pad on the left grip"
+        },
+        {
+          "label": "Water resistance",
+          "value": "IP66 motor, battery and display"
+        }
+      ],
+      "sort_order": 5
+    },
+    "seo": {
+      "title": "Lights and electronics: Volta One specifications",
+      "description": "Volta One lights and electronics specifications: headlight 600 lm, cut-off beam, automatic; rear light Integrated, brightens when braking.",
+      "og_image": "media:detail-light.webp",
+      "og_image_alt": "Close-up of the integrated headlight at the front of the head tube, glowing warm white",
+      "twitter_card": "summary_large_image",
+      "schema_type": "WebPage"
+    }
+  }
+]

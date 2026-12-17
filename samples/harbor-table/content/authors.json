@@ -1,0 +1,32 @@
+[
+  {
+    "slug": "nadia-corvell",
+    "first_name": "Nadia",
+    "last_name": "Corvell",
+    "email": "nadia@harbortable.example",
+    "title": "Chef and owner",
+    "bio": "Nadia opened Harbor Table in 2016 in a bait shed her grandfather once rented. She cooked in city kitchens for twelve years before coming home to the coast, and still buys the fish herself most mornings at the town pier.",
+    "profile_image": "media:avatar-nadia-corvell.png",
+    "social": { "instagram": "https://photos.example/nadiacooks", "twitter": null, "linkedin": null, "facebook": null, "pinterest": null }
+  },
+  {
+    "slug": "wren-haldane",
+    "first_name": "Wren",
+    "last_name": "Haldane",
+    "email": "wren@harbortable.example",
+    "title": "Pastry chef",
+    "bio": "Wren runs the pastry section and the bread program with Owen Pell. She learned to make pie in her aunt's diner and has strong opinions about lard, lemons and wild blueberries.",
+    "profile_image": "media:avatar-wren-haldane.png",
+    "social": { "instagram": "https://photos.example/wrenbakes", "twitter": null, "linkedin": null, "facebook": null, "pinterest": null }
+  },
+  {
+    "slug": "dev-ashcombe",
+    "first_name": "Dev",
+    "last_name": "Ashcombe",
+    "email": "dev@harbortable.example",
+    "title": "General manager and wine buyer",
+    "bio": "Dev runs the dining room, the wine list and the events calendar. Before Harbor Table they managed a hotel bar for eight years. They write about the front of house, the drinks and the people who supply us.",
+    "profile_image": "media:avatar-dev-ashcombe.png",
+    "social": { "instagram": null, "twitter": "https://social.example/@devpours", "linkedin": "https://work.example/in/devashcombe", "facebook": null, "pinterest": null }
+  }
+]

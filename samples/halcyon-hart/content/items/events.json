@@ -1,0 +1,182 @@
+[
+  {
+    "id": "new-years-eve-glassmoor-2026",
+    "fields": {
+      "name": "New Year’s Eve at the Glassmoor Hotel",
+      "slug": "new-years-eve-glassmoor-2026",
+      "summary": "Four and a half hours from disco to house, a countdown at midnight and confetti cannons the hotel still talks about.",
+      "description": "<p>Four and a half hours from disco to house, a countdown at midnight and confetti cannons the hotel still talks about.</p><p>Halcyon Hart plays the whole night. Tickets are sold by the venue; the price includes the booking fee. Halcyon Hart is a fictional DJ on a Loomwork demo, so there are no real tickets.</p>",
+      "start_date": "2026-12-31T21:00:00-05:00",
+      "end_date": "2027-01-01T01:30:00-05:00",
+      "price": 113,
+      "currency": "USD",
+      "availability": "SoldOut",
+      "event_status": "EventScheduled",
+      "attendance_mode": "OfflineEventAttendanceMode",
+      "location_name": "The Glassmoor Hotel ballroom",
+      "location_address": "2 Harbour Parade, Glassmoor",
+      "ticket_url": "https://tickets.halcyonhart.example/new-years-eve-glassmoor-2026",
+      "image": "media:poster-new-years-eve-glassmoor-2026.jpg",
+      "image_alt": "Poster for New Year’s Eve at the Glassmoor Hotel",
+      "theme_night": "@theme-nights/house",
+      "featured": true
+    },
+    "seo": {
+      "title": "New Year’s Eve at the Glassmoor Hotel | Halcyon Hart",
+      "description": "New Year’s Eve at the Glassmoor Hotel with Halcyon Hart at The Glassmoor Hotel ballroom. Four and a half hours from disco to house, a countdown at.",
+      "og_image": "media:poster-new-years-eve-glassmoor-2026.jpg",
+      "og_image_alt": "Poster for New Year’s Eve at the Glassmoor Hotel",
+      "schema_type": "Event"
+    }
+  },
+  {
+    "id": "winter-glasshouse-session-2027",
+    "fields": {
+      "name": "Winter Glasshouse Session",
+      "slug": "winter-glasshouse-session-2027",
+      "summary": "Deep house in a heated glass pavilion over the water. Arrive early for the sunset set.",
+      "description": "<p>Deep house in a heated glass pavilion over the water. Arrive early for the sunset set.</p><p>Halcyon Hart plays the whole night. Tickets are sold by the venue; the price includes the booking fee. Halcyon Hart is a fictional DJ on a Loomwork demo, so there are no real tickets.</p>",
+      "start_date": "2027-01-23T19:00:00-05:00",
+      "end_date": "2027-01-23T23:30:00-05:00",
+      "price": 33,
+      "currency": "USD",
+      "availability": "InStock",
+      "event_status": "EventScheduled",
+      "attendance_mode": "OfflineEventAttendanceMode",
+      "location_name": "The Glasshouse, Ninth Pier",
+      "location_address": "Ninth Pier, Lumen Bay",
+      "ticket_url": "https://tickets.halcyonhart.example/winter-glasshouse-session-2027",
+      "image": "media:poster-winter-glasshouse-session-2027.jpg",
+      "image_alt": "Poster for Winter Glasshouse Session",
+      "theme_night": "@theme-nights/house",
+      "featured": true
+    },
+    "seo": {
+      "title": "Winter Glasshouse Session | Halcyon Hart",
+      "description": "Winter Glasshouse Session with Halcyon Hart at The Glasshouse, Ninth Pier. Deep house in a heated glass pavilion over the water. Arrive early for the.",
+      "og_image": "media:poster-winter-glasshouse-session-2027.jpg",
+      "og_image_alt": "Poster for Winter Glasshouse Session",
+      "schema_type": "Event"
+    }
+  },
+  {
+    "id": "yacht-rock-brunch-2027",
+    "fields": {
+      "name": "Yacht Rock Brunch",
+      "slug": "yacht-rock-brunch-2027",
+      "summary": "Smooth sounds and a long brunch on Valentine’s Day. Ticket includes brunch; drinks extra.",
+      "description": "<p>Smooth sounds and a long brunch on Valentine’s Day. Ticket includes brunch; drinks extra.</p><p>Halcyon Hart plays the whole night. Tickets are sold by the venue; the price includes the booking fee. Halcyon Hart is a fictional DJ on a Loomwork demo, so there are no real tickets.</p>",
+      "start_date": "2027-02-14T11:00:00-05:00",
+      "end_date": "2027-02-14T15:00:00-05:00",
+      "price": 53,
+      "currency": "USD",
+      "availability": "LimitedAvailability",
+      "event_status": "EventScheduled",
+      "attendance_mode": "OfflineEventAttendanceMode",
+      "location_name": "Halyard Yacht Club",
+      "location_address": "9 Mooring Lane, Lumen Bay",
+      "ticket_url": "https://tickets.halcyonhart.example/yacht-rock-brunch-2027",
+      "image": "media:poster-yacht-rock-brunch-2027.jpg",
+      "image_alt": "Poster for Yacht Rock Brunch",
+      "theme_night": "@theme-nights/yacht-rock",
+      "featured": true
+    },
+    "seo": {
+      "title": "Yacht Rock Brunch | Halcyon Hart",
+      "description": "Yacht Rock Brunch with Halcyon Hart at Halyard Yacht Club. Smooth sounds and a long brunch on Valentine’s Day. Ticket includes brunch; drinks.",
+      "og_image": "media:poster-yacht-rock-brunch-2027.jpg",
+      "og_image_alt": "Poster for Yacht Rock Brunch",
+      "schema_type": "Event"
+    }
+  },
+  {
+    "id": "mirrorball-saturday-2027",
+    "fields": {
+      "name": "Mirrorball Saturday",
+      "slug": "mirrorball-saturday-2027",
+      "summary": "A full night of disco and boogie under three mirror balls.",
+      "description": "<p>A full night of disco and boogie under three mirror balls.</p><p>Halcyon Hart plays the whole night. Tickets are sold by the venue; the price includes the booking fee. Halcyon Hart is a fictional DJ on a Loomwork demo, so there are no real tickets.</p>",
+      "start_date": "2027-03-06T21:00:00-05:00",
+      "end_date": "2027-03-07T02:00:00-05:00",
+      "price": 27,
+      "currency": "USD",
+      "availability": "InStock",
+      "event_status": "EventScheduled",
+      "attendance_mode": "OfflineEventAttendanceMode",
+      "location_name": "The Lantern Works",
+      "location_address": "17 Foundry Row, Lumen Bay",
+      "ticket_url": "https://tickets.halcyonhart.example/mirrorball-saturday-2027",
+      "image": "media:poster-mirrorball-saturday-2027.jpg",
+      "image_alt": "Poster for Mirrorball Saturday",
+      "theme_night": "@theme-nights/disco",
+      "featured": false
+    },
+    "seo": {
+      "title": "Mirrorball Saturday | Halcyon Hart",
+      "description": "Mirrorball Saturday with Halcyon Hart at The Lantern Works. A full night of disco and boogie under three mirror.",
+      "og_image": "media:poster-mirrorball-saturday-2027.jpg",
+      "og_image_alt": "Poster for Mirrorball Saturday",
+      "schema_type": "Event"
+    }
+  },
+  {
+    "id": "neon-cassette-night-2027",
+    "fields": {
+      "name": "Neon Cassette: 80s and 90s night",
+      "slug": "neon-cassette-night-2027",
+      "summary": "Synth pop, new wave and the big 90s singalongs. Dress code: whatever you wore to the school disco.",
+      "description": "<p>Synth pop, new wave and the big 90s singalongs. Dress code: whatever you wore to the school disco.</p><p>Halcyon Hart plays the whole night. Tickets are sold by the venue; the price includes the booking fee. Halcyon Hart is a fictional DJ on a Loomwork demo, so there are no real tickets.</p>",
+      "start_date": "2027-04-10T21:00:00-04:00",
+      "end_date": "2027-04-11T01:30:00-04:00",
+      "price": 27,
+      "currency": "USD",
+      "availability": "InStock",
+      "event_status": "EventScheduled",
+      "attendance_mode": "OfflineEventAttendanceMode",
+      "location_name": "Kiln Warehouse",
+      "location_address": "41 Kiln Street, Lumen Bay",
+      "ticket_url": "https://tickets.halcyonhart.example/neon-cassette-night-2027",
+      "image": "media:poster-neon-cassette-night-2027.jpg",
+      "image_alt": "Poster for Neon Cassette: 80s and 90s night",
+      "theme_night": "@theme-nights/eighties-nineties",
+      "featured": false
+    },
+    "seo": {
+      "title": "Neon Cassette: 80s and 90s night | Halcyon Hart",
+      "description": "Neon Cassette: 80s and 90s night with Halcyon Hart at Kiln Warehouse. Synth pop, new wave and the big 90s singalongs. Dress code: whatever you wore.",
+      "og_image": "media:poster-neon-cassette-night-2027.jpg",
+      "og_image_alt": "Poster for Neon Cassette: 80s and 90s night",
+      "schema_type": "Event"
+    }
+  },
+  {
+    "id": "house-on-the-lawn-2027",
+    "fields": {
+      "name": "House on the Lawn",
+      "slug": "house-on-the-lawn-2027",
+      "summary": "An afternoon of soulful house on the lawn at Wrenfield, with food trucks and a sunset finish.",
+      "description": "<p>An afternoon of soulful house on the lawn at Wrenfield, with food trucks and a sunset finish.</p><p>Halcyon Hart plays the whole night. Tickets are sold by the venue; the price includes the booking fee. Halcyon Hart is a fictional DJ on a Loomwork demo, so there are no real tickets.</p>",
+      "start_date": "2027-05-22T14:00:00-04:00",
+      "end_date": "2027-05-22T20:00:00-04:00",
+      "price": 40,
+      "currency": "USD",
+      "availability": "PreOrder",
+      "event_status": "EventScheduled",
+      "attendance_mode": "OfflineEventAttendanceMode",
+      "location_name": "Wrenfield Gardens",
+      "location_address": "Wrenfield Road, Fenwick Hollow",
+      "ticket_url": "https://tickets.halcyonhart.example/house-on-the-lawn-2027",
+      "image": "media:poster-house-on-the-lawn-2027.jpg",
+      "image_alt": "Poster for House on the Lawn",
+      "theme_night": "@theme-nights/house",
+      "featured": false
+    },
+    "seo": {
+      "title": "House on the Lawn | Halcyon Hart",
+      "description": "House on the Lawn with Halcyon Hart at Wrenfield Gardens. An afternoon of soulful house on the lawn at Wrenfield, with food trucks and a sunset.",
+      "og_image": "media:poster-house-on-the-lawn-2027.jpg",
+      "og_image_alt": "Poster for House on the Lawn",
+      "schema_type": "Event"
+    }
+  }
+]

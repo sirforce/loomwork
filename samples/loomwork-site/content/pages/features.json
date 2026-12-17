@@ -1,0 +1,38 @@
+{
+  "page_type": "landing-page",
+  "title": "Features",
+  "fields": {
+    "eyebrow": "Features",
+    "headline": "Everything you need to run content, nothing you have to rent",
+    "subheadline": "Content modeling, multi-tenant environments, a REST delivery API, SEO and structured data, forms, webhooks, previews, backups and media storage. Where something isn't finished yet, we say so.",
+    "sections": [
+      {
+        "type": "collection_list",
+        "fields": {
+          "collection": "features",
+          "layout": "detailed"
+        }
+      },
+      {
+        "type": "cta_banner",
+        "fields": {
+          "heading": "See it running",
+          "text": "Seven live demos show these features on real starters.",
+          "button_label": "See the demos",
+          "button_url": "/demos/",
+          "background": "primary"
+        }
+      }
+    ],
+    "hero_image": "media:diagram-architecture-light.webp",
+    "hero_image_dark": "media:diagram-architecture-dark.webp",
+    "hero_image_alt": "Diagram: the Loomwork API, worker and Admin UI with PostgreSQL, Valkey and object storage, serving sites and apps"
+  },
+  "seo": {
+    "title": "Features | Loomwork",
+    "description": "Content modeling, multi-tenant environments, a REST delivery API, SEO and structured data, forms, webhooks, previews, backups and media storage.",
+    "og_image": "media:og-default.png",
+    "og_image_alt": "Features: Loomwork",
+    "schema_type": "WebPage"
+  }
+}

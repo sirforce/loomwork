@@ -1,0 +1,623 @@
+/*
+ * Site themes (spec 060). Loaded after site.css. Nothing here applies without a theme: every rule is keyed on
+ * attributes the app puts on <html> from `settings.site.theme` (shared/loomwork/theme-head.ts):
+ *
+ *   data-lw-theme              the --lw-* custom properties are set (in the page head) → map the stylesheet onto them
+ *   data-theme-header          inline | centered | masthead | minimal
+ *   data-theme-hero            split | full-bleed | editorial | statement
+ *   data-theme-cards           flat | bordered | elevated | overlay
+ *   data-theme-buttons         square | rounded | pill | outline
+ *   data-theme-radius|density  read through --lw-radius* and --lw-density
+ *
+ * The markup never changes; the header variants sit on top of the responsive header (the menu button still takes
+ * over when the links don't fit). The demo bar and the SAMPLE SITE pill keep Loomwork's yellow whatever the theme.
+ * Identical in the Nuxt (app/assets/theme.css) and SvelteKit (src/theme.css) starters.
+ */
+
+/* --- The stylesheet's variables follow the theme ------------------------------------------------------------- */
+html[data-lw-theme] {
+  --bg: var(--lw-bg);
+  --surface: var(--lw-surface);
+  --text: var(--lw-text);
+  --muted: var(--lw-muted);
+  --border: var(--lw-border);
+  --accent: var(--lw-primary);
+  --accent-text: var(--lw-on-primary);
+  --accent-soft: var(--lw-primary-soft);
+  --radius: var(--lw-radius);
+  --font: var(--lw-font-body, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif);
+  --font-heading: var(--lw-font-heading, var(--font));
+}
+
+:where(html[data-lw-theme]) a {
+  color: var(--lw-link);
+}
+
+html[data-lw-theme] :focus-visible {
+  outline-color: var(--lw-focus);
+}
+
+html[data-lw-theme] :is(h1, h2, h3, h4, .brand, .video-hero h1, .stat dd, .package-price strong) {
+  font-family: var(--font-heading);
+  font-weight: var(--lw-heading-weight);
+  letter-spacing: var(--lw-heading-tracking);
+}
+
+html[data-lw-theme] :is(.button-secondary, .button--secondary, .site-nav a[aria-current='page'], .locales a[aria-current='true'], .card:hover .card-link, .card-link:focus-visible) {
+  color: var(--lw-link);
+}
+
+html[data-lw-theme] :is(.form-error, .required, .shop-view .form-error) {
+  color: var(--lw-danger);
+}
+
+html[data-lw-theme] :is(.has-error input, .has-error select, .has-error textarea, [aria-invalid='true']) {
+  border-color: var(--lw-danger);
+}
+
+html[data-lw-theme] .form-message {
+  border-left-color: var(--lw-danger);
+}
+
+/* Corners: inputs and small parts on the small radius, the rest on --radius (mapped above) */
+html[data-lw-theme] :is(input, select, textarea, .site-nav a, .product__thumb, .product__thumb img, .cart-line__media img, .lw-player-cover, .availability-date) {
+  border-radius: var(--lw-radius-sm);
+}
+
+html[data-lw-theme] :is(.shop-card, .product__image img, .embed iframe, .embed-placeholder, .lightbox) {
+  border-radius: var(--lw-radius);
+}
+
+html[data-lw-theme] .prose blockquote {
+  border-left-color: var(--lw-accent);
+}
+
+/* Badges and tags carry the accent */
+html[data-lw-theme] .badge:not(.badge-strong) {
+  background: color-mix(in srgb, var(--lw-accent) 18%, var(--lw-bg));
+  color: var(--lw-text);
+}
+
+/* Loomwork's demo chrome stays Loomwork's: system font, fixed yellow */
+html[data-lw-theme] :is(.demo-bar, .sample-badge) {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  letter-spacing: normal;
+}
+
+/* The Loomwork panel after the footer stays Loomwork's too: its own fonts, colours and focus ring */
+html[data-lw-theme] .lw-demo-panel :is(h2, h3, p, a, span, li) {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  letter-spacing: normal;
+}
+html[data-lw-theme] .lw-demo-panel :is(.lw-demo-panel__title, .lw-demo-panel__name) {
+  color: #fff;
+}
+html[data-lw-theme] .lw-demo-panel .lw-demo-panel__subtitle {
+  letter-spacing: 0.08em;
+}
+html[data-lw-theme] .lw-demo-panel a:focus-visible {
+  outline: 3px solid #ffd60a;
+  outline-offset: 3px;
+}
+
+/* Always-dark parts (video hero, player, dark call to action) in the theme's dark palette: ink, paper and glow */
+html[data-lw-theme] .video-hero {
+  background: var(--lw-ink);
+}
+
+html[data-lw-theme] .video-hero .lead {
+  color: var(--lw-paper);
+}
+
+html[data-lw-theme] .video-hero .button-secondary {
+  color: #ffffff;
+}
+
+html[data-lw-theme] .video-hero-eyebrow {
+  color: var(--lw-glow-link);
+}
+
+html[data-lw-theme] .video-hero .button:not(.button-secondary) {
+  background: var(--lw-glow);
+  border-color: var(--lw-glow);
+  color: var(--lw-on-glow);
+}
+
+html[data-lw-theme] .lw-player {
+  background: var(--lw-ink-2);
+  color: var(--lw-paper);
+  border-top-color: var(--lw-glow);
+}
+
+html[data-lw-theme] .lw-player .muted {
+  color: var(--lw-paper-muted);
+}
+
+html[data-lw-theme] .lw-player-main {
+  background: var(--lw-glow);
+  border-color: var(--lw-glow);
+  color: var(--lw-on-glow);
+}
+
+html[data-lw-theme] .lw-player-scrub .waveform rect.played {
+  fill: var(--lw-glow-link);
+}
+
+html[data-lw-theme] .lw-player-scrub:focus-within {
+  outline-color: var(--lw-glow-link);
+}
+
+html[data-lw-theme] .cta[data-background='dark'] {
+  background: var(--lw-ink);
+  color: var(--lw-paper);
+}
+
+html[data-lw-theme] .cta[data-background='dark'] .button {
+  background: var(--lw-glow);
+  border-color: var(--lw-glow);
+  color: var(--lw-on-glow);
+}
+
+html[data-lw-theme] .cta[data-background='dark'] a:not(.button) {
+  color: var(--lw-glow-link);
+}
+
+/* --- Density ------------------------------------------------------------------------------------------------- */
+html[data-lw-theme] :is(.sections > .section, .listing, .posts, .contact, .related) {
+  padding-block: calc(clamp(2rem, 5vw, 3.5rem) * var(--lw-density));
+}
+
+html[data-lw-theme] .hero {
+  padding-block: calc(clamp(2.5rem, 6vw, 5rem) * var(--lw-density));
+}
+
+html[data-lw-theme] :is(.cards, .feature-grid, .shop-grid) {
+  gap: calc(1.25rem * var(--lw-density));
+}
+
+html[data-lw-theme] .card-body {
+  padding: calc(1.25rem * var(--lw-density));
+}
+
+html[data-lw-theme] .feature {
+  padding: calc(clamp(1.15rem, 3vw, 1.5rem) * var(--lw-density));
+}
+
+/* Figures line up whatever the heading face (old-style numerals in serif display faces) */
+html[data-lw-theme] :is(.stat dd, .package-price, .calendar-date) {
+  font-variant-numeric: lining-nums;
+}
+
+html[data-theme-density='spacious'] .section-header {
+  margin-bottom: 2.5rem;
+}
+
+html[data-theme-density='spacious'] body {
+  line-height: 1.75;
+}
+
+html[data-theme-density='spacious'] .lead {
+  font-size: 1.25rem;
+}
+
+html[data-theme-density='compact'] body {
+  line-height: 1.55;
+}
+
+html[data-theme-density='compact'] .section-header {
+  margin-bottom: 1rem;
+}
+
+/* --- Buttons ------------------------------------------------------------------------------------------------- */
+html[data-lw-theme] :is(.button, .nav-toggle, .cart__checkout, .shop-filter a, .product__choice, .lw-player-btn, .video-hero-toggle) {
+  border-radius: var(--lw-radius-button);
+}
+
+/* Spaced capitals make labels wider: a long one (a web address) wraps instead of widening the page */
+html[data-lw-theme] .button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+html[data-lw-theme] .button:not(.button-secondary, .button--secondary):hover {
+  background: var(--lw-primary-hover);
+  border-color: var(--lw-primary-hover);
+}
+
+html[data-theme-buttons='square'] .button {
+  letter-spacing: 0.04em;
+}
+
+html[data-theme-buttons='pill'] .button {
+  padding-inline: 1.6rem;
+}
+
+html[data-theme-buttons='outline'] .button {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.85rem;
+  border-width: 1.5px;
+  padding-inline: 1.5rem;
+}
+
+html[data-theme-buttons='outline'] .button:not(.button-secondary, .button--secondary) {
+  background: transparent;
+  color: var(--lw-link);
+  border-color: currentColor;
+}
+
+html[data-theme-buttons='outline'] .button:not(.button-secondary, .button--secondary):hover {
+  background: var(--lw-primary);
+  border-color: var(--lw-primary);
+  color: var(--lw-on-primary);
+}
+
+html[data-theme-buttons='outline'] :is(.button-secondary, .button--secondary) {
+  border-color: var(--lw-border);
+  color: var(--lw-text);
+}
+
+/* --- Cards --------------------------------------------------------------------------------------------------- */
+html[data-theme-cards='flat'] :is(.card, .shop-card) {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  overflow: visible;
+}
+
+html[data-theme-cards='flat'] .card-image {
+  border-radius: var(--lw-radius);
+}
+
+html[data-theme-cards='flat'] .card-body {
+  padding: 0.9rem 0 0;
+}
+
+html[data-theme-cards='flat'] .card:not(:has(.card-image)) {
+  border-top: 2px solid var(--lw-text);
+}
+
+html[data-theme-cards='flat'] .feature {
+  background: transparent;
+  padding-inline: 0;
+  border-top: 2px solid var(--lw-text);
+  border-radius: 0;
+}
+
+html[data-theme-cards='bordered'] :is(.card, .shop-card, .feature) {
+  box-shadow: none;
+  border: 1px solid var(--lw-border);
+  background: var(--lw-bg);
+}
+
+html[data-theme-cards='bordered'] .card:hover {
+  border-color: var(--lw-text);
+}
+
+html[data-theme-cards='elevated'] :is(.card, .shop-card, .feature) {
+  border: 1px solid transparent;
+  background: var(--lw-surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 6%), 0 14px 32px -12px rgb(0 0 0 / 22%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-theme-cards='elevated'] .card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  html[data-theme-cards='elevated'] .card:has(.card-link):hover {
+    transform: translateY(-3px);
+    box-shadow: 0 2px 4px rgb(0 0 0 / 8%), 0 22px 40px -14px rgb(0 0 0 / 30%);
+  }
+}
+
+/* Overlay: the title and summary over the image, on a dark scrim (cards without an image stay bordered) */
+html[data-theme-cards='overlay'] :is(.card, .feature) {
+  box-shadow: none;
+  border: 1px solid var(--lw-border);
+  background: var(--lw-surface);
+}
+
+html[data-theme-cards='overlay'] .card:has(.card-image) {
+  display: grid;
+  border: 0;
+  background: var(--lw-ink);
+  isolation: isolate;
+}
+
+html[data-theme-cards='overlay'] .card:has(.card-image) > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+html[data-theme-cards='overlay'] .card:has(.card-image) > a {
+  display: block;
+}
+
+html[data-theme-cards='overlay'] .card .card-image {
+  height: 100%;
+  min-height: 19rem;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+}
+
+html[data-theme-cards='overlay'] .card:has(.card-image) .card-body {
+  align-self: end;
+  z-index: 1;
+  padding-top: 5rem;
+  background: linear-gradient(to top, rgb(0 0 0 / 92%), rgb(0 0 0 / 80%) 60%, transparent);
+  pointer-events: none;
+}
+
+html[data-theme-cards='overlay'] .card:has(.card-image) :is(.card-title, .card-link, .card-summary) {
+  color: #ffffff;
+}
+
+html[data-theme-cards='overlay'] .card:has(.card-image) .card-summary {
+  color: rgb(255 255 255 / 86%);
+}
+
+html[data-theme-cards='overlay'] .card:has(.card-image) .badge {
+  background: rgb(255 255 255 / 16%);
+  color: #ffffff;
+}
+
+html[data-theme-cards='overlay'] .card:has(.card-image) .card-link {
+  pointer-events: auto;
+}
+
+html[data-theme-cards='overlay'] .card:has(.card-image) .card-link:focus-visible {
+  outline: 0;
+}
+
+html[data-theme-cards='overlay'] .card:has(.card-image):focus-within {
+  outline: 3px solid var(--lw-focus);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-theme-cards='overlay'] .card .card-image {
+    transition: transform 0.4s ease;
+  }
+
+  html[data-theme-cards='overlay'] .card:has(.card-link):hover .card-image {
+    transform: scale(1.04);
+  }
+}
+
+/* --- Header -------------------------------------------------------------------------------------------------- */
+
+/*
+ * Centred and masthead: the wordmark on its own row in the middle, the links (or the menu button) centred below.
+ * Phones keep the responsive header's one row: wordmark left, menu button right.
+ */
+@media (min-width: 48rem) {
+  html:is([data-theme-header='centered'], [data-theme-header='masthead']) .header-inner {
+    flex-wrap: wrap;
+    justify-content: center;
+    padding-block: 0.75rem 0.25rem;
+  }
+
+  html:is([data-theme-header='centered'], [data-theme-header='masthead']) .site-header .brand {
+    flex: 1 0 100%;
+    justify-content: center;
+    margin-right: 0;
+  }
+
+  html:is([data-theme-header='centered'], [data-theme-header='masthead']) .site-nav {
+    justify-content: center;
+  }
+
+  html[data-theme-header='centered'] .brand {
+    font-size: 1.5rem;
+  }
+
+  html[data-theme-header='masthead'] .brand {
+    font-size: clamp(2rem, 4.5vw, 3.25rem);
+    letter-spacing: -0.02em;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--lw-text);
+  }
+
+  html[data-theme-header='masthead'] .site-nav a {
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+}
+
+html[data-theme-header='masthead'] .site-header {
+  border-bottom: 3px double var(--lw-text);
+}
+
+/* Minimal: the wordmark and a menu button at every width; the menu opens as a large list */
+html[data-theme-header='minimal'] .site-header {
+  --nav-toggle-display: inline-flex;
+  --nav-menu-display: none;
+  border-bottom-color: transparent;
+}
+
+html[data-theme-header='minimal'] .brand {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+html[data-theme-header='minimal'] .nav-toggle {
+  border-color: var(--lw-text);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+html[data-theme-header='minimal'] .site-header[data-nav-open] .site-nav a {
+  font-family: var(--font-heading);
+  font-size: clamp(1.35rem, 3vw, 2rem);
+}
+
+/* --- Hero ---------------------------------------------------------------------------------------------------- */
+
+/* Full bleed: a page hero's image fills it behind the text, under a scrim (an item's zoomable image stays split) */
+html[data-theme-hero='full-bleed'] .hero-with-image:not(:has(.lw-lightbox-link)) {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: end;
+  min-height: clamp(28rem, 78vh, 48rem);
+  padding-block: clamp(3rem, 9vw, 6rem);
+  background: var(--lw-ink);
+  overflow: hidden;
+}
+
+html[data-theme-hero='full-bleed'] .hero-with-image:not(:has(.lw-lightbox-link)) .hero-inner {
+  grid-template-columns: minmax(0, 46rem);
+}
+
+html[data-theme-hero='full-bleed'] .hero-with-image:not(:has(.lw-lightbox-link)) .hero-image {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: 0;
+  object-fit: cover;
+}
+
+html[data-theme-hero='full-bleed'] .hero-with-image:not(:has(.lw-lightbox-link))::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(to top, rgb(0 0 0 / 86%), rgb(0 0 0 / 60%) 50%, rgb(0 0 0 / 18%)),
+    linear-gradient(to right, rgb(0 0 0 / 45%), transparent 70%);
+}
+
+/* Behind the text the image softens, so words in the photograph never compete with the heading */
+html[data-theme-hero='full-bleed'] .hero-with-image:not(:has(.lw-lightbox-link))::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  -webkit-mask-image: linear-gradient(to top, #000 55%, transparent 85%);
+  mask-image: linear-gradient(to top, #000 55%, transparent 85%);
+}
+
+html[data-theme-hero='full-bleed'] .hero-with-image:not(:has(.lw-lightbox-link)) :is(.hero-text, h1) {
+  color: #ffffff;
+}
+
+html[data-theme-hero='full-bleed'] .hero-with-image:not(:has(.lw-lightbox-link)) h1 {
+  font-size: clamp(2.25rem, 6.5vw, 5rem);
+  line-height: 1.02;
+  text-shadow: 0 2px 24px rgb(0 0 0 / 35%);
+}
+
+html[data-theme-hero='full-bleed'] .hero-with-image:not(:has(.lw-lightbox-link)) .lead {
+  color: rgb(255 255 255 / 88%);
+}
+
+html[data-theme-hero='full-bleed'] .hero-with-image:not(:has(.lw-lightbox-link)) a:not(.button) {
+  color: #ffffff;
+}
+
+html[data-theme-hero='full-bleed'] .hero-with-image:not(:has(.lw-lightbox-link)) .button:not(.button-secondary) {
+  background: var(--lw-glow);
+  border-color: var(--lw-glow);
+  color: var(--lw-on-glow);
+}
+
+html[data-theme-hero='full-bleed'][data-theme-buttons='outline'] .hero-with-image:not(:has(.lw-lightbox-link)) .button:not(.button-secondary) {
+  background: transparent;
+  border-color: var(--lw-glow-link);
+  color: var(--lw-glow-link);
+}
+
+html[data-theme-hero='full-bleed'][data-theme-buttons='outline'] .hero-with-image:not(:has(.lw-lightbox-link)) .button:not(.button-secondary):hover {
+  background: var(--lw-glow);
+  border-color: var(--lw-glow);
+  color: var(--lw-on-glow);
+}
+
+html[data-theme-hero='full-bleed'] .hero-with-image:not(:has(.lw-lightbox-link)) .button-secondary {
+  color: #ffffff;
+  border-color: rgb(255 255 255 / 75%);
+  background: rgb(255 255 255 / 8%);
+}
+
+html[data-theme-hero='full-bleed'] .hero-with-image:not(:has(.lw-lightbox-link)) .demo-notice {
+  color: #ffffff;
+  border-color: rgb(255 255 255 / 60%);
+  background: rgb(0 0 0 / 35%);
+}
+
+/* Editorial: large type, then a wide photograph under a rule */
+html[data-theme-hero='editorial'] .hero-inner,
+html[data-theme-hero='editorial'] .hero-with-image .hero-inner {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+html[data-theme-hero='editorial'] .hero-text {
+  max-width: 54rem;
+}
+
+html[data-theme-hero='editorial'] .hero h1 {
+  font-size: clamp(2.5rem, 6.5vw, 5.25rem);
+  line-height: 1.04;
+}
+
+html[data-theme-hero='editorial'] .hero .lead {
+  font-size: clamp(1.15rem, 2vw, 1.4rem);
+  max-width: 42rem;
+}
+
+html[data-theme-hero='editorial'] .hero-image {
+  aspect-ratio: 21 / 9;
+}
+
+/* Statement: oversized type; the image a smaller companion */
+html[data-theme-hero='statement'] .hero h1 {
+  font-size: clamp(2.5rem, 6.5vw, 5.5rem);
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+  overflow-wrap: break-word;
+}
+
+html[data-theme-hero='statement'] .hero .lead {
+  font-size: clamp(1.15rem, 2vw, 1.35rem);
+  max-width: 38rem;
+}
+
+html[data-theme-hero='statement'] .hero {
+  background:
+    radial-gradient(60rem 30rem at 100% 0%, color-mix(in srgb, var(--lw-accent) 22%, transparent), transparent 70%),
+    var(--lw-bg);
+}
+
+@media (min-width: 50rem) {
+  html[data-theme-hero='statement'] .hero-with-image .hero-inner {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    align-items: center;
+  }
+}
+
+/* The companion image keeps its own shape (product shots and screenshots aren't cropped) */
+html[data-theme-hero='statement'] .hero-image {
+  aspect-ratio: auto;
+  height: auto;
+  border-radius: var(--lw-radius-lg);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 6%), 0 30px 60px -24px color-mix(in srgb, var(--lw-primary) 45%, transparent);
+}
+
+@media (max-width: 49.99rem) {
+  html[data-theme-hero='editorial'] .hero-image {
+    aspect-ratio: 4 / 3;
+  }
+}

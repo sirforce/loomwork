@@ -1,0 +1,270 @@
+{
+  "page_type": "home",
+  "title": "Volta One",
+  "fields": {
+    "eyebrow": "Introducing",
+    "headline": "Volta One. The electric bike drawn in one line.",
+    "subheadline": "An 85 Nm mid-drive, a battery hidden in the frame and a belt that never needs oil. Pre-orders are open.",
+    "hero_image": "media:hero-bike-ember.webp",
+    "hero_image_alt": "The Volta One electric bike in Ember, seen from the front three-quarters",
+    "primary_cta_label": "Pre-order",
+    "primary_cta_url": "/pre-order",
+    "secondary_cta_label": "Book a test ride",
+    "secondary_cta_url": "/test-rides",
+    "sections": [
+      {
+        "type": "parallax_hero",
+        "fields": {
+          "eyebrow": "Introducing",
+          "heading": "Volta One. The electric bike drawn in one line.",
+          "text": "An 85 Nm mid-drive, a battery hidden in the frame and a belt that never needs oil. Pre-orders are open.",
+          "cta_label": "Pre-order",
+          "cta_url": "/pre-order",
+          "secondary_cta_label": "Book a test ride",
+          "secondary_cta_url": "/test-rides",
+          "layers": [
+            {
+              "image": "media:hero-sky.webp",
+              "image_alt": "",
+              "role": "background",
+              "depth": 0.15,
+              "colour_swap": false
+            },
+            {
+              "image": "media:hero-city.webp",
+              "image_alt": "",
+              "role": "midground",
+              "depth": 0.35,
+              "colour_swap": false
+            },
+            {
+              "image": "media:hero-road.webp",
+              "image_alt": "",
+              "role": "foreground",
+              "depth": 0.6,
+              "colour_swap": false
+            },
+            {
+              "image": "media:hero-bike-ember.webp",
+              "image_alt": "The Volta One electric bike in Ember, seen from the front three-quarters",
+              "role": "subject",
+              "depth": 0.85,
+              "colour_swap": true
+            }
+          ]
+        }
+      },
+      {
+        "type": "counters",
+        "fields": {
+          "heading": "The numbers",
+          "items": [
+            {
+              "value": 120,
+              "suffix": "km",
+              "label": "Range in Eco",
+              "note": "Up to; 90 km in Tour"
+            },
+            {
+              "value": 32,
+              "suffix": "km/h",
+              "label": "Top assisted speed",
+              "note": "Class 3; 25 km/h setting"
+            },
+            {
+              "value": 21.4,
+              "decimals": 1,
+              "suffix": "kg",
+              "label": "Weight with battery",
+              "note": "Size M"
+            },
+            {
+              "value": 85,
+              "suffix": "Nm",
+              "label": "Motor torque",
+              "note": "Mid-drive with torque sensor"
+            }
+          ]
+        }
+      },
+      {
+        "type": "exploded_view",
+        "fields": {
+          "heading": "Six parts, one line",
+          "intro": "Scroll to take the Volta One apart. Each part was designed to come out in one move, so a workshop can service it in minutes.",
+          "canvas_width": 1400,
+          "canvas_height": 960,
+          "layers": [
+            {
+              "image": "media:explode-wheel-rear.webp",
+              "label": "Rear wheel",
+              "note": "Cast six-spoke wheel, 27.5 × 2.2 in puncture-resistant tyre",
+              "offset_x": -10.3,
+              "offset_y": 0,
+              "anchor_x": 25.1,
+              "anchor_y": 82.2
+            },
+            {
+              "image": "media:explode-frame.webp",
+              "label": "Frame",
+              "note": "Hydroformed aluminium in one continuous arc",
+              "offset_x": 0,
+              "offset_y": -9.4,
+              "anchor_x": 50.4,
+              "anchor_y": 40
+            },
+            {
+              "image": "media:explode-battery.webp",
+              "label": "Battery",
+              "note": "540 Wh, slides out with one turn of the key",
+              "offset_x": 6.4,
+              "offset_y": 9.4,
+              "anchor_x": 57.6,
+              "anchor_y": 48.7
+            },
+            {
+              "image": "media:explode-motor.webp",
+              "label": "Motor",
+              "note": "85 Nm mid-drive with a torque sensor",
+              "offset_x": 2.6,
+              "offset_y": 20,
+              "anchor_x": 44.6,
+              "anchor_y": 71.8
+            },
+            {
+              "image": "media:explode-drivetrain.webp",
+              "label": "Drivetrain",
+              "note": "Carbon belt and a sealed five-speed hub",
+              "offset_x": -7.7,
+              "offset_y": 12.5,
+              "anchor_x": 36.5,
+              "anchor_y": 71.6
+            },
+            {
+              "image": "media:explode-wheel-front.webp",
+              "label": "Front wheel",
+              "note": "180 mm hydraulic disc brakes, front and rear",
+              "offset_x": 10.3,
+              "offset_y": 0,
+              "anchor_x": 74.9,
+              "anchor_y": 82.2
+            }
+          ]
+        }
+      },
+      {
+        "type": "image_sequence",
+        "fields": {
+          "heading": "All the way round",
+          "intro": "Thirty-six renders, ten degrees apart. Scroll to turn the bike.",
+          "frames": [
+            "media:spin-01.webp",
+            "media:spin-02.webp",
+            "media:spin-03.webp",
+            "media:spin-04.webp",
+            "media:spin-05.webp",
+            "media:spin-06.webp",
+            "media:spin-07.webp",
+            "media:spin-08.webp",
+            "media:spin-09.webp",
+            "media:spin-10.webp",
+            "media:spin-11.webp",
+            "media:spin-12.webp",
+            "media:spin-13.webp",
+            "media:spin-14.webp",
+            "media:spin-15.webp",
+            "media:spin-16.webp",
+            "media:spin-17.webp",
+            "media:spin-18.webp",
+            "media:spin-19.webp",
+            "media:spin-20.webp",
+            "media:spin-21.webp",
+            "media:spin-22.webp",
+            "media:spin-23.webp",
+            "media:spin-24.webp",
+            "media:spin-25.webp",
+            "media:spin-26.webp",
+            "media:spin-27.webp",
+            "media:spin-28.webp",
+            "media:spin-29.webp",
+            "media:spin-30.webp",
+            "media:spin-31.webp",
+            "media:spin-32.webp",
+            "media:spin-33.webp",
+            "media:spin-34.webp",
+            "media:spin-35.webp",
+            "media:spin-36.webp"
+          ],
+          "frames_alt": "The Volta One in Ember turning a full circle on a dark studio floor",
+          "scroll_length": "medium",
+          "caption": "Renders of the Volta One in Ember."
+        }
+      },
+      {
+        "type": "feature_spotlight",
+        "fields": {
+          "heading": "Built in, not bolted on",
+          "intro": "Everything an electric bike needs, inside the frame.",
+          "features": [
+            "@features/mid-drive-motor",
+            "@features/removable-battery",
+            "@features/belt-drive",
+            "@features/integrated-lights",
+            "@features/ride-display",
+            "@features/adaptive-assist"
+          ]
+        }
+      },
+      {
+        "type": "colour_switcher",
+        "fields": {
+          "heading": "Pick your colour",
+          "intro": "Four powder-coat finishes on the same frame. Choose one and pre-order it in your size.",
+          "product": "@products/volta-one-deposit",
+          "colourways": [
+            "@colourways/ember",
+            "@colourways/graphite",
+            "@colourways/glacier",
+            "@colourways/moss"
+          ],
+          "option_name": "Colour",
+          "cta_label": "Pre-order in this colour"
+        }
+      },
+      {
+        "type": "story_band",
+        "fields": {
+          "heading": "Three years, one line",
+          "intro": "From a sketch on a delivery note to launch night.",
+          "moments": [
+            "@story-moments/a-line-on-a-delivery-note",
+            "@story-moments/the-blueprint",
+            "@story-moments/prototype-three",
+            "@story-moments/winter-on-the-coast-road",
+            "@story-moments/the-city-fleet",
+            "@story-moments/launch-night"
+          ]
+        }
+      },
+      {
+        "type": "cta_banner",
+        "fields": {
+          "heading": "Ride it before you decide",
+          "text": "Thirty minutes with a guide in Port Linden, Ashvale or Northmere. Free, and no pressure.",
+          "button_label": "Book a test ride",
+          "button_url": "/forms/book-test-ride",
+          "background": "dark"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Volta One: the electric bike drawn in one line",
+    "description": "An urban e-bike with an 85 Nm mid-drive, a removable 540 Wh battery, a belt drive and integrated lights. A fictional Loomwork demo.",
+    "og_image": "media:og-home.png",
+    "og_image_alt": "Volta One: the electric bike drawn in one line",
+    "twitter_card": "summary_large_image",
+    "schema_type": "WebPage",
+    "answer": "The Volta One is a fictional urban electric bike from Volta Cycleworks, made for this Loomwork demo. It has an 85 Nm mid-drive motor, a removable 540 Wh battery with up to 120 km of range, a carbon belt drive, integrated lights and weighs 21.4 kg. Pre-orders take a refundable deposit through a test checkout."
+  }
+}

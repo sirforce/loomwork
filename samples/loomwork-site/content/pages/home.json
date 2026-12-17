@@ -1,0 +1,184 @@
+{
+  "page_type": "home",
+  "title": "Weave your content. Ship it anywhere.",
+  "fields": {
+    "eyebrow": "Open-source headless CMS",
+    "headline": "Weave your content. Ship it anywhere.",
+    "subheadline": "Loomwork is a self-hosted headless CMS. Model your content once, manage it per tenant and environment, and deliver it over a clean REST API to any site, app or framework.",
+    "hero_image": "media:hero-light.webp",
+    "hero_image_dark": "media:hero-dark.webp",
+    "hero_image_alt": "Illustration: a content model woven like cloth on a loom, its threads running out to a website, an app and an AI agent",
+    "primary_cta_label": "Start with Next.js",
+    "primary_cta_url": "/start/nextjs/",
+    "secondary_cta_label": "See the demos",
+    "secondary_cta_url": "/demos/",
+    "sections": [
+      {
+        "type": "card_grid",
+        "fields": {
+          "eyebrow": "What it is",
+          "heading": "Structured content, woven for every screen",
+          "columns": "3",
+          "items": [
+            {
+              "title": "Model",
+              "text": "Page types and collections built from twelve field types, including references, components and repeaters. Blog posts with authors, categories and tags are built in.",
+              "badge": "none"
+            },
+            {
+              "title": "Manage",
+              "text": "An Admin UI for editors and admins: content, media, forms, users and roles per environment, API keys, webhooks, backups and an audit log.",
+              "badge": "none"
+            },
+            {
+              "title": "Deliver",
+              "text": "A documented REST API with pagination, reference expansion, locales and draft previews, plus typed clients for TypeScript and .NET.",
+              "badge": "none"
+            }
+          ]
+        }
+      },
+      {
+        "type": "steps",
+        "fields": {
+          "eyebrow": "How it works",
+          "heading": "From docker compose up to a live site",
+          "intro": "Four steps, the same for every framework.",
+          "items": [
+            {
+              "title": "Run it",
+              "text": "One command starts the API, the Admin UI, the databases and media storage on your machine.",
+              "image": "media:how-step-1-run-light.webp",
+              "image_dark": "media:how-step-1-run-dark.webp",
+              "image_alt": "Illustration: a terminal running docker compose up and the services it starts"
+            },
+            {
+              "title": "Model it",
+              "text": "Describe your content as page types and collections, or start from a sample site.",
+              "image": "media:how-step-2-model-light.webp",
+              "image_dark": "media:how-step-2-model-dark.webp",
+              "image_alt": "Illustration: a page type made of typed fields"
+            },
+            {
+              "title": "Write it",
+              "text": "Editors work in the Admin UI, per environment, with drafts, media and SEO fields.",
+              "image": "media:how-step-3-write-light.webp",
+              "image_dark": "media:how-step-3-write-dark.webp",
+              "image_alt": "Illustration: an editor writing a page in the Admin UI"
+            },
+            {
+              "title": "Deliver it",
+              "text": "Your site reads it over REST with a read key, and a signed webhook tells it when to refresh.",
+              "image": "media:how-step-4-deliver-light.webp",
+              "image_dark": "media:how-step-4-deliver-dark.webp",
+              "image_alt": "Illustration: content delivered over the API to a website, an app and an AI agent"
+            }
+          ]
+        }
+      },
+      {
+        "type": "collection_list",
+        "fields": {
+          "eyebrow": "Why Loomwork",
+          "heading": "The open-source CMS that holds it all together",
+          "intro": "The building blocks of a modern headless CMS, on infrastructure you control, under a license that lets you do almost anything.",
+          "collection": "features",
+          "layout": "cards",
+          "limit": 6,
+          "link_label": "See all features",
+          "link_url": "/features/"
+        }
+      },
+      {
+        "type": "code_sample",
+        "fields": {
+          "eyebrow": "For developers",
+          "heading": "Model once. Deliver everywhere.",
+          "body": "<p>Fetch pages, posts and collections from any language over REST, or use the dependency-free TypeScript client and the ASP.NET Core-ready .NET client. Every item comes with its SEO head tags and JSON-LD resolved.</p>",
+          "code": "import { createClient, renderHeadTags } from '@loomwork/client';\n\nconst cms = createClient({\n  baseUrl: process.env.LOOMWORK_API_URL!,\n  token: process.env.LOOMWORK_READ_TOKEN!,\n});\n\nconst post = await cms.posts.get('cold-brew');\nconst { data: faqs } = await cms.collections.list('faqs');\nconst head = renderHeadTags(post.seo!); // title, meta, Open Graph, JSON-LD",
+          "language": "ts",
+          "cta_label": "Read the delivery API guide",
+          "cta_url": "/docs/delivery-api/"
+        }
+      },
+      {
+        "type": "collection_list",
+        "fields": {
+          "eyebrow": "Live demos",
+          "heading": "Seven sites, five frameworks, one CMS",
+          "intro": "Each demo is a starter rendering a sample business from its own tenant on one Loomwork installation: a coffee shop with a real cart, a travel magazine, a restaurant, a SaaS app, an agency, an event DJ and a scroll-driven e-bike launch. The businesses are fictional; the code is real.",
+          "collection": "demos",
+          "layout": "cards",
+          "link_label": "See the demos",
+          "link_url": "/demos/"
+        }
+      },
+      {
+        "type": "illustrated_text",
+        "fields": {
+          "eyebrow": "Tenants and environments",
+          "heading": "Every client, every stage, kept apart",
+          "body": "<p>Agencies run every client from one installation. Teams try changes in Development, review them in Staging and publish to Production. Each environment has its own content, media records, webhooks and keys.</p>",
+          "image": "media:feature-environments-light.webp",
+          "image_dark": "media:feature-environments-dark.webp",
+          "image_alt": "Illustration: one tenant with Development, Staging and Production environments, each with its own keys",
+          "image_position": "right",
+          "cta_label": "Environments and keys",
+          "cta_url": "/docs/environments-keys/"
+        }
+      },
+      {
+        "type": "illustrated_text",
+        "fields": {
+          "eyebrow": "Forms",
+          "heading": "Forms that every site can use",
+          "body": "<p>Build a form once in the CMS and render it on any site with the shared forms engine. Submissions are spam-checked, stored, routed and emailed, and the keys never reach the browser.</p>",
+          "image": "media:feature-forms-workflow-light.webp",
+          "image_dark": "media:feature-forms-workflow-dark.webp",
+          "image_alt": "Illustration: a multi-step form with logic, feeding a submissions inbox",
+          "image_position": "left",
+          "cta_label": "Contact us with one",
+          "cta_url": "/contact/"
+        }
+      },
+      {
+        "type": "collection_list",
+        "fields": {
+          "eyebrow": "Starters",
+          "heading": "Start with your framework",
+          "intro": "MIT-licensed starters with SEO, forms, analytics, preview and revalidation already done.",
+          "collection": "frameworks",
+          "layout": "cards",
+          "link_label": "Compare the starters",
+          "link_url": "/starters/"
+        }
+      },
+      {
+        "type": "try_cms",
+        "fields": {
+          "heading": "Try the CMS behind the demos",
+          "text": "Sign in to the live Admin UI with the read-only visitor account and look around the demo tenants. Personal data in form entries is masked.",
+          "admin_url": "https://cms.loomwork.link",
+          "visitor_email": "demo@loomwork.link"
+        }
+      },
+      {
+        "type": "cta_banner",
+        "fields": {
+          "heading": "Run it on your machine in five minutes",
+          "text": "Scaffold a site with npx create-loomwork-site, or clone the repository and run docker compose up. Free and open source.",
+          "button_label": "Star on GitHub",
+          "button_url": "https://github.com/sirforce/loomwork",
+          "background": "dark"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Loomwork: open-source headless CMS",
+    "description": "Loomwork is an open-source, self-hosted headless CMS (AGPL-3.0). Multi-tenant environments, SEO and JSON-LD built in, and a REST API for any framework.",
+    "og_image": "media:og-default.png",
+    "og_image_alt": "Loomwork: weave your content, ship it anywhere",
+    "schema_type": "WebPage"
+  }
+}

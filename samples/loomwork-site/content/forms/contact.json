@@ -1,0 +1,44 @@
+{
+  "name": "Contact",
+  "description": "The contact form on www.loomwork.link. Messages go to info@loomwork.link.",
+  "status": "published",
+  "definition": {
+    "version": 1,
+    "layout": "single",
+    "fields": [
+      { "key": "name", "type": "short_text", "label": "Your name", "width": "half", "validation": { "max_length": 200 } },
+      { "key": "email", "type": "email", "label": "Email", "required": true, "width": "half" },
+      {
+        "key": "topic",
+        "type": "dropdown",
+        "label": "What is it about?",
+        "required": true,
+        "options": [
+          { "value": "question", "label": "A question about Loomwork" },
+          { "value": "demo-access", "label": "Access to the live CMS demo" },
+          { "value": "commercial", "label": "A commercial license" },
+          { "value": "press", "label": "Press or a talk" },
+          { "value": "other", "label": "Something else" }
+        ]
+      },
+      { "key": "message", "type": "long_text", "label": "Message", "required": true, "validation": { "max_length": 5000 } },
+      { "key": "utm_source", "type": "hidden", "source": "query" }
+    ],
+    "endings": [
+      {
+        "id": "thanks",
+        "title": "Thanks for writing",
+        "message": "Your message reached the Loomwork team. We read every one and reply by email, usually within a few working days. Bug reports and feature ideas are also welcome on GitHub."
+      }
+    ]
+  },
+  "settings": {
+    "spam": { "min_seconds": 3 },
+    "pipeline": {
+      "steps": [
+        { "id": "notify", "name": "Email the team", "type": "notify", "config": { "to": [], "subject": "[Loomwork] {topic} from {email}", "body": "{all_fields}" } },
+        { "id": "stop", "name": "End", "type": "end" }
+      ]
+    }
+  }
+}

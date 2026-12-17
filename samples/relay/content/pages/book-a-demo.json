@@ -1,0 +1,51 @@
+{
+  "page_type": "contact-page",
+  "title": "Book a demo",
+  "fields": {
+    "headline": "See your own schedule in Relay in 30 minutes",
+    "intro": "A scheduling specialist walks you through Relay using a week that looks like yours: your roles, your shift times, your swap rules. Bring a copy of a recent schedule if you have one.",
+    "email": "sales@relayshifts.example",
+    "phone": "+1 555-0174",
+    "hours": "Demos run Monday to Friday, 8 AM to 6 PM Central. Times are shown in your own time zone when you book.",
+    "map_image": "media:og-demo.png",
+    "map_image_alt": "Book a Relay demo: see your own schedule in Relay in 30 minutes",
+    "form_heading": "Choose a time",
+    "form_intro": "Tell us about your team and pick a slot. You'll get a calendar invitation with a video link.",
+    "form_topics": ["Fewer than 50 staff", "50 to 250 staff", "250 to 1,000 staff", "More than 1,000 staff"],
+    "sections": [
+      {
+        "type": "steps",
+        "fields": {
+          "heading": "What we'll cover",
+          "steps": [
+            { "title": "Your week, built in Relay", "text": "We set up your roles and shift times and build a sample week with auto-fill.", "icon": "media:icon-calendar.svg" },
+            { "title": "Swaps and time off from the staff side", "text": "We show the app on a phone: offering a shift, picking one up and requesting a day off.", "icon": "media:icon-phone.svg" },
+            { "title": "Costs, payroll and rollout", "text": "Labor budgets, the payroll export and a rollout plan for your locations.", "icon": "media:icon-chart.svg" }
+          ]
+        }
+      },
+      {
+        "type": "testimonial_list",
+        "fields": {
+          "heading": "Teams that started with a demo",
+          "customers": ["@customers/northgate-fulfillment", "@customers/brightwater-senior-living"]
+        }
+      },
+      {
+        "type": "logo_strip",
+        "fields": {
+          "heading": "Trusted by shift teams in healthcare, hospitality, retail and logistics",
+          "customers": ["@customers/larkspur-family-clinics", "@customers/copper-kettle-kitchens", "@customers/northgate-fulfillment", "@customers/juniper-and-lane"]
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Book a Relay demo: see your schedule in 30 minutes",
+    "description": "Book a 30-minute live demo. A scheduling specialist builds a week like yours in Relay and walks through swaps, time off and payroll.",
+    "og_image": "media:og-demo.png",
+    "og_image_alt": "Book a Relay demo: see your own schedule in Relay in 30 minutes",
+    "twitter_card": "summary_large_image",
+    "schema_type": "ContactPage"
+  }
+}

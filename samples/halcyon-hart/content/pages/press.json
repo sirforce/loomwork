@@ -1,0 +1,75 @@
+{
+  "page_type": "landing-page",
+  "title": "Press kit",
+  "fields": {
+    "headline": "Press kit",
+    "subheadline": "Bio, photos and tech rider for promoters, planners and press. Everything in one PDF, and the photos as a ZIP.",
+    "hero_image": "media:press-booth.jpg",
+    "hero_image_alt": "Halcyon Hart in silhouette at a booth, beams of light overhead",
+    "sections": [
+      {
+        "type": "rich_text",
+        "fields": {
+          "heading": "Short bio",
+          "body": "<p>Halcyon Hart is an open-format DJ from Lumen Bay. Since 2014 Halcyon has played more than 400 weddings, product launches and club nights, and runs four public theme nights: Yacht Rock, Disco, 80s and 90s, and House. Known for reading mixed rooms and for long, warm builds, Halcyon plans every set by hand and still carries a crate of records to every wedding, just in case.</p><p><em>Halcyon Hart is fictional: a sample artist for the Loomwork demo.</em></p>"
+        }
+      },
+      {
+        "type": "epk_download",
+        "fields": {
+          "heading": "Downloads",
+          "anchor": "downloads",
+          "intro": "Free to use for listings and press about Halcyon Hart’s events. Please credit “Photo: Halcyon Hart”.",
+          "pdf": "media:halcyon-hart-press-kit.pdf",
+          "pdf_label": "Press kit (PDF)",
+          "zip": "media:halcyon-hart-press-photos.zip",
+          "zip_label": "Press photos (ZIP)",
+          "photos": [
+            "media:press-silhouette.jpg",
+            "media:press-booth.jpg",
+            "media:press-decks.jpg",
+            "media:press-crowd.jpg"
+          ],
+          "photos_alt": [
+            "Press illustration of the DJ in headphones against blurred purple and amber light",
+            "Press illustration of a DJ in silhouette at the booth under colored beams",
+            "Press illustration of silhouetted hands working twin decks and a mixer",
+            "Press illustration of a crowd with raised arms beneath pink lasers"
+          ],
+          "rider": "<ul><li>Booth: a sturdy table 2 m × 1 m at elbow height, or Halcyon’s own booth</li><li>Power: one 16 A socket within 10 m</li><li>Halcyon brings: two powered speakers, subwoofer, controller, two wireless microphones, lighting</li><li>For club nights: two CDJs or media players and a club mixer, booth monitor</li><li>Load-in: 90 minutes before doors</li></ul>",
+          "contact_email": "press@halcyonhart.example"
+        }
+      },
+      {
+        "type": "gallery",
+        "fields": {
+          "heading": "Gallery",
+          "images": [
+            "media:gallery-golden-hour.jpg",
+            "media:gallery-laser-fan.jpg",
+            "media:gallery-ocean-room.jpg",
+            "media:gallery-disco-floor.jpg",
+            "media:gallery-barn-lights.jpg",
+            "media:gallery-rooftop.jpg"
+          ],
+          "images_alt": [
+            "Illustration of a DJ in headphones behind a booth under golden spotlights",
+            "Illustration of a DJ behind the booth as lasers fan out over the crowd",
+            "Illustration of a DJ performing under teal and violet light beams",
+            "Illustration of a dancing crowd under pink and violet stage lights",
+            "Illustration of a crowd under warm amber spotlights and strings of lights",
+            "Illustration of a crowd before a night city skyline lit by spotlights"
+          ],
+          "caption": "Illustrations of Halcyon Hart nights. Everyone is in silhouette."
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Press kit | Halcyon Hart",
+    "description": "The Halcyon Hart press kit: short bio, press photos, tech rider and contacts. Download the PDF and the photos as a ZIP.",
+    "og_image": "media:og-press.png",
+    "og_image_alt": "Halcyon Hart press kit",
+    "schema_type": "WebPage"
+  }
+}

@@ -1,0 +1,79 @@
+{
+  "page_type": "case-study",
+  "status": "published",
+  "published_at": "2026-04-14T09:00:00.000Z",
+  "title": "A trail app that works with one bar of signal",
+  "fields": {
+    "client": "Kestrel Outfitters",
+    "client_industry": "Outdoor and retail",
+    "year": 2026,
+    "headline": "A trail app that works with one bar of signal",
+    "summary": "Kestrel Outfitters sells hiking and camping gear from six shops. Its app was a catalogue nobody opened on the trail. We redesigned it around offline maps, shared pack lists and conditions reports, and refreshed the identity to match.",
+    "cover_image": "media:ridge-above-clouds.jpg",
+    "cover_image_alt": "A mountain ridge cutting through a sea of clouds",
+    "services": [
+      "@services/product-design",
+      "@services/visual-identity",
+      "@services/design-systems"
+    ],
+    "team": [
+      "@team/leo-brandt",
+      "@team/jonah-feld",
+      "@team/sunniva-hale",
+      "@team/dmitri-vale"
+    ],
+    "challenge": "<p>Kestrel’s app had 40,000 installs and a two-percent monthly return rate. It was a shop with a map bolted on, and the map needed signal. Customers told the shop staff they used other apps on the trail and Kestrel’s only to check opening hours.</p>\n<p>Kestrel wanted the app to be the thing customers took on every hike. The brief asked for twelve features; the budget covered four.</p>",
+    "approach": "<p>We spent the first three weeks outdoors. Leo and Sunniva joined nine customer hikes, from a family day walk to a three-day traverse, and wrote down every time someone took out a phone. Three needs covered almost every moment: where am I, what should I have packed, and what is the trail like right now.</p>\n<p>We cut the rest. Maps download by trail before you leave, pack lists can be shared with a group and ticked off offline, and conditions come from rangers and other hikers with the time of each report shown clearly. The shop is still there, one tab away.</p>\n<p>We tested five rounds of prototypes, two of them on the trail in the rain with gloves on, which is how the tap targets ended up 56 pixels tall.</p>",
+    "outcome": "<p>The new app launched in spring 2026. Monthly active use rose sharply in the first season, and conditions reports became the feature customers mention most. The refreshed identity (a simpler peak mark, a warmer rust and an outdoor-legible type size scale) now runs across the app, hang tags and shop floors.</p>",
+    "results": [
+      {
+        "metric": "4.6×",
+        "label": "monthly active users",
+        "context": "May to September 2026, compared with the same months in 2025."
+      },
+      {
+        "metric": "31%",
+        "label": "of active users downloaded a map offline",
+        "context": "In the first full season, the clearest sign the app is being used on the trail."
+      },
+      {
+        "metric": "2,800",
+        "label": "conditions reports submitted",
+        "context": "By rangers and hikers in the first five months."
+      }
+    ],
+    "gallery": [
+      "media:kestrel-screens.png",
+      "media:kestrel-identity.png",
+      "media:tent-at-dusk.jpg",
+      "media:foggy-trail.jpg"
+    ],
+    "gallery_alt": [
+      "Three Kestrel trail app screens: an offline trail map, a pack list and mountain conditions",
+      "Kestrel Outfitters identity sheet with the orange mountain logo, five swatches and Grotesk type",
+      "Lit tent among desert shrubs below canyon cliffs at dusk",
+      "Leaf-covered path through a misty forest of bare trees and a dark pine"
+    ],
+    "deliverables": [
+      "Field research on nine hikes",
+      "App information architecture",
+      "Interactive prototypes",
+      "App UI and component library",
+      "Identity refresh",
+      "Hang tag and shop signage templates"
+    ],
+    "testimonial": "@testimonials/bea-lindahl",
+    "project_url": "https://kestrel.example/app",
+    "duration_weeks": 18,
+    "next_case_study": "@page/common-acre-packaging"
+  },
+  "seo": {
+    "title": "Kestrel Outfitters trail app: case study | Northlight",
+    "description": "How field research on nine hikes turned a catalogue app into a trail companion with offline maps, shared pack lists and live conditions.",
+    "og_image": "media:og-work-kestrel-trail-app.png",
+    "og_image_alt": "Kestrel Outfitters case study: A trail app that works with one bar of signal",
+    "schema_type": "CreativeWork",
+    "answer": "Northlight redesigned the Kestrel Outfitters app around three needs found on nine customer hikes: offline maps, shared pack lists and live trail conditions. We cut eight requested features, tested prototypes on the trail in the rain, and refreshed the identity. Monthly active users grew 4.6 times in the first season after launch.",
+    "focus_keyword": "kestrel outfitters"
+  }
+}

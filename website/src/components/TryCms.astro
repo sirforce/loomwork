@@ -1,0 +1,50 @@
+---
+/**
+ * "Try the CMS" (spec 058 §2): the published read-only visitor login to cms.loomwork.link. The password comes from
+ * SHOWCASE_VISITOR_PASSWORD_PUBLIC at run time; without it, people are asked to request access.
+ */
+import { LOOMWORK_ADMIN_URL, SHOWCASE_VISITOR_EMAIL, SHOWCASE_VISITOR_PASSWORD_PUBLIC } from 'astro:env/server';
+import { tryCms } from '../lib/try-cms';
+import Button from './Button.astro';
+interface Props {
+  heading: string;
+  text?: string | null;
+  adminUrl?: string | null;
+  email?: string | null;
+  id: string;
+}
+const { heading, text, id } = Astro.props;
+const t = tryCms({ adminUrl: Astro.props.adminUrl || LOOMWORK_ADMIN_URL, email: Astro.props.email || SHOWCASE_VISITOR_EMAIL, password: SHOWCASE_VISITOR_PASSWORD_PUBLIC });
+---
+<section class="section try-cms" aria-labelledby={id}>
+  <div class="container try-grid">
+    <div>
+      <p class="eyebrow">Try the CMS</p>
+      <h2 id={id}>{heading}</h2>
+      {text && <p class="lead">{text}</p>}
+    </div>
+    <div class="card login">
+      {
+        t.open ? (
+          <>
+            <dl>
+              <dt>Admin UI</dt>
+              <dd><a href={t.adminUrl} rel="noopener" data-track="cta_try_cms">{t.adminUrl.replace(/^https?:\/\//, '')}</a></dd>
+              <dt>Email</dt>
+              <dd><code>{t.email}</code></dd>
+              <dt>Password</dt>
+              <dd><code>{t.password}</code></dd>
+            </dl>
+            <p class="small">Read-only: visitors can look at everything in the demo tenants but change nothing, and personal data in form entries is masked.</p>
+            <Button href={t.adminUrl}>Open the Admin UI</Button>
+          </>
+        ) : (
+          <>
+            <p>The read-only visitor login isn't open right now. Tell us you'd like to look around and we'll send you access.</p>
+            <a class="btn btn-primary" href={t.contactHref}>Ask for access</a>
+          </>
+        )
+      }
+    </div>
+  </div>
+</section>

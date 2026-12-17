@@ -1,0 +1,86 @@
+{
+  "lightningcss": {
+    "license": "MPL-2.0",
+    "reason": "CSS build tool used unmodified via Tailwind/Vite; MPL is file-level copyleft and imposes nothing on Loomwork's code"
+  },
+  "caniuse-lite": {
+    "license": "CC-BY-4.0",
+    "reason": "Browser-support data used at build time by Next.js/browserslist; attribution is in its package"
+  },
+  "graphmatch": {
+    "license": "Unknown",
+    "reason": "MIT licensed (license file in the package); its package.json lacks a license field"
+  },
+  "lightningcss-*": {
+    "license": "MPL-2.0",
+    "reason": "Platform binaries of lightningcss (see above)"
+  },
+  "@img/sharp-libvips-*": {
+    "license": "LGPL-3.0-or-later",
+    "reason": "Prebuilt libvips for each platform, loaded dynamically by sharp (Next.js image optimisation; the website's build-time share images); unmodified, replaceable library"
+  },
+  "@fontsource/space-grotesk": {
+    "license": "OFL-1.1",
+    "reason": "Space Grotesk font files (brand heading typeface; a site-theme font, spec 060), self-hosted unmodified by the website and the starters; the SIL Open Font License permits bundling with any software and covers only the fonts"
+  },
+  "@fontsource/inter": {
+    "license": "OFL-1.1",
+    "reason": "Inter font files (brand body typeface; a site-theme font, spec 060), self-hosted unmodified by the website and the starters; the SIL Open Font License permits bundling with any software and covers only the fonts"
+  },
+  "@fontsource/anton": {
+    "license": "OFL-1.1",
+    "reason": "Anton font files (a site-theme font, spec 060), self-hosted unmodified by the starters and the website; the SIL Open Font License permits bundling with any software and covers only the fonts"
+  },
+  "@fontsource/archivo": {
+    "license": "OFL-1.1",
+    "reason": "Archivo font files (a site-theme font, spec 060), self-hosted unmodified by the starters and the website; the SIL Open Font License permits bundling with any software and covers only the fonts"
+  },
+  "@fontsource/bebas-neue": {
+    "license": "OFL-1.1",
+    "reason": "Bebas Neue font files (a site-theme font, spec 060), self-hosted unmodified by the starters and the website; the SIL Open Font License permits bundling with any software and covers only the fonts"
+  },
+  "@fontsource/cormorant-garamond": {
+    "license": "OFL-1.1",
+    "reason": "Cormorant Garamond font files (a site-theme font, spec 060), self-hosted unmodified by the starters and the website; the SIL Open Font License permits bundling with any software and covers only the fonts"
+  },
+  "@fontsource/dm-sans": {
+    "license": "OFL-1.1",
+    "reason": "DM Sans font files (a site-theme font, spec 060), self-hosted unmodified by the starters and the website; the SIL Open Font License permits bundling with any software and covers only the fonts"
+  },
+  "@fontsource/dm-serif-display": {
+    "license": "OFL-1.1",
+    "reason": "DM Serif Display font files (a site-theme font, spec 060), self-hosted unmodified by the starters and the website; the SIL Open Font License permits bundling with any software and covers only the fonts"
+  },
+  "@fontsource/fraunces": {
+    "license": "OFL-1.1",
+    "reason": "Fraunces font files (a site-theme font, spec 060), self-hosted unmodified by the starters and the website; the SIL Open Font License permits bundling with any software and covers only the fonts"
+  },
+  "@fontsource/ibm-plex-sans": {
+    "license": "OFL-1.1",
+    "reason": "IBM Plex Sans font files (a site-theme font, spec 060), self-hosted unmodified by the starters and the website; the SIL Open Font License permits bundling with any software and covers only the fonts"
+  },
+  "@fontsource/jetbrains-mono": {
+    "license": "OFL-1.1",
+    "reason": "JetBrains Mono font files (a site-theme font, spec 060), self-hosted unmodified by the starters and the website; the SIL Open Font License permits bundling with any software and covers only the fonts"
+  },
+  "@fontsource/oswald": {
+    "license": "OFL-1.1",
+    "reason": "Oswald font files (a site-theme font, spec 060), self-hosted unmodified by the starters and the website; the SIL Open Font License permits bundling with any software and covers only the fonts"
+  },
+  "@fontsource/playfair-display": {
+    "license": "OFL-1.1",
+    "reason": "Playfair Display font files (a site-theme font, spec 060), self-hosted unmodified by the starters and the website; the SIL Open Font License permits bundling with any software and covers only the fonts"
+  },
+  "@fontsource/sora": {
+    "license": "OFL-1.1",
+    "reason": "Sora font files (a site-theme font, spec 060), self-hosted unmodified by the starters and the website; the SIL Open Font License permits bundling with any software and covers only the fonts"
+  },
+  "@fontsource/source-serif-4": {
+    "license": "OFL-1.1",
+    "reason": "Source Serif 4 font files (a site-theme font, spec 060), self-hosted unmodified by the starters and the website; the SIL Open Font License permits bundling with any software and covers only the fonts"
+  },
+  "@fontsource/syne": {
+    "license": "OFL-1.1",
+    "reason": "Syne font files (a site-theme font, spec 060), self-hosted unmodified by the starters and the website; the SIL Open Font License permits bundling with any software and covers only the fonts"
+  }
+}

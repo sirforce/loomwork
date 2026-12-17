@@ -1,0 +1,24 @@
+# Keep the Docker build context small and free of local state.
+# Build context is the repo root (pnpm workspace); see api/Dockerfile and admin/Dockerfile.
+**/node_modules
+**/.next
+**/dist
+**/coverage
+**/.turbo
+**/*.tsbuildinfo
+**/.env
+**/.env.*
+!**/.env.example
+**/*.log
+.git
+.claude
+.idea
+.vscode
+.DS_Store
+**/playwright-report
+**/test-results
+portfolio
+brand
+specs
+docs
+INTEGRATION_TESTING_PLAN.md

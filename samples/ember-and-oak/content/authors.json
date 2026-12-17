@@ -1,0 +1,32 @@
+[
+  {
+    "slug": "maren-holt",
+    "first_name": "Maren",
+    "last_name": "Holt",
+    "email": "maren@emberandoak.example",
+    "title": "Co-founder and head roaster",
+    "bio": "Maren has roasted coffee for fifteen years and still cups every batch before it ships. She writes about roast development, blending and the small decisions that change a cup.",
+    "profile_image": "media:avatar-maren-holt.png",
+    "social": { "twitter": "https://social.example/@marenroasts", "instagram": "https://photos.example/marenroasts", "linkedin": null, "facebook": null, "pinterest": null }
+  },
+  {
+    "slug": "sol-abernathy",
+    "first_name": "Sol",
+    "last_name": "Abernathy",
+    "email": "sol@emberandoak.example",
+    "title": "Green coffee buyer",
+    "bio": "Sol buys every coffee we roast and spends about ten weeks a year at origin, mostly in Colombia, Ethiopia and Central America. Before joining Ember & Oak, Sol worked quality control for an importer and still holds a current green-coffee grading certificate.",
+    "profile_image": "media:avatar-sol-abernathy.png",
+    "social": { "twitter": null, "instagram": "https://photos.example/solcups", "linkedin": "https://work.example/in/sol-abernathy", "facebook": null, "pinterest": null }
+  },
+  {
+    "slug": "jonah-whitlock",
+    "first_name": "Jonah",
+    "last_name": "Whitlock",
+    "email": "jonah@emberandoak.example",
+    "title": "Café manager and barista trainer",
+    "bio": "Jonah runs our three cafés and trains every barista we hire, from first shot to latte art. Jonah writes our brew guides and answers most of the brewing questions that reach our inbox.",
+    "profile_image": "media:avatar-jonah-whitlock.png",
+    "social": { "twitter": "https://social.example/@jonahpulls", "instagram": null, "linkedin": null, "facebook": null, "pinterest": null }
+  }
+]

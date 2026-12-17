@@ -1,0 +1,121 @@
+[
+  {
+    "id": "paid-version",
+    "fields": {
+      "question": "Is there a paid version?",
+      "slug": "paid-version",
+      "answer": "<p>There is one version of Loomwork, free and open source under the AGPL-3.0, with no seat limits or feature gates. A commercial license is available for organizations that can't meet the AGPL's terms.</p>",
+      "topic": "licensing",
+      "sort_order": 10
+    },
+    "seo": {
+      "title": "Is there a paid version?",
+      "description": "There is one version of Loomwork, free and open source under the AGPL-3.0, with no seat limits or feature gates. A commercial license is available for.",
+      "og_image": "media:og-default.png",
+      "og_image_alt": "Loomwork: open-source headless CMS",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "running-cost",
+    "fields": {
+      "question": "What does it cost to run?",
+      "slug": "running-cost",
+      "answer": "<p>Only your infrastructure: a server or container platform, PostgreSQL, a Redis-protocol store such as Valkey, and object storage. A small site can run on a single modest virtual machine.</p>",
+      "topic": "hosting",
+      "sort_order": 20
+    },
+    "seo": {
+      "title": "What does it cost to run?",
+      "description": "Only your infrastructure: a server or container platform, PostgreSQL, a Redis-protocol store such as Valkey, and object storage. A small site can run on a.",
+      "og_image": "media:og-default.png",
+      "og_image_alt": "Loomwork: open-source headless CMS",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "client-work",
+    "fields": {
+      "question": "Can I use it for client work or a commercial product?",
+      "slug": "client-work",
+      "answer": "<p>Yes. Host it for yourself or your clients, for free or for a fee. Your sites use the MIT-licensed clients and starters and talk to the API over HTTP, so their code is yours under any license.</p>",
+      "topic": "licensing",
+      "sort_order": 30
+    },
+    "seo": {
+      "title": "Can I use it for client work or a commercial product?",
+      "description": "Yes. Host it for yourself or your clients, for free or for a fee. Your sites use the MIT-licensed clients and starters and talk to the API over HTTP, so.",
+      "og_image": "media:og-default.png",
+      "og_image_alt": "Loomwork: open-source headless CMS",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "commercial-license",
+    "fields": {
+      "question": "When do I need a commercial license?",
+      "slug": "commercial-license",
+      "answer": "<p>Only if you modify the Loomwork server and run it for others, or build it into a product, without publishing your changes under the AGPL-3.0. Unchanged installs, and your own sites, never need one.</p>",
+      "topic": "licensing",
+      "sort_order": 40
+    },
+    "seo": {
+      "title": "When do I need a commercial license?",
+      "description": "Only if you modify the Loomwork server and run it for others, or build it into a product, without publishing your changes under the AGPL-3.0. Unchanged.",
+      "og_image": "media:og-default.png",
+      "og_image_alt": "Loomwork: open-source headless CMS",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "hosted-version",
+    "fields": {
+      "question": "Is there a hosted version?",
+      "slug": "hosted-version",
+      "answer": "<p>No. Loomwork is self-hosted. You choose where it runs and who has access to your content. The live demos at loomwork.link run on one Loomwork installation on Railway.</p>",
+      "topic": "hosting",
+      "sort_order": 50
+    },
+    "seo": {
+      "title": "Is there a hosted version?",
+      "description": "No. Loomwork is self-hosted. You choose where it runs and who has access to your content. The live demos at loomwork.link run on one Loomwork installation.",
+      "og_image": "media:og-default.png",
+      "og_image_alt": "Loomwork: open-source headless CMS",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "support",
+    "fields": {
+      "question": "Who supports it?",
+      "slug": "support",
+      "answer": "<p>The maintainers and community, through GitHub issues and pull requests. Security reports are handled privately.</p>",
+      "topic": "general",
+      "sort_order": 60
+    },
+    "seo": {
+      "title": "Who supports it?",
+      "description": "The maintainers and community, through GitHub issues and pull requests. Security reports are handled.",
+      "og_image": "media:og-default.png",
+      "og_image_alt": "Loomwork: open-source headless CMS",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "sample-content",
+    "fields": {
+      "question": "Can I load the sample sites into my own Loomwork?",
+      "slug": "sample-content",
+      "answer": "<p>Yes. Every demo, and this website, is a Loomwork package. Download one from the <a href=\"/samples/\">samples page</a> and import it under Settings, Backups, or with <code>pnpm samples:load</code>.</p>",
+      "topic": "getting-started",
+      "sort_order": 70
+    },
+    "seo": {
+      "title": "Can I load the sample sites into my own Loomwork?",
+      "description": "Yes. Every demo, and this website, is a Loomwork package. Download one from the.",
+      "og_image": "media:og-default.png",
+      "og_image_alt": "Loomwork: open-source headless CMS",
+      "schema_type": "Question"
+    }
+  }
+]

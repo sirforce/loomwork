@@ -1,0 +1,333 @@
+using System.Text;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using Loomwork.Client;
+using Loomwork.Starter.Cms;
+using Loomwork.Starter.Forms;
+using Loomwork.Starter.Rendering;
+using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+
+namespace Loomwork.Starter.Pages;
+
+/// <summary>
+/// /contact (the CMS form "contact") and /forms/{key} (any published form). Forms render on the server one step at a
+/// time: each step posts here, is checked with the C# form engine, and the answers so far travel in an encrypted
+/// hidden field. The last step sends everything to the CMS forms API with the server-held key, so no key ever
+/// reaches the browser. When "contact" isn't published, a built-in name, email and message form is used instead.
+/// </summary>
+public sealed partial class FormModel(
+    SitePreparer preparer,
+    PageShell shell,
+    CmsData cms,
+    LoomworkClient client,
+    FormSubmitter submitter,
+    FormStateProtector protector,
+    IAntiforgery antiforgery,
+    StarterOptions options,
+    ILogger<FormModel> log) : PageModel
+{
+    public const string ContactKey = "contact";
+    public string Body { get; private set; } = "";
+
+    private SiteRequest _req = null!;
+    private string _key = ContactKey;
+    private PublicForm? _form;
+    private FormDef _def = new();
+    private JsonObject? _contactFields;
+    private ContentTypeDef? _contactType;
+
+    private bool IsContact => _key == ContactKey;
+    private bool TurnstileOn => options.TurnstileSiteKey is not null && (_form?.Settings.Turnstile ?? true);
+
+    public async Task<IActionResult> OnGetAsync(string? key, CancellationToken ct)
+    {
+        if (!await LoadAsync(key, ct)) return NotFoundPage();
+        if (_form?.Settings.Closed == true) return Closed(_form.Settings.ClosedMessage);
+
+        var hidden = new Dictionary<string, string>();
+        foreach (var f in _def.Fields.Where(f => f.Type == "hidden" && f.Source == "query"))
+            if (Request.Query[f.Key].ToString() is { Length: > 0 and <= 500 } v) hidden[f.Key] = v;
+        var state = new FormState
+        {
+            Key = _key,
+            Hidden = hidden,
+            StartedToken = _form?.StartedToken,
+            Legacy = _form is null,
+        };
+        state.Step = FormEngine.FirstStep(_def, state.Answers, hidden) ?? FormEngine.StepsFor(_def).FirstOrDefault()?.Id ?? "all";
+        if (_form is not null) await submitter.EventAsync(_key, "view", ct);
+        return Show(state, new Dictionary<string, string>(), trackView: true);
+    }
+
+    public async Task<IActionResult> OnPostAsync(string? key, CancellationToken ct)
+    {
+        if (!await LoadAsync(key, ct)) return NotFoundPage();
+        if (_form?.Settings.Closed == true) return Closed(_form.Settings.ClosedMessage);
+        var form = await Request.ReadFormAsync(ct);
+        var state = protector.Unprotect(form[FormRenderer.StateField], _key);
+        if (state is null)
+        {
+            // Expired or missing: start again, keeping nothing.
+            state = new FormState { Key = _key, StartedToken = _form?.StartedToken, Legacy = _form is null };
+            state.Step = FormEngine.FirstStep(_def, state.Answers) ?? "all";
+            return Show(state, new Dictionary<string, string>(), message: "This form was open for a long time, so it has started again.");
+        }
+        if (form["website"].ToString() is { Length: > 0 } trap) state.Website = trap;
+
+        var steps = FormEngine.StepsFor(_def);
+        var step = steps.FirstOrDefault(s => s.Id == state.Step) ?? steps.FirstOrDefault();
+        if (step is null) return NotFoundPage();
+        state.Step = step.Id;
+        FormRenderer.ReadStep(_def, step, form, state.Answers);
+
+        if (form["action"] == "back")
+        {
+            if (state.History.Count > 0)
+            {
+                state.Step = state.History[^1];
+                state.History.RemoveAt(state.History.Count - 1);
+            }
+            return Show(state, new Dictionary<string, string>());
+        }
+
+        var local = LocalDef();
+        var errors = FormEngine.ValidateStep(local, step.Id, state.Answers, state.Hidden);
+        if (errors.Count > 0) return Show(state, errors);
+
+        if (!state.Started && _form is not null)
+        {
+            state.Started = true;
+            await submitter.EventAsync(_key, "start", ct);
+        }
+
+        var next = FormEngine.NextStep(_def, step.Id, state.Answers, state.Hidden);
+        if (!next.IsEnd)
+        {
+            state.History.Add(step.Id);
+            state.Step = next.Id!;
+            return Show(state, new Dictionary<string, string>());
+        }
+
+        // The last step: Turnstile first (a jump can make a step the last one after it was shown without the widget).
+        var token = form["cf-turnstile-response"].ToString();
+        if (TurnstileOn && token.Length == 0)
+            return Show(state, new Dictionary<string, string>(), message: "One more thing: please complete the check below, then send.", forceFinal: true);
+
+        var all = FormEngine.ValidateAnswers(local, state.Answers, state.Hidden);
+        if (!all.Ok) return ShowFirstError(state, all.Errors, null);
+
+        var pageUrl = (_req.PublicUrl.Length > 0 ? _req.PublicUrl : $"{Request.Scheme}://{Request.Host}") + Request.Path;
+        SubmitOutcome outcome;
+        if (state.Legacy)
+        {
+            var answers = all.Answers;
+            outcome = await submitter.SubmitAsync(_key, new FormSubmission
+            {
+                Name = Text(answers["name"]),
+                Email = Text(answers["email"]) ?? "",
+                Message = Text(answers["message"]) ?? "",
+                Fields = Text(answers["topic"]) is { } topic ? new Dictionary<string, string> { ["topic"] = topic } : null,
+                PageUrl = pageUrl,
+                TurnstileToken = token.Length > 0 ? token : null,
+                Website = state.Website ?? "",
+            }, FormSubmitter.VisitorOf(HttpContext), ct);
+        }
+        else
+        {
+            outcome = await submitter.SubmitAsync(_key, new FormAnswersSubmission
+            {
+                Answers = all.Answers,
+                Hidden = state.Hidden.Count > 0 ? state.Hidden : null,
+                PageUrl = pageUrl,
+                StartedToken = state.StartedToken,
+                TurnstileToken = token.Length > 0 ? token : null,
+                Website = state.Website ?? "",
+            }, FormSubmitter.VisitorOf(HttpContext), ct);
+        }
+
+        if (outcome.Ok)
+        {
+            var ending = outcome.Ending ?? ToEnding(FormEngine.EndingFor(_def, state.Answers, state.Hidden));
+            if (ending.RedirectUrl is { } url && HttpUrl().IsMatch(url)) return Redirect(url);
+            return Ending(ending);
+        }
+        if (outcome.Closed) return Closed(_form?.Settings.ClosedMessage);
+        if (outcome.FieldErrors.Count > 0) return ShowFirstError(state, outcome.FieldErrors, outcome.Message);
+        return Show(state, new Dictionary<string, string>(), message: outcome.Message, forceFinal: true);
+    }
+
+    // ------------------------------------------------------------------ loading
+
+    private async Task<bool> LoadAsync(string? key, CancellationToken ct)
+    {
+        _key = key ?? ContactKey;
+        // Never output-cache: every response carries its own antiforgery token and form state.
+        HttpContext.Items[CmsCachePolicy.NoStoreKey] = true;
+        Response.Headers.CacheControl = "no-store";
+        _req = await preparer.PrepareAsync(HttpContext, Request.Path, ct);
+        if (!FormKey().IsMatch(_key)) return false;
+
+        if (IsContact) await LoadContactPageAsync(ct);
+        try
+        {
+            _form = await client.Forms.GetOrNullAsync(_key, ct);
+        }
+        catch (Exception e) when (e is LoomworkException or HttpRequestException)
+        {
+            log.LogWarning(e, "Couldn't load form {Form}", _key);
+        }
+        if (_form is not null) _def = FormDef.Parse(_form.Definition);
+        else if (IsContact) _def = BuiltInContact(_contactFields);
+        else return false;
+        return true;
+    }
+
+    /// <summary>The CMS contact page (details, map, sections) that the form is shown in, if there is one.</summary>
+    private async Task LoadContactPageAsync(CancellationToken ct)
+    {
+        var entry = _req.Routes.Find("/contact") is { Kind: RouteKind.Page } e ? e
+            : _req.Routes.Entries.FirstOrDefault(x => x is { Kind: RouteKind.Page, TypeKey: "contact-page" });
+        if (entry is null) return;
+        var page = await cms.PageAsync(entry.TypeKey, entry.Slug, _req.Locale, ct);
+        if (page is null || CmsData.ToNode(page.Fields) is not JsonObject fields) return;
+        _contactType = _req.Schema.PageType(entry.TypeKey);
+        await ReferenceExpander.ExpandAsync(fields, _contactType?.Fields ?? FieldInference.Infer(fields), _contactType,
+            new ApiReferenceSource(cms, _req.Schema, _req.Routes, _req.Locale), ct);
+        _contactFields = fields;
+        shell.Seo = page.Seo;
+        HttpContext.Tag($"page:{entry.Slug}");
+    }
+
+    /// <summary>The fallback contact form (spec 052 body): name, email, message, and a topic when the CMS page lists topics.</summary>
+    public static FormDef BuiltInContact(JsonObject? contactPage)
+    {
+        var fields = new List<FormField>
+        {
+            new() { Key = "name", Type = "short_text", Label = "Name", Validation = new FormValidation { MaxLength = 200 } },
+            new() { Key = "email", Type = "email", Label = "Email", Required = true },
+        };
+        var topics = contactPage?["form_topics"] switch
+        {
+            JsonArray a => a.Select(x => Html.Str(x)).OfType<string>().ToList(),
+            JsonValue v when Html.Str(v) is { } s => s.Split([',', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList(),
+            _ => [],
+        };
+        if (topics.Count > 0)
+            fields.Add(new FormField { Key = "topic", Type = "dropdown", Label = "Topic", Options = topics.Select(t => new FormOption(t, t)).ToList() });
+        fields.Add(new FormField { Key = "message", Type = "long_text", Label = "Message", Required = true, Validation = new FormValidation { MinLength = 1, MaxLength = 5000 } });
+        return new FormDef { Layout = "single", Fields = fields };
+    }
+
+    /// <summary>
+    /// The definition used for checks in the browser's round trips: file uploads aren't offered on this site, so a
+    /// required file field doesn't block the form here (the API still has the final say).
+    /// </summary>
+    private FormDef LocalDef() => _def with { Fields = _def.Fields.Select(f => f.Type == "file" ? f with { Required = false } : f).ToList() };
+
+    // ------------------------------------------------------------------ rendering
+
+    private IActionResult ShowFirstError(FormState state, IReadOnlyDictionary<string, string> errors, string? message)
+    {
+        var path = FormEngine.PathFor(_def, state.Answers, state.Hidden).Steps;
+        var steps = FormEngine.StepsFor(_def);
+        var target = path.Select(id => steps.First(s => s.Id == id)).FirstOrDefault(s => s.Fields.Any(errors.ContainsKey));
+        if (target is not null && target.Id != state.Step)
+        {
+            var at = state.History.IndexOf(target.Id);
+            if (at >= 0) state.History.RemoveRange(at, state.History.Count - at);
+            state.Step = target.Id;
+        }
+        else if (target is null)
+        {
+            // Errors for fields this step doesn't show (or the API's own keys): list them in the message.
+            message = string.Join(" ", errors.Select(kv => $"{(_def.Field(kv.Key) is { } f ? FormRenderer.LabelOf(f) : Html.Humanize(kv.Key))}: {kv.Value}"));
+        }
+        return Show(state, errors, message: message);
+    }
+
+    private IActionResult Show(FormState state, IReadOnlyDictionary<string, string> errors, string? message = null, bool trackView = false, bool forceFinal = false)
+    {
+        var steps = FormEngine.StepsFor(_def);
+        var step = steps.FirstOrDefault(s => s.Id == state.Step) ?? steps.FirstOrDefault() ?? new FormStep("all", []);
+        var path = FormEngine.PathFor(_def, state.Answers, state.Hidden).Steps;
+        var number = state.History.Count + 1;
+        var count = Math.Max(path.Count, number);
+        var isFinal = forceFinal || FormEngine.NextStep(_def, step.Id, state.Answers, state.Hidden).IsEnd;
+        var tokens = antiforgery.GetAndStoreTokens(HttpContext);
+        var html = FormRenderer.Render(_def, step, state.Answers, state.Hidden, errors, new FormRenderOptions
+        {
+            FormKey = _key,
+            Action = Request.Path,
+            State = protector.Protect(state),
+            AntiforgeryField = tokens.FormFieldName,
+            AntiforgeryToken = tokens.RequestToken,
+            StepNumber = number,
+            StepCount = count,
+            IsFinal = isFinal,
+            ShowBack = state.History.Count > 0,
+            TurnstileSiteKey = TurnstileOn ? options.TurnstileSiteKey : null,
+            Message = message,
+            TrackView = trackView,
+            Demo = options.Demo,
+            SubmitLabel = IsContact ? "Send message" : "Submit",
+        });
+        return Wrap(html);
+    }
+
+    private IActionResult Ending(FormEnding ending)
+    {
+        var sb = new StringBuilder($"<div class=\"lw-form__ending\" role=\"status\" tabindex=\"-1\" autofocus data-track=\"form_submit\" data-track-form=\"{Html.E(_key)}\">");
+        sb.Append($"<h2>{Html.E(ending.Title ?? FormEngine.DefaultEnding.Title)}</h2>");
+        sb.Append(FieldRenderer.Paragraphs(ending.Message ?? FormEngine.DefaultEnding.Message ?? ""));
+        if (options.Demo) sb.Append("<p class=\"demo-note\" role=\"note\">This is a demo site, so your message went to the Loomwork team, not the fictitious business.</p>");
+        sb.Append($"<p><a href=\"{_req.Ctx.Href("/")}\">{Html.E(_req.Ctx.T("back_home"))}</a></p></div>");
+        return Wrap(sb.ToString());
+    }
+
+    private IActionResult Closed(string? closedMessage) =>
+        Wrap($"<div class=\"lw-form__closed\" role=\"status\"><p>{Html.E(closedMessage ?? FormSubmitter.ClosedMessage)}</p></div>");
+
+    private IActionResult NotFoundPage()
+    {
+        Response.StatusCode = StatusCodes.Status404NotFound;
+        shell.Seo = SeoDefaults.For(_req.Site, _req.PublicUrl, "", Request.Path, _req.Ctx.T("not_found"), null, _req.Locale) with
+            { Robots = "noindex", Canonical = null, Alternates = null };
+        Body = $"<article class=\"page page--not-found\"><header class=\"hero hero--plain\"><div class=\"container hero__inner\"><div class=\"hero__text\">" +
+               $"<h1>{Html.E(_req.Ctx.T("not_found"))}</h1><p class=\"hero__lead\">{Html.E(_req.Ctx.T("not_found_text"))}</p></div></div></header></article>";
+        return Page();
+    }
+
+    /// <summary>Puts the form in the CMS contact page's form slot, or in a page of its own.</summary>
+    private IActionResult Wrap(string formHtml)
+    {
+        var title = _form?.Name ?? (IsContact ? _req.Ctx.T("contact") : Html.Humanize(_key));
+        if (IsContact && _contactFields is not null)
+        {
+            var ctx = new RenderContext
+            {
+                Schema = _req.Schema, Images = _req.Ctx.Images, Locale = _req.Locale, LocalePrefix = _req.Ctx.LocalePrefix,
+                Demo = options.Demo, ContactFormHtml = formHtml,
+            };
+            var html = PageRenderer.Render((JsonObject)_contactFields.DeepClone(), _contactType, title, ctx);
+            if (!html.Contains(formHtml, StringComparison.Ordinal))
+                html = html.Replace("</article>", $"<section class=\"section\"><div class=\"container measure\">{formHtml}</div></section></article>");
+            Body = html;
+        }
+        else
+        {
+            Body = $"<article class=\"page page--form\"><header class=\"hero hero--plain\"><div class=\"container hero__inner\"><div class=\"hero__text\">" +
+                   $"<h1>{Html.E(title)}</h1></div></div></header><section class=\"section\"><div class=\"container measure\">{formHtml}</div></section></article>";
+        }
+        shell.Seo ??= SeoDefaults.For(_req.Site, _req.PublicUrl, "", Request.Path, title, null, _req.Locale);
+        return Page();
+    }
+
+    private static FormEnding ToEnding(EndingDef e) => new(e.Id, e.Title, e.Message, e.RedirectUrl);
+
+    private static string? Text(JsonNode? n) => n is null ? null : Js.String(n);
+
+    [GeneratedRegex("^[a-z0-9-]{1,40}$")] private static partial Regex FormKey();
+    [GeneratedRegex(@"^https?://[^\s]+$", RegexOptions.IgnoreCase)] private static partial Regex HttpUrl();
+}

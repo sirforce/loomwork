@@ -1,0 +1,42 @@
+[
+  {
+    "slug": "ada-rennick",
+    "first_name": "Ada",
+    "last_name": "Rennick",
+    "email": "ada@northlight.example",
+    "title": "Founder and creative director",
+    "bio": "Ada started Northlight in 2015 after a decade running brand teams in-house. She leads the studio's identity work and still sits in on every kickoff. She writes about how the studio is run: pricing, hiring and saying no.",
+    "profile_image": "media:avatar-ada-rennick.png",
+    "social": { "twitter": "https://social.example/@adarennick", "linkedin": "https://network.example/in/adarennick" }
+  },
+  {
+    "slug": "jonah-feld",
+    "first_name": "Jonah",
+    "last_name": "Feld",
+    "email": "jonah@northlight.example",
+    "title": "Design director",
+    "bio": "Jonah leads the studio's digital and information design work, from transit maps to component libraries. Before Northlight he designed signage for hospitals. He writes about systems, legibility and type.",
+    "profile_image": "media:avatar-jonah-feld.png",
+    "social": { "twitter": "https://social.example/@jonahfeld", "linkedin": "https://network.example/in/jonahfeld" }
+  },
+  {
+    "slug": "priya-sandoval",
+    "first_name": "Priya",
+    "last_name": "Sandoval",
+    "email": "priya@northlight.example",
+    "title": "Strategy lead",
+    "bio": "Priya runs research, workshops and naming at Northlight. She has facilitated more than a hundred brand workshops and keeps a list of every name the studio has ever rejected. She writes about strategy and process.",
+    "profile_image": "media:avatar-priya-sandoval.png",
+    "social": { "linkedin": "https://network.example/in/priyasandoval" }
+  },
+  {
+    "slug": "sunniva-hale",
+    "first_name": "Sunniva",
+    "last_name": "Hale",
+    "email": "sunniva@northlight.example",
+    "title": "Content design lead",
+    "bio": "Sunniva writes the words on Northlight's websites, apps and signs, usually before anyone opens a layout. She ran usability testing at a public library service before joining. She writes about content design and research.",
+    "profile_image": "media:avatar-sunniva-hale.png",
+    "social": { "twitter": "https://social.example/@sunnivawrites" }
+  }
+]

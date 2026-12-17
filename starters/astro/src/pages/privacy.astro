@@ -1,0 +1,18 @@
+---
+/** /privacy: what the site collects, generated from the analytics providers and form settings that are on (on demand). */
+import Base from '@/layouts/Base.astro';
+import SiteDoc from '@/components/SiteDoc.astro';
+import { demo, demoLinks, getIndex } from '@/lib/cms';
+import { analyticsConfig, siteConfig } from '@/lib/loomwork/analytics';
+import { PRIVACY_PATH } from '@/lib/loomwork/demo';
+import { privacyDoc } from '@/lib/loomwork/privacy';
+import { siteChrome, siteSeo } from '@/lib/loomwork/site-pages';
+
+export const prerender = false;
+
+const index = await getIndex();
+const doc = privacyDoc({ siteName: index.name, demo, analytics: analyticsConfig(process.env), turnstile: !!siteConfig(process.env).turnstileSiteKey, commerce: !!index.commerce });
+---
+<Base seo={siteSeo(index, { title: 'Privacy', path: PRIVACY_PATH, demo, description: `What ${index.name} collects about visitors, and why.` })} chrome={siteChrome(index, PRIVACY_PATH, demo, demoLinks)}>
+  <SiteDoc doc={doc} />
+</Base>

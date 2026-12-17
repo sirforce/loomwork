@@ -1,0 +1,112 @@
+[
+  {
+    "id": "nadia-corvell",
+    "fields": {
+      "name": "Nadia Corvell",
+      "slug": "nadia-corvell",
+      "role": "Chef and owner",
+      "bio": "Nadia grew up in Port Tamsin and cooked in city kitchens for twelve years before opening Harbor Table in 2016. She writes the menu each afternoon around what the boats and farms bring in, and still works the pass five nights a week.",
+      "specialty": "Whole fish, fish butchery and buying off the boats",
+      "portrait": "media:avatar-nadia-corvell.png",
+      "portrait_alt": "Monogram avatar for Nadia Corvell",
+      "years_with_us": 10,
+      "favorite_dish": "@dishes/seared-halibut",
+      "sort_order": 1
+    },
+    "seo": {
+      "title": "Nadia Corvell, Chef and owner | Harbor Table",
+      "description": "Nadia Corvell opened Harbor Table in 2016. She writes the menu daily around the boats and farms and buys the fish herself at the pier.",
+      "og_image": "media:og-team.png",
+      "og_image_alt": "Harbor Table: the people in the kitchen and on the floor",
+      "schema_type": "Person"
+    }
+  },
+  {
+    "id": "tomas-abreu",
+    "fields": {
+      "name": "Tomas Abreu",
+      "slug": "tomas-abreu",
+      "role": "Chef de cuisine",
+      "bio": "Tomas runs the kitchen day to day. He came to Harbor Table as a line cook in 2019 after five years cooking in his family's restaurant, and he makes every sheet of pasta on the menu himself each afternoon.",
+      "specialty": "Fresh pasta, sauces and the vegetable main",
+      "portrait": "media:avatar-tomas-abreu.png",
+      "portrait_alt": "Monogram avatar for Tomas Abreu",
+      "years_with_us": 7,
+      "favorite_dish": "@dishes/mushroom-pappardelle",
+      "sort_order": 2
+    },
+    "seo": {
+      "title": "Tomas Abreu, Chef de cuisine | Harbor Table",
+      "description": "Tomas Abreu, chef de cuisine at Harbor Table, runs the kitchen day to day and makes all of our fresh pasta by hand each afternoon.",
+      "og_image": "media:og-team.png",
+      "og_image_alt": "Harbor Table: the people in the kitchen and on the floor",
+      "schema_type": "Person"
+    }
+  },
+  {
+    "id": "kiri-matsuda",
+    "fields": {
+      "name": "Kiri Matsuda",
+      "slug": "kiri-matsuda",
+      "role": "Sous chef, raw bar",
+      "bio": "Kiri runs the raw bar and teaches our shucking classes. She can open a dozen Gannet Ledge oysters in under two minutes without tearing one, and she trains every new cook to do the same before they work a Friday.",
+      "specialty": "Raw bar, crudo and shellfish",
+      "portrait": "media:avatar-kiri-matsuda.png",
+      "portrait_alt": "Monogram avatar for Kiri Matsuda",
+      "years_with_us": 5,
+      "favorite_dish": "@dishes/scallop-crudo",
+      "sort_order": 3
+    },
+    "seo": {
+      "title": "Kiri Matsuda, Sous chef, raw bar | Harbor Table",
+      "description": "Kiri Matsuda runs the Harbor Table raw bar, from Gannet Ledge oysters to scallop crudo, and teaches our oyster shucking classes.",
+      "og_image": "media:og-team.png",
+      "og_image_alt": "Harbor Table: the people in the kitchen and on the floor",
+      "schema_type": "Person"
+    }
+  },
+  {
+    "id": "wren-haldane",
+    "fields": {
+      "name": "Wren Haldane",
+      "slug": "wren-haldane",
+      "role": "Pastry chef",
+      "bio": "Wren makes every dessert on the menu and runs the bread program with Owen. She learned pie in her aunt's diner and still makes crust with half ghee, half leaf lard, except for the vegan tart dough she developed in 2023.",
+      "specialty": "Pie, tarts and laminated dough",
+      "portrait": "media:avatar-wren-haldane.png",
+      "portrait_alt": "Monogram avatar for Wren Haldane",
+      "years_with_us": 6,
+      "favorite_dish": "@dishes/lemon-meringue-pie",
+      "sort_order": 4
+    },
+    "seo": {
+      "title": "Wren Haldane, Pastry chef | Harbor Table",
+      "description": "Pastry chef Wren Haldane makes every dessert at Harbor Table, from lemon meringue pie to vegan sorbet, and co-runs the bread program.",
+      "og_image": "media:og-team.png",
+      "og_image_alt": "Harbor Table: the people in the kitchen and on the floor",
+      "schema_type": "Person"
+    }
+  },
+  {
+    "id": "owen-pell",
+    "fields": {
+      "name": "Owen Pell",
+      "slug": "owen-pell",
+      "role": "Baker",
+      "bio": "Owen comes in at 4 am to bake the day's sourdough and runs the Sunday brunch line. He grew up on Pell Point, where his family still lobsters, and he keeps our starter, which is older than the restaurant.",
+      "specialty": "Sourdough, rye and Sunday brunch",
+      "portrait": "media:avatar-owen-pell.png",
+      "portrait_alt": "Monogram avatar for Owen Pell",
+      "years_with_us": 3,
+      "favorite_dish": "@dishes/house-sourdough",
+      "sort_order": 5
+    },
+    "seo": {
+      "title": "Owen Pell, Baker | Harbor Table",
+      "description": "Baker Owen Pell bakes forty sourdough loaves every morning at Harbor Table from a starter older than the restaurant, and runs Sunday brunch.",
+      "og_image": "media:og-team.png",
+      "og_image_alt": "Harbor Table: the people in the kitchen and on the floor",
+      "schema_type": "Person"
+    }
+  }
+]

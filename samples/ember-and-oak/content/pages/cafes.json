@@ -1,0 +1,84 @@
+{
+  "page_type": "landing-page",
+  "title": "Our cafés",
+  "fields": {
+    "headline": "Three cafés in Cedar Falls",
+    "subheadline": "The roastery café on Foundry Street, a riverside spot at Millrace and a drive-up on Juniper Hill. Same coffee, same training, three very different rooms.",
+    "hero_image": "media:cafe-wood.jpg",
+    "hero_image_alt": "A cosy café room with wooden chairs, brick walls and framed pictures",
+    "primary_cta_label": "Order ahead",
+    "primary_cta_url": "/order",
+    "secondary_cta_label": "Saturday cupping",
+    "secondary_cta_url": "/cafes/foundry-street",
+    "sections": [
+      {
+        "type": "location_list",
+        "fields": {
+          "heading": "Find us",
+          "intro": "All three cafés serve our full espresso menu, two batch coffees and a rotating single origin. Hours change on public holidays; check the café page.",
+          "cafes": [
+            "@cafes/foundry-street",
+            "@cafes/millrace",
+            "@cafes/juniper-hill"
+          ]
+        }
+      },
+      {
+        "type": "image_text",
+        "fields": {
+          "heading": "Where we are",
+          "body": "<p>Foundry Street and Millrace are a ten-minute walk apart along the river path. Juniper Hill is on the west side, five minutes off the highway, with parking and a drive-up window.</p>",
+          "image": "media:cafes-map.png",
+          "image_alt": "Illustrated map of Cedar Falls showing the three Ember & Oak cafés",
+          "image_position": "right"
+        }
+      },
+      {
+        "type": "gallery",
+        "fields": {
+          "heading": "Inside the cafés",
+          "images": [
+            "media:cafe-window.jpg",
+            "media:cafe-stools.jpg",
+            "media:latte-art.jpg",
+            "media:batch-brew-counter.jpg"
+          ],
+          "images_alt": [
+            "A bright café with tables and chairs behind tall glass windows",
+            "Bar stools at a sunny window counter with half-drawn blinds",
+            "A latte with rosetta art in a brown cup and saucer",
+            "A glass brewer and steel kettles on a café counter"
+          ],
+          "caption": "Millrace, Juniper Hill, a flat white at Foundry Street and the batch brewer at Juniper Hill."
+        }
+      },
+      {
+        "type": "rich_text",
+        "fields": {
+          "heading": "Free public cupping",
+          "body": "<p>Every Saturday at 10:00 at Foundry Street, one of our roasters sets out six to eight coffees and shows you how we taste them: smell the dry grounds, break the crust, slurp from a spoon. It is free, takes about 45 minutes and you do not need to book. Groups over six, please email <a href=\"mailto:foundry@emberandoak.example\">foundry@emberandoak.example</a>.</p>"
+        }
+      },
+      {
+        "type": "cta_banner",
+        "fields": {
+          "heading": "Hosting something?",
+          "text": "We cater meetings and events with batch coffee, cold brew and a barista cart, from 20 to 300 people.",
+          "button_label": "Ask about events",
+          "button_url": "/contact",
+          "background": "light"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Our cafés in Cedar Falls: hours and locations | Ember & Oak",
+    "description": "Visit Ember & Oak at Foundry Street, Millrace and Juniper Hill in Cedar Falls. Addresses, opening hours and what makes each café different.",
+    "og_image": "media:og-cafes.png",
+    "og_image_alt": "Ember & Oak cafés: three cafés in Cedar Falls",
+    "twitter_card": "summary_large_image",
+    "focus_keyword": "coffee shops cedar falls",
+    "schema_type": "CollectionPage",
+    "answer": "Ember & Oak has three cafés in Cedar Falls, Oregon: the Foundry Street Roastery Café at 418 Foundry Street, Millrace Café on the river path at 27 Millrace Lane, and Juniper Hill Café with a drive-up window at 2210 Juniper Ridge Road. Juniper Hill opens earliest, at 06:00 on weekdays."
+  }
+}

@@ -1,0 +1,254 @@
+[
+  {
+    "id": "ada-rennick",
+    "fields": {
+      "name": "Ada Rennick",
+      "slug": "ada-rennick",
+      "role": "Founder and creative director",
+      "bio": "Ada founded Northlight in 2015 after ten years leading in-house brand teams at a publisher and a credit union. She leads identity projects, sits in on every kickoff and signs off every final presentation. Outside the studio she teaches an evening course in identity design at the Alder Bay community college.",
+      "portrait": "media:avatar-ada-rennick.png",
+      "portrait_alt": "Monogram avatar for Ada Rennick",
+      "discipline": "leadership",
+      "location": "Alder Bay studio",
+      "joined_year": 2015,
+      "links": [
+        "https://social.example/@adarennick",
+        "https://network.example/in/adarennick"
+      ],
+      "sort_order": 1
+    },
+    "seo": {
+      "title": "Ada Rennick, Founder and creative director",
+      "description": "Ada founded Northlight in 2015 after ten years leading in-house brand teams at a publisher and a credit union.",
+      "og_image": "media:avatar-ada-rennick.png",
+      "og_image_alt": "Monogram avatar for Ada Rennick",
+      "schema_type": "Person"
+    }
+  },
+  {
+    "id": "jonah-feld",
+    "fields": {
+      "name": "Jonah Feld",
+      "slug": "jonah-feld",
+      "role": "Design director",
+      "bio": "Jonah leads digital and information design: websites, product interfaces, maps and design systems. He spent five years designing hospital signage before he joined, which is why he tests every layout at walking pace. He runs the studio’s Thursday critique.",
+      "portrait": "media:avatar-jonah-feld.png",
+      "portrait_alt": "Monogram avatar for Jonah Feld",
+      "discipline": "digital",
+      "location": "Alder Bay studio",
+      "joined_year": 2015,
+      "links": [
+        "https://social.example/@jonahfeld",
+        "https://network.example/in/jonahfeld"
+      ],
+      "sort_order": 2
+    },
+    "seo": {
+      "title": "Jonah Feld, Design director | Northlight Studio",
+      "description": "Jonah leads digital and information design: websites, product interfaces, maps and design systems.",
+      "og_image": "media:avatar-jonah-feld.png",
+      "og_image_alt": "Monogram avatar for Jonah Feld",
+      "schema_type": "Person"
+    }
+  },
+  {
+    "id": "priya-sandoval",
+    "fields": {
+      "name": "Priya Sandoval",
+      "slug": "priya-sandoval",
+      "role": "Strategy lead",
+      "bio": "Priya runs research, stakeholder interviews, brand workshops and naming. She has facilitated more than a hundred workshops and believes most brand problems are decision problems. Before Northlight she was a researcher at a regional newspaper group.",
+      "portrait": "media:avatar-priya-sandoval.png",
+      "portrait_alt": "Monogram avatar for Priya Sandoval",
+      "discipline": "strategy",
+      "location": "Alder Bay studio",
+      "joined_year": 2017,
+      "links": [
+        "https://network.example/in/priyasandoval"
+      ],
+      "sort_order": 3
+    },
+    "seo": {
+      "title": "Priya Sandoval, Strategy lead | Northlight Studio",
+      "description": "Priya runs research, stakeholder interviews, brand workshops and naming.",
+      "og_image": "media:avatar-priya-sandoval.png",
+      "og_image_alt": "Monogram avatar for Priya Sandoval",
+      "schema_type": "Person"
+    }
+  },
+  {
+    "id": "sunniva-hale",
+    "fields": {
+      "name": "Sunniva Hale",
+      "slug": "sunniva-hale",
+      "role": "Content design lead",
+      "bio": "Sunniva writes the words on the websites, apps and signs the studio makes, usually before a layout exists. She ran usability testing for a public library service for six years and still recruits most of the studio’s research participants herself.",
+      "portrait": "media:avatar-sunniva-hale.png",
+      "portrait_alt": "Monogram avatar for Sunniva Hale",
+      "discipline": "content",
+      "location": "Remote, Pacific time",
+      "joined_year": 2019,
+      "links": [
+        "https://social.example/@sunnivawrites"
+      ],
+      "sort_order": 4
+    },
+    "seo": {
+      "title": "Sunniva Hale, Content design lead | Northlight Studio",
+      "description": "Sunniva writes the words on the websites, apps and signs the studio makes, usually before a layout exists.",
+      "og_image": "media:avatar-sunniva-hale.png",
+      "og_image_alt": "Monogram avatar for Sunniva Hale",
+      "schema_type": "Person"
+    }
+  },
+  {
+    "id": "wes-okafor",
+    "fields": {
+      "name": "Wes Okafor",
+      "slug": "wes-okafor",
+      "role": "Lead developer",
+      "bio": "Wes builds the websites and front ends the studio designs, and keeps the design systems honest by turning them into working code. He cares about page weight, keyboard access and content models that editors can actually use.",
+      "portrait": "media:avatar-wes-okafor.png",
+      "portrait_alt": "Monogram avatar for Wes Okafor",
+      "discipline": "engineering",
+      "location": "Alder Bay studio",
+      "joined_year": 2018,
+      "links": [
+        "https://code.example/wesokafor"
+      ],
+      "sort_order": 5
+    },
+    "seo": {
+      "title": "Wes Okafor, Lead developer | Northlight Studio",
+      "description": "Wes builds the websites and front ends the studio designs, and keeps the design systems honest by turning them into working code.",
+      "og_image": "media:avatar-wes-okafor.png",
+      "og_image_alt": "Monogram avatar for Wes Okafor",
+      "schema_type": "Person"
+    }
+  },
+  {
+    "id": "hana-morrow",
+    "fields": {
+      "name": "Hana Morrow",
+      "slug": "hana-morrow",
+      "role": "Senior brand designer",
+      "bio": "Hana designs identities, packaging and print. She led the Common Acre packaging system and the Ostra Clayworks identity. She spends a lot of time at printers, and has opinions about uncoated stock.",
+      "portrait": "media:avatar-hana-morrow.png",
+      "portrait_alt": "Monogram avatar for Hana Morrow",
+      "discipline": "brand",
+      "location": "Alder Bay studio",
+      "joined_year": 2019,
+      "links": [
+        "https://portfolio.example/hanamorrow"
+      ],
+      "sort_order": 6
+    },
+    "seo": {
+      "title": "Hana Morrow, Senior brand designer | Northlight Studio",
+      "description": "Hana designs identities, packaging and print. She led the Common Acre packaging system and the Ostra Clayworks identity.",
+      "og_image": "media:avatar-hana-morrow.png",
+      "og_image_alt": "Monogram avatar for Hana Morrow",
+      "schema_type": "Person"
+    }
+  },
+  {
+    "id": "leo-brandt",
+    "fields": {
+      "name": "Leo Brandt",
+      "slug": "leo-brandt",
+      "role": "Senior product designer",
+      "bio": "Leo designs apps and complex interfaces, and led the Kestrel trail app and the Quarrylane design system. He prototypes early and tests with real data rather than placeholder text.",
+      "portrait": "media:avatar-leo-brandt.png",
+      "portrait_alt": "Monogram avatar for Leo Brandt",
+      "discipline": "digital",
+      "location": "Remote, Mountain time",
+      "joined_year": 2021,
+      "links": [
+        "https://portfolio.example/leobrandt"
+      ],
+      "sort_order": 7
+    },
+    "seo": {
+      "title": "Leo Brandt, Senior product designer | Northlight Studio",
+      "description": "Leo designs apps and complex interfaces, and led the Kestrel trail app and the Quarrylane design system.",
+      "og_image": "media:avatar-leo-brandt.png",
+      "og_image_alt": "Monogram avatar for Leo Brandt",
+      "schema_type": "Person"
+    }
+  },
+  {
+    "id": "dmitri-vale",
+    "fields": {
+      "name": "Dmitri Vale",
+      "slug": "dmitri-vale",
+      "role": "Illustration and motion designer",
+      "bio": "Dmitri draws the maps, icons and illustrations in the studio’s work and animates them when a project needs it. He drew every station on the Alder Bay Transit map by hand before it was redrawn as vectors.",
+      "portrait": "media:avatar-dmitri-vale.png",
+      "portrait_alt": "Monogram avatar for Dmitri Vale",
+      "discipline": "brand",
+      "location": "Alder Bay studio",
+      "joined_year": 2022,
+      "links": [
+        "https://portfolio.example/dmitrivale"
+      ],
+      "sort_order": 8
+    },
+    "seo": {
+      "title": "Dmitri Vale, Illustration and motion designer",
+      "description": "Dmitri draws the maps, icons and illustrations in the studio’s work and animates them when a project needs it.",
+      "og_image": "media:avatar-dmitri-vale.png",
+      "og_image_alt": "Monogram avatar for Dmitri Vale",
+      "schema_type": "Person"
+    }
+  },
+  {
+    "id": "rosa-ibarra",
+    "fields": {
+      "name": "Rosa Ibarra",
+      "slug": "rosa-ibarra",
+      "role": "Studio producer",
+      "bio": "Rosa runs schedules, budgets and the weekly client check-ins. She writes every statement of work and is the reason the studio’s projects finish within a week of the date on the proposal.",
+      "portrait": "media:avatar-rosa-ibarra.png",
+      "portrait_alt": "Monogram avatar for Rosa Ibarra",
+      "discipline": "production",
+      "location": "Alder Bay studio",
+      "joined_year": 2020,
+      "links": [
+        "https://network.example/in/rosaibarra"
+      ],
+      "sort_order": 9
+    },
+    "seo": {
+      "title": "Rosa Ibarra, Studio producer | Northlight Studio",
+      "description": "Rosa runs schedules, budgets and the weekly client check-ins.",
+      "og_image": "media:avatar-rosa-ibarra.png",
+      "og_image_alt": "Monogram avatar for Rosa Ibarra",
+      "schema_type": "Person"
+    }
+  },
+  {
+    "id": "kit-navarro",
+    "fields": {
+      "name": "Kit Navarro",
+      "slug": "kit-navarro",
+      "role": "Designer",
+      "bio": "Kit joined from the studio’s apprenticeship programme and works across identity and web projects. Kit set the type for the Saltmarsh Museum signs and now looks after the studio’s own website.",
+      "portrait": "media:avatar-kit-navarro.png",
+      "portrait_alt": "Monogram avatar for Kit Navarro",
+      "discipline": "brand",
+      "location": "Alder Bay studio",
+      "joined_year": 2024,
+      "links": [
+        "https://portfolio.example/kitnavarro"
+      ],
+      "sort_order": 10
+    },
+    "seo": {
+      "title": "Kit Navarro, Designer | Northlight Studio",
+      "description": "Kit joined from the studio’s apprenticeship programme and works across identity and web projects.",
+      "og_image": "media:avatar-kit-navarro.png",
+      "og_image_alt": "Monogram avatar for Kit Navarro",
+      "schema_type": "Person"
+    }
+  }
+]

@@ -1,0 +1,52 @@
+{
+  "page_type": "landing-page",
+  "title": "Events",
+  "fields": {
+    "headline": "Events and open dates",
+    "subheadline": "Public nights you can buy a ticket for, and the dates that are already taken. Add any event to your calendar.",
+    "hero_image": "media:poster-winter-glasshouse-session-2027.jpg",
+    "hero_image_alt": "Poster for Winter Glasshouse Session",
+    "sections": [
+      {
+        "type": "event_calendar",
+        "fields": {
+          "heading": "Calendar",
+          "anchor": "calendar",
+          "events": [
+            "@events/new-years-eve-glassmoor-2026",
+            "@events/winter-glasshouse-session-2027",
+            "@events/yacht-rock-brunch-2027",
+            "@events/mirrorball-saturday-2027",
+            "@events/neon-cassette-night-2027",
+            "@events/house-on-the-lawn-2027"
+          ],
+          "availability": [
+            "@availability/date-2027-01-16",
+            "@availability/date-2027-01-23",
+            "@availability/date-2027-02-14",
+            "@availability/date-2027-02-20",
+            "@availability/date-2027-03-06",
+            "@availability/date-2027-03-13",
+            "@availability/date-2027-04-10",
+            "@availability/date-2027-05-08",
+            "@availability/date-2027-05-22",
+            "@availability/date-2027-05-29",
+            "@availability/date-2027-06-12",
+            "@availability/date-2027-06-19",
+            "@availability/date-2027-07-03"
+          ],
+          "show_ics": true,
+          "cta_label": "Check your date",
+          "cta_url": "/booking"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Events and open dates | Halcyon Hart",
+    "description": "Halcyon Hart public events in Lumen Bay, with add-to-calendar links, and the dates that are already booked or on hold.",
+    "og_image": "media:og-events.png",
+    "og_image_alt": "Halcyon Hart events",
+    "schema_type": "CollectionPage"
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "name": "Contact",
+  "description": "The contact form on the Northlight Studio demo site.",
+  "status": "published",
+  "definition": {
+    "version": 1,
+    "layout": "single",
+    "fields": [
+      {
+        "key": "demo_notice",
+        "type": "statement",
+        "text": "This is a demo of Loomwork. Northlight Studio is a fictional design studio: the products and services here are not real, and nothing you send is ordered or booked. Messages go to the Loomwork team."
+      },
+      {
+        "key": "name",
+        "type": "short_text",
+        "label": "Your name",
+        "required": true,
+        "width": "half",
+        "validation": {
+          "max_length": 200
+        }
+      },
+      {
+        "key": "email",
+        "type": "email",
+        "label": "Email",
+        "required": true,
+        "width": "half"
+      },
+      {
+        "key": "topic",
+        "type": "dropdown",
+        "label": "What is it about?",
+        "required": true,
+        "options": [
+          {
+            "value": "project",
+            "label": "A new project"
+          },
+          {
+            "value": "careers",
+            "label": "Careers"
+          },
+          {
+            "value": "press",
+            "label": "Press"
+          },
+          {
+            "value": "other",
+            "label": "Something else"
+          }
+        ]
+      },
+      {
+        "key": "message",
+        "type": "long_text",
+        "label": "Message",
+        "required": true,
+        "validation": {
+          "max_length": 5000
+        }
+      },
+      {
+        "key": "utm_source",
+        "type": "hidden",
+        "source": "query"
+      }
+    ],
+    "endings": [
+      {
+        "id": "thanks",
+        "title": "Thanks, {name}!",
+        "message": "Your message reached the Loomwork team. Northlight Studio is a demo, so no one from Northlight Studio will reply, but we read every message."
+      }
+    ]
+  },
+  "settings": {
+    "spam": {
+      "min_seconds": 3
+    }
+  }
+}

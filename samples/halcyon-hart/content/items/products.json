@@ -1,0 +1,121 @@
+[
+  {
+    "id": "sunset-sessions-vinyl",
+    "fields": {
+      "title": "Sunset Sessions on vinyl",
+      "slug": "sunset-sessions-vinyl",
+      "summary": "Harbour Lights and Afterglow, extended, on a 12-inch record in a numbered sleeve.",
+      "description": "<p>Two long mixes, one per side, cut at 45 rpm. Comes with a download card. A fictional product in the demo shop: nothing is pressed or shipped.</p>",
+      "images": [
+        "media:product-sunset-sessions-vinyl.jpg"
+      ],
+      "image_alt": "A record sleeve in violet and amber with a sunset over the sea",
+      "category": "@product-categories/music-and-gifts",
+      "status": "active",
+      "variants": [
+        {
+          "sku": "HH-VINYL-BLK",
+          "title": "Black vinyl",
+          "options": [
+            {
+              "name": "colour",
+              "value": "Black"
+            }
+          ],
+          "price": 3724,
+          "currency": "USD",
+          "stock": 120
+        },
+        {
+          "sku": "HH-VINYL-CLR",
+          "title": "Clear amber vinyl",
+          "options": [
+            {
+              "name": "colour",
+              "value": "Clear amber"
+            }
+          ],
+          "price": 4522,
+          "currency": "USD",
+          "stock": 40
+        }
+      ],
+      "related": [
+        "@products/night-voucher"
+      ]
+    },
+    "seo": {
+      "title": "Sunset Sessions on vinyl | Halcyon Hart",
+      "description": "Harbour Lights and Afterglow, extended, on a numbered 12-inch record. A fictional product in the Halcyon Hart demo shop.",
+      "og_image": "media:product-sunset-sessions-vinyl.jpg",
+      "og_image_alt": "A record sleeve in violet and amber",
+      "schema_type": "Product"
+    }
+  },
+  {
+    "id": "night-voucher",
+    "fields": {
+      "title": "Gift a night voucher",
+      "slug": "night-voucher",
+      "summary": "Money off any package, for a wedding or a birthday: the voucher goes by email with a printable card.",
+      "description": "<p>Vouchers are valid for two years against any package or add-on. A fictional product in the demo shop.</p>",
+      "images": [
+        "media:product-night-voucher.jpg"
+      ],
+      "image_alt": "A gift card in violet with an amber ribbon of sound waves",
+      "category": "@product-categories/music-and-gifts",
+      "status": "active",
+      "variants": [
+        {
+          "sku": "HH-VOUCHER-100",
+          "title": "$100",
+          "options": [
+            {
+              "name": "amount",
+              "value": "$100"
+            }
+          ],
+          "price": 10000,
+          "currency": "USD",
+          "stock": null
+        },
+        {
+          "sku": "HH-VOUCHER-250",
+          "title": "$250",
+          "options": [
+            {
+              "name": "amount",
+              "value": "$250"
+            }
+          ],
+          "price": 25000,
+          "currency": "USD",
+          "stock": null
+        },
+        {
+          "sku": "HH-VOUCHER-500",
+          "title": "$500",
+          "options": [
+            {
+              "name": "amount",
+              "value": "$500"
+            }
+          ],
+          "price": 50000,
+          "currency": "USD",
+          "stock": null
+        }
+      ],
+      "related": [
+        "@products/sunset-sessions-vinyl"
+      ]
+    },
+    "seo": {
+      "title": "Gift a night voucher | Halcyon Hart",
+      "description": "Vouchers from $100 to $500 against any Halcyon Hart package, sent by email. A fictional product in the demo shop.",
+      "og_image": "media:product-night-voucher.jpg",
+      "og_image_alt": "A gift card in violet",
+      "schema_type": "Product"
+    }
+  }
+]

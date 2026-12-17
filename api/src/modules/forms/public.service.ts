@@ -1,0 +1,366 @@
+/**
+ * Forms (spec 053), public side: the published form for sites, funnel events, submissions (validated with the
+ * engine against the published version), and save and continue / partial entries.
+ */
+import type { Form, Prisma } from '@prisma/client';
+import { endingFor, score, validateAnswers, type Answers, type FormDefinition } from '@loomwork/forms';
+import { z } from 'zod';
+import { prisma } from '../../shared/database/client.js';
+import { ApiError } from '../../shared/errors/api-error.js';
+import { closedState, publicSettings, settingsOf, turnstileEnabled } from './settings.js';
+import { answerText, publicDefinition, respondentEmail, respondentName } from './definition.js';
+import { hashResumeToken, newResumeToken, signStartedToken, verifyStartedToken, formsTokenSecret } from './tokens.js';
+import { spamReason } from './spam.js';
+import { renderEnding, type PublicEnding } from './merge.js';
+import { startPipeline, recordEvent, runnerIo } from './runner.js';
+import { sendEmail } from './resend.js';
+import { checkFileAnswers } from './uploads.js';
+import { emitFormWebhook } from './form-events.js';
+import { RESPONDENT_ACTOR } from './actor.js';
+
+export const DRAFT_DAYS = 30;
+
+const closedError = (message = 'This form is closed.') => new ApiError({ status: 409, code: 'FORM_CLOSED', message });
+
+const answersSchema = z
+  .object({
+    answers: z.record(z.string().max(40), z.unknown()).refine((a) => Object.keys(a).length <= 200, { message: 'Too many answers' }),
+    hidden: z.record(z.string().max(40), z.string().max(500)).optional(),
+    page_url: z.string().trim().url().max(2000).optional(),
+    referrer: z.string().trim().max(2000).optional(),
+    started_token: z.string().max(200).optional(),
+    turnstile_token: z.string().max(4096).optional(),
+    website: z.string().max(2000).optional(),
+    resume_token: z.string().max(200).optional(),
+  })
+  .refine((b) => JSON.stringify(b.answers).length <= 200_000, { message: 'Answers are too large', path: ['answers'] });
+
+export type AnswersBody = z.infer<typeof answersSchema>;
+
+/** The published, current form for a key, or null. */
+export async function findPublishedForm(organizationId: string, key: string) {
+  const form = await prisma.form.findUnique({ where: { organizationId_key: { organizationId, key } } });
+  if (!form || form.publishedVersion === null) return null;
+  const version = await prisma.formVersion.findUnique({ where: { formId_version: { formId: form.id, version: form.publishedVersion } } });
+  if (!version) return null;
+  return { form, definition: version.definition as unknown as FormDefinition, version: version.version };
+}
+
+const turnstileConfigured = () => Boolean(process.env.TURNSTILE_SECRET_KEY);
+
+export async function getPublicForm(organizationId: string, key: string, now = new Date()) {
+  const found = await findPublishedForm(organizationId, key);
+  if (!found) throw ApiError.notFound('Form', key);
+  const { form, definition } = found;
+  return {
+    data: {
+      key: form.key,
+      name: form.name,
+      definition: publicDefinition(definition),
+      settings: publicSettings(form, { turnstileConfigured: turnstileConfigured() }, now),
+      started_token: signStartedToken(form.id, now.getTime(), formsTokenSecret()),
+    },
+  };
+}
+
+const utcDay = (d: Date) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+
+async function bumpStat(formId: string, field: 'views' | 'starts' | 'submissions', now = new Date()) {
+  const day = utcDay(now);
+  await prisma.formStat.upsert({
+    where: { formId_day: { formId, day } },
+    create: { formId, day, [field]: 1 },
+    update: { [field]: { increment: 1 } },
+  });
+}
+
+export async function recordFunnelEvent(organizationId: string, key: string, body: unknown) {
+  const type = (body as { type?: unknown } | null)?.type;
+  if (type !== 'view' && type !== 'start') throw ApiError.validationError({ type: ['Must be "view" or "start"'] });
+  const form = await prisma.form.findUnique({ where: { organizationId_key: { organizationId, key } }, select: { id: true, publishedVersion: true } });
+  if (!form || form.publishedVersion === null) throw ApiError.notFound('Form', key);
+  await bumpStat(form.id, type === 'view' ? 'views' : 'starts');
+}
+
+export function isAnswersBody(body: unknown): boolean {
+  return Boolean(body && typeof body === 'object' && 'answers' in body);
+}
+
+/** A plain contact body (spec 052) mapped onto a builder form: name, email, message and extra fields as answers. */
+export function legacyToAnswers(body: Record<string, unknown>): Record<string, unknown> {
+  const fields = body.fields && typeof body.fields === 'object' ? (body.fields as Record<string, unknown>) : {};
+  const out: Record<string, unknown> = {
+    ...fields,
+    ...(body.name !== undefined && { name: body.name }),
+    ...(body.email !== undefined && { email: body.email }),
+    ...(body.message !== undefined && { message: body.message }),
+  };
+  const pick = (k: string) => (typeof body[k] === 'string' ? { [k]: body[k] } : {});
+  return { answers: out, ...pick('page_url'), ...pick('turnstile_token'), ...pick('website'), ...pick('started_token') };
+}
+
+/** Metadata kept with a submission: page, referrer, UTM values, user agent and time taken. Never the IP. */
+function metaFor(body: AnswersBody, hidden: Record<string, string>, ctx: { userAgent?: string | undefined }, startedAt: number | null, now: number) {
+  const meta: Record<string, string | number> = {};
+  if (body.page_url) meta.page_url = body.page_url;
+  if (body.referrer) meta.referrer = body.referrer;
+  if (ctx.userAgent) meta.user_agent = ctx.userAgent.slice(0, 500);
+  if (startedAt !== null) meta.duration_seconds = Math.max(0, Math.round((now - startedAt) / 1000));
+  let query: URLSearchParams | null = null;
+  try {
+    query = body.page_url ? new URL(body.page_url).searchParams : null;
+  } catch {
+    query = null;
+  }
+  for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content']) {
+    const v = hidden[k] ?? query?.get(k) ?? undefined;
+    if (v) meta[k] = v.slice(0, 200);
+  }
+  return meta;
+}
+
+export interface SubmitContext {
+  ip: string;
+  userAgent?: string | undefined;
+}
+
+export async function submitAnswers(
+  organizationId: string,
+  found: NonNullable<Awaited<ReturnType<typeof findPublishedForm>>>,
+  rawBody: unknown,
+  ctx: SubmitContext,
+  now = new Date()
+): Promise<{ received: true; ending: PublicEnding }> {
+  const { form, definition, version } = found;
+  const settings = settingsOf(form.settings);
+  const parsed = answersSchema.safeParse(rawBody ?? {});
+  if (!parsed.success) {
+    const errors: Record<string, string[]> = {};
+    for (const i of parsed.error.issues) (errors[i.path.join('.') || 'body'] ??= []).push(i.message);
+    throw ApiError.validationError(errors);
+  }
+  const body = parsed.data;
+  const pubDef = publicDefinition(definition);
+  const hidden = Object.fromEntries(
+    Object.entries(body.hidden ?? {}).filter(([k]) => definition.fields.some((f) => f.key === k && f.type === 'hidden'))
+  );
+
+  // Turnstile (when on for this form and configured on the server)
+  const secret = process.env.TURNSTILE_SECRET_KEY;
+  if (secret && turnstileEnabled(settings, true)) {
+    const { verifyTurnstile } = await import('./turnstile.js');
+    if (!(await verifyTurnstile({ secret, token: body.turnstile_token, ip: ctx.ip }))) {
+      throw new ApiError({ status: 403, code: 'TURNSTILE_FAILED', message: 'The spam check did not pass. Please try again.' });
+    }
+  }
+
+  const data = (answers: Answers, s = 0) => ({ answers, hidden, score: s, formName: form.name });
+  const endingOf = (answers: Answers, s: number) =>
+    renderEnding(endingFor(pubDef, answers, hidden), pubDef, data(answers, s), settings.confirmation?.redirect_url);
+
+  // Honeypot: accepted, never stored or processed
+  if (body.website && body.website.trim()) return { received: true, ending: endingOf({}, 0) };
+
+  // Open, scheduled and limits
+  const closed = closedState(form, now);
+  if (closed.closed) throw closedError(settings.limits?.closed_message ?? undefined);
+
+  // Validate with the engine against the published version (admin-only fields are never accepted from sites)
+  const result = validateAnswers(pubDef, body.answers, hidden);
+  if (!result.ok) {
+    throw ApiError.validationError(Object.fromEntries(Object.entries(result.errors).map(([k, m]) => [k, [m]])));
+  }
+  const answers = result.answers;
+  const fileErrors = checkFileAnswers(organizationId, form.id, pubDef, answers);
+  if (Object.keys(fileErrors).length) throw ApiError.validationError(fileErrors);
+  const total = score(pubDef, body.answers, hidden);
+  const email = respondentEmail(pubDef, answers);
+
+  // One response per email
+  if (settings.limits?.one_per_email && email) {
+    const dup = await prisma.formSubmission.findFirst({ where: { formId: form.id, email, spam: false, partial: false }, select: { id: true } });
+    if (dup) throw closedError('A response from this email address has already been received.');
+  }
+
+  // Spam rules: stored and marked, never processed, and the respondent sees the normal ending
+  const verified = body.started_token ? verifyStartedToken(body.started_token, form.id, formsTokenSecret()) : null;
+  const startedAt: number | null | 'invalid' = body.started_token ? (verified ?? 'invalid') : null;
+  const spam = spamReason(settings.spam, { email, text: answerText(answers), startedAt, now: now.getTime() });
+
+  const ending = endingFor(pubDef, answers, hidden);
+  const meta = metaFor(body, hidden, ctx, typeof startedAt === 'number' ? startedAt : null, now.getTime());
+  const draft = body.resume_token
+    ? await prisma.formDraft.findUnique({ where: { tokenHash: hashResumeToken(body.resume_token) } })
+    : null;
+  const usableDraft = draft && draft.formId === form.id ? draft : null;
+
+  const row = {
+    organizationId,
+    form: form.key,
+    formId: form.id,
+    version,
+    name: respondentName(pubDef, answers),
+    email,
+    message: '',
+    answers: answers as Prisma.InputJsonValue,
+    hidden: hidden as Prisma.InputJsonValue,
+    meta: meta as Prisma.InputJsonValue,
+    score: total,
+    ending: ending.id,
+    pageUrl: body.page_url ?? null,
+    userAgent: ctx.userAgent?.slice(0, 500) ?? null,
+    status: settingsOf(form.settings).workflow?.statuses?.[0] ?? 'new',
+    assignee: settings.workflow?.default_assignee ?? null,
+    spam: spam !== null,
+    spamReason: spam,
+    partial: false,
+  };
+
+  const saved = await prisma.$transaction(async (tx) => {
+    const sub = usableDraft?.submissionId
+      ? await tx.formSubmission.update({ where: { id: usableDraft.submissionId }, data: { ...row, createdAt: now } })
+      : await tx.formSubmission.create({ data: row });
+    if (usableDraft) await tx.formDraft.delete({ where: { id: usableDraft.id } });
+    await tx.formSubmissionEvent.create({
+      data: { submissionId: sub.id, type: 'created', actor: RESPONDENT_ACTOR, data: { version, ...(spam && { spam: true }) } },
+    });
+    if (spam) {
+      await tx.formSubmissionEvent.create({ data: { submissionId: sub.id, type: 'marked_spam', actor: 'system', data: { reason: spam } } });
+    } else {
+      await tx.form.update({ where: { id: form.id }, data: { responseCount: { increment: 1 }, lastResponseAt: now } });
+    }
+    return sub;
+  });
+
+  if (!spam) {
+    await bumpStat(form.id, 'submissions', now);
+    try {
+      await startPipeline(saved.id);
+    } catch (e) {
+      // A pipeline problem never fails the respondent's submission; it is on the timeline
+      await recordEvent(saved.id, { type: 'step_failed', data: { error: (e instanceof Error ? e.message : String(e)).slice(0, 500) } }, 'pipeline').catch(() => {});
+    }
+    const fresh = await prisma.formSubmission.findUnique({ where: { id: saved.id } });
+    if (fresh) await emitFormWebhook(organizationId, 'form.submission.created', form, fresh, null, RESPONDENT_ACTOR);
+  }
+
+  return { received: true, ending: endingOf(answers, total) };
+}
+
+// =============================================================================
+// Save and continue, partial entries
+// =============================================================================
+
+const draftSchema = z.object({
+  answers: z.record(z.string().max(40), z.unknown()).refine((a) => JSON.stringify(a).length <= 200_000, { message: 'Answers are too large' }),
+  hidden: z.record(z.string().max(40), z.string().max(500)).optional(),
+  step: z.string().max(40).optional(),
+  resume_token: z.string().max(200).optional(),
+  /** Email the resume link to this address (with the respondent's consent). */
+  email: z.string().trim().email().max(320).optional(),
+  consent: z.boolean().optional(),
+  /** The page to resume on; the token is added as `?resume=`. */
+  resume_url: z.string().trim().url().max(2000).optional(),
+});
+
+function draftsAllowed(form: Form) {
+  const s = settingsOf(form.settings);
+  return s.save_and_continue === true || s.partial_entries === true;
+}
+
+export async function saveDraft(
+  organizationId: string,
+  found: NonNullable<Awaited<ReturnType<typeof findPublishedForm>>>,
+  rawBody: unknown,
+  ctx: SubmitContext,
+  now = new Date()
+): Promise<{ created: boolean; data: { resume_token: string; expires_at: string } }> {
+  const { form, definition, version } = found;
+  if (!draftsAllowed(form)) throw ApiError.badRequest('Save and continue is not enabled for this form');
+  if (closedState(form, now).closed) throw closedError(settingsOf(form.settings).limits?.closed_message ?? undefined);
+  const parsed = draftSchema.safeParse(rawBody ?? {});
+  if (!parsed.success) {
+    const errors: Record<string, string[]> = {};
+    for (const i of parsed.error.issues) (errors[i.path.join('.') || 'body'] ??= []).push(i.message);
+    throw ApiError.validationError(errors);
+  }
+  const body = parsed.data;
+  const pubDef = publicDefinition(definition);
+  const keys = new Set(pubDef.fields.map((f) => f.key));
+  const answers = Object.fromEntries(Object.entries(body.answers).filter(([k]) => keys.has(k)));
+  const hidden = Object.fromEntries(Object.entries(body.hidden ?? {}).filter(([k]) => keys.has(k)));
+  const expiresAt = new Date(now.getTime() + DRAFT_DAYS * 86_400_000);
+  const settings = settingsOf(form.settings);
+
+  let tokenValue = body.resume_token;
+  let existing = tokenValue ? await prisma.formDraft.findUnique({ where: { tokenHash: hashResumeToken(tokenValue) } }) : null;
+  if (existing && (existing.formId !== form.id || existing.expiresAt < now)) existing = null;
+  if (!existing) tokenValue = newResumeToken();
+
+  // Partial entries: keep a partial submission in step with the draft, so editors see where people stop
+  let submissionId = existing?.submissionId ?? null;
+  if (settings.partial_entries) {
+    const partialRow = {
+      answers: answers as Prisma.InputJsonValue,
+      hidden: hidden as Prisma.InputJsonValue,
+      email: respondentEmail(pubDef, answers),
+      name: respondentName(pubDef, answers),
+      meta: { ...(body.step && { last_step: body.step }), ...(ctx.userAgent && { user_agent: ctx.userAgent.slice(0, 500) }) } as Prisma.InputJsonValue,
+    };
+    if (submissionId) {
+      await prisma.formSubmission.update({ where: { id: submissionId }, data: partialRow });
+    } else {
+      const sub = await prisma.formSubmission.create({
+        data: { ...partialRow, organizationId, form: form.key, formId: form.id, version, message: '', partial: true, status: 'partial' },
+      });
+      submissionId = sub.id;
+    }
+  }
+
+  if (existing) {
+    await prisma.formDraft.update({
+      where: { id: existing.id },
+      data: { answers: answers as Prisma.InputJsonValue, hidden: hidden as Prisma.InputJsonValue, step: body.step ?? null, expiresAt, submissionId },
+    });
+  } else {
+    await prisma.formDraft.create({
+      data: {
+        formId: form.id,
+        tokenHash: hashResumeToken(tokenValue!),
+        answers: answers as Prisma.InputJsonValue,
+        hidden: hidden as Prisma.InputJsonValue,
+        step: body.step ?? null,
+        expiresAt,
+        submissionId,
+      },
+    });
+  }
+
+  // Email the resume link when asked, with consent
+  if (body.email && body.consent === true && body.resume_url && /^https?:\/\//i.test(body.resume_url)) {
+    const env = runnerIo.env();
+    if (env.resendApiKey && env.from) {
+      const url = new URL(body.resume_url);
+      url.searchParams.set('resume', tokenValue!);
+      await sendEmail(
+        {
+          apiKey: env.resendApiKey,
+          from: env.from,
+          to: body.email,
+          subject: `Continue your ${form.name.slice(0, 100)} response`,
+          text: `You saved your answers. Continue where you left off (the link works for ${DRAFT_DAYS} days):\n\n${url.toString()}\n`,
+        },
+        runnerIo.fetch
+      ).catch(() => {});
+    }
+  }
+
+  return { created: !existing, data: { resume_token: tokenValue!, expires_at: expiresAt.toISOString() } };
+}
+
+export async function getDraft(organizationId: string, key: string, tokenValue: string, now = new Date()) {
+  const form = await prisma.form.findUnique({ where: { organizationId_key: { organizationId, key } }, select: { id: true } });
+  const draft = form ? await prisma.formDraft.findUnique({ where: { tokenHash: hashResumeToken(tokenValue) } }) : null;
+  if (!form || !draft || draft.formId !== form.id || draft.expiresAt < now) throw ApiError.notFound('Draft');
+  return { data: { answers: draft.answers, hidden: draft.hidden, step: draft.step, expires_at: draft.expiresAt.toISOString() } };
+}

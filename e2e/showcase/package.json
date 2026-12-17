@@ -1,0 +1,15 @@
+{
+  "name": "@loomwork/showcase-e2e",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "description": "End-to-end tests for the local loomwork.link showcase (pnpm showcase:local)",
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "compare": "node scripts/compare.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.1"
+  }
+}

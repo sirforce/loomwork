@@ -1,0 +1,26 @@
+# Copy to terraform.tfvars and edit. (terraform.tfvars is git-ignored.)
+project_id  = "my-project"
+region      = "europe-west1"
+name        = "loomwork"
+admin_email = "admin@example.com"
+
+# Image tag you pushed (see README)
+image_tag = "2026-12-16"
+
+# First deploy, in three applies (see README):
+#   1. deploy_jobs = false, deploy_services = false   (infrastructure + registry)
+#   2. deploy_jobs = true,  deploy_services = false   (then run the migration jobs)
+#   3. deploy_jobs = true,  deploy_services = true
+deploy_jobs     = false
+deploy_services = false
+
+# Custom domains (optional; see README)
+# admin_public_url = "https://cms.example.com"
+# api_public_url   = "https://api.example.com"
+
+# Sizing
+# db_tier              = "db-g1-small"
+# db_high_availability = false
+# redis_memory_gb      = 1
+# admin_min_instances  = 0
+# deletion_protection  = true

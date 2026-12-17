@@ -1,0 +1,36 @@
+---
+/**
+ * /privacy/: what the site collects, generated per request from the analytics providers and the Turnstile setting
+ * that are on (the starters' privacy generator, src/lib/loomwork/privacy.ts). Needs no CMS.
+ */
+import Base from '../layouts/Base.astro';
+import { analyticsConfig, siteConfig } from '../lib/loomwork/analytics';
+import { privacyDoc, type Run } from '../lib/loomwork/privacy';
+import { PAGES } from '../lib/pages';
+
+const p = PAGES.privacy;
+const doc = privacyDoc({ siteName: 'loomwork.link', demo: false, analytics: analyticsConfig(process.env), turnstile: !!siteConfig(process.env).turnstileSiteKey });
+const runs = (r: Run[]) => r;
+---
+<Base title={p.title} description={p.description} trail={[{ name: 'Privacy', path: p.path }]}>
+  <article class="container section prose">
+    <p class="eyebrow">{p.eyebrow}</p>
+    <h1>{doc.title}</h1>
+    <p class="lead">{runs(doc.intro).map((r) => (typeof r === 'string' ? r : <a href={r.href}>{r.text}</a>))}</p>
+    {
+      doc.sections.map((s) => (
+        <section>
+          <h2>{s.heading}</h2>
+          {s.paragraphs.map((para) => <p>{para.map((r) => (typeof r === 'string' ? r : <a href={r.href}>{r.text}</a>))}</p>)}
+          {s.list && (
+            <ul>
+              {s.list.map((li) => <li>{li.map((r) => (typeof r === 'string' ? r : <a href={r.href}>{r.text}</a>))}</li>)}
+            </ul>
+          )}
+        </section>
+      ))
+    }
+    <h2>Newsletter</h2>
+    <p>If you sign up for release notes, your email address is stored in the Loomwork CMS and used only to send them. Reply to any of them, or email us, to be removed.</p>
+  </article>
+</Base>

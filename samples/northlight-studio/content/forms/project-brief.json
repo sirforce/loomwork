@@ -1,0 +1,307 @@
+{
+  "name": "Project brief",
+  "description": "A new-project brief: services, budget range, timing and files, with a partner review for larger budgets.",
+  "status": "published",
+  "definition": {
+    "version": 1,
+    "layout": "steps",
+    "fields": [
+      {
+        "key": "demo_notice",
+        "type": "statement",
+        "text": "This is a demo of Loomwork. Northlight Studio is a fictional design studio: the products and services here are not real, and nothing you send is ordered or booked. Messages go to the Loomwork team."
+      },
+      {
+        "key": "services",
+        "type": "multi_choice",
+        "label": "What can we help with?",
+        "required": true,
+        "validation": {
+          "min_choices": 1
+        },
+        "options": [
+          {
+            "value": "brand",
+            "label": "Brand identity",
+            "score": 10
+          },
+          {
+            "value": "website",
+            "label": "Website",
+            "score": 15
+          },
+          {
+            "value": "product",
+            "label": "Product design",
+            "score": 20
+          },
+          {
+            "value": "campaign",
+            "label": "Campaign",
+            "score": 5
+          }
+        ]
+      },
+      {
+        "key": "summary",
+        "type": "long_text",
+        "label": "Describe the project",
+        "required": true,
+        "validation": {
+          "min_length": 20,
+          "max_length": 4000
+        }
+      },
+      {
+        "key": "budget",
+        "type": "single_choice",
+        "label": "Budget range",
+        "required": true,
+        "options": [
+          {
+            "value": "under_15k",
+            "label": "Under 15,000",
+            "score": 0
+          },
+          {
+            "value": "15k_50k",
+            "label": "15,000 to 50,000",
+            "score": 20
+          },
+          {
+            "value": "50k_150k",
+            "label": "50,000 to 150,000",
+            "score": 40
+          },
+          {
+            "value": "over_150k",
+            "label": "Over 150,000",
+            "score": 60
+          }
+        ]
+      },
+      {
+        "key": "start",
+        "type": "date",
+        "label": "Ideal start date",
+        "width": "half"
+      },
+      {
+        "key": "deadline",
+        "type": "date",
+        "label": "Hard deadline, if any",
+        "width": "half"
+      },
+      {
+        "key": "brief_file",
+        "type": "file",
+        "label": "Existing brief or references (PDF or images, up to 10 MB)",
+        "accept": [
+          "application/pdf",
+          "image/png",
+          "image/jpeg"
+        ]
+      },
+      {
+        "key": "contact_name",
+        "type": "name",
+        "label": "Your name",
+        "required": true
+      },
+      {
+        "key": "email",
+        "type": "email",
+        "label": "Work email",
+        "required": true,
+        "width": "half"
+      },
+      {
+        "key": "company",
+        "type": "short_text",
+        "label": "Company",
+        "required": true,
+        "width": "half"
+      },
+      {
+        "key": "company_site",
+        "type": "url",
+        "label": "Company website"
+      },
+      {
+        "key": "heard_from",
+        "type": "dropdown",
+        "label": "How did you hear about us?",
+        "options": [
+          {
+            "value": "referral",
+            "label": "A referral"
+          },
+          {
+            "value": "search",
+            "label": "Search"
+          },
+          {
+            "value": "social",
+            "label": "Social media"
+          },
+          {
+            "value": "other",
+            "label": "Other"
+          }
+        ]
+      },
+      {
+        "key": "partner_notes",
+        "type": "long_text",
+        "label": "Partner notes",
+        "admin_only": true
+      },
+      {
+        "key": "utm_source",
+        "type": "hidden",
+        "source": "query"
+      }
+    ],
+    "steps": [
+      {
+        "id": "project",
+        "title": "The project",
+        "fields": [
+          "demo_notice",
+          "services",
+          "summary"
+        ]
+      },
+      {
+        "id": "budget",
+        "title": "Budget and timing",
+        "fields": [
+          "budget",
+          "start",
+          "deadline",
+          "brief_file"
+        ]
+      },
+      {
+        "id": "you",
+        "title": "About you",
+        "fields": [
+          "contact_name",
+          "email",
+          "company",
+          "company_site",
+          "heard_from",
+          "partner_notes"
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "thanks",
+        "title": "Thanks for the brief",
+        "message": "A partner would reply within three working days. (Northlight Studio is a demo: no project is started.)"
+      }
+    ]
+  },
+  "settings": {
+    "workflow": {
+      "statuses": [
+        "new",
+        "in_review",
+        "proposal",
+        "won",
+        "done"
+      ],
+      "dispositions": [
+        "qualified",
+        "not_a_fit",
+        "too_small",
+        "duplicate",
+        "spam"
+      ]
+    },
+    "pipeline": {
+      "steps": [
+        {
+          "id": "size",
+          "name": "Larger budgets need a partner",
+          "type": "branch",
+          "config": {
+            "paths": [
+              {
+                "name": "50,000 or more",
+                "when": {
+                  "field": "budget",
+                  "op": "in",
+                  "value": [
+                    "50k_150k",
+                    "over_150k"
+                  ]
+                },
+                "goto": "review"
+              }
+            ],
+            "otherwise": "notify"
+          }
+        },
+        {
+          "id": "review",
+          "name": "Partner review",
+          "type": "review",
+          "config": {
+            "reviewers": [
+              "partners@northlight.example"
+            ],
+            "instructions": "Is this a fit for the studio? Approve to send it to the new-business team.",
+            "due_in_hours": 48,
+            "reminder_hours": 24,
+            "on_approve": "qualified",
+            "on_reject": "not-fit"
+          }
+        },
+        {
+          "id": "qualified",
+          "name": "Qualified",
+          "type": "update",
+          "config": {
+            "disposition": "qualified",
+            "status": "proposal",
+            "tags_add": [
+              "partner-approved"
+            ]
+          },
+          "next": "notify"
+        },
+        {
+          "id": "not-fit",
+          "name": "Not a fit",
+          "type": "update",
+          "config": {
+            "disposition": "not_a_fit",
+            "status": "done"
+          },
+          "next": "stop"
+        },
+        {
+          "id": "notify",
+          "name": "Notify new business",
+          "type": "notify",
+          "config": {
+            "to": [],
+            "subject": "New brief from {company}: {services} ({budget})",
+            "body": "{all_fields}\n\nScore: {score}"
+          }
+        },
+        {
+          "id": "stop",
+          "name": "End",
+          "type": "end"
+        }
+      ]
+    },
+    "spam": {
+      "min_seconds": 5
+    },
+    "save_and_continue": true
+  }
+}

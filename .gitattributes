@@ -1,0 +1,11 @@
+# Media files are binary: never convert line endings (a PDF's cross-reference offsets break if CRLF becomes LF).
+*.pdf binary
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.webp binary
+*.gif binary
+*.mp4 binary
+*.webm binary
+*.m4a binary
+*.zip binary

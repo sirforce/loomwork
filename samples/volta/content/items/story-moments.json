@@ -1,0 +1,122 @@
+[
+  {
+    "id": "a-line-on-a-delivery-note",
+    "fields": {
+      "title": "A line on a delivery note",
+      "slug": "a-line-on-a-delivery-note",
+      "year": "2023",
+      "text": "Ines draws a single curve from the handlebars to the back wheel while waiting for a parts order. Everything else on the bike gets built around it.",
+      "image": "media:story-sketch.webp",
+      "image_alt": "A pencil line drawing of an early Volta One design on cream paper",
+      "sort_order": 1
+    },
+    "seo": {
+      "title": "2023: A line on a delivery note",
+      "description": "Ines draws a single curve from the handlebars to the back wheel while waiting for a parts order. Everything else on the bike gets built around it.",
+      "og_image": "media:story-sketch.webp",
+      "og_image_alt": "A pencil line drawing of an early Volta One design on cream paper",
+      "twitter_card": "summary_large_image",
+      "schema_type": "CreativeWork"
+    }
+  },
+  {
+    "id": "the-blueprint",
+    "fields": {
+      "title": "The blueprint",
+      "slug": "the-blueprint",
+      "year": "2024",
+      "text": "Revision C of the frame fixes the geometry: a long, low top tube, a battery inside the down tube and room for 2.2 in tyres.",
+      "image": "media:story-blueprint.webp",
+      "image_alt": "A blueprint of the Volta One frame drawn in white lines on a blue grid",
+      "sort_order": 2
+    },
+    "seo": {
+      "title": "2024: The blueprint",
+      "description": "Revision C of the frame fixes the geometry: a long, low top tube, a battery inside the down tube and room for 2.2 in tyres.",
+      "og_image": "media:story-blueprint.webp",
+      "og_image_alt": "A blueprint of the Volta One frame drawn in white lines on a blue grid",
+      "twitter_card": "summary_large_image",
+      "schema_type": "CreativeWork"
+    }
+  },
+  {
+    "id": "prototype-three",
+    "fields": {
+      "title": "Prototype three",
+      "slug": "prototype-three",
+      "year": "2024",
+      "text": "The first frame welded in-house, raw aluminium, no paint. It weighs 900 g less than prototype two and finally rides the way the drawing looked.",
+      "image": "media:story-prototype.webp",
+      "image_alt": "An unpainted aluminium prototype of the Volta One in the workshop",
+      "sort_order": 3
+    },
+    "seo": {
+      "title": "2024: Prototype three",
+      "description": "The first frame welded in-house, raw aluminium, no paint. It weighs 900 g less than prototype two and finally rides the way the drawing looked.",
+      "og_image": "media:story-prototype.webp",
+      "og_image_alt": "An unpainted aluminium prototype of the Volta One in the workshop",
+      "twitter_card": "summary_large_image",
+      "schema_type": "CreativeWork"
+    }
+  },
+  {
+    "id": "winter-on-the-coast-road",
+    "fields": {
+      "title": "Winter on the coast road",
+      "slug": "winter-on-the-coast-road",
+      "year": "2025",
+      "text": "Four prototypes, one winter, 11,000 km of salt, rain and headwind on the coast road. The belt and the sealed hub come back clean.",
+      "image": "media:coast-road.jpg",
+      "image_alt": "A road curving along a rocky coastline above a deep blue sea",
+      "sort_order": 4
+    },
+    "seo": {
+      "title": "2025: Winter on the coast road",
+      "description": "Four prototypes, one winter, 11,000 km of salt, rain and headwind on the coast road. The belt and the sealed hub come back clean.",
+      "og_image": "media:coast-road.jpg",
+      "og_image_alt": "A road curving along a rocky coastline above a deep blue sea",
+      "twitter_card": "summary_large_image",
+      "schema_type": "CreativeWork"
+    }
+  },
+  {
+    "id": "the-city-fleet",
+    "fields": {
+      "title": "The city fleet",
+      "slug": "the-city-fleet",
+      "year": "2026",
+      "text": "Forty pre-production bikes go to riders in Port Linden, Ashvale and Northmere for six months of commuting, school runs and grocery trips.",
+      "image": "media:city-avenue.jpg",
+      "image_alt": "A wide tree-lined city avenue seen from above, with buses and cars in the lanes",
+      "sort_order": 5
+    },
+    "seo": {
+      "title": "2026: The city fleet",
+      "description": "Forty pre-production bikes go to riders in Port Linden, Ashvale and Northmere for six months of commuting, school runs and grocery trips.",
+      "og_image": "media:city-avenue.jpg",
+      "og_image_alt": "A wide tree-lined city avenue seen from above, with buses and cars in the lanes",
+      "twitter_card": "summary_large_image",
+      "schema_type": "CreativeWork"
+    }
+  },
+  {
+    "id": "launch-night",
+    "fields": {
+      "title": "Launch night",
+      "slug": "launch-night",
+      "year": "2026",
+      "text": "Pre-orders open on the waterfront in Port Linden, with the first test rides leaving at dusk.",
+      "image": "media:city-dusk.jpg",
+      "image_alt": "A city skyline across still water at dusk, the sky fading from blue to orange",
+      "sort_order": 6
+    },
+    "seo": {
+      "title": "2026: Launch night",
+      "description": "Pre-orders open on the waterfront in Port Linden, with the first test rides leaving at dusk.",
+      "og_image": "media:city-dusk.jpg",
+      "og_image_alt": "A city skyline across still water at dusk, the sky fading from blue to orange",
+      "twitter_card": "summary_large_image",
+      "schema_type": "CreativeWork"
+    }
+  }
+]

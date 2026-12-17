@@ -1,0 +1,6 @@
+# Raw artefacts of each run (may contain page text): never committed
+results/
+test-results/
+playwright-report/
+.auth/
+reports/*.json

@@ -1,0 +1,50 @@
+{
+  "page_type": "contact-page",
+  "title": "Contact",
+  "fields": {
+    "headline": "Talk to the Relay team",
+    "intro": "Questions about plans, help with your account, or a partnership idea: pick a topic below and the right person will reply, usually within a few hours on weekdays.",
+    "email": "hello@relayshifts.example",
+    "phone": "+1 555-0168",
+    "address": "Relay Shifts, Inc.\n220 Lantern Row, Suite 400\nMillbrook, MN 55000\nUnited States",
+    "hours": "Support: Monday to Friday, 6 AM to 8 PM Central; Saturday 8 AM to 2 PM Central\nSales: Monday to Friday, 8 AM to 6 PM Central",
+    "map_image": "media:og-contact.png",
+    "map_image_alt": "Relay contact: talk to the Relay team",
+    "form_heading": "Send us a message",
+    "form_intro": "Tell us a little about your team (how many people, how many locations) and what you'd like to do. Please don't include passwords or pay details.",
+    "form_topics": ["Sales and pricing", "Help with my account", "Billing", "Security review", "Partnerships", "Press", "Something else"],
+    "sections": [
+      {
+        "type": "feature_grid",
+        "fields": {
+          "heading": "Other ways to reach us",
+          "columns": "3",
+          "items": [
+            { "icon": "media:icon-inbox.svg", "title": "Support", "text": "support@relayshifts.example, or the chat in the app. Business plans have a 4-hour response target.", "link_url": "mailto:support@relayshifts.example" },
+            { "icon": "media:icon-chart.svg", "title": "Sales", "text": "sales@relayshifts.example or +1 555-0174. Or book a 30-minute demo.", "link_url": "/book-a-demo" },
+            { "icon": "media:icon-shield.svg", "title": "Security", "text": "security@relayshifts.example for vulnerability reports and vendor reviews.", "link_url": "/security" }
+          ]
+        }
+      },
+      {
+        "type": "steps",
+        "fields": {
+          "heading": "What happens after you write",
+          "steps": [
+            { "title": "We read it the same day", "text": "Messages are routed by topic to support, sales or our security team." },
+            { "title": "A person replies", "text": "No bots. Most replies arrive within four working hours." },
+            { "title": "We follow up", "text": "If we need to look into something, we tell you when you'll hear from us next." }
+          ]
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Contact Relay: sales, support and partnerships",
+    "description": "Contact Relay sales, support or our security team by email, phone or the form. Most replies arrive within a few hours on weekdays.",
+    "og_image": "media:og-contact.png",
+    "og_image_alt": "Relay contact: talk to the Relay team",
+    "twitter_card": "summary_large_image",
+    "schema_type": "ContactPage"
+  }
+}

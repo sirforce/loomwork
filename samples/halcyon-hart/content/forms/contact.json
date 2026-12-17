@@ -1,0 +1,83 @@
+{
+  "name": "Contact",
+  "description": "The contact form on the Halcyon Hart demo site.",
+  "status": "published",
+  "definition": {
+    "version": 1,
+    "layout": "single",
+    "fields": [
+      {
+        "key": "demo_notice",
+        "type": "statement",
+        "text": "This is a demo of Loomwork. Halcyon Hart is a fictional DJ: the services and prices here are not real, and nothing you send is booked. Messages go to the Loomwork team."
+      },
+      {
+        "key": "name",
+        "type": "short_text",
+        "label": "Your name",
+        "required": true,
+        "width": "half",
+        "validation": {
+          "max_length": 200
+        }
+      },
+      {
+        "key": "email",
+        "type": "email",
+        "label": "Email",
+        "required": true,
+        "width": "half"
+      },
+      {
+        "key": "topic",
+        "type": "dropdown",
+        "label": "What is it about?",
+        "required": true,
+        "options": [
+          {
+            "value": "press",
+            "label": "Press or interview"
+          },
+          {
+            "value": "collaboration",
+            "label": "A collaboration"
+          },
+          {
+            "value": "venue",
+            "label": "A venue residency"
+          },
+          {
+            "value": "other",
+            "label": "Something else"
+          }
+        ]
+      },
+      {
+        "key": "message",
+        "type": "long_text",
+        "label": "Message",
+        "required": true,
+        "validation": {
+          "max_length": 5000
+        }
+      },
+      {
+        "key": "utm_source",
+        "type": "hidden",
+        "source": "query"
+      }
+    ],
+    "endings": [
+      {
+        "id": "thanks",
+        "title": "Thanks, {name}!",
+        "message": "Your message reached the Loomwork team. Halcyon Hart is a demo, so no DJ will reply, but we read every message."
+      }
+    ]
+  },
+  "settings": {
+    "spam": {
+      "min_seconds": 3
+    }
+  }
+}

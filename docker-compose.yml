@@ -1,0 +1,246 @@
+# =============================================================================
+# Loomwork: the whole stack with one command
+#
+#   docker compose up
+#
+# Starts PostgreSQL (content + admin), Valkey, Azurite (local blob storage),
+# applies migrations, starts the CMS API, the job worker and the Admin UI, then
+# runs a one-time bootstrap that creates a super admin and a "Demo" tenant.
+# The Admin URL and the generated admin password are printed by the
+# `bootstrap` service (see them again with: docker compose logs bootstrap).
+#
+# Every setting below can be overridden in a root `.env` file or the shell
+# (see .env.example). Infra only, for local development with `pnpm dev`:
+#   docker compose -f docker/docker-compose.yml up -d
+#
+# !! The secrets below are INSECURE DEFAULTS FOR LOCAL USE ONLY. !!
+# !! Any deployment reachable by others MUST override BETTER_AUTH_SECRET,   !!
+# !! PROVISIONING_SECRET, KEY_ENCRYPTION_SECRET, JWT_SECRET, COMMERCE_SECRET_KEY and the DB !!
+# !! passwords (generate each with: openssl rand -hex 32).                  !!
+# =============================================================================
+
+name: loomwork
+
+x-content-db-url: &content-db-url postgresql://${CONTENT_DB_USER:-cms}:${CONTENT_DB_PASSWORD:-cms_dev_password}@postgres-content:5432/${CONTENT_DB_NAME:-cms_content}
+x-admin-db-url: &admin-db-url postgresql://${ADMIN_DB_USER:-cms}:${ADMIN_DB_PASSWORD:-cms_dev_password}@postgres-admin:5432/${ADMIN_DB_NAME:-cms_admin}
+
+# Settings shared by the API and the worker
+x-api-env: &api-env
+  NODE_ENV: production
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  API_HOST: 0.0.0.0
+  API_PORT: "3800"
+  DATABASE_URL: *content-db-url
+  ADMIN_DATABASE_URL: *admin-db-url
+  REDIS_URL: redis://redis:6379
+  JWT_SECRET: ${JWT_SECRET:-loomwork-local-insecure-jwt-secret-change-me}
+  PROVISIONING_SECRET: ${PROVISIONING_SECRET:-loomwork-local-insecure-provisioning-secret}
+  # Commerce (spec 057): encrypts payment provider credentials; COMMERCE_TEST_ONLY=true refuses live payments
+  COMMERCE_SECRET_KEY: ${COMMERCE_SECRET_KEY:-loomwork-local-insecure-commerce-secret}
+  COMMERCE_TEST_ONLY: ${COMMERCE_TEST_ONLY:-false}
+  API_PUBLIC_URL: ${API_PUBLIC_URL:-http://localhost:${API_PORT:-3800}}
+  CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:${ADMIN_PORT:-3801}}
+  # Media storage: Azurite. The account key is Azurite's public, well-known
+  # development key (not a secret). Uploads go to the `azurite` service; the
+  # public URL is what browsers use, so it points at the published host port.
+  STORAGE_DRIVER: azure
+  AZURE_STORAGE_CONNECTION_STRING: DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://azurite:10000/devstoreaccount1;
+  AZURE_STORAGE_CONTAINER: media
+  AZURE_STORAGE_PUBLIC_URL: ${AZURE_STORAGE_PUBLIC_URL:-http://localhost:${AZURITE_BLOB_PORT:-10000}/devstoreaccount1/media}
+
+# Settings shared by the Admin UI, its migrations and the bootstrap
+x-admin-env: &admin-env
+  NODE_ENV: production
+  DATABASE_URL: *admin-db-url
+  CMS_API_URL: http://api:3800
+  NEXT_PUBLIC_APP_URL: ${ADMIN_PUBLIC_URL:-http://localhost:${ADMIN_PORT:-3801}}
+  BETTER_AUTH_URL: ${ADMIN_PUBLIC_URL:-http://localhost:${ADMIN_PORT:-3801}}
+  BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-loomwork-local-insecure-better-auth-secret}
+  PROVISIONING_SECRET: ${PROVISIONING_SECRET:-loomwork-local-insecure-provisioning-secret}
+  KEY_ENCRYPTION_SECRET: ${KEY_ENCRYPTION_SECRET:-loomwork-local-insecure-key-encryption-secret}
+  EMAIL_PROVIDER: console
+  ENABLE_GOOGLE_AUTH: "false"
+
+x-api-build: &api-build
+  context: .
+  dockerfile: api/Dockerfile
+
+x-admin-build: &admin-build
+  context: .
+  dockerfile: admin/Dockerfile
+  args:
+    # Compiled into the browser bundle: the URL people open the Admin UI at
+    NEXT_PUBLIC_APP_URL: ${ADMIN_PUBLIC_URL:-http://localhost:${ADMIN_PORT:-3801}}
+    # AGPL-3.0 section 13: where users get this build's source. Set it if you modify Loomwork.
+    NEXT_PUBLIC_LOOMWORK_SOURCE_URL: ${LOOMWORK_SOURCE_URL:-}
+
+services:
+  # ---------------------------------------------------------------------------
+  # Infrastructure
+  # ---------------------------------------------------------------------------
+  postgres-content:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    ports:
+      - "${CONTENT_DB_PORT:-5480}:5432"
+    environment:
+      POSTGRES_DB: ${CONTENT_DB_NAME:-cms_content}
+      POSTGRES_USER: ${CONTENT_DB_USER:-cms}
+      POSTGRES_PASSWORD: ${CONTENT_DB_PASSWORD:-cms_dev_password}
+    volumes:
+      - content-data:/var/lib/postgresql/data
+      - ./docker/postgres/init-content.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  postgres-admin:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    ports:
+      - "${ADMIN_DB_PORT:-5481}:5432"
+    environment:
+      POSTGRES_DB: ${ADMIN_DB_NAME:-cms_admin}
+      POSTGRES_USER: ${ADMIN_DB_USER:-cms}
+      POSTGRES_PASSWORD: ${ADMIN_DB_PASSWORD:-cms_dev_password}
+    volumes:
+      - admin-data:/var/lib/postgresql/data
+      - ./docker/postgres/init-admin.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: valkey/valkey:8-alpine  # BSD-3 licensed, Redis-protocol compatible
+    restart: unless-stopped
+    ports:
+      - "${REDIS_PORT:-6380}:6379"
+    volumes:
+      - valkey-data:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  azurite:
+    # Azure Blob Storage emulator (MIT) for local media storage
+    image: mcr.microsoft.com/azure-storage/azurite:latest
+    restart: unless-stopped
+    command: azurite-blob --blobHost 0.0.0.0 --blobPort 10000 --location /data --loose --skipApiVersionCheck
+    ports:
+      - "${AZURITE_BLOB_PORT:-10000}:10000"
+    volumes:
+      - azurite-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 10000"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ---------------------------------------------------------------------------
+  # One-shot jobs
+  # ---------------------------------------------------------------------------
+  migrate-content:
+    build:
+      <<: *api-build
+      target: migrate
+    image: loomwork-api-migrate:${LOOMWORK_TAG:-local}
+    environment:
+      DATABASE_URL: *content-db-url
+    depends_on:
+      postgres-content:
+        condition: service_healthy
+    restart: "no"
+
+  migrate-admin:
+    build:
+      <<: *admin-build
+      target: tools
+    image: loomwork-admin-tools:${LOOMWORK_TAG:-local}
+    command: ["node_modules/.bin/prisma", "migrate", "deploy", "--config", "prisma/prisma.config.ts"]
+    environment:
+      DATABASE_URL: *admin-db-url
+    depends_on:
+      postgres-admin:
+        condition: service_healthy
+    restart: "no"
+
+  bootstrap:
+    # Creates the super admin and the Demo tenant on first run, then exits.
+    # Prints the Admin URL and generated password: docker compose logs bootstrap
+    image: loomwork-admin-tools:${LOOMWORK_TAG:-local}
+    pull_policy: never  # built by migrate-admin
+    environment:
+      <<: *admin-env
+      ADMIN_PUBLIC_URL: ${ADMIN_PUBLIC_URL:-http://localhost:${ADMIN_PORT:-3801}}
+      LOOMWORK_ADMIN_EMAIL: ${LOOMWORK_ADMIN_EMAIL:-admin@loomwork.local}
+      LOOMWORK_ADMIN_PASSWORD: ${LOOMWORK_ADMIN_PASSWORD:-}
+      LOOMWORK_DEMO_TENANT: ${LOOMWORK_DEMO_TENANT:-true}
+    depends_on:
+      migrate-admin:
+        condition: service_completed_successfully
+      api:
+        condition: service_healthy
+    restart: "no"
+
+  # ---------------------------------------------------------------------------
+  # Applications
+  # ---------------------------------------------------------------------------
+  api:
+    build:
+      <<: *api-build
+      target: runtime
+    image: loomwork-api:${LOOMWORK_TAG:-local}
+    restart: unless-stopped
+    ports:
+      - "${API_PORT:-3800}:3800"
+    environment:
+      <<: *api-env
+    depends_on:
+      migrate-content:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      azurite:
+        condition: service_healthy
+
+  worker:
+    image: loomwork-api:${LOOMWORK_TAG:-local}
+    pull_policy: never  # built by the api service
+    restart: unless-stopped
+    command: ["node", "dist/jobs/worker.js"]
+    environment:
+      <<: *api-env
+    healthcheck:
+      disable: true
+    depends_on:
+      api:
+        condition: service_healthy
+
+  admin:
+    build:
+      <<: *admin-build
+      target: runtime
+    image: loomwork-admin:${LOOMWORK_TAG:-local}
+    restart: unless-stopped
+    ports:
+      - "${ADMIN_PORT:-3801}:3801"
+    environment:
+      <<: *admin-env
+      PORT: "3801"
+    depends_on:
+      migrate-admin:
+        condition: service_completed_successfully
+      api:
+        condition: service_healthy
+
+volumes:
+  content-data:
+  admin-data:
+  valkey-data:
+  azurite-data:

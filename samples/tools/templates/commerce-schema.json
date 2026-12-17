@@ -1,0 +1,216 @@
+{
+  "$comment": "The \"Commerce catalog\" template (spec 057). A copy of api/src/modules/commerce/catalog-template.ts; an API test keeps them equal. Sets that sell add these collections (an existing shop collection may keep its own name/image fields and add the rest).",
+  "collections": [
+    {
+      "key": "product-categories",
+      "name": "Product categories",
+      "schema": {
+        "fields": [
+          {
+            "name": "Title",
+            "key": "title",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Slug",
+            "key": "slug",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Description",
+            "key": "description",
+            "type": "long_text"
+          },
+          {
+            "name": "Image",
+            "key": "image",
+            "type": "media"
+          }
+        ],
+        "seo": {
+          "url_pattern": "/shop/category/{fields.slug}",
+          "title_template": "{fields.title} | {site_name}",
+          "schema_type": "CollectionPage",
+          "json_ld_map": {
+            "name": "fields.title",
+            "description": "fields.description"
+          },
+          "og_type": "website",
+          "sitemap": {
+            "include": true,
+            "changefreq": "weekly",
+            "priority": 0.6
+          },
+          "description_field": "fields.description",
+          "image_field": "fields.image"
+        }
+      }
+    },
+    {
+      "key": "products",
+      "name": "Products",
+      "schema": {
+        "fields": [
+          {
+            "name": "Title",
+            "key": "title",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Slug",
+            "key": "slug",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Summary",
+            "key": "summary",
+            "type": "long_text"
+          },
+          {
+            "name": "Description",
+            "key": "description",
+            "type": "wysiwyg"
+          },
+          {
+            "name": "Images",
+            "key": "images",
+            "type": "media",
+            "multiple": true
+          },
+          {
+            "name": "Image alt text",
+            "key": "image_alt",
+            "type": "short_text"
+          },
+          {
+            "name": "Category",
+            "key": "category",
+            "type": "reference",
+            "reference_type": "collection",
+            "collection_key": "product-categories"
+          },
+          {
+            "name": "Related products",
+            "key": "related",
+            "type": "reference",
+            "reference_type": "collection",
+            "collection_key": "products",
+            "multiple": true
+          },
+          {
+            "name": "Status",
+            "key": "status",
+            "type": "dropdown",
+            "options": [
+              "active",
+              "archived"
+            ],
+            "default": "active"
+          },
+          {
+            "name": "Variants",
+            "key": "variants",
+            "type": "repeater",
+            "fields": [
+              {
+                "name": "SKU",
+                "key": "sku",
+                "type": "short_text",
+                "required": true
+              },
+              {
+                "name": "Title",
+                "key": "title",
+                "type": "short_text"
+              },
+              {
+                "name": "Options",
+                "key": "options",
+                "type": "repeater",
+                "fields": [
+                  {
+                    "name": "Option",
+                    "key": "name",
+                    "type": "short_text",
+                    "required": true
+                  },
+                  {
+                    "name": "Value",
+                    "key": "value",
+                    "type": "short_text",
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "name": "Price",
+                "key": "price",
+                "type": "number",
+                "required": true,
+                "min": 0,
+                "format": "money"
+              },
+              {
+                "name": "Compare-at price",
+                "key": "compare_at_price",
+                "type": "number",
+                "min": 0,
+                "format": "money"
+              },
+              {
+                "name": "Currency (ISO 4217, e.g. USD)",
+                "key": "currency",
+                "type": "short_text",
+                "required": true
+              },
+              {
+                "name": "Stock (blank for untracked)",
+                "key": "stock",
+                "type": "number",
+                "min": 0
+              },
+              {
+                "name": "Weight (g)",
+                "key": "weight_grams",
+                "type": "number",
+                "min": 0
+              },
+              {
+                "name": "Image",
+                "key": "image",
+                "type": "media"
+              },
+              {
+                "name": "Shopify variant id",
+                "key": "shopify_variant_id",
+                "type": "short_text"
+              }
+            ]
+          }
+        ],
+        "seo": {
+          "url_pattern": "/shop/{fields.slug}",
+          "title_template": "{fields.title} | {site_name}",
+          "schema_type": "Product",
+          "json_ld_map": {
+            "name": "fields.title",
+            "description": "fields.summary",
+            "image": "fields.images"
+          },
+          "og_type": "product",
+          "sitemap": {
+            "include": true,
+            "changefreq": "weekly",
+            "priority": 0.8
+          },
+          "description_field": "fields.summary",
+          "image_field": "fields.images"
+        }
+      }
+    }
+  ]
+}

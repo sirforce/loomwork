@@ -1,0 +1,82 @@
+[
+  {
+    "id": "single-origin",
+    "fields": {
+      "title": "Single origins",
+      "slug": "single-origin",
+      "description": "Coffees from one farm, cooperative or washing station, roasted to show where they grew.",
+      "image": "media:cherries-ripe.jpg"
+    },
+    "seo": {
+      "title": "Single origins | Ember & Oak",
+      "description": "Coffees from one farm, cooperative or washing station, roasted to show where they grew.",
+      "og_image": "media:cherries-ripe.jpg",
+      "og_image_alt": "Ripe red coffee cherries on the branch",
+      "schema_type": "CollectionPage"
+    }
+  },
+  {
+    "id": "blends",
+    "fields": {
+      "title": "Blends",
+      "slug": "blends",
+      "description": "House blends built for a dependable cup every morning, from bright breakfast coffee to espresso.",
+      "image": "media:coffee-sacks.jpg"
+    },
+    "seo": {
+      "title": "Blends | Ember & Oak",
+      "description": "House blends built for a dependable cup every morning, from bright breakfast coffee to espresso.",
+      "og_image": "media:coffee-sacks.jpg",
+      "og_image_alt": "Burlap sacks of green coffee stacked in the roastery",
+      "schema_type": "CollectionPage"
+    }
+  },
+  {
+    "id": "decaf",
+    "fields": {
+      "title": "Decaf",
+      "slug": "decaf",
+      "description": "Decaffeinated coffees that still taste like coffee, processed without chemical solvents.",
+      "image": "media:beans-bowl.jpg"
+    },
+    "seo": {
+      "title": "Decaf | Ember & Oak",
+      "description": "Decaffeinated coffees that still taste like coffee, processed without chemical solvents.",
+      "og_image": "media:beans-bowl.jpg",
+      "og_image_alt": "A bowl of roasted coffee beans",
+      "schema_type": "CollectionPage"
+    }
+  },
+  {
+    "id": "limited",
+    "fields": {
+      "title": "Limited releases",
+      "slug": "limited",
+      "description": "Small lots we buy a few bags of each year. When they are gone, they are gone until next harvest.",
+      "image": "media:beans-scoop.jpg"
+    },
+    "seo": {
+      "title": "Limited releases | Ember & Oak",
+      "description": "Small lots we buy a few bags of each year. When they are gone, they are gone until next harvest.",
+      "og_image": "media:beans-scoop.jpg",
+      "og_image_alt": "A scoop of roasted beans over an open bag",
+      "schema_type": "CollectionPage"
+    }
+  },
+  {
+    "id": "brewing-gear",
+    "fields": {
+      "title": "Brewing gear",
+      "slug": "brewing-gear",
+      "description": "The drippers, presses, kettles and scales we use at the cafés and recommend for home brewing.",
+      "image": "media:french-press-row.jpg"
+    },
+    "seo": {
+      "title": "Brewing gear | Ember & Oak",
+      "description": "The drippers, presses, kettles and scales we use at the cafés and recommend for home brewing.",
+      "og_image": "media:french-press-row.jpg",
+      "og_image_alt": "A row of French presses on a café counter",
+      "schema_type": "CollectionPage"
+    }
+  }
+]

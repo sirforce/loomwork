@@ -1,0 +1,38 @@
+{
+  "name": "Ember & Oak Coffee",
+  "wordmark": "Ember & Oak",
+  "tagline": "Small-batch coffee, roasted slow and shipped fresh",
+  "og_subtitle": "Specialty roaster and cafés in Cedar Falls",
+  "domain": "emberandoak.example",
+  "mark": "flame",
+  "font": "serif",
+  "colors": { "primary": "#6B2A1A", "accent": "#E39B3C", "background": "#F8F2E9", "ink": "#2A1B14" },
+  "og_cards": [
+    { "file": "og-home.png", "kicker": "Ember & Oak Coffee", "title": "Small-batch coffee, roasted slow and shipped fresh", "subtitle": "Single origins, house blends and brew guides" },
+    { "file": "og-about.png", "kicker": "About Ember & Oak", "title": "Twelve years of roasting in Cedar Falls", "subtitle": "How we source, roast and run three cafés" },
+    { "file": "og-shop.png", "kicker": "Shop coffee", "title": "Single origins, house blends and a proper decaf", "subtitle": "Roasted to order, shipped within 48 hours" },
+    { "file": "og-subscriptions.png", "kicker": "Subscriptions", "title": "Fresh coffee on your schedule", "subtitle": "Every 1 to 4 weeks, 10% off, skip or cancel any time" },
+    { "file": "og-wholesale.png", "kicker": "Wholesale", "title": "Coffee and training for cafés, restaurants and offices", "subtitle": "From 10 kg a month, roasted to order" },
+    { "file": "og-cafes.png", "kicker": "Our cafés", "title": "Three cafés in Cedar Falls", "subtitle": "Foundry Street, Millrace and Juniper Hill" },
+    { "file": "og-brew-guides.png", "kicker": "Brew guides", "title": "Better coffee at home, step by step", "subtitle": "Ratios, temperatures and times that work" },
+    { "file": "og-faq.png", "kicker": "Help", "title": "Questions about orders, subscriptions and brewing", "subtitle": "Shipping, wholesale, cafés and more" },
+    { "file": "og-contact.png", "kicker": "Contact", "title": "Talk to a person who knows coffee", "subtitle": "Orders, wholesale, events and press" }
+  ],
+  "avatars": [
+    { "file": "avatar-maren-holt.png", "initials": "MH", "alt": "Monogram avatar for Maren Holt" },
+    { "file": "avatar-sol-abernathy.png", "initials": "SA", "alt": "Monogram avatar for Sol Abernathy" },
+    { "file": "avatar-jonah-whitlock.png", "initials": "JW", "alt": "Monogram avatar for Jonah Whitlock" }
+  ],
+  "icons": [
+    { "file": "icon-flame.svg", "glyph": "flame", "alt": "Flame icon" },
+    { "file": "icon-cup.svg", "glyph": "cup", "alt": "Coffee cup icon" },
+    { "file": "icon-leaf.svg", "glyph": "leaf", "alt": "Leaf icon" },
+    { "file": "icon-pin.svg", "glyph": "pin", "alt": "Map pin icon" },
+    { "file": "icon-calendar.svg", "glyph": "calendar", "alt": "Calendar icon" },
+    { "file": "icon-globe.svg", "glyph": "globe", "alt": "Globe icon" },
+    { "file": "icon-users.svg", "glyph": "users", "alt": "People icon" },
+    { "file": "icon-check.svg", "glyph": "check", "alt": "Check mark icon" },
+    { "file": "icon-clock.svg", "glyph": "clock", "alt": "Clock icon" },
+    { "file": "icon-heart.svg", "glyph": "heart", "alt": "Heart icon" }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "page_type": "landing-page",
+  "status": "published",
+  "published_at": "2026-09-01T09:00:00.000Z",
+  "title": "Journal",
+  "fields": {
+    "headline": "Journal",
+    "subheadline": "Notes on process, design and running a small studio, written by the people who do the work. New posts every two or three weeks.",
+    "hero_image": "media:type-case-drawers.jpg",
+    "hero_image_alt": "A wooden cabinet of labelled letterpress type drawers",
+    "sections": [
+      {
+        "type": "latest_posts",
+        "fields": {
+          "heading": "Latest",
+          "limit": 6
+        }
+      },
+      {
+        "type": "latest_posts",
+        "fields": {
+          "heading": "Process",
+          "intro": "How we run workshops, price work and start projects.",
+          "category": "process",
+          "limit": 3
+        }
+      },
+      {
+        "type": "latest_posts",
+        "fields": {
+          "heading": "Case notes",
+          "intro": "The longer story behind a case study.",
+          "category": "case-notes",
+          "limit": 3
+        }
+      },
+      {
+        "type": "latest_posts",
+        "fields": {
+          "heading": "Design notes",
+          "intro": "Type, colour, words and systems.",
+          "category": "design-notes",
+          "limit": 3
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Journal | Northlight Studio",
+    "description": "Essays and case notes from Northlight Studio on brand workshops, pricing, wayfinding, design systems, content design and studio life.",
+    "og_image": "media:og-journal.png",
+    "og_image_alt": "Northlight Studio journal share image",
+    "schema_type": "Blog"
+  }
+}

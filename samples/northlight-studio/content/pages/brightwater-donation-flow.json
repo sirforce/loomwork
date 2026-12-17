@@ -1,0 +1,78 @@
+{
+  "page_type": "case-study",
+  "status": "published",
+  "published_at": "2025-10-07T09:00:00.000Z",
+  "title": "A donation flow that halved drop-off",
+  "fields": {
+    "client": "Brightwater Literacy Project",
+    "client_industry": "Nonprofit",
+    "year": 2025,
+    "headline": "A donation flow that halved drop-off",
+    "summary": "Brightwater Literacy Project trains volunteer reading tutors for children in Alder Bay. Most people who started its online donation form never finished it. We redesigned the flow, rewrote every word, and added monthly giving.",
+    "cover_image": "media:brightwater-poster.png",
+    "cover_image_alt": "Brightwater Literacy Project volunteer recruitment poster in blue and yellow",
+    "services": [
+      "@services/product-design",
+      "@services/brand-strategy"
+    ],
+    "team": [
+      "@team/sunniva-hale",
+      "@team/leo-brandt",
+      "@team/priya-sandoval",
+      "@team/wes-okafor"
+    ],
+    "challenge": "<p>Brightwater’s donation form had seven screens and nineteen fields, including a fax number. Seventy-one percent of people who started it left before paying, most of them on a phone. There was no way to give monthly, and the thank-you page was the payment processor’s default receipt.</p>",
+    "approach": "<p>We watched twelve people try to donate, half of them existing donors, on their own phones. Nobody missed the fax field. Most hesitated at the amount screen because the amounts meant nothing to them.</p>\n<p>The new flow has three screens: choose an amount, enter your details, and a thank-you that says what your gift will do. Each amount is tied to something real: $40 pays for a month of reading club at a named library. We cut the form to six fields and added a single “make it monthly” checkbox.</p>\n<p>Sunniva rewrote every word on the way, including error messages. “Invalid input” became “That card number looks one digit short.”</p>",
+    "outcome": "<p>Drop-off halved in the first three months, and monthly giving, which Brightwater had never offered, now provides a steady base for its tutor training budget. The same voice now runs through the volunteer recruitment posters and emails.</p>",
+    "results": [
+      {
+        "metric": "71% → 34%",
+        "label": "of donors abandoning the form",
+        "context": "First three months after launch compared with the three months before."
+      },
+      {
+        "metric": "412",
+        "label": "new monthly donors",
+        "context": "In the first year of monthly giving, averaging $22 a month."
+      },
+      {
+        "metric": "6",
+        "label": "form fields, down from 19",
+        "context": "Every removed field was checked with Brightwater’s finance and data teams."
+      }
+    ],
+    "gallery": [
+      "media:brightwater-flow.png",
+      "media:brightwater-identity.png",
+      "media:brightwater-poster.png",
+      "media:checklist-notebook.jpg"
+    ],
+    "gallery_alt": [
+      "Three phone screens of the Brightwater donation flow: choose an amount, your details, thank you",
+      "Brightwater identity sheet with the open book logo, blue and yellow swatches and Grotesk type",
+      "Brightwater poster reading One in five kids in Alder Bay can't read a bus timetable",
+      "Hand with a pen ticking off a handwritten checklist in a grid notebook"
+    ],
+    "deliverables": [
+      "Usability testing with twelve donors",
+      "Donation flow design",
+      "Rewritten form and error content",
+      "Monthly giving setup",
+      "Thank-you emails",
+      "Volunteer recruitment poster"
+    ],
+    "testimonial": "@testimonials/nell-prentiss",
+    "project_url": "https://brightwater.example/give",
+    "duration_weeks": 10,
+    "next_case_study": "@page/ostra-clayworks-shop"
+  },
+  "seo": {
+    "title": "Brightwater donation flow redesign | Northlight",
+    "description": "How usability testing with twelve donors cut a nonprofit’s donation form from seven screens to three and halved the number of people giving up.",
+    "og_image": "media:og-work-brightwater.png",
+    "og_image_alt": "Brightwater Literacy Project case study: A donation flow that halved drop-off",
+    "schema_type": "CreativeWork",
+    "answer": "Northlight redesigned Brightwater Literacy Project’s online donation form after testing it with twelve donors on their phones. We cut seven screens to three and nineteen fields to six, tied each amount to a real outcome, rewrote every message and added monthly giving. Abandonment fell from 71 to 34 percent and 412 people became monthly donors in a year.",
+    "focus_keyword": "brightwater literacy project"
+  }
+}

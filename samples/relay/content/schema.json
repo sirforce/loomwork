@@ -1,0 +1,2585 @@
+{
+  "page_types": [
+    {
+      "slug": "home",
+      "name": "Home page",
+      "schema": {
+        "fields": [
+          {
+            "name": "Headline",
+            "key": "headline",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Subheadline",
+            "key": "subheadline",
+            "type": "long_text"
+          },
+          {
+            "name": "Hero image",
+            "key": "hero_image",
+            "type": "media"
+          },
+          {
+            "name": "Hero image alt text",
+            "key": "hero_image_alt",
+            "type": "short_text"
+          },
+          {
+            "name": "Primary button label",
+            "key": "primary_cta_label",
+            "type": "short_text"
+          },
+          {
+            "name": "Primary button URL",
+            "key": "primary_cta_url",
+            "type": "short_text"
+          },
+          {
+            "name": "Secondary button label",
+            "key": "secondary_cta_label",
+            "type": "short_text"
+          },
+          {
+            "name": "Secondary button URL",
+            "key": "secondary_cta_url",
+            "type": "short_text"
+          },
+          {
+            "name": "Sections",
+            "key": "sections",
+            "type": "component_picker",
+            "components": [
+              "rich_text",
+              "feature_grid",
+              "image_text",
+              "gallery",
+              "stats",
+              "quote",
+              "cta_banner",
+              "faq_list",
+              "pricing_table",
+              "feature_list",
+              "comparison_table",
+              "logo_strip",
+              "testimonial_list",
+              "changelog_feed",
+              "screenshot",
+              "steps",
+              "guide_list"
+            ]
+          }
+        ],
+        "components": {
+          "rich_text": {
+            "name": "Rich text",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Body",
+                "key": "body",
+                "type": "wysiwyg",
+                "required": true
+              }
+            ]
+          },
+          "feature_grid": {
+            "name": "Feature grid",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Columns",
+                "key": "columns",
+                "type": "dropdown",
+                "options": [
+                  "2",
+                  "3",
+                  "4"
+                ],
+                "default": "3"
+              },
+              {
+                "name": "Items",
+                "key": "items",
+                "type": "repeater",
+                "fields": [
+                  {
+                    "name": "Icon",
+                    "key": "icon",
+                    "type": "media"
+                  },
+                  {
+                    "name": "Title",
+                    "key": "title",
+                    "type": "short_text",
+                    "required": true
+                  },
+                  {
+                    "name": "Text",
+                    "key": "text",
+                    "type": "long_text"
+                  },
+                  {
+                    "name": "Link URL",
+                    "key": "link_url",
+                    "type": "short_text"
+                  }
+                ]
+              }
+            ]
+          },
+          "image_text": {
+            "name": "Image and text",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Body",
+                "key": "body",
+                "type": "wysiwyg"
+              },
+              {
+                "name": "Image",
+                "key": "image",
+                "type": "media"
+              },
+              {
+                "name": "Image alt text",
+                "key": "image_alt",
+                "type": "short_text"
+              },
+              {
+                "name": "Image position",
+                "key": "image_position",
+                "type": "dropdown",
+                "options": [
+                  "left",
+                  "right"
+                ],
+                "default": "right"
+              },
+              {
+                "name": "Button label",
+                "key": "cta_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Button URL",
+                "key": "cta_url",
+                "type": "short_text"
+              }
+            ]
+          },
+          "gallery": {
+            "name": "Gallery",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Images",
+                "key": "images",
+                "type": "media",
+                "multiple": true
+              },
+              {
+                "name": "Images alt text",
+                "key": "images_alt",
+                "type": "short_text",
+                "multiple": true
+              },
+              {
+                "name": "Caption",
+                "key": "caption",
+                "type": "short_text"
+              }
+            ]
+          },
+          "stats": {
+            "name": "Stats",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Items",
+                "key": "items",
+                "type": "repeater",
+                "fields": [
+                  {
+                    "name": "Value",
+                    "key": "value",
+                    "type": "short_text",
+                    "required": true
+                  },
+                  {
+                    "name": "Label",
+                    "key": "label",
+                    "type": "short_text",
+                    "required": true
+                  }
+                ]
+              }
+            ]
+          },
+          "quote": {
+            "name": "Quote",
+            "fields": [
+              {
+                "name": "Quote",
+                "key": "quote",
+                "type": "long_text",
+                "required": true
+              },
+              {
+                "name": "Attribution",
+                "key": "attribution",
+                "type": "short_text"
+              },
+              {
+                "name": "Role",
+                "key": "role",
+                "type": "short_text"
+              },
+              {
+                "name": "Image",
+                "key": "image",
+                "type": "media"
+              }
+            ]
+          },
+          "cta_banner": {
+            "name": "Call to action",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text",
+                "required": true
+              },
+              {
+                "name": "Text",
+                "key": "text",
+                "type": "long_text"
+              },
+              {
+                "name": "Button label",
+                "key": "button_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Button URL",
+                "key": "button_url",
+                "type": "short_text"
+              },
+              {
+                "name": "Background",
+                "key": "background",
+                "type": "dropdown",
+                "options": [
+                  "primary",
+                  "accent",
+                  "dark",
+                  "light"
+                ],
+                "default": "primary"
+              }
+            ]
+          },
+          "faq_list": {
+            "name": "FAQ list",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Questions",
+                "key": "faqs",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "faqs",
+                "multiple": true
+              }
+            ]
+          },
+          "pricing_table": {
+            "name": "Pricing table",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Plans",
+                "key": "plans",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "plans",
+                "multiple": true,
+                "required": true
+              },
+              {
+                "name": "Billing note",
+                "key": "billing_note",
+                "type": "short_text"
+              },
+              {
+                "name": "Annual discount label",
+                "key": "annual_discount_label",
+                "type": "short_text"
+              }
+            ]
+          },
+          "feature_list": {
+            "name": "Feature list",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Features",
+                "key": "features",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "features",
+                "multiple": true,
+                "required": true
+              },
+              {
+                "name": "Layout",
+                "key": "layout",
+                "type": "dropdown",
+                "options": [
+                  "grid",
+                  "alternating"
+                ],
+                "default": "grid"
+              }
+            ]
+          },
+          "comparison_table": {
+            "name": "Comparison table",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Columns (first is us)",
+                "key": "columns",
+                "type": "short_text",
+                "multiple": true
+              },
+              {
+                "name": "Rows",
+                "key": "rows",
+                "type": "repeater",
+                "fields": [
+                  {
+                    "name": "Capability",
+                    "key": "capability",
+                    "type": "short_text",
+                    "required": true
+                  },
+                  {
+                    "name": "Values (one per column)",
+                    "key": "values",
+                    "type": "short_text",
+                    "multiple": true
+                  },
+                  {
+                    "name": "Note",
+                    "key": "note",
+                    "type": "short_text"
+                  }
+                ]
+              },
+              {
+                "name": "Footnote",
+                "key": "footnote",
+                "type": "long_text"
+              }
+            ]
+          },
+          "logo_strip": {
+            "name": "Customer logo strip",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Customers",
+                "key": "customers",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "customers",
+                "multiple": true,
+                "required": true
+              }
+            ]
+          },
+          "testimonial_list": {
+            "name": "Testimonials",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Customers (their quotes)",
+                "key": "customers",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "customers",
+                "multiple": true,
+                "required": true
+              }
+            ]
+          },
+          "changelog_feed": {
+            "name": "Changelog feed",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Entries",
+                "key": "entries",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "changelog",
+                "multiple": true,
+                "required": true
+              },
+              {
+                "name": "Subscribe label",
+                "key": "subscribe_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Subscribe URL",
+                "key": "subscribe_url",
+                "type": "short_text"
+              }
+            ]
+          },
+          "screenshot": {
+            "name": "Screenshot",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Image",
+                "key": "image",
+                "type": "media",
+                "required": true
+              },
+              {
+                "name": "Image alt text",
+                "key": "image_alt",
+                "type": "short_text"
+              },
+              {
+                "name": "Caption",
+                "key": "caption",
+                "type": "short_text"
+              },
+              {
+                "name": "Frame",
+                "key": "frame",
+                "type": "dropdown",
+                "options": [
+                  "browser",
+                  "phone",
+                  "none"
+                ],
+                "default": "browser"
+              }
+            ]
+          },
+          "steps": {
+            "name": "Steps",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Steps",
+                "key": "steps",
+                "type": "repeater",
+                "fields": [
+                  {
+                    "name": "Title",
+                    "key": "title",
+                    "type": "short_text",
+                    "required": true
+                  },
+                  {
+                    "name": "Text",
+                    "key": "text",
+                    "type": "long_text"
+                  },
+                  {
+                    "name": "Icon",
+                    "key": "icon",
+                    "type": "media"
+                  }
+                ]
+              }
+            ]
+          },
+          "guide_list": {
+            "name": "Guide list",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Guides",
+                "key": "guides",
+                "type": "reference",
+                "reference_type": "page",
+                "page_type": "guide",
+                "multiple": true,
+                "required": true
+              }
+            ]
+          }
+        },
+        "seo": {
+          "url_pattern": "/",
+          "title_template": "{site_name}: {title}",
+          "schema_type": "WebPage",
+          "json_ld_map": {
+            "headline": "fields.headline",
+            "description": "fields.subheadline",
+            "image": "fields.hero_image"
+          },
+          "og_type": "website",
+          "sitemap": {
+            "include": true,
+            "changefreq": "weekly",
+            "priority": 1
+          },
+          "description_field": "fields.subheadline",
+          "image_field": "fields.hero_image"
+        }
+      }
+    },
+    {
+      "slug": "landing-page",
+      "name": "Landing page",
+      "schema": {
+        "fields": [
+          {
+            "name": "Headline",
+            "key": "headline",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Subheadline",
+            "key": "subheadline",
+            "type": "long_text"
+          },
+          {
+            "name": "Hero image",
+            "key": "hero_image",
+            "type": "media"
+          },
+          {
+            "name": "Hero image alt text",
+            "key": "hero_image_alt",
+            "type": "short_text"
+          },
+          {
+            "name": "Primary button label",
+            "key": "primary_cta_label",
+            "type": "short_text"
+          },
+          {
+            "name": "Primary button URL",
+            "key": "primary_cta_url",
+            "type": "short_text"
+          },
+          {
+            "name": "Secondary button label",
+            "key": "secondary_cta_label",
+            "type": "short_text"
+          },
+          {
+            "name": "Secondary button URL",
+            "key": "secondary_cta_url",
+            "type": "short_text"
+          },
+          {
+            "name": "Sections",
+            "key": "sections",
+            "type": "component_picker",
+            "components": [
+              "rich_text",
+              "feature_grid",
+              "image_text",
+              "gallery",
+              "stats",
+              "quote",
+              "cta_banner",
+              "faq_list",
+              "pricing_table",
+              "feature_list",
+              "comparison_table",
+              "logo_strip",
+              "testimonial_list",
+              "changelog_feed",
+              "screenshot",
+              "steps",
+              "guide_list"
+            ]
+          }
+        ],
+        "components": {
+          "rich_text": {
+            "name": "Rich text",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Body",
+                "key": "body",
+                "type": "wysiwyg",
+                "required": true
+              }
+            ]
+          },
+          "feature_grid": {
+            "name": "Feature grid",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Columns",
+                "key": "columns",
+                "type": "dropdown",
+                "options": [
+                  "2",
+                  "3",
+                  "4"
+                ],
+                "default": "3"
+              },
+              {
+                "name": "Items",
+                "key": "items",
+                "type": "repeater",
+                "fields": [
+                  {
+                    "name": "Icon",
+                    "key": "icon",
+                    "type": "media"
+                  },
+                  {
+                    "name": "Title",
+                    "key": "title",
+                    "type": "short_text",
+                    "required": true
+                  },
+                  {
+                    "name": "Text",
+                    "key": "text",
+                    "type": "long_text"
+                  },
+                  {
+                    "name": "Link URL",
+                    "key": "link_url",
+                    "type": "short_text"
+                  }
+                ]
+              }
+            ]
+          },
+          "image_text": {
+            "name": "Image and text",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Body",
+                "key": "body",
+                "type": "wysiwyg"
+              },
+              {
+                "name": "Image",
+                "key": "image",
+                "type": "media"
+              },
+              {
+                "name": "Image alt text",
+                "key": "image_alt",
+                "type": "short_text"
+              },
+              {
+                "name": "Image position",
+                "key": "image_position",
+                "type": "dropdown",
+                "options": [
+                  "left",
+                  "right"
+                ],
+                "default": "right"
+              },
+              {
+                "name": "Button label",
+                "key": "cta_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Button URL",
+                "key": "cta_url",
+                "type": "short_text"
+              }
+            ]
+          },
+          "gallery": {
+            "name": "Gallery",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Images",
+                "key": "images",
+                "type": "media",
+                "multiple": true
+              },
+              {
+                "name": "Images alt text",
+                "key": "images_alt",
+                "type": "short_text",
+                "multiple": true
+              },
+              {
+                "name": "Caption",
+                "key": "caption",
+                "type": "short_text"
+              }
+            ]
+          },
+          "stats": {
+            "name": "Stats",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Items",
+                "key": "items",
+                "type": "repeater",
+                "fields": [
+                  {
+                    "name": "Value",
+                    "key": "value",
+                    "type": "short_text",
+                    "required": true
+                  },
+                  {
+                    "name": "Label",
+                    "key": "label",
+                    "type": "short_text",
+                    "required": true
+                  }
+                ]
+              }
+            ]
+          },
+          "quote": {
+            "name": "Quote",
+            "fields": [
+              {
+                "name": "Quote",
+                "key": "quote",
+                "type": "long_text",
+                "required": true
+              },
+              {
+                "name": "Attribution",
+                "key": "attribution",
+                "type": "short_text"
+              },
+              {
+                "name": "Role",
+                "key": "role",
+                "type": "short_text"
+              },
+              {
+                "name": "Image",
+                "key": "image",
+                "type": "media"
+              }
+            ]
+          },
+          "cta_banner": {
+            "name": "Call to action",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text",
+                "required": true
+              },
+              {
+                "name": "Text",
+                "key": "text",
+                "type": "long_text"
+              },
+              {
+                "name": "Button label",
+                "key": "button_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Button URL",
+                "key": "button_url",
+                "type": "short_text"
+              },
+              {
+                "name": "Background",
+                "key": "background",
+                "type": "dropdown",
+                "options": [
+                  "primary",
+                  "accent",
+                  "dark",
+                  "light"
+                ],
+                "default": "primary"
+              }
+            ]
+          },
+          "faq_list": {
+            "name": "FAQ list",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Questions",
+                "key": "faqs",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "faqs",
+                "multiple": true
+              }
+            ]
+          },
+          "pricing_table": {
+            "name": "Pricing table",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Plans",
+                "key": "plans",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "plans",
+                "multiple": true,
+                "required": true
+              },
+              {
+                "name": "Billing note",
+                "key": "billing_note",
+                "type": "short_text"
+              },
+              {
+                "name": "Annual discount label",
+                "key": "annual_discount_label",
+                "type": "short_text"
+              }
+            ]
+          },
+          "feature_list": {
+            "name": "Feature list",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Features",
+                "key": "features",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "features",
+                "multiple": true,
+                "required": true
+              },
+              {
+                "name": "Layout",
+                "key": "layout",
+                "type": "dropdown",
+                "options": [
+                  "grid",
+                  "alternating"
+                ],
+                "default": "grid"
+              }
+            ]
+          },
+          "comparison_table": {
+            "name": "Comparison table",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Columns (first is us)",
+                "key": "columns",
+                "type": "short_text",
+                "multiple": true
+              },
+              {
+                "name": "Rows",
+                "key": "rows",
+                "type": "repeater",
+                "fields": [
+                  {
+                    "name": "Capability",
+                    "key": "capability",
+                    "type": "short_text",
+                    "required": true
+                  },
+                  {
+                    "name": "Values (one per column)",
+                    "key": "values",
+                    "type": "short_text",
+                    "multiple": true
+                  },
+                  {
+                    "name": "Note",
+                    "key": "note",
+                    "type": "short_text"
+                  }
+                ]
+              },
+              {
+                "name": "Footnote",
+                "key": "footnote",
+                "type": "long_text"
+              }
+            ]
+          },
+          "logo_strip": {
+            "name": "Customer logo strip",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Customers",
+                "key": "customers",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "customers",
+                "multiple": true,
+                "required": true
+              }
+            ]
+          },
+          "testimonial_list": {
+            "name": "Testimonials",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Customers (their quotes)",
+                "key": "customers",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "customers",
+                "multiple": true,
+                "required": true
+              }
+            ]
+          },
+          "changelog_feed": {
+            "name": "Changelog feed",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Entries",
+                "key": "entries",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "changelog",
+                "multiple": true,
+                "required": true
+              },
+              {
+                "name": "Subscribe label",
+                "key": "subscribe_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Subscribe URL",
+                "key": "subscribe_url",
+                "type": "short_text"
+              }
+            ]
+          },
+          "screenshot": {
+            "name": "Screenshot",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Image",
+                "key": "image",
+                "type": "media",
+                "required": true
+              },
+              {
+                "name": "Image alt text",
+                "key": "image_alt",
+                "type": "short_text"
+              },
+              {
+                "name": "Caption",
+                "key": "caption",
+                "type": "short_text"
+              },
+              {
+                "name": "Frame",
+                "key": "frame",
+                "type": "dropdown",
+                "options": [
+                  "browser",
+                  "phone",
+                  "none"
+                ],
+                "default": "browser"
+              }
+            ]
+          },
+          "steps": {
+            "name": "Steps",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Steps",
+                "key": "steps",
+                "type": "repeater",
+                "fields": [
+                  {
+                    "name": "Title",
+                    "key": "title",
+                    "type": "short_text",
+                    "required": true
+                  },
+                  {
+                    "name": "Text",
+                    "key": "text",
+                    "type": "long_text"
+                  },
+                  {
+                    "name": "Icon",
+                    "key": "icon",
+                    "type": "media"
+                  }
+                ]
+              }
+            ]
+          },
+          "guide_list": {
+            "name": "Guide list",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Guides",
+                "key": "guides",
+                "type": "reference",
+                "reference_type": "page",
+                "page_type": "guide",
+                "multiple": true,
+                "required": true
+              }
+            ]
+          }
+        },
+        "seo": {
+          "url_pattern": "/{slug}",
+          "title_template": "{title} | {site_name}",
+          "schema_type": "WebPage",
+          "json_ld_map": {
+            "headline": "fields.headline",
+            "description": "fields.subheadline",
+            "image": "fields.hero_image"
+          },
+          "og_type": "website",
+          "sitemap": {
+            "include": true,
+            "changefreq": "monthly",
+            "priority": 0.8
+          },
+          "description_field": "fields.subheadline",
+          "image_field": "fields.hero_image"
+        }
+      }
+    },
+    {
+      "slug": "contact-page",
+      "name": "Contact page",
+      "schema": {
+        "fields": [
+          {
+            "name": "Headline",
+            "key": "headline",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Intro",
+            "key": "intro",
+            "type": "long_text"
+          },
+          {
+            "name": "Email",
+            "key": "email",
+            "type": "short_text"
+          },
+          {
+            "name": "Phone",
+            "key": "phone",
+            "type": "short_text"
+          },
+          {
+            "name": "Address",
+            "key": "address",
+            "type": "long_text"
+          },
+          {
+            "name": "Opening hours",
+            "key": "hours",
+            "type": "long_text"
+          },
+          {
+            "name": "Map or location image",
+            "key": "map_image",
+            "type": "media"
+          },
+          {
+            "name": "Map image alt text",
+            "key": "map_image_alt",
+            "type": "short_text"
+          },
+          {
+            "name": "Form heading",
+            "key": "form_heading",
+            "type": "short_text"
+          },
+          {
+            "name": "Form intro",
+            "key": "form_intro",
+            "type": "long_text"
+          },
+          {
+            "name": "Form topics",
+            "key": "form_topics",
+            "type": "short_text",
+            "multiple": true
+          },
+          {
+            "name": "Sections",
+            "key": "sections",
+            "type": "component_picker",
+            "components": [
+              "rich_text",
+              "feature_grid",
+              "image_text",
+              "gallery",
+              "stats",
+              "quote",
+              "cta_banner",
+              "faq_list",
+              "steps",
+              "logo_strip",
+              "testimonial_list",
+              "screenshot"
+            ]
+          }
+        ],
+        "components": {
+          "rich_text": {
+            "name": "Rich text",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Body",
+                "key": "body",
+                "type": "wysiwyg",
+                "required": true
+              }
+            ]
+          },
+          "feature_grid": {
+            "name": "Feature grid",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Columns",
+                "key": "columns",
+                "type": "dropdown",
+                "options": [
+                  "2",
+                  "3",
+                  "4"
+                ],
+                "default": "3"
+              },
+              {
+                "name": "Items",
+                "key": "items",
+                "type": "repeater",
+                "fields": [
+                  {
+                    "name": "Icon",
+                    "key": "icon",
+                    "type": "media"
+                  },
+                  {
+                    "name": "Title",
+                    "key": "title",
+                    "type": "short_text",
+                    "required": true
+                  },
+                  {
+                    "name": "Text",
+                    "key": "text",
+                    "type": "long_text"
+                  },
+                  {
+                    "name": "Link URL",
+                    "key": "link_url",
+                    "type": "short_text"
+                  }
+                ]
+              }
+            ]
+          },
+          "image_text": {
+            "name": "Image and text",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Body",
+                "key": "body",
+                "type": "wysiwyg"
+              },
+              {
+                "name": "Image",
+                "key": "image",
+                "type": "media"
+              },
+              {
+                "name": "Image alt text",
+                "key": "image_alt",
+                "type": "short_text"
+              },
+              {
+                "name": "Image position",
+                "key": "image_position",
+                "type": "dropdown",
+                "options": [
+                  "left",
+                  "right"
+                ],
+                "default": "right"
+              },
+              {
+                "name": "Button label",
+                "key": "cta_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Button URL",
+                "key": "cta_url",
+                "type": "short_text"
+              }
+            ]
+          },
+          "gallery": {
+            "name": "Gallery",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Images",
+                "key": "images",
+                "type": "media",
+                "multiple": true
+              },
+              {
+                "name": "Images alt text",
+                "key": "images_alt",
+                "type": "short_text",
+                "multiple": true
+              },
+              {
+                "name": "Caption",
+                "key": "caption",
+                "type": "short_text"
+              }
+            ]
+          },
+          "stats": {
+            "name": "Stats",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Items",
+                "key": "items",
+                "type": "repeater",
+                "fields": [
+                  {
+                    "name": "Value",
+                    "key": "value",
+                    "type": "short_text",
+                    "required": true
+                  },
+                  {
+                    "name": "Label",
+                    "key": "label",
+                    "type": "short_text",
+                    "required": true
+                  }
+                ]
+              }
+            ]
+          },
+          "quote": {
+            "name": "Quote",
+            "fields": [
+              {
+                "name": "Quote",
+                "key": "quote",
+                "type": "long_text",
+                "required": true
+              },
+              {
+                "name": "Attribution",
+                "key": "attribution",
+                "type": "short_text"
+              },
+              {
+                "name": "Role",
+                "key": "role",
+                "type": "short_text"
+              },
+              {
+                "name": "Image",
+                "key": "image",
+                "type": "media"
+              }
+            ]
+          },
+          "cta_banner": {
+            "name": "Call to action",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text",
+                "required": true
+              },
+              {
+                "name": "Text",
+                "key": "text",
+                "type": "long_text"
+              },
+              {
+                "name": "Button label",
+                "key": "button_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Button URL",
+                "key": "button_url",
+                "type": "short_text"
+              },
+              {
+                "name": "Background",
+                "key": "background",
+                "type": "dropdown",
+                "options": [
+                  "primary",
+                  "accent",
+                  "dark",
+                  "light"
+                ],
+                "default": "primary"
+              }
+            ]
+          },
+          "faq_list": {
+            "name": "FAQ list",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Questions",
+                "key": "faqs",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "faqs",
+                "multiple": true
+              }
+            ]
+          },
+          "steps": {
+            "name": "Steps",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Steps",
+                "key": "steps",
+                "type": "repeater",
+                "fields": [
+                  {
+                    "name": "Title",
+                    "key": "title",
+                    "type": "short_text",
+                    "required": true
+                  },
+                  {
+                    "name": "Text",
+                    "key": "text",
+                    "type": "long_text"
+                  },
+                  {
+                    "name": "Icon",
+                    "key": "icon",
+                    "type": "media"
+                  }
+                ]
+              }
+            ]
+          },
+          "logo_strip": {
+            "name": "Customer logo strip",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Customers",
+                "key": "customers",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "customers",
+                "multiple": true,
+                "required": true
+              }
+            ]
+          },
+          "testimonial_list": {
+            "name": "Testimonials",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Customers (their quotes)",
+                "key": "customers",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "customers",
+                "multiple": true,
+                "required": true
+              }
+            ]
+          },
+          "screenshot": {
+            "name": "Screenshot",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Image",
+                "key": "image",
+                "type": "media",
+                "required": true
+              },
+              {
+                "name": "Image alt text",
+                "key": "image_alt",
+                "type": "short_text"
+              },
+              {
+                "name": "Caption",
+                "key": "caption",
+                "type": "short_text"
+              },
+              {
+                "name": "Frame",
+                "key": "frame",
+                "type": "dropdown",
+                "options": [
+                  "browser",
+                  "phone",
+                  "none"
+                ],
+                "default": "browser"
+              }
+            ]
+          }
+        },
+        "seo": {
+          "url_pattern": "/{slug}",
+          "title_template": "{title} | {site_name}",
+          "schema_type": "ContactPage",
+          "json_ld_map": {
+            "headline": "fields.headline",
+            "description": "fields.intro",
+            "email": "fields.email",
+            "telephone": "fields.phone"
+          },
+          "og_type": "website",
+          "sitemap": {
+            "include": true,
+            "changefreq": "monthly",
+            "priority": 0.6
+          },
+          "description_field": "fields.intro",
+          "image_field": "fields.map_image"
+        }
+      }
+    },
+    {
+      "slug": "guide",
+      "name": "Guide",
+      "schema": {
+        "fields": [
+          {
+            "name": "Headline",
+            "key": "headline",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Summary",
+            "key": "summary",
+            "type": "long_text",
+            "required": true
+          },
+          {
+            "name": "Audience",
+            "key": "audience",
+            "type": "dropdown",
+            "options": [
+              "admins",
+              "managers",
+              "staff"
+            ],
+            "required": true
+          },
+          {
+            "name": "Difficulty",
+            "key": "difficulty",
+            "type": "dropdown",
+            "options": [
+              "beginner",
+              "intermediate",
+              "advanced"
+            ],
+            "default": "beginner"
+          },
+          {
+            "name": "Time to complete (minutes)",
+            "key": "time_minutes",
+            "type": "number",
+            "min": 1
+          },
+          {
+            "name": "Hero image",
+            "key": "hero_image",
+            "type": "media"
+          },
+          {
+            "name": "Hero image alt text",
+            "key": "hero_image_alt",
+            "type": "short_text"
+          },
+          {
+            "name": "Before you start",
+            "key": "prerequisites",
+            "type": "short_text",
+            "multiple": true
+          },
+          {
+            "name": "Steps",
+            "key": "steps",
+            "type": "repeater",
+            "fields": [
+              {
+                "name": "Title",
+                "key": "title",
+                "type": "short_text",
+                "required": true
+              },
+              {
+                "name": "Text",
+                "key": "text",
+                "type": "wysiwyg",
+                "required": true
+              },
+              {
+                "name": "Image",
+                "key": "image",
+                "type": "media"
+              },
+              {
+                "name": "Image alt text",
+                "key": "image_alt",
+                "type": "short_text"
+              }
+            ]
+          },
+          {
+            "name": "Tips and troubleshooting",
+            "key": "tips",
+            "type": "wysiwyg"
+          },
+          {
+            "name": "Related features",
+            "key": "related_features",
+            "type": "reference",
+            "reference_type": "collection",
+            "collection_key": "features",
+            "multiple": true
+          },
+          {
+            "name": "Related guides",
+            "key": "related_guides",
+            "type": "reference",
+            "reference_type": "page",
+            "page_type": "guide",
+            "multiple": true
+          }
+        ],
+        "components": {},
+        "seo": {
+          "url_pattern": "/guides/{slug}",
+          "title_template": "{title} | Relay guides",
+          "schema_type": "HowTo",
+          "json_ld_map": {
+            "name": "fields.headline",
+            "description": "fields.summary",
+            "image": "fields.hero_image"
+          },
+          "og_type": "article",
+          "sitemap": {
+            "include": true,
+            "changefreq": "monthly",
+            "priority": 0.7
+          },
+          "description_field": "fields.summary",
+          "image_field": "fields.hero_image"
+        }
+      }
+    }
+  ],
+  "collections": [
+    {
+      "key": "plans",
+      "name": "Plans",
+      "schema": {
+        "fields": [
+          {
+            "name": "Name",
+            "key": "name",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Slug",
+            "key": "slug",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Tagline",
+            "key": "tagline",
+            "type": "short_text"
+          },
+          {
+            "name": "Monthly price per user (billed monthly)",
+            "key": "monthly_price",
+            "type": "number",
+            "min": 0
+          },
+          {
+            "name": "Price per user per month (billed annually)",
+            "key": "annual_price_per_month",
+            "type": "number",
+            "min": 0
+          },
+          {
+            "name": "Currency (ISO 4217)",
+            "key": "currency",
+            "type": "short_text"
+          },
+          {
+            "name": "Price note (shown instead of a price when set)",
+            "key": "price_note",
+            "type": "short_text"
+          },
+          {
+            "name": "Billing unit",
+            "key": "billing_unit",
+            "type": "short_text"
+          },
+          {
+            "name": "Seat limit (0 means no limit)",
+            "key": "seat_limit",
+            "type": "number",
+            "min": 0
+          },
+          {
+            "name": "Location limit (0 means no limit)",
+            "key": "locations_limit",
+            "type": "number",
+            "min": 0
+          },
+          {
+            "name": "Included features",
+            "key": "features_included",
+            "type": "short_text",
+            "multiple": true
+          },
+          {
+            "name": "Highlighted",
+            "key": "highlighted",
+            "type": "boolean",
+            "default": false
+          },
+          {
+            "name": "Button label",
+            "key": "cta_label",
+            "type": "short_text"
+          },
+          {
+            "name": "Button URL",
+            "key": "cta_url",
+            "type": "short_text"
+          },
+          {
+            "name": "Sort order",
+            "key": "sort_order",
+            "type": "number"
+          }
+        ],
+        "seo": {
+          "url_pattern": "/pricing#{fields.slug}",
+          "title_template": "Relay {fields.name} plan | {site_name}",
+          "schema_type": "Offer",
+          "json_ld_map": {
+            "name": "fields.name",
+            "description": "fields.tagline",
+            "price": "fields.monthly_price",
+            "priceCurrency": "fields.currency",
+            "url": "fields.cta_url"
+          },
+          "og_type": "website",
+          "sitemap": {
+            "include": false
+          },
+          "description_field": "fields.tagline"
+        }
+      }
+    },
+    {
+      "key": "features",
+      "name": "Features",
+      "schema": {
+        "fields": [
+          {
+            "name": "Name",
+            "key": "name",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Slug",
+            "key": "slug",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Tagline",
+            "key": "tagline",
+            "type": "short_text"
+          },
+          {
+            "name": "Summary",
+            "key": "summary",
+            "type": "long_text",
+            "required": true
+          },
+          {
+            "name": "Body",
+            "key": "body",
+            "type": "wysiwyg"
+          },
+          {
+            "name": "Icon",
+            "key": "icon",
+            "type": "media"
+          },
+          {
+            "name": "Screenshot",
+            "key": "screenshot",
+            "type": "media"
+          },
+          {
+            "name": "Screenshot alt text",
+            "key": "screenshot_alt",
+            "type": "short_text"
+          },
+          {
+            "name": "Category",
+            "key": "category",
+            "type": "dropdown",
+            "options": [
+              "scheduling",
+              "team",
+              "time-and-pay",
+              "admin",
+              "integrations"
+            ]
+          },
+          {
+            "name": "Available on",
+            "key": "available_on",
+            "type": "reference",
+            "reference_type": "collection",
+            "collection_key": "plans",
+            "multiple": true
+          },
+          {
+            "name": "Sort order",
+            "key": "sort_order",
+            "type": "number"
+          }
+        ],
+        "seo": {
+          "url_pattern": "/features/{fields.slug}",
+          "title_template": "{fields.name} | {site_name}",
+          "schema_type": "WebPage",
+          "json_ld_map": {
+            "name": "fields.name",
+            "description": "fields.summary",
+            "image": "fields.screenshot"
+          },
+          "og_type": "website",
+          "sitemap": {
+            "include": true,
+            "changefreq": "monthly",
+            "priority": 0.7
+          },
+          "description_field": "fields.summary",
+          "image_field": "fields.screenshot"
+        }
+      }
+    },
+    {
+      "key": "changelog",
+      "name": "Changelog",
+      "schema": {
+        "fields": [
+          {
+            "name": "Title",
+            "key": "title",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Slug",
+            "key": "slug",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Version",
+            "key": "version",
+            "type": "short_text"
+          },
+          {
+            "name": "Release date",
+            "key": "date",
+            "type": "date",
+            "required": true
+          },
+          {
+            "name": "Kind",
+            "key": "kind",
+            "type": "dropdown",
+            "options": [
+              "new",
+              "improved",
+              "fixed"
+            ],
+            "required": true
+          },
+          {
+            "name": "Summary",
+            "key": "summary",
+            "type": "long_text",
+            "required": true
+          },
+          {
+            "name": "Body",
+            "key": "body",
+            "type": "wysiwyg"
+          },
+          {
+            "name": "Feature",
+            "key": "feature",
+            "type": "reference",
+            "reference_type": "collection",
+            "collection_key": "features"
+          },
+          {
+            "name": "Image",
+            "key": "image",
+            "type": "media"
+          },
+          {
+            "name": "Image alt text",
+            "key": "image_alt",
+            "type": "short_text"
+          }
+        ],
+        "seo": {
+          "url_pattern": "/changelog/{fields.slug}",
+          "title_template": "{fields.title} | Relay changelog",
+          "schema_type": "TechArticle",
+          "json_ld_map": {
+            "headline": "fields.title",
+            "datePublished": "fields.date",
+            "description": "fields.summary",
+            "image": "fields.image",
+            "version": "fields.version"
+          },
+          "og_type": "article",
+          "sitemap": {
+            "include": true,
+            "changefreq": "yearly",
+            "priority": 0.4
+          },
+          "description_field": "fields.summary",
+          "image_field": "fields.image"
+        }
+      }
+    },
+    {
+      "key": "customers",
+      "name": "Customers",
+      "schema": {
+        "fields": [
+          {
+            "name": "Name",
+            "key": "name",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Slug",
+            "key": "slug",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Industry",
+            "key": "industry",
+            "type": "dropdown",
+            "options": [
+              "healthcare",
+              "restaurants",
+              "retail",
+              "warehousing",
+              "senior-care",
+              "leisure"
+            ],
+            "required": true
+          },
+          {
+            "name": "Logo",
+            "key": "logo",
+            "type": "media"
+          },
+          {
+            "name": "Location",
+            "key": "location",
+            "type": "short_text"
+          },
+          {
+            "name": "Team size",
+            "key": "team_size",
+            "type": "number",
+            "min": 1
+          },
+          {
+            "name": "Number of sites",
+            "key": "sites",
+            "type": "number",
+            "min": 1
+          },
+          {
+            "name": "Summary",
+            "key": "summary",
+            "type": "long_text"
+          },
+          {
+            "name": "Quote",
+            "key": "quote",
+            "type": "long_text"
+          },
+          {
+            "name": "Quote by",
+            "key": "quote_person",
+            "type": "short_text"
+          },
+          {
+            "name": "Quote by (role)",
+            "key": "quote_role",
+            "type": "short_text"
+          },
+          {
+            "name": "Quote avatar",
+            "key": "quote_avatar",
+            "type": "media"
+          },
+          {
+            "name": "Result metric",
+            "key": "result_metric",
+            "type": "short_text"
+          },
+          {
+            "name": "Result label",
+            "key": "result_label",
+            "type": "short_text"
+          },
+          {
+            "name": "Story URL",
+            "key": "story_url",
+            "type": "short_text"
+          }
+        ],
+        "seo": {
+          "url_pattern": "/customers#{fields.slug}",
+          "title_template": "{fields.name} | Relay customers",
+          "schema_type": "Organization",
+          "json_ld_map": {
+            "name": "fields.name",
+            "logo": "fields.logo",
+            "description": "fields.summary",
+            "address": "fields.location"
+          },
+          "og_type": "website",
+          "sitemap": {
+            "include": false
+          },
+          "description_field": "fields.summary",
+          "image_field": "fields.logo"
+        }
+      }
+    },
+    {
+      "key": "faqs",
+      "name": "FAQs",
+      "schema": {
+        "fields": [
+          {
+            "name": "Question",
+            "key": "question",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Slug",
+            "key": "slug",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Answer",
+            "key": "answer",
+            "type": "wysiwyg",
+            "required": true
+          },
+          {
+            "name": "Topic",
+            "key": "topic",
+            "type": "dropdown",
+            "options": [
+              "billing",
+              "security",
+              "setup",
+              "mobile",
+              "integrations",
+              "data"
+            ],
+            "default": "setup"
+          },
+          {
+            "name": "Sort order",
+            "key": "sort_order",
+            "type": "number"
+          }
+        ],
+        "seo": {
+          "url_pattern": "/faq#{fields.slug}",
+          "title_template": "{fields.question} | {site_name}",
+          "schema_type": "Question",
+          "json_ld_map": {
+            "name": "fields.question",
+            "acceptedAnswer.text": "fields.answer"
+          },
+          "og_type": "website",
+          "sitemap": {
+            "include": false
+          },
+          "description_field": "fields.answer"
+        }
+      }
+    },
+    {
+      "key": "product-categories",
+      "name": "Product categories",
+      "schema": {
+        "fields": [
+          {
+            "name": "Title",
+            "key": "title",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Slug",
+            "key": "slug",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Description",
+            "key": "description",
+            "type": "long_text"
+          },
+          {
+            "name": "Image",
+            "key": "image",
+            "type": "media"
+          }
+        ],
+        "seo": {
+          "url_pattern": "/shop/category/{fields.slug}",
+          "title_template": "{fields.title} | {site_name}",
+          "schema_type": "CollectionPage",
+          "json_ld_map": {
+            "name": "fields.title",
+            "description": "fields.description"
+          },
+          "og_type": "website",
+          "sitemap": {
+            "include": true,
+            "changefreq": "weekly",
+            "priority": 0.6
+          },
+          "description_field": "fields.description",
+          "image_field": "fields.image"
+        }
+      }
+    },
+    {
+      "key": "products",
+      "name": "Products",
+      "schema": {
+        "fields": [
+          {
+            "name": "Title",
+            "key": "title",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Slug",
+            "key": "slug",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Summary",
+            "key": "summary",
+            "type": "long_text"
+          },
+          {
+            "name": "Description",
+            "key": "description",
+            "type": "wysiwyg"
+          },
+          {
+            "name": "Images",
+            "key": "images",
+            "type": "media",
+            "multiple": true
+          },
+          {
+            "name": "Image alt text",
+            "key": "image_alt",
+            "type": "short_text"
+          },
+          {
+            "name": "Category",
+            "key": "category",
+            "type": "reference",
+            "reference_type": "collection",
+            "collection_key": "product-categories"
+          },
+          {
+            "name": "Related products",
+            "key": "related",
+            "type": "reference",
+            "reference_type": "collection",
+            "collection_key": "products",
+            "multiple": true
+          },
+          {
+            "name": "Status",
+            "key": "status",
+            "type": "dropdown",
+            "options": [
+              "active",
+              "archived"
+            ],
+            "default": "active"
+          },
+          {
+            "name": "Variants",
+            "key": "variants",
+            "type": "repeater",
+            "fields": [
+              {
+                "name": "SKU",
+                "key": "sku",
+                "type": "short_text",
+                "required": true
+              },
+              {
+                "name": "Title",
+                "key": "title",
+                "type": "short_text"
+              },
+              {
+                "name": "Options",
+                "key": "options",
+                "type": "repeater",
+                "fields": [
+                  {
+                    "name": "Option",
+                    "key": "name",
+                    "type": "short_text",
+                    "required": true
+                  },
+                  {
+                    "name": "Value",
+                    "key": "value",
+                    "type": "short_text",
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "name": "Price",
+                "key": "price",
+                "type": "number",
+                "required": true,
+                "min": 0,
+                "format": "money"
+              },
+              {
+                "name": "Compare-at price",
+                "key": "compare_at_price",
+                "type": "number",
+                "min": 0,
+                "format": "money"
+              },
+              {
+                "name": "Currency (ISO 4217, e.g. USD)",
+                "key": "currency",
+                "type": "short_text",
+                "required": true
+              },
+              {
+                "name": "Stock (blank for untracked)",
+                "key": "stock",
+                "type": "number",
+                "min": 0
+              },
+              {
+                "name": "Weight (g)",
+                "key": "weight_grams",
+                "type": "number",
+                "min": 0
+              },
+              {
+                "name": "Image",
+                "key": "image",
+                "type": "media"
+              },
+              {
+                "name": "Shopify variant id",
+                "key": "shopify_variant_id",
+                "type": "short_text"
+              }
+            ]
+          }
+        ],
+        "seo": {
+          "url_pattern": "/shop/{fields.slug}",
+          "title_template": "{fields.title} | {site_name}",
+          "schema_type": "Product",
+          "json_ld_map": {
+            "name": "fields.title",
+            "description": "fields.summary",
+            "image": "fields.images"
+          },
+          "og_type": "product",
+          "sitemap": {
+            "include": true,
+            "changefreq": "weekly",
+            "priority": 0.8
+          },
+          "description_field": "fields.summary",
+          "image_field": "fields.images"
+        }
+      }
+    }
+  ]
+}

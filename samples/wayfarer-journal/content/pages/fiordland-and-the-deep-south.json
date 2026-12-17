@@ -1,0 +1,182 @@
+{
+  "page_type": "itinerary",
+  "title": "Fiordland and the deep south",
+  "fields": {
+    "summary": "Ten days by road from Queenstown into Fiordland and down to the wild southern coast: Glenorchy and the Routeburn valley, Milford and Doubtful Sounds, the Southern Scenic Route and the Catlins, ending in Dunedin. Rain is part of the plan.",
+    "hero_image": "media:fiordland-mitre-peak.jpg",
+    "hero_image_alt": "A steep forested peak rising from the dark water of Milford Sound",
+    "route_map": "media:route-new-zealand.png",
+    "route_map_alt": "Route sketch from Queenstown to Glenorchy, Te Anau, Milford Sound and Manapouri, then along the south coast to Curio Bay, Nugget Point and Dunedin",
+    "duration_days": 10,
+    "best_season": "November to April; February and March are often the most settled",
+    "budget_level": "high",
+    "pace": "moderate",
+    "countries": [
+      "New Zealand"
+    ],
+    "regions": [
+      "Otago",
+      "Southland",
+      "Fiordland",
+      "The Catlins"
+    ],
+    "start_point": "Queenstown",
+    "end_point": "Dunedin",
+    "total_distance_km": 1050,
+    "transport": [
+      "hire car or campervan",
+      "boat",
+      "on foot"
+    ],
+    "days": [
+      {
+        "day": 1,
+        "title": "Queenstown",
+        "summary": "Arrive, get your bearings and get out of town quickly.",
+        "morning": "Fly into Queenstown and pick up your car. The approach over the Remarkables is one of the great landings.",
+        "afternoon": "Walk the lakefront paths along Lake Wakatipu, or ride the gondola up Bob’s Peak for the view down the lake.",
+        "evening": "Stock up on food: supermarkets thin out once you leave town.",
+        "overnight": "Motel or holiday park in Queenstown",
+        "distance_km": 5
+      },
+      {
+        "day": 2,
+        "title": "Glenorchy and the Routeburn",
+        "summary": "A lakeside drive to the head of Wakatipu and a day walk into beech forest.",
+        "morning": "Drive the winding road along the lake to Glenorchy, 45 minutes of bays and viewpoints.",
+        "afternoon": "Walk the start of the Routeburn Track through red beech forest and over swing bridges to the Routeburn Flats, about two and a half hours each way.",
+        "evening": "Back to Queenstown, or stay in Glenorchy for darker skies and a quieter night.",
+        "overnight": "Cabin in Glenorchy",
+        "distance_km": 100,
+        "destination": "@destinations/fiordland"
+      },
+      {
+        "day": 3,
+        "title": "South to Te Anau",
+        "summary": "Through sheep country to the edge of Fiordland.",
+        "morning": "Drive south around the lake via Kingston and west across the Southland plains to Te Anau, about two and a half hours.",
+        "afternoon": "Walk the lakeside path south from Te Anau towards the Kepler Track control gates, an easy flat hour.",
+        "evening": "Take an evening boat across the lake to see glow-worm caves, or simply watch the light go over the Kepler Mountains.",
+        "overnight": "Motel in Te Anau",
+        "distance_km": 170,
+        "destination": "@destinations/fiordland"
+      },
+      {
+        "day": 4,
+        "title": "The Milford Road and Milford Sound",
+        "summary": "One of the world’s great mountain roads, ending at a fiord walled by cliffs.",
+        "morning": "Leave Te Anau early. Stop at Mirror Lakes and walk up to Key Summit, an hour from The Divide, for views over three valleys.",
+        "afternoon": "Drive through the Homer Tunnel and down to Milford Sound. Take a cruise or a guided kayak out under Mitre Peak and the waterfalls; after rain there are hundreds of them.",
+        "evening": "Drive back to Te Anau, watching for kea at the tunnel. Allow two hours each way without stops.",
+        "overnight": "Motel in Te Anau",
+        "distance_km": 240,
+        "image": "media:fiordland-mitre-peak.jpg",
+        "image_alt": "A steep forested peak rising from the dark water of Milford Sound",
+        "destination": "@destinations/fiordland"
+      },
+      {
+        "day": 5,
+        "title": "A day on the Kepler",
+        "summary": "A free day on one of the Great Walks, without carrying a tent.",
+        "morning": "Walk the Kepler Track from the control gates up through beech forest to the bushline below the Luxmore hut, a steep climb of about four hours.",
+        "afternoon": "Have lunch above the trees with views back over Lake Te Anau, then retrace your steps.",
+        "evening": "If your legs are done, the lakeside walk and an early night are just as good.",
+        "overnight": "Motel in Te Anau",
+        "distance_km": 15,
+        "image": "media:fiordland-waterfall.jpg",
+        "image_alt": "A waterfall plunging off a cliff into a fiord in a cloud of spray",
+        "destination": "@destinations/fiordland"
+      },
+      {
+        "day": 6,
+        "title": "Doubtful Sound",
+        "summary": "Longer, quieter and less visited than Milford, and reached by boat and bus.",
+        "morning": "Drive 20 minutes to Manapouri and take the boat across Lake Manapouri, then the bus over Wilmot Pass.",
+        "afternoon": "Cruise the length of Doubtful Sound to the Tasman Sea. Keep watch for fur seals, dolphins and, if you are lucky, crested penguins.",
+        "evening": "Back in Manapouri by evening. The silence on the lake, when the engines stop, is what people remember.",
+        "overnight": "Motel or cabin in Manapouri",
+        "distance_km": 45,
+        "image": "media:fiordland-dawn.jpg",
+        "image_alt": "Pink dawn light and low cloud over the still water of a fiord",
+        "destination": "@destinations/fiordland"
+      },
+      {
+        "day": 7,
+        "title": "The Southern Scenic Route",
+        "summary": "A long day of empty coast, windswept trees and small towns.",
+        "morning": "Drive south to Tuatapere and along the coast past McCracken’s Rest and Colac Bay, where the trees grow sideways in the wind.",
+        "afternoon": "Continue through Riverton and Invercargill and east into the Catlins.",
+        "evening": "Arrive at Curio Bay late in the day and walk down to the shore at dusk.",
+        "overnight": "Holiday park or cabin at Curio Bay",
+        "distance_km": 260
+      },
+      {
+        "day": 8,
+        "title": "The Catlins",
+        "summary": "Fossil forest, waterfalls and a lighthouse on the end of the land.",
+        "morning": "At low tide, walk on the fossilised forest at Curio Bay, 180 million years old. If yellow-eyed penguins come ashore, stay well back.",
+        "afternoon": "Walk to McLean Falls and Purakaunui Falls, both short paths through rainforest.",
+        "evening": "Drive out to Nugget Point for the lighthouse and the rocks below it at sunset. Fur seals and sea lions haul out on the coast here: keep at least 20 m away.",
+        "overnight": "Guesthouse near Owaka",
+        "distance_km": 90
+      },
+      {
+        "day": 9,
+        "title": "Dunedin and the Otago Peninsula",
+        "summary": "A university city with Scottish bones and wildlife on its doorstep.",
+        "morning": "Drive north to Dunedin, about two hours. Walk the city centre and its Victorian railway station.",
+        "afternoon": "Drive the Otago Peninsula road, low along the harbour. Visit the albatross colony at its tip, the only mainland breeding site for royal albatross.",
+        "evening": "Dinner in the city and a walk up Baldwin Street if you want to say you have.",
+        "overnight": "Guesthouse in Dunedin",
+        "distance_km": 120
+      },
+      {
+        "day": 10,
+        "title": "Away from Dunedin",
+        "summary": "One last beach, then the flight.",
+        "morning": "Walk the long sands of St Clair or Tunnel Beach, where a hand-cut tunnel leads down to a hidden cove.",
+        "afternoon": "Return the car and fly out from Dunedin.",
+        "evening": "If you have time, take the scenic train inland through the Taieri Gorge on its day excursions.",
+        "overnight": "Onward travel",
+        "distance_km": 10
+      }
+    ],
+    "know_before": "<h3>Seasons</h3><p>Summer, November to April, has the longest days and the best walking. Fiordland is one of the wettest places on earth: expect rain on at least half your days and see it as a bonus, because the waterfalls only appear after heavy rain.</p><h3>Bookings</h3><p>Book cruises, Doubtful Sound trips and accommodation in Te Anau ahead for summer. Great Walk huts are booked separately; day walks need no booking.</p><h3>Driving</h3><p>Drive on the left. The Milford Road can close for avalanches in winter and spring and for slips after heavy rain: check road conditions before you leave, and carry snow chains in winter. Fuel up in Te Anau.</p><h3>Sandflies</h3><p>They are everywhere in Fiordland. Bring a strong repellent and long sleeves.</p><h3>Wildlife</h3><p>Give penguins, seals and sea lions plenty of room. Never stand between a sea lion and the water.</p><h3>What to pack</h3><ul><li>A good waterproof jacket and overtrousers</li><li>Insect repellent</li><li>Layers: the weather can go from summer to winter in an hour</li><li>Binoculars for birds and marine life</li></ul>",
+    "gallery": [
+      "media:fiordland-mitre-peak.jpg",
+      "media:fiordland-dawn.jpg",
+      "media:fiordland-waterfall.jpg"
+    ],
+    "gallery_alt": [
+      "Mitre Peak rising above a band of low cloud on the dark water of a fiord",
+      "Pink dawn sky reflected in a fiord between dark, cloud-wrapped cliffs",
+      "Powerful waterfall plunging down a forested cliff into a fiord in mist"
+    ],
+    "destinations": [
+      "@destinations/fiordland"
+    ],
+    "related_itineraries": [
+      "@page/patagonia-w-trek",
+      "@page/lofoten-by-road-and-ferry"
+    ]
+  },
+  "seo": {
+    "title": "Fiordland and the deep south: 10 days in New Zealand",
+    "description": "Ten days by road from Queenstown to Dunedin via Glenorchy, Milford and Doubtful Sounds, the Southern Scenic Route and the Catlins.",
+    "og_image": "media:fiordland-mitre-peak.jpg",
+    "og_image_alt": "A steep forested peak rising from the dark water of Milford Sound",
+    "schema_type": "TouristTrip",
+    "focus_keyword": "Fiordland road trip",
+    "answer": "Ten days lets you drive from Queenstown to Dunedin the slow way: Glenorchy and the Routeburn valley, three nights in Te Anau for Milford Sound and a Kepler day walk, Doubtful Sound from Manapouri, then the Southern Scenic Route and the Catlins coast. Go between November and April and pack for rain.",
+    "faq": [
+      {
+        "question": "When is the best time to visit Fiordland?",
+        "answer": "November to April. It rains often all year, but summer brings the longest days and the most reliable road access. February and March are often the most settled."
+      },
+      {
+        "question": "Milford Sound or Doubtful Sound?",
+        "answer": "If you can, do both. Milford is easier to reach and spectacular; Doubtful is longer, quieter and wilder, but takes a full day with a boat and bus transfer."
+      }
+    ]
+  }
+}

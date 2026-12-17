@@ -1,0 +1,429 @@
+// Admin Database Schema
+// This schema handles users, tenants, environments, memberships, and API keys
+// Content is stored in the CMS API database, scoped by tenantId + environmentId
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ============================================================================
+// Users & Authentication
+// ============================================================================
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  name          String?
+  image         String?
+  passwordHash  String?   // Null if OAuth-only
+  isSuperAdmin  Boolean   @default(false)
+  isDemoVisitor Boolean   @default(false) // Spec 058: read-only showcase visitor, set by provisioning or a super admin
+  isActive      Boolean   @default(true)
+  preferences   Json      @default("{}")  // User preferences (colorMode, etc.)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // BetterAuth relations
+  sessions Session[]
+  accounts Account[]
+
+  // CMS relations
+  memberships     TenantMember[]
+  invitesSent     Invite[]       @relation("InviteSender")
+  invitesReceived Invite[]       @relation("InviteRecipient")
+  auditLogs       AuditLog[]
+  apiKeysCreated  ApiKey[]       @relation("CreatedApiKeys")
+  apiKeysRevoked  ApiKey[]       @relation("RevokedApiKeys")
+  shortLinks      ShortLink[]
+  backups         Backup[]
+
+  @@index([email])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Active context - which tenant/environment the user is working in
+  activeTenantId      String?
+  activeEnvironmentId String?
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tenant      Tenant?      @relation(fields: [activeTenantId], references: [id])
+  environment Environment? @relation(fields: [activeEnvironmentId], references: [id])
+
+  @@index([userId])
+  @@index([token])
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  userId                String
+  accountId             String
+  providerId            String    // "google" | "credential"
+  accessToken           String?   @db.Text
+  refreshToken          String?   @db.Text
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  idToken               String?   @db.Text
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+// ============================================================================
+// Tenants & Environments
+// ============================================================================
+
+model Tenant {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String?
+  logo        String?  // URL to logo (deprecated, use branding.logo)
+  branding    Json     @default("{}")  // TenantBranding: logo, colors, etc.
+  settings    Json     @default("{}")
+  auditRetention String @default("forever") // Spec 056: 30d, 60d, 90d, 180d, 365d, 730d or forever
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  environments Environment[]
+  members      TenantMember[]
+  invites      Invite[]
+  sessions     Session[]
+  auditLogs    AuditLog[]
+  backups      Backup[]
+
+  @@index([slug])
+}
+
+model Environment {
+  id        String          @id @default(cuid())
+  tenantId  String
+  name      String          // "Development", "Staging", "Production"
+  slug      String          // "development", "staging", "production"
+  type      EnvironmentType
+  color     String?         // Hex color for UI badge
+  isDefault Boolean         @default(false)
+  settings  Json            @default("{}")
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  tenant    Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  apiKeys   ApiKey[]
+  members   EnvironmentAccess[]
+  sessions  Session[]
+  auditLogs AuditLog[]
+  backups   Backup[]
+
+  @@unique([tenantId, slug])
+  @@index([tenantId])
+}
+
+enum EnvironmentType {
+  DEVELOPMENT
+  STAGING
+  PRODUCTION
+}
+
+// ============================================================================
+// Team Membership & Permissions
+// ============================================================================
+
+model TenantMember {
+  id        String     @id @default(cuid())
+  userId    String
+  tenantId  String
+  role      TenantRole @default(VIEWER)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  // Per-environment role overrides
+  environmentAccess EnvironmentAccess[]
+
+  @@unique([userId, tenantId])
+  @@index([tenantId])
+  @@index([userId])
+}
+
+enum TenantRole {
+  OWNER   // Full control, billing, can delete tenant
+  ADMIN   // Manage team, settings, schemas, API keys
+  EDITOR  // Create/edit/delete content
+  VIEWER  // Read-only access
+}
+
+model EnvironmentAccess {
+  id            String     @id @default(cuid())
+  memberId      String
+  environmentId String
+  role          TenantRole // Override role for this specific environment
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  member      TenantMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  environment Environment  @relation(fields: [environmentId], references: [id], onDelete: Cascade)
+
+  @@unique([memberId, environmentId])
+  @@index([environmentId])
+}
+
+// ============================================================================
+// Invitations
+// ============================================================================
+
+model Invite {
+  id         String     @id @default(cuid())
+  email      String
+  tenantId   String
+  role       TenantRole @default(EDITOR)
+  token      String     @unique
+  expiresAt  DateTime
+  acceptedAt DateTime?
+  createdAt  DateTime   @default(now())
+
+  senderId    String
+  recipientId String?   // Set when accepted
+
+  tenant    Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  sender    User   @relation("InviteSender", fields: [senderId], references: [id])
+  recipient User?  @relation("InviteRecipient", fields: [recipientId], references: [id])
+
+  // Which environments they'll have access to (with potential role overrides)
+  environmentAccess InviteEnvironmentAccess[]
+
+  @@index([email])
+  @@index([token])
+  @@index([tenantId])
+}
+
+model InviteEnvironmentAccess {
+  id            String     @id @default(cuid())
+  inviteId      String
+  environmentId String
+  role          TenantRole
+
+  invite Invite @relation(fields: [inviteId], references: [id], onDelete: Cascade)
+
+  @@unique([inviteId, environmentId])
+}
+
+// ============================================================================
+// API Keys
+// ============================================================================
+
+model ApiKey {
+  id              String       @id @default(cuid())
+  name            String
+  keyHash         String       @unique  // SHA-256 hash of the key
+  keyPrefix       String                // First 10 chars for display (e.g., "cms_rd_ab")
+  keyEncrypted    String?               // Plaintext key sealed with KEY_ENCRYPTION_SECRET (used by the CMS proxy)
+  type            ApiKeyType
+  role            ApiKeyRole   @default(PRIMARY)
+  status          ApiKeyStatus @default(ACTIVE)
+  environmentId   String
+
+  // Secondary key specifics
+  primaryKeyId    String?              // If secondary, reference to primary
+  gracePeriodDays Int          @default(7)
+
+  // Usage tracking
+  lastUsedAt      DateTime?
+  usageCount      Int          @default(0)
+  expiresAt       DateTime?            // Auto-expiry for secondary keys
+
+  // Metadata
+  createdAt       DateTime     @default(now())
+  createdById     String?
+
+  // Revocation
+  revokedAt       DateTime?
+  revokedById     String?
+  revokeReason    String?
+
+  // Relations
+  environment     Environment  @relation(fields: [environmentId], references: [id], onDelete: Cascade)
+  createdBy       User?        @relation("CreatedApiKeys", fields: [createdById], references: [id])
+  revokedBy       User?        @relation("RevokedApiKeys", fields: [revokedById], references: [id])
+  primaryKey      ApiKey?      @relation("KeyPromotion", fields: [primaryKeyId], references: [id])
+  secondaryKeys   ApiKey[]     @relation("KeyPromotion")
+
+  @@index([keyHash])
+  @@index([environmentId])
+  @@index([status])
+  @@index([expiresAt])
+}
+
+enum ApiKeyType {
+  READ
+  WRITE
+}
+
+enum ApiKeyRole {
+  PRIMARY
+  SECONDARY
+}
+
+enum ApiKeyStatus {
+  ACTIVE
+  EXPIRED
+  REVOKED
+  ROTATED  // Old primary after rotation
+}
+
+// ============================================================================
+// Audit Logging
+// ============================================================================
+
+model AuditLog {
+  id            String        @id @default(cuid())
+  timestamp     DateTime      @default(now())
+
+  // Actor (who)
+  actorType     ActorType     @default(USER)
+  actorId       String?       // User ID or API key ID
+  actorEmail    String?       // Denormalized for quick display
+
+  // Action (what)
+  action        String        // e.g., "content.page.created"
+  category      AuditCategory @default(ADMIN)
+  outcome       AuditOutcome  @default(SUCCESS)
+
+  // Resource (where)
+  resourceType  String?       // e.g., "page", "user", "api_key"
+  resourceId    String?
+  resourceName  String?       // Denormalized (e.g., page title)
+
+  // Context
+  tenantId      String?
+  environmentId String?
+
+  // Request info
+  ipAddress     String?
+  userAgent     String?
+  requestId     String?       // For correlation
+
+  // Additional data (not sensitive)
+  metadata      Json?
+
+  // Legacy relations (keep for backward compatibility)
+  userId        String?
+  user          User?         @relation(fields: [userId], references: [id])
+  tenant        Tenant?       @relation(fields: [tenantId], references: [id])
+  environment   Environment?  @relation(fields: [environmentId], references: [id])
+
+  @@index([tenantId, timestamp])
+  @@index([actorId, timestamp])
+  @@index([action, timestamp])
+  @@index([resourceType, resourceId])
+  @@index([timestamp])
+  @@index([userId])
+  @@index([category])
+}
+
+enum ActorType {
+  USER          // Authenticated user via Admin UI
+  API_KEY       // API request with token
+  SYSTEM        // Background jobs, scheduled tasks
+  ANONYMOUS     // Unauthenticated (failed auth attempts)
+}
+
+enum AuditCategory {
+  AUTH          // Login, logout, password changes
+  CONTENT       // Pages, posts, collections CRUD
+  MEDIA         // File uploads, deletions
+  ADMIN         // User management, settings
+  API_KEY       // Key creation, revocation
+  WEBHOOK       // Webhook delivery events
+  SYSTEM        // Background jobs, maintenance
+}
+
+enum AuditOutcome {
+  SUCCESS
+  FAILURE
+  DENIED        // Permission denied
+}
+
+// ============================================================================
+// Short Links (for sharing content URLs)
+// ============================================================================
+
+model ShortLink {
+  id          String    @id @default(cuid())
+  code        String    @unique
+  targetUrl   String
+  createdById String?
+  usageCount  Int       @default(0)
+  lastUsedAt  DateTime?
+  expiresAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  createdBy User? @relation(fields: [createdById], references: [id])
+
+  @@index([code])
+  @@index([expiresAt])
+}
+
+// ============================================================================
+// Backups
+// ============================================================================
+
+model Backup {
+  id            String      @id @default(cuid())
+  level         BackupLevel
+  tenantId      String?
+  environmentId String?
+  filename      String
+  size          Int         // Bytes
+  manifest      Json        // BackupManifest
+  storageUrl    String?     // URL if stored externally
+  createdById   String?
+  createdAt     DateTime    @default(now())
+  expiresAt     DateTime?   // Auto-delete after this date
+
+  tenant      Tenant?      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  environment Environment? @relation(fields: [environmentId], references: [id], onDelete: Cascade)
+  createdBy   User?        @relation(fields: [createdById], references: [id])
+
+  @@index([tenantId])
+  @@index([environmentId])
+  @@index([createdAt])
+  @@index([level])
+}
+
+enum BackupLevel {
+  ENVIRONMENT
+  TENANT
+  PLATFORM
+}

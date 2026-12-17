@@ -1,0 +1,76 @@
+{
+  "page_type": "landing-page",
+  "title": "Pricing",
+  "fields": {
+    "headline": "Free for small teams. Simple per-user pricing after that.",
+    "subheadline": "Pay only for people who were active in the month. Every plan includes the mobile app for your whole team.",
+    "primary_cta_label": "Start free",
+    "primary_cta_url": "https://app.relayshifts.example/signup",
+    "secondary_cta_label": "Talk to sales",
+    "secondary_cta_url": "/book-a-demo",
+    "sections": [
+      {
+        "type": "pricing_table",
+        "fields": {
+          "heading": "Choose a plan",
+          "intro": "Prices are per active user per month, in US dollars. Managers count as users; archived staff and people who weren't scheduled that month don't.",
+          "plans": ["@plans/free", "@plans/team", "@plans/business", "@plans/enterprise"],
+          "billing_note": "Annual plans are billed up front. Taxes may apply.",
+          "annual_discount_label": "Save 20% with annual billing"
+        }
+      },
+      {
+        "type": "stats",
+        "fields": {
+          "heading": "What a 40-person team pays",
+          "items": [
+            { "value": "$0", "label": "on Free, if 10 or fewer people work at one location" },
+            { "value": "$128 / month", "label": "on Team, billed annually" },
+            { "value": "$224 / month", "label": "on Business, billed annually" }
+          ]
+        }
+      },
+      {
+        "type": "rich_text",
+        "fields": {
+          "heading": "Nonprofits and schools",
+          "body": "<p>Registered nonprofits, community health centers and public schools get 40% off Team and Business. <a href=\"/contact\">Get in touch</a> with proof of status and we'll apply it to your account.</p>"
+        }
+      },
+      {
+        "type": "faq_list",
+        "fields": {
+          "heading": "Billing questions",
+          "faqs": ["@faqs/is-there-a-free-plan", "@faqs/how-does-billing-work", "@faqs/can-i-change-plans", "@faqs/can-we-export-our-data"]
+        }
+      },
+      {
+        "type": "cta_banner",
+        "fields": {
+          "heading": "More than 1,000 people, or need a custom agreement?",
+          "text": "Enterprise plans add user provisioning, data residency, an uptime commitment and a named success manager.",
+          "button_label": "Talk to sales",
+          "button_url": "/book-a-demo",
+          "background": "dark"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Pricing: free for small teams | Relay",
+    "description": "Relay is free for up to 10 staff. Team is $4 and Business $7 per active user per month, with 20% off annual plans. Enterprise is custom.",
+    "og_image": "media:og-pricing.png",
+    "og_image_alt": "Relay pricing: free for small teams, simple per-user pricing after that",
+    "twitter_card": "summary_large_image",
+    "focus_keyword": "shift scheduling pricing",
+    "schema_type": "WebPage",
+    "answer": "Relay has four plans. Free covers up to 10 staff at one location. Team costs $4 per active user per month and adds swaps, time off and labor costs. Business costs $7 and adds timesheets, payroll export and single sign-on. Annual billing saves 20%. Enterprise has custom pricing for larger organizations.",
+    "faq": [
+      { "question": "Is there a free plan?", "answer": "Yes. Relay Free covers one location with up to 10 staff, with no time limit and no card needed. Team and Business also have a 14-day free trial." },
+      { "question": "How does per-user billing work?", "answer": "You pay for active users: people who were scheduled, clocked in or signed in during the billing month. Archived staff, people on long leave and staff who weren't scheduled that month aren't counted. Managers count as users." },
+      { "question": "Can I change plans or cancel at any time?", "answer": "Yes. Upgrades take effect immediately and are prorated. Downgrades and cancellations take effect at the end of the billing period. Monthly plans have no minimum term, and cancelled accounts move to the Free plan." },
+      { "question": "Is there a discount for annual billing?", "answer": "Yes. Annual billing costs 20% less: $3.20 instead of $4 per user per month on Team, and $5.60 instead of $7 on Business." },
+      { "question": "Do you offer nonprofit pricing?", "answer": "Registered nonprofits, community health centers and public schools get 40% off Team and Business plans." }
+    ]
+  }
+}

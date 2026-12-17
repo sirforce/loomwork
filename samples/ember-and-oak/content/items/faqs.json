@@ -1,0 +1,257 @@
+[
+  {
+    "id": "how-fresh-is-my-coffee",
+    "fields": {
+      "question": "How fresh will my coffee be?",
+      "slug": "how-fresh-is-my-coffee",
+      "answer": "<p>We roast on Monday, Tuesday and Thursday and ship every order within 48 hours of roasting. The roast date is printed on every bag. Most coffees taste best from 4 to 30 days after roasting; espresso blends from day 7.</p>",
+      "topic": "ordering",
+      "sort_order": 10
+    },
+    "seo": {
+      "title": "How fresh will my coffee be? | Ember & Oak",
+      "description": "We roast on Monday, Tuesday and Thursday and ship every order within 48 hours of roasting. The roast date is printed on every bag. Most coffees taste best…",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Ember & Oak Coffee help: questions about orders, subscriptions and brewing",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "whole-bean-or-ground",
+    "fields": {
+      "question": "Can you grind the coffee for me?",
+      "slug": "whole-bean-or-ground",
+      "answer": "<p>Yes. At checkout choose whole bean or one of five grinds: espresso, stovetop pot, pour-over, batch brewer or French press. Whole beans stay fresh about three times longer, so we recommend grinding at home if you can.</p>",
+      "topic": "ordering",
+      "sort_order": 20
+    },
+    "seo": {
+      "title": "Can you grind the coffee for me? | Ember & Oak",
+      "description": "Yes. At checkout choose whole bean or one of five grinds: espresso, stovetop pot, pour-over, batch brewer or French press. Whole beans stay fresh about…",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Ember & Oak Coffee help: questions about orders, subscriptions and brewing",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "change-or-cancel-order",
+    "fields": {
+      "question": "Can I change or cancel an order?",
+      "slug": "change-or-cancel-order",
+      "answer": "<p>Email <a href=\"mailto:orders@emberandoak.example\">orders@emberandoak.example</a> or call +1 541-555-0142 before 10:00 Pacific on the next roast day and we can change or cancel it. After that your coffee is already in the roaster.</p>",
+      "topic": "ordering",
+      "sort_order": 30
+    },
+    "seo": {
+      "title": "Can I change or cancel an order? | Ember & Oak",
+      "description": "Email orders@emberandoak.example or call +1 541-555-0142 before 10:00 Pacific on the next roast day and we can change or cancel it. After that your coffee…",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Ember & Oak Coffee help: questions about orders, subscriptions and brewing",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "shipping-cost-and-time",
+    "fields": {
+      "question": "How much is shipping and how long does it take?",
+      "slug": "shipping-cost-and-time",
+      "answer": "<p>US shipping is free on orders over $40 and $6 below that. Orders ship within 48 hours of roasting and usually arrive in 2 to 4 business days. Two-day shipping is $14. We do not ship outside the US yet.</p>",
+      "topic": "shipping",
+      "sort_order": 40
+    },
+    "seo": {
+      "title": "How much is shipping and how long does it take?",
+      "description": "US shipping is free on orders over $40 and $6 below that. Orders ship within 48 hours of roasting and usually arrive in 2 to 4 business days. Two-day…",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Ember & Oak Coffee help: questions about orders, subscriptions and brewing",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "local-pickup",
+    "fields": {
+      "question": "Can I pick up my order in Cedar Falls?",
+      "slug": "local-pickup",
+      "answer": "<p>Yes. Choose local pickup at checkout and collect your order from any of our three cafés, usually the day after it is roasted. We email you when it is ready.</p>",
+      "topic": "shipping",
+      "sort_order": 50
+    },
+    "seo": {
+      "title": "Can I pick up my order in Cedar Falls? | Ember & Oak",
+      "description": "Yes. Choose local pickup at checkout and collect your order from any of our three cafés, usually the day after it is roasted. We email you when it is ready.",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Ember & Oak Coffee help: questions about orders, subscriptions and brewing",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "how-subscriptions-work",
+    "fields": {
+      "question": "How do subscriptions work?",
+      "slug": "how-subscriptions-work",
+      "answer": "<p>Pick a coffee (or let us choose a rotating single origin), a bag size and a schedule: every 1, 2, 3 or 4 weeks. Subscriptions are 10% off and always ship free. You can skip, swap, pause or cancel any time from your account, up to the day before the next roast.</p>",
+      "topic": "subscriptions",
+      "sort_order": 60
+    },
+    "seo": {
+      "title": "How do subscriptions work? | Ember & Oak",
+      "description": "Pick a coffee (or let us choose a rotating single origin), a bag size and a schedule: every 1, 2, 3 or 4 weeks. Subscriptions are 10% off and always ship…",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Ember & Oak Coffee help: questions about orders, subscriptions and brewing",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "roasters-choice",
+    "fields": {
+      "question": "What is Roaster's Choice?",
+      "slug": "roasters-choice",
+      "answer": "<p>Roaster's Choice is a subscription where Maren and the roasting team pick a different single origin for each delivery, with a card about the farm and how to brew it. It costs $19 per 340 g bag before the subscription discount.</p>",
+      "topic": "subscriptions",
+      "sort_order": 70
+    },
+    "seo": {
+      "title": "What is Roaster's Choice? | Ember & Oak",
+      "description": "Roaster's Choice is a subscription where Maren and the roasting team pick a different single origin for each delivery, with a card about the farm and how…",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Ember & Oak Coffee help: questions about orders, subscriptions and brewing",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "gift-subscription",
+    "fields": {
+      "question": "Can I give a subscription as a gift?",
+      "slug": "gift-subscription",
+      "answer": "<p>Yes. Gift subscriptions run for 3, 6 or 12 deliveries, are paid up front and end on their own. You can add a message and choose the date of the first delivery.</p>",
+      "topic": "subscriptions",
+      "sort_order": 80
+    },
+    "seo": {
+      "title": "Can I give a subscription as a gift? | Ember & Oak",
+      "description": "Yes. Gift subscriptions run for 3, 6 or 12 deliveries, are paid up front and end on their own. You can add a message and choose the date of the first delivery.",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Ember & Oak Coffee help: questions about orders, subscriptions and brewing",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "how-much-coffee",
+    "fields": {
+      "question": "How much coffee should I use?",
+      "slug": "how-much-coffee",
+      "answer": "<p>Start at 1 gram of coffee to 16 grams of water for filter coffee: 20 g of coffee for a 320 g mug. Use 1:15 for a French press and 1:2 for espresso. Weigh rather than scoop; a scoop of light roast weighs less than a scoop of dark.</p>",
+      "topic": "brewing",
+      "sort_order": 90
+    },
+    "seo": {
+      "title": "How much coffee should I use? | Ember & Oak",
+      "description": "Start at 1 gram of coffee to 16 grams of water for filter coffee: 20 g of coffee for a 320 g mug. Use 1:15 for a French press and 1:2 for espresso. Weigh…",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Ember & Oak Coffee help: questions about orders, subscriptions and brewing",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "how-to-store-coffee",
+    "fields": {
+      "question": "How should I store coffee?",
+      "slug": "how-to-store-coffee",
+      "answer": "<p>Keep beans in the bag they came in, pressed flat and sealed, or in an airtight container, at room temperature and out of the light. Do not keep open bags in the fridge. If you buy more than you will use in a month, freeze sealed portions and grind them straight from frozen.</p>",
+      "topic": "brewing",
+      "sort_order": 100
+    },
+    "seo": {
+      "title": "How should I store coffee? | Ember & Oak",
+      "description": "Keep beans in the bag they came in, pressed flat and sealed, or in an airtight container, at room temperature and out of the light. Do not keep open bags…",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Ember & Oak Coffee help: questions about orders, subscriptions and brewing",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "wholesale-minimums",
+    "fields": {
+      "question": "What are the wholesale minimums?",
+      "slug": "wholesale-minimums",
+      "answer": "<p>Wholesale accounts start at 10 kg a month. We roast to order and deliver free within 40 miles of Cedar Falls, and ship everywhere else in the US. See the <a href=\"/wholesale\">wholesale page</a> for what is included.</p>",
+      "topic": "wholesale",
+      "sort_order": 110
+    },
+    "seo": {
+      "title": "What are the wholesale minimums? | Ember & Oak",
+      "description": "Wholesale accounts start at 10 kg a month. We roast to order and deliver free within 40 miles of Cedar Falls, and ship everywhere else in the US. See the…",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Ember & Oak Coffee help: questions about orders, subscriptions and brewing",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "wholesale-training",
+    "fields": {
+      "question": "Do you train our staff?",
+      "slug": "wholesale-training",
+      "answer": "<p>Yes. Every wholesale café gets an on-site setup visit and two free training sessions a year with Jonah, our barista trainer, covering dial-in, milk and cleaning. Office accounts get a brewer setup visit.</p>",
+      "topic": "wholesale",
+      "sort_order": 120
+    },
+    "seo": {
+      "title": "Do you train our staff? | Ember & Oak",
+      "description": "Yes. Every wholesale café gets an on-site setup visit and two free training sessions a year with Jonah, our barista trainer, covering dial-in, milk and…",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Ember & Oak Coffee help: questions about orders, subscriptions and brewing",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "cafe-hours",
+    "fields": {
+      "question": "When are the cafés open?",
+      "slug": "cafe-hours",
+      "answer": "<p>Foundry Street opens 06:30 to 18:00 on weekdays and 07:30 to 17:00 at weekends. Millrace opens 07:00 to 17:00 on weekdays and 08:00 to 16:00 at weekends. Juniper Hill opens 06:00 to 15:00 on weekdays, 07:00 to 15:00 on Saturdays and 07:00 to 13:00 on Sundays.</p>",
+      "topic": "cafes",
+      "sort_order": 130
+    },
+    "seo": {
+      "title": "When are the cafés open? | Ember & Oak",
+      "description": "Foundry Street opens 06:30 to 18:00 on weekdays and 07:30 to 17:00 at weekends. Millrace opens 07:00 to 17:00 on weekdays and 08:00 to 16:00 at weekends.…",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Ember & Oak Coffee help: questions about orders, subscriptions and brewing",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "dogs-and-laptops",
+    "fields": {
+      "question": "Are dogs and laptops welcome?",
+      "slug": "dogs-and-laptops",
+      "answer": "<p>Dogs are welcome inside and out at Millrace, and on the patio at Foundry Street. Laptops are welcome everywhere; at Foundry Street we keep the long table laptop-free on weekends so there is room for groups.</p>",
+      "topic": "cafes",
+      "sort_order": 140
+    },
+    "seo": {
+      "title": "Are dogs and laptops welcome? | Ember & Oak",
+      "description": "Dogs are welcome inside and out at Millrace, and on the patio at Foundry Street. Laptops are welcome everywhere; at Foundry Street we keep the long table…",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Ember & Oak Coffee help: questions about orders, subscriptions and brewing",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "public-cupping",
+    "fields": {
+      "question": "What happens at the Saturday cupping?",
+      "slug": "public-cupping",
+      "answer": "<p>Every Saturday at 10:00 at Foundry Street, a roaster sets out six to eight coffees and shows you how to taste them the way we do. It is free, takes about 45 minutes and needs no booking. Groups over six, please email first.</p>",
+      "topic": "cafes",
+      "sort_order": 150
+    },
+    "seo": {
+      "title": "What happens at the Saturday cupping? | Ember & Oak",
+      "description": "Every Saturday at 10:00 at Foundry Street, a roaster sets out six to eight coffees and shows you how to taste them the way we do. It is free, takes about…",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Ember & Oak Coffee help: questions about orders, subscriptions and brewing",
+      "schema_type": "Question"
+    }
+  }
+]

@@ -1,0 +1,23 @@
+# Build context for website/Dockerfile (the repository root). Unlike the root .dockerignore, it keeps specs/ and
+# CHANGELOG.md (the roadmap and changelog pages) and samples/ (the sample downloads).
+**/node_modules
+**/dist
+**/.astro
+**/.env
+**/.env.*
+!**/.env.example
+**/*.log
+.git
+.claude
+admin
+api
+starters
+marketing
+portfolio
+deploy
+docker
+brand
+samples/dist
+website/public/samples
+website/src/generated
+website/screenshots

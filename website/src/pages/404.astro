@@ -1,0 +1,8 @@
+---
+/**
+ * The 404 page. Rendered on request (not prerendered) so the middleware also sees unmatched URLs: it serves the
+ * share images of CMS pages, /og/<key>.png, which no route can match without a trailing slash.
+ */
+import NotFound from '../components/NotFound.astro';
+---
+<NotFound />

@@ -1,0 +1,26 @@
+{
+  "name": "Newsletter",
+  "description": "Sign-ups for occasional Loomwork release notes, from the footer and the blog. Stored in the CMS; no mailing-list provider.",
+  "status": "published",
+  "definition": {
+    "version": 1,
+    "layout": "single",
+    "fields": [
+      { "key": "email", "type": "email", "label": "Email", "required": true },
+      { "key": "consent", "type": "consent", "label": "Email me about new Loomwork releases, a few times a year. I can unsubscribe at any time.", "required": true },
+      { "key": "source_page", "type": "hidden", "source": "query" }
+    ],
+    "endings": [
+      { "id": "subscribed", "title": "You're on the list", "message": "Thanks. We'll write when there's a release worth reading about, and never share your address." }
+    ]
+  },
+  "settings": {
+    "spam": { "min_seconds": 2 },
+    "pipeline": {
+      "steps": [
+        { "id": "notify", "name": "Email the team", "type": "notify", "config": { "to": [], "subject": "[Loomwork] Newsletter sign-up: {email}", "body": "{all_fields}" } },
+        { "id": "stop", "name": "End", "type": "end" }
+      ]
+    }
+  }
+}

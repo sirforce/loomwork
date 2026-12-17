@@ -1,0 +1,49 @@
+# Loomwork edge for a single Docker host. Caddy obtains and renews TLS
+# certificates automatically (Let's Encrypt / ZeroSSL) once DNS for both
+# domains points at this machine and ports 80 + 443 are open.
+#
+#   ADMIN_DOMAIN  e.g. cms.example.com  -> Admin UI
+#   API_DOMAIN    e.g. api.example.com  -> CMS API (content delivery)
+#   ACME_EMAIL    certificate account email
+{
+	email {$ACME_EMAIL}
+	admin off
+}
+
+(security_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+}
+
+{$ADMIN_DOMAIN} {
+	import security_headers
+	encode zstd gzip
+	header X-Frame-Options "DENY"
+	reverse_proxy admin:3801
+}
+
+{$API_DOMAIN} {
+	import security_headers
+	encode zstd gzip
+
+	# Never public: provisioning routes (the Admin UI reaches them as
+	# http://api:3800 on the compose network) and Prometheus metrics.
+	@private path /v2/internal /v2/internal/* /metrics /metrics/*
+	respond @private "Not Found" 404
+
+	reverse_proxy api:3800
+}
+
+# Optional: serve media from your own domain in front of the bucket, then set
+# S3_PUBLIC_URL / AZURE_STORAGE_PUBLIC_URL to https://media.example.com
+# (a CDN in front of the bucket is usually the better choice).
+#
+# media.example.com {
+# 	reverse_proxy https://<bucket-public-host> {
+# 		header_up Host {upstream_hostport}
+# 	}
+# }

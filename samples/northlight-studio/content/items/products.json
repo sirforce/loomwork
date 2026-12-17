@@ -1,0 +1,278 @@
+[
+  {
+    "id": "brightwater-flow-print",
+    "fields": {
+      "title": "Brightwater flow print",
+      "slug": "brightwater-flow-print",
+      "summary": "The river-flow pattern from our Brightwater identity, as a giclée print on archival matte paper.",
+      "description": "<p>Signed and numbered in an edition of 100. Printed with pigment inks on 310 g cotton rag paper.</p>",
+      "images": [
+        "media:brightwater-poster.png"
+      ],
+      "image_alt": "The Brightwater poster with a flowing river pattern",
+      "category": "@product-categories/art-prints",
+      "status": "active",
+      "variants": [
+        {
+          "sku": "NL-BRIGHT-A3",
+          "title": "A3",
+          "options": [
+            {
+              "name": "size",
+              "value": "A3"
+            }
+          ],
+          "price": 4000,
+          "currency": "USD",
+          "stock": 20,
+          "weight_grams": 200
+        },
+        {
+          "sku": "NL-BRIGHT-A2",
+          "title": "A2",
+          "options": [
+            {
+              "name": "size",
+              "value": "A2"
+            }
+          ],
+          "price": 6500,
+          "currency": "USD",
+          "stock": 12,
+          "weight_grams": 300
+        },
+        {
+          "sku": "NL-BRIGHT-A1",
+          "title": "A1",
+          "options": [
+            {
+              "name": "size",
+              "value": "A1"
+            }
+          ],
+          "price": 9500,
+          "currency": "USD",
+          "stock": 6,
+          "weight_grams": 450
+        }
+      ],
+      "related": [
+        "@products/alder-transit-map-print"
+      ]
+    },
+    "seo": {
+      "title": "Brightwater flow print | Northlight Studio",
+      "description": "The river-flow pattern from our Brightwater identity as a signed giclée print on cotton rag paper, in A3, A2 or A1.",
+      "og_image": "media:brightwater-poster.png",
+      "og_image_alt": "The Brightwater poster with a flowing river pattern",
+      "schema_type": "Product"
+    }
+  },
+  {
+    "id": "alder-transit-map-print",
+    "fields": {
+      "title": "Alder Bay transit map print",
+      "slug": "alder-transit-map-print",
+      "summary": "The network map we designed for Alder Bay Transit, as a giclée print on archival matte paper.",
+      "description": "<p>Signed and numbered in an edition of 100. Printed with pigment inks on 310 g cotton rag paper.</p>",
+      "images": [
+        "media:alder-transit-map.png"
+      ],
+      "image_alt": "The Alder Bay Transit network map",
+      "category": "@product-categories/art-prints",
+      "status": "active",
+      "variants": [
+        {
+          "sku": "NL-ALDER-A3",
+          "title": "A3",
+          "options": [
+            {
+              "name": "size",
+              "value": "A3"
+            }
+          ],
+          "price": 4000,
+          "currency": "USD",
+          "stock": 20,
+          "weight_grams": 200
+        },
+        {
+          "sku": "NL-ALDER-A2",
+          "title": "A2",
+          "options": [
+            {
+              "name": "size",
+              "value": "A2"
+            }
+          ],
+          "price": 6500,
+          "currency": "USD",
+          "stock": 12,
+          "weight_grams": 300
+        },
+        {
+          "sku": "NL-ALDER-A1",
+          "title": "A1",
+          "options": [
+            {
+              "name": "size",
+              "value": "A1"
+            }
+          ],
+          "price": 9500,
+          "currency": "USD",
+          "stock": 6,
+          "weight_grams": 450
+        }
+      ],
+      "related": [
+        "@products/color-study-print"
+      ]
+    },
+    "seo": {
+      "title": "Alder Bay transit map print | Northlight Studio",
+      "description": "The network map we designed for Alder Bay Transit as a signed giclée print on cotton rag paper, in A3, A2 or A1.",
+      "og_image": "media:alder-transit-map.png",
+      "og_image_alt": "The Alder Bay Transit network map",
+      "schema_type": "Product"
+    }
+  },
+  {
+    "id": "color-study-print",
+    "fields": {
+      "title": "Colour study no. 4",
+      "slug": "color-study-print",
+      "summary": "A photographic study of a swatch deck fanned out in full spectrum, printed on archival matte paper.",
+      "description": "<p>From a series of studio studies on colour. Signed and numbered in an edition of 50.</p>",
+      "images": [
+        "media:swatch-deck-rainbow.jpg"
+      ],
+      "image_alt": "A colour swatch deck fanned out in a rainbow",
+      "category": "@product-categories/art-prints",
+      "status": "active",
+      "variants": [
+        {
+          "sku": "NL-COLOR-A3",
+          "title": "A3",
+          "options": [
+            {
+              "name": "size",
+              "value": "A3"
+            }
+          ],
+          "price": 4000,
+          "currency": "USD",
+          "stock": 20,
+          "weight_grams": 200
+        },
+        {
+          "sku": "NL-COLOR-A2",
+          "title": "A2",
+          "options": [
+            {
+              "name": "size",
+              "value": "A2"
+            }
+          ],
+          "price": 6500,
+          "currency": "USD",
+          "stock": 12,
+          "weight_grams": 300
+        },
+        {
+          "sku": "NL-COLOR-A1",
+          "title": "A1",
+          "options": [
+            {
+              "name": "size",
+              "value": "A1"
+            }
+          ],
+          "price": 9500,
+          "currency": "USD",
+          "stock": 6,
+          "weight_grams": 450
+        }
+      ],
+      "related": [
+        "@products/wood-type-print"
+      ]
+    },
+    "seo": {
+      "title": "Colour study no. 4 | Northlight Studio",
+      "description": "A photographic colour study of a fanned swatch deck, as a signed print on archival matte paper in A3, A2 or A1.",
+      "og_image": "media:swatch-deck-rainbow.jpg",
+      "og_image_alt": "A colour swatch deck fanned out in a rainbow",
+      "schema_type": "Product"
+    }
+  },
+  {
+    "id": "wood-type-print",
+    "fields": {
+      "title": "Wood type print",
+      "slug": "wood-type-print",
+      "summary": "A close study of old wood type from the letterpress drawer in our studio, printed on archival matte paper.",
+      "description": "<p>From a series of studio studies on type. Signed and numbered in an edition of 50.</p>",
+      "images": [
+        "media:wood-type.jpg"
+      ],
+      "image_alt": "Old wooden letterpress type, close up",
+      "category": "@product-categories/art-prints",
+      "status": "active",
+      "variants": [
+        {
+          "sku": "NL-WOOD-A3",
+          "title": "A3",
+          "options": [
+            {
+              "name": "size",
+              "value": "A3"
+            }
+          ],
+          "price": 4000,
+          "currency": "USD",
+          "stock": 20,
+          "weight_grams": 200
+        },
+        {
+          "sku": "NL-WOOD-A2",
+          "title": "A2",
+          "options": [
+            {
+              "name": "size",
+              "value": "A2"
+            }
+          ],
+          "price": 6500,
+          "currency": "USD",
+          "stock": 12,
+          "weight_grams": 300
+        },
+        {
+          "sku": "NL-WOOD-A1",
+          "title": "A1",
+          "options": [
+            {
+              "name": "size",
+              "value": "A1"
+            }
+          ],
+          "price": 9500,
+          "currency": "USD",
+          "stock": 6,
+          "weight_grams": 450
+        }
+      ],
+      "related": [
+        "@products/brightwater-flow-print"
+      ]
+    },
+    "seo": {
+      "title": "Wood type print | Northlight Studio",
+      "description": "A close study of old letterpress wood type from our studio, as a signed print on archival matte paper in A3, A2 or A1.",
+      "og_image": "media:wood-type.jpg",
+      "og_image_alt": "Old wooden letterpress type, close up",
+      "schema_type": "Product"
+    }
+  }
+]

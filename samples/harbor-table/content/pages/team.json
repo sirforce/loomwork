@@ -1,0 +1,55 @@
+{
+  "page_type": "landing-page",
+  "title": "Team",
+  "fields": {
+    "headline": "The team",
+    "subheadline": "Thirty-one people cook, bake, pour and clean at Harbor Table. Here are the ones whose names you will see on the menu.",
+    "hero_image": "media:the-pass.jpg",
+    "hero_image_alt": "Cooks' hands finishing a row of plates at the pass",
+    "primary_cta_label": "Work with us",
+    "primary_cta_url": "/contact?topic=jobs",
+    "sections": [
+      {
+        "type": "chef_list",
+        "fields": {
+          "heading": "In the kitchen",
+          "chefs": [
+            "@chefs/nadia-corvell",
+            "@chefs/tomas-abreu",
+            "@chefs/kiri-matsuda",
+            "@chefs/wren-haldane",
+            "@chefs/owen-pell"
+          ]
+        }
+      },
+      {
+        "type": "image_text",
+        "fields": {
+          "heading": "On the floor",
+          "body": "<p>Dev Ashcombe runs the dining room, the wine list and the events calendar, with a front-of-house team of fourteen. Most of them have been here more than three years, and every one of them has worked a shift in the kitchen so they can answer your questions about the food properly.</p>",
+          "image": "media:avatar-dev-ashcombe.png",
+          "image_alt": "Monogram avatar for Dev Ashcombe",
+          "image_position": "left"
+        }
+      },
+      {
+        "type": "cta_banner",
+        "fields": {
+          "heading": "We are hiring for summer",
+          "text": "Line cooks, servers and a dishwasher, April to October. $24 an hour minimum, plus tips or the kitchen wage fee, and a staff meal every shift.",
+          "button_label": "Apply",
+          "button_url": "/contact?topic=jobs",
+          "background": "light"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "The team | Harbor Table",
+    "description": "Meet chef-owner Nadia Corvell, chef de cuisine Tomas Abreu, raw bar chef Kiri Matsuda, pastry chef Wren Haldane and baker Owen Pell.",
+    "og_image": "media:og-team.png",
+    "og_image_alt": "Harbor Table: the people in the kitchen and on the floor",
+    "schema_type": "WebPage",
+    "answer": "Harbor Table's kitchen is led by chef and owner Nadia Corvell with chef de cuisine Tomas Abreu. Kiri Matsuda runs the raw bar, Wren Haldane makes every dessert, and Owen Pell bakes the bread and runs Sunday brunch. General manager Dev Ashcombe runs the dining room and wine list."
+  }
+}

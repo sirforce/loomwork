@@ -1,0 +1,76 @@
+# Core services only - PostgreSQL databases, Valkey (Redis protocol) and Azurite
+# Use this for development without Imageflow
+
+services:
+  postgres-content:
+    image: postgres:15-alpine
+    container_name: cms-postgres-content
+    restart: unless-stopped
+    ports:
+      - "${CONTENT_DB_PORT:-5480}:5432"
+    environment:
+      POSTGRES_DB: ${CONTENT_DB_NAME:-cms_content}
+      POSTGRES_USER: ${CONTENT_DB_USER:-cms}
+      POSTGRES_PASSWORD: ${CONTENT_DB_PASSWORD:-cms_dev_password}
+    volumes:
+      - cms-content-data:/var/lib/postgresql/data
+      - ./postgres/init-content.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cms -d cms_content"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  postgres-admin:
+    image: postgres:15-alpine
+    container_name: cms-postgres-admin
+    restart: unless-stopped
+    ports:
+      - "${ADMIN_DB_PORT:-5481}:5432"
+    environment:
+      POSTGRES_DB: ${ADMIN_DB_NAME:-cms_admin}
+      POSTGRES_USER: ${ADMIN_DB_USER:-cms}
+      POSTGRES_PASSWORD: ${ADMIN_DB_PASSWORD:-cms_dev_password}
+    volumes:
+      - cms-admin-data:/var/lib/postgresql/data
+      - ./postgres/init-admin.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cms -d cms_admin"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: valkey/valkey:8-alpine  # BSD-3 licensed, Redis-protocol compatible
+    container_name: cms-redis
+    restart: unless-stopped
+    ports:
+      - "${REDIS_PORT:-6380}:6379"
+    volumes:
+      - cms-valkey-data:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  azurite:
+    # Azure Blob Storage emulator (MIT) for local media storage
+    image: mcr.microsoft.com/azure-storage/azurite:latest
+    container_name: cms-azurite
+    restart: unless-stopped
+    command: azurite-blob --blobHost 0.0.0.0 --blobPort 10000 --location /data --loose --skipApiVersionCheck
+    ports:
+      - "${AZURITE_BLOB_PORT:-10000}:10000"
+    volumes:
+      - cms-azurite-data:/data
+
+volumes:
+  cms-azurite-data:
+  cms-content-data:
+  cms-admin-data:
+  cms-valkey-data:
+
+networks:
+  default:
+    name: cms-network

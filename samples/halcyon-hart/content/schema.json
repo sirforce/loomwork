@@ -1,0 +1,3568 @@
+{
+  "page_types": [
+    {
+      "slug": "home",
+      "name": "Home page",
+      "schema": {
+        "fields": [
+          {
+            "name": "Headline",
+            "key": "headline",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Subheadline",
+            "key": "subheadline",
+            "type": "long_text"
+          },
+          {
+            "name": "Hero image",
+            "key": "hero_image",
+            "type": "media"
+          },
+          {
+            "name": "Hero image alt text",
+            "key": "hero_image_alt",
+            "type": "short_text"
+          },
+          {
+            "name": "Primary button label",
+            "key": "primary_cta_label",
+            "type": "short_text"
+          },
+          {
+            "name": "Primary button URL",
+            "key": "primary_cta_url",
+            "type": "short_text"
+          },
+          {
+            "name": "Secondary button label",
+            "key": "secondary_cta_label",
+            "type": "short_text"
+          },
+          {
+            "name": "Secondary button URL",
+            "key": "secondary_cta_url",
+            "type": "short_text"
+          },
+          {
+            "name": "Sections",
+            "key": "sections",
+            "type": "component_picker",
+            "components": [
+              "rich_text",
+              "feature_grid",
+              "image_text",
+              "gallery",
+              "stats",
+              "quote",
+              "cta_banner",
+              "faq_list",
+              "video_hero",
+              "anchor_nav",
+              "mix_list",
+              "streaming_embeds",
+              "theme_nights",
+              "pricing_packages",
+              "event_calendar",
+              "case_studies",
+              "testimonials",
+              "epk_download",
+              "form_embed",
+              "social_links"
+            ]
+          }
+        ],
+        "components": {
+          "rich_text": {
+            "name": "Rich text",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Body",
+                "key": "body",
+                "type": "wysiwyg",
+                "required": true
+              }
+            ]
+          },
+          "feature_grid": {
+            "name": "Feature grid",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Columns",
+                "key": "columns",
+                "type": "dropdown",
+                "options": [
+                  "2",
+                  "3",
+                  "4"
+                ],
+                "default": "3"
+              },
+              {
+                "name": "Items",
+                "key": "items",
+                "type": "repeater",
+                "fields": [
+                  {
+                    "name": "Icon",
+                    "key": "icon",
+                    "type": "media"
+                  },
+                  {
+                    "name": "Title",
+                    "key": "title",
+                    "type": "short_text",
+                    "required": true
+                  },
+                  {
+                    "name": "Text",
+                    "key": "text",
+                    "type": "long_text"
+                  },
+                  {
+                    "name": "Link URL",
+                    "key": "link_url",
+                    "type": "short_text"
+                  }
+                ]
+              }
+            ]
+          },
+          "image_text": {
+            "name": "Image and text",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Body",
+                "key": "body",
+                "type": "wysiwyg"
+              },
+              {
+                "name": "Image",
+                "key": "image",
+                "type": "media"
+              },
+              {
+                "name": "Image alt text",
+                "key": "image_alt",
+                "type": "short_text"
+              },
+              {
+                "name": "Image position",
+                "key": "image_position",
+                "type": "dropdown",
+                "options": [
+                  "left",
+                  "right"
+                ],
+                "default": "right"
+              },
+              {
+                "name": "Button label",
+                "key": "cta_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Button URL",
+                "key": "cta_url",
+                "type": "short_text"
+              }
+            ]
+          },
+          "gallery": {
+            "name": "Gallery",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Images",
+                "key": "images",
+                "type": "media",
+                "multiple": true
+              },
+              {
+                "name": "Images alt text",
+                "key": "images_alt",
+                "type": "short_text",
+                "multiple": true
+              },
+              {
+                "name": "Caption",
+                "key": "caption",
+                "type": "short_text"
+              }
+            ]
+          },
+          "stats": {
+            "name": "Stats",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Items",
+                "key": "items",
+                "type": "repeater",
+                "fields": [
+                  {
+                    "name": "Value",
+                    "key": "value",
+                    "type": "short_text",
+                    "required": true
+                  },
+                  {
+                    "name": "Label",
+                    "key": "label",
+                    "type": "short_text",
+                    "required": true
+                  }
+                ]
+              }
+            ]
+          },
+          "quote": {
+            "name": "Quote",
+            "fields": [
+              {
+                "name": "Quote",
+                "key": "quote",
+                "type": "long_text",
+                "required": true
+              },
+              {
+                "name": "Attribution",
+                "key": "attribution",
+                "type": "short_text"
+              },
+              {
+                "name": "Role",
+                "key": "role",
+                "type": "short_text"
+              },
+              {
+                "name": "Image",
+                "key": "image",
+                "type": "media"
+              }
+            ]
+          },
+          "cta_banner": {
+            "name": "Call to action",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text",
+                "required": true
+              },
+              {
+                "name": "Text",
+                "key": "text",
+                "type": "long_text"
+              },
+              {
+                "name": "Button label",
+                "key": "button_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Button URL",
+                "key": "button_url",
+                "type": "short_text"
+              },
+              {
+                "name": "Background",
+                "key": "background",
+                "type": "dropdown",
+                "options": [
+                  "primary",
+                  "accent",
+                  "dark",
+                  "light"
+                ],
+                "default": "primary"
+              }
+            ]
+          },
+          "faq_list": {
+            "name": "FAQ list",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Questions",
+                "key": "faqs",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "faqs",
+                "multiple": true
+              }
+            ]
+          },
+          "video_hero": {
+            "name": "Video hero",
+            "fields": [
+              {
+                "name": "Eyebrow",
+                "key": "eyebrow",
+                "type": "short_text"
+              },
+              {
+                "name": "Video, WebM 1080p",
+                "key": "video_webm",
+                "type": "media"
+              },
+              {
+                "name": "Video, MP4 1080p",
+                "key": "video_mp4",
+                "type": "media"
+              },
+              {
+                "name": "Video, WebM 720p (small screens)",
+                "key": "video_webm_720",
+                "type": "media"
+              },
+              {
+                "name": "Video, MP4 720p (small screens)",
+                "key": "video_mp4_720",
+                "type": "media"
+              },
+              {
+                "name": "Poster image (also shown with reduced motion or Save-Data)",
+                "key": "poster",
+                "type": "media",
+                "required": true
+              },
+              {
+                "name": "Poster alt text",
+                "key": "poster_alt",
+                "type": "short_text"
+              },
+              {
+                "name": "What the video shows (for screen readers)",
+                "key": "caption",
+                "type": "short_text"
+              }
+            ]
+          },
+          "anchor_nav": {
+            "name": "In-page navigation",
+            "fields": [
+              {
+                "name": "Label",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Links",
+                "key": "links",
+                "type": "repeater",
+                "fields": [
+                  {
+                    "name": "Label",
+                    "key": "label",
+                    "type": "short_text",
+                    "required": true
+                  },
+                  {
+                    "name": "Anchor",
+                    "key": "anchor",
+                    "type": "short_text",
+                    "required": true
+                  }
+                ]
+              }
+            ]
+          },
+          "mix_list": {
+            "name": "Mixes playlist",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Anchor (for in-page links, e.g. \"mixes\")",
+                "key": "anchor",
+                "type": "short_text"
+              },
+              {
+                "name": "Mixes",
+                "key": "mixes",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "mixes",
+                "multiple": true
+              },
+              {
+                "name": "Button label",
+                "key": "cta_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Button URL",
+                "key": "cta_url",
+                "type": "short_text"
+              }
+            ]
+          },
+          "streaming_embeds": {
+            "name": "Spotify and Mixcloud",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Anchor (for in-page links, e.g. \"mixes\")",
+                "key": "anchor",
+                "type": "short_text"
+              },
+              {
+                "name": "Spotify playlist, album or artist URL (open.spotify.com/…)",
+                "key": "spotify_url",
+                "type": "short_text"
+              },
+              {
+                "name": "Spotify profile URL",
+                "key": "spotify_profile_url",
+                "type": "short_text"
+              },
+              {
+                "name": "Mixcloud show URL (www.mixcloud.com/<user>/<show>/)",
+                "key": "mixcloud_url",
+                "type": "short_text"
+              },
+              {
+                "name": "Mixcloud profile URL",
+                "key": "mixcloud_profile_url",
+                "type": "short_text"
+              },
+              {
+                "name": "Note",
+                "key": "note",
+                "type": "long_text"
+              }
+            ]
+          },
+          "theme_nights": {
+            "name": "Theme nights",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Anchor (for in-page links, e.g. \"mixes\")",
+                "key": "anchor",
+                "type": "short_text"
+              },
+              {
+                "name": "Theme nights",
+                "key": "nights",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "theme-nights",
+                "multiple": true
+              }
+            ]
+          },
+          "pricing_packages": {
+            "name": "Packages and pricing",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Anchor (for in-page links, e.g. \"mixes\")",
+                "key": "anchor",
+                "type": "short_text"
+              },
+              {
+                "name": "Packages",
+                "key": "packages",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "packages",
+                "multiple": true
+              },
+              {
+                "name": "Add-ons",
+                "key": "add_ons",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "add-ons",
+                "multiple": true
+              },
+              {
+                "name": "Note",
+                "key": "note",
+                "type": "long_text"
+              },
+              {
+                "name": "Button label",
+                "key": "cta_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Button URL",
+                "key": "cta_url",
+                "type": "short_text"
+              }
+            ]
+          },
+          "event_calendar": {
+            "name": "Events calendar",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Anchor (for in-page links, e.g. \"mixes\")",
+                "key": "anchor",
+                "type": "short_text"
+              },
+              {
+                "name": "Events",
+                "key": "events",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "events",
+                "multiple": true
+              },
+              {
+                "name": "Dates (booked, on hold, public events)",
+                "key": "availability",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "availability",
+                "multiple": true
+              },
+              {
+                "name": "Show add-to-calendar links",
+                "key": "show_ics",
+                "type": "boolean",
+                "default": true
+              },
+              {
+                "name": "Button label",
+                "key": "cta_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Button URL",
+                "key": "cta_url",
+                "type": "short_text"
+              }
+            ]
+          },
+          "case_studies": {
+            "name": "Video case studies",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Anchor (for in-page links, e.g. \"mixes\")",
+                "key": "anchor",
+                "type": "short_text"
+              },
+              {
+                "name": "Case studies",
+                "key": "studies",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "case-studies",
+                "multiple": true
+              }
+            ]
+          },
+          "testimonials": {
+            "name": "Testimonials",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Anchor (for in-page links, e.g. \"mixes\")",
+                "key": "anchor",
+                "type": "short_text"
+              },
+              {
+                "name": "Testimonials",
+                "key": "testimonials",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "testimonials",
+                "multiple": true
+              }
+            ]
+          },
+          "epk_download": {
+            "name": "Press kit download",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Anchor (for in-page links, e.g. \"mixes\")",
+                "key": "anchor",
+                "type": "short_text"
+              },
+              {
+                "name": "Press kit (PDF)",
+                "key": "pdf",
+                "type": "media"
+              },
+              {
+                "name": "PDF button label",
+                "key": "pdf_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Press photos (ZIP)",
+                "key": "zip",
+                "type": "media"
+              },
+              {
+                "name": "ZIP button label",
+                "key": "zip_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Photos",
+                "key": "photos",
+                "type": "media",
+                "multiple": true
+              },
+              {
+                "name": "Photos alt text",
+                "key": "photos_alt",
+                "type": "short_text",
+                "multiple": true
+              },
+              {
+                "name": "Tech rider",
+                "key": "rider",
+                "type": "wysiwyg"
+              },
+              {
+                "name": "Press contact email",
+                "key": "contact_email",
+                "type": "short_text"
+              }
+            ]
+          },
+          "form_embed": {
+            "name": "Form",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Anchor (for in-page links, e.g. \"mixes\")",
+                "key": "anchor",
+                "type": "short_text"
+              },
+              {
+                "name": "Form key",
+                "key": "form_key",
+                "type": "short_text",
+                "required": true
+              },
+              {
+                "name": "Note under the heading",
+                "key": "note",
+                "type": "long_text"
+              }
+            ]
+          },
+          "social_links": {
+            "name": "Social links",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Anchor (for in-page links, e.g. \"mixes\")",
+                "key": "anchor",
+                "type": "short_text"
+              },
+              {
+                "name": "Links",
+                "key": "links",
+                "type": "repeater",
+                "fields": [
+                  {
+                    "name": "Platform",
+                    "key": "platform",
+                    "type": "dropdown",
+                    "options": [
+                      "instagram",
+                      "tiktok",
+                      "youtube",
+                      "soundcloud",
+                      "mixcloud",
+                      "spotify",
+                      "newsletter",
+                      "other"
+                    ]
+                  },
+                  {
+                    "name": "Label",
+                    "key": "label",
+                    "type": "short_text",
+                    "required": true
+                  },
+                  {
+                    "name": "URL",
+                    "key": "url",
+                    "type": "short_text",
+                    "required": true
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "seo": {
+          "url_pattern": "/",
+          "title_template": "{site_name}: {title}",
+          "schema_type": "WebPage",
+          "json_ld_map": {
+            "headline": "fields.headline",
+            "description": "fields.subheadline",
+            "image": "fields.hero_image"
+          },
+          "og_type": "website",
+          "sitemap": {
+            "include": true,
+            "changefreq": "weekly",
+            "priority": 1
+          },
+          "description_field": "fields.subheadline",
+          "image_field": "fields.hero_image"
+        }
+      }
+    },
+    {
+      "slug": "landing-page",
+      "name": "Landing page",
+      "schema": {
+        "fields": [
+          {
+            "name": "Headline",
+            "key": "headline",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Subheadline",
+            "key": "subheadline",
+            "type": "long_text"
+          },
+          {
+            "name": "Hero image",
+            "key": "hero_image",
+            "type": "media"
+          },
+          {
+            "name": "Hero image alt text",
+            "key": "hero_image_alt",
+            "type": "short_text"
+          },
+          {
+            "name": "Primary button label",
+            "key": "primary_cta_label",
+            "type": "short_text"
+          },
+          {
+            "name": "Primary button URL",
+            "key": "primary_cta_url",
+            "type": "short_text"
+          },
+          {
+            "name": "Secondary button label",
+            "key": "secondary_cta_label",
+            "type": "short_text"
+          },
+          {
+            "name": "Secondary button URL",
+            "key": "secondary_cta_url",
+            "type": "short_text"
+          },
+          {
+            "name": "Sections",
+            "key": "sections",
+            "type": "component_picker",
+            "components": [
+              "rich_text",
+              "feature_grid",
+              "image_text",
+              "gallery",
+              "stats",
+              "quote",
+              "cta_banner",
+              "faq_list",
+              "video_hero",
+              "anchor_nav",
+              "mix_list",
+              "streaming_embeds",
+              "theme_nights",
+              "pricing_packages",
+              "event_calendar",
+              "case_studies",
+              "testimonials",
+              "epk_download",
+              "form_embed",
+              "social_links"
+            ]
+          }
+        ],
+        "components": {
+          "rich_text": {
+            "name": "Rich text",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Body",
+                "key": "body",
+                "type": "wysiwyg",
+                "required": true
+              }
+            ]
+          },
+          "feature_grid": {
+            "name": "Feature grid",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Columns",
+                "key": "columns",
+                "type": "dropdown",
+                "options": [
+                  "2",
+                  "3",
+                  "4"
+                ],
+                "default": "3"
+              },
+              {
+                "name": "Items",
+                "key": "items",
+                "type": "repeater",
+                "fields": [
+                  {
+                    "name": "Icon",
+                    "key": "icon",
+                    "type": "media"
+                  },
+                  {
+                    "name": "Title",
+                    "key": "title",
+                    "type": "short_text",
+                    "required": true
+                  },
+                  {
+                    "name": "Text",
+                    "key": "text",
+                    "type": "long_text"
+                  },
+                  {
+                    "name": "Link URL",
+                    "key": "link_url",
+                    "type": "short_text"
+                  }
+                ]
+              }
+            ]
+          },
+          "image_text": {
+            "name": "Image and text",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Body",
+                "key": "body",
+                "type": "wysiwyg"
+              },
+              {
+                "name": "Image",
+                "key": "image",
+                "type": "media"
+              },
+              {
+                "name": "Image alt text",
+                "key": "image_alt",
+                "type": "short_text"
+              },
+              {
+                "name": "Image position",
+                "key": "image_position",
+                "type": "dropdown",
+                "options": [
+                  "left",
+                  "right"
+                ],
+                "default": "right"
+              },
+              {
+                "name": "Button label",
+                "key": "cta_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Button URL",
+                "key": "cta_url",
+                "type": "short_text"
+              }
+            ]
+          },
+          "gallery": {
+            "name": "Gallery",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Images",
+                "key": "images",
+                "type": "media",
+                "multiple": true
+              },
+              {
+                "name": "Images alt text",
+                "key": "images_alt",
+                "type": "short_text",
+                "multiple": true
+              },
+              {
+                "name": "Caption",
+                "key": "caption",
+                "type": "short_text"
+              }
+            ]
+          },
+          "stats": {
+            "name": "Stats",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Items",
+                "key": "items",
+                "type": "repeater",
+                "fields": [
+                  {
+                    "name": "Value",
+                    "key": "value",
+                    "type": "short_text",
+                    "required": true
+                  },
+                  {
+                    "name": "Label",
+                    "key": "label",
+                    "type": "short_text",
+                    "required": true
+                  }
+                ]
+              }
+            ]
+          },
+          "quote": {
+            "name": "Quote",
+            "fields": [
+              {
+                "name": "Quote",
+                "key": "quote",
+                "type": "long_text",
+                "required": true
+              },
+              {
+                "name": "Attribution",
+                "key": "attribution",
+                "type": "short_text"
+              },
+              {
+                "name": "Role",
+                "key": "role",
+                "type": "short_text"
+              },
+              {
+                "name": "Image",
+                "key": "image",
+                "type": "media"
+              }
+            ]
+          },
+          "cta_banner": {
+            "name": "Call to action",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text",
+                "required": true
+              },
+              {
+                "name": "Text",
+                "key": "text",
+                "type": "long_text"
+              },
+              {
+                "name": "Button label",
+                "key": "button_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Button URL",
+                "key": "button_url",
+                "type": "short_text"
+              },
+              {
+                "name": "Background",
+                "key": "background",
+                "type": "dropdown",
+                "options": [
+                  "primary",
+                  "accent",
+                  "dark",
+                  "light"
+                ],
+                "default": "primary"
+              }
+            ]
+          },
+          "faq_list": {
+            "name": "FAQ list",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Questions",
+                "key": "faqs",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "faqs",
+                "multiple": true
+              }
+            ]
+          },
+          "video_hero": {
+            "name": "Video hero",
+            "fields": [
+              {
+                "name": "Eyebrow",
+                "key": "eyebrow",
+                "type": "short_text"
+              },
+              {
+                "name": "Video, WebM 1080p",
+                "key": "video_webm",
+                "type": "media"
+              },
+              {
+                "name": "Video, MP4 1080p",
+                "key": "video_mp4",
+                "type": "media"
+              },
+              {
+                "name": "Video, WebM 720p (small screens)",
+                "key": "video_webm_720",
+                "type": "media"
+              },
+              {
+                "name": "Video, MP4 720p (small screens)",
+                "key": "video_mp4_720",
+                "type": "media"
+              },
+              {
+                "name": "Poster image (also shown with reduced motion or Save-Data)",
+                "key": "poster",
+                "type": "media",
+                "required": true
+              },
+              {
+                "name": "Poster alt text",
+                "key": "poster_alt",
+                "type": "short_text"
+              },
+              {
+                "name": "What the video shows (for screen readers)",
+                "key": "caption",
+                "type": "short_text"
+              }
+            ]
+          },
+          "anchor_nav": {
+            "name": "In-page navigation",
+            "fields": [
+              {
+                "name": "Label",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Links",
+                "key": "links",
+                "type": "repeater",
+                "fields": [
+                  {
+                    "name": "Label",
+                    "key": "label",
+                    "type": "short_text",
+                    "required": true
+                  },
+                  {
+                    "name": "Anchor",
+                    "key": "anchor",
+                    "type": "short_text",
+                    "required": true
+                  }
+                ]
+              }
+            ]
+          },
+          "mix_list": {
+            "name": "Mixes playlist",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Anchor (for in-page links, e.g. \"mixes\")",
+                "key": "anchor",
+                "type": "short_text"
+              },
+              {
+                "name": "Mixes",
+                "key": "mixes",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "mixes",
+                "multiple": true
+              },
+              {
+                "name": "Button label",
+                "key": "cta_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Button URL",
+                "key": "cta_url",
+                "type": "short_text"
+              }
+            ]
+          },
+          "streaming_embeds": {
+            "name": "Spotify and Mixcloud",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Anchor (for in-page links, e.g. \"mixes\")",
+                "key": "anchor",
+                "type": "short_text"
+              },
+              {
+                "name": "Spotify playlist, album or artist URL (open.spotify.com/…)",
+                "key": "spotify_url",
+                "type": "short_text"
+              },
+              {
+                "name": "Spotify profile URL",
+                "key": "spotify_profile_url",
+                "type": "short_text"
+              },
+              {
+                "name": "Mixcloud show URL (www.mixcloud.com/<user>/<show>/)",
+                "key": "mixcloud_url",
+                "type": "short_text"
+              },
+              {
+                "name": "Mixcloud profile URL",
+                "key": "mixcloud_profile_url",
+                "type": "short_text"
+              },
+              {
+                "name": "Note",
+                "key": "note",
+                "type": "long_text"
+              }
+            ]
+          },
+          "theme_nights": {
+            "name": "Theme nights",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Anchor (for in-page links, e.g. \"mixes\")",
+                "key": "anchor",
+                "type": "short_text"
+              },
+              {
+                "name": "Theme nights",
+                "key": "nights",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "theme-nights",
+                "multiple": true
+              }
+            ]
+          },
+          "pricing_packages": {
+            "name": "Packages and pricing",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Anchor (for in-page links, e.g. \"mixes\")",
+                "key": "anchor",
+                "type": "short_text"
+              },
+              {
+                "name": "Packages",
+                "key": "packages",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "packages",
+                "multiple": true
+              },
+              {
+                "name": "Add-ons",
+                "key": "add_ons",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "add-ons",
+                "multiple": true
+              },
+              {
+                "name": "Note",
+                "key": "note",
+                "type": "long_text"
+              },
+              {
+                "name": "Button label",
+                "key": "cta_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Button URL",
+                "key": "cta_url",
+                "type": "short_text"
+              }
+            ]
+          },
+          "event_calendar": {
+            "name": "Events calendar",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Anchor (for in-page links, e.g. \"mixes\")",
+                "key": "anchor",
+                "type": "short_text"
+              },
+              {
+                "name": "Events",
+                "key": "events",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "events",
+                "multiple": true
+              },
+              {
+                "name": "Dates (booked, on hold, public events)",
+                "key": "availability",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "availability",
+                "multiple": true
+              },
+              {
+                "name": "Show add-to-calendar links",
+                "key": "show_ics",
+                "type": "boolean",
+                "default": true
+              },
+              {
+                "name": "Button label",
+                "key": "cta_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Button URL",
+                "key": "cta_url",
+                "type": "short_text"
+              }
+            ]
+          },
+          "case_studies": {
+            "name": "Video case studies",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Anchor (for in-page links, e.g. \"mixes\")",
+                "key": "anchor",
+                "type": "short_text"
+              },
+              {
+                "name": "Case studies",
+                "key": "studies",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "case-studies",
+                "multiple": true
+              }
+            ]
+          },
+          "testimonials": {
+            "name": "Testimonials",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Anchor (for in-page links, e.g. \"mixes\")",
+                "key": "anchor",
+                "type": "short_text"
+              },
+              {
+                "name": "Testimonials",
+                "key": "testimonials",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "testimonials",
+                "multiple": true
+              }
+            ]
+          },
+          "epk_download": {
+            "name": "Press kit download",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Anchor (for in-page links, e.g. \"mixes\")",
+                "key": "anchor",
+                "type": "short_text"
+              },
+              {
+                "name": "Press kit (PDF)",
+                "key": "pdf",
+                "type": "media"
+              },
+              {
+                "name": "PDF button label",
+                "key": "pdf_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Press photos (ZIP)",
+                "key": "zip",
+                "type": "media"
+              },
+              {
+                "name": "ZIP button label",
+                "key": "zip_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Photos",
+                "key": "photos",
+                "type": "media",
+                "multiple": true
+              },
+              {
+                "name": "Photos alt text",
+                "key": "photos_alt",
+                "type": "short_text",
+                "multiple": true
+              },
+              {
+                "name": "Tech rider",
+                "key": "rider",
+                "type": "wysiwyg"
+              },
+              {
+                "name": "Press contact email",
+                "key": "contact_email",
+                "type": "short_text"
+              }
+            ]
+          },
+          "form_embed": {
+            "name": "Form",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Anchor (for in-page links, e.g. \"mixes\")",
+                "key": "anchor",
+                "type": "short_text"
+              },
+              {
+                "name": "Form key",
+                "key": "form_key",
+                "type": "short_text",
+                "required": true
+              },
+              {
+                "name": "Note under the heading",
+                "key": "note",
+                "type": "long_text"
+              }
+            ]
+          },
+          "social_links": {
+            "name": "Social links",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Anchor (for in-page links, e.g. \"mixes\")",
+                "key": "anchor",
+                "type": "short_text"
+              },
+              {
+                "name": "Links",
+                "key": "links",
+                "type": "repeater",
+                "fields": [
+                  {
+                    "name": "Platform",
+                    "key": "platform",
+                    "type": "dropdown",
+                    "options": [
+                      "instagram",
+                      "tiktok",
+                      "youtube",
+                      "soundcloud",
+                      "mixcloud",
+                      "spotify",
+                      "newsletter",
+                      "other"
+                    ]
+                  },
+                  {
+                    "name": "Label",
+                    "key": "label",
+                    "type": "short_text",
+                    "required": true
+                  },
+                  {
+                    "name": "URL",
+                    "key": "url",
+                    "type": "short_text",
+                    "required": true
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "seo": {
+          "url_pattern": "/{slug}",
+          "title_template": "{title} | {site_name}",
+          "schema_type": "WebPage",
+          "json_ld_map": {
+            "headline": "fields.headline",
+            "description": "fields.subheadline",
+            "image": "fields.hero_image"
+          },
+          "og_type": "website",
+          "sitemap": {
+            "include": true,
+            "changefreq": "monthly",
+            "priority": 0.8
+          },
+          "description_field": "fields.subheadline",
+          "image_field": "fields.hero_image"
+        }
+      }
+    },
+    {
+      "slug": "contact-page",
+      "name": "Contact page",
+      "schema": {
+        "fields": [
+          {
+            "name": "Headline",
+            "key": "headline",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Intro",
+            "key": "intro",
+            "type": "long_text"
+          },
+          {
+            "name": "Email",
+            "key": "email",
+            "type": "short_text"
+          },
+          {
+            "name": "Phone",
+            "key": "phone",
+            "type": "short_text"
+          },
+          {
+            "name": "Address",
+            "key": "address",
+            "type": "long_text"
+          },
+          {
+            "name": "Opening hours",
+            "key": "hours",
+            "type": "long_text"
+          },
+          {
+            "name": "Map or location image",
+            "key": "map_image",
+            "type": "media"
+          },
+          {
+            "name": "Map image alt text",
+            "key": "map_image_alt",
+            "type": "short_text"
+          },
+          {
+            "name": "Form heading",
+            "key": "form_heading",
+            "type": "short_text"
+          },
+          {
+            "name": "Form intro",
+            "key": "form_intro",
+            "type": "long_text"
+          },
+          {
+            "name": "Form topics",
+            "key": "form_topics",
+            "type": "short_text",
+            "multiple": true
+          },
+          {
+            "name": "Sections",
+            "key": "sections",
+            "type": "component_picker",
+            "components": [
+              "rich_text",
+              "feature_grid",
+              "image_text",
+              "gallery",
+              "stats",
+              "quote",
+              "cta_banner",
+              "faq_list",
+              "video_hero",
+              "anchor_nav",
+              "mix_list",
+              "streaming_embeds",
+              "theme_nights",
+              "pricing_packages",
+              "event_calendar",
+              "case_studies",
+              "testimonials",
+              "epk_download",
+              "form_embed",
+              "social_links"
+            ]
+          }
+        ],
+        "components": {
+          "rich_text": {
+            "name": "Rich text",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Body",
+                "key": "body",
+                "type": "wysiwyg",
+                "required": true
+              }
+            ]
+          },
+          "feature_grid": {
+            "name": "Feature grid",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Columns",
+                "key": "columns",
+                "type": "dropdown",
+                "options": [
+                  "2",
+                  "3",
+                  "4"
+                ],
+                "default": "3"
+              },
+              {
+                "name": "Items",
+                "key": "items",
+                "type": "repeater",
+                "fields": [
+                  {
+                    "name": "Icon",
+                    "key": "icon",
+                    "type": "media"
+                  },
+                  {
+                    "name": "Title",
+                    "key": "title",
+                    "type": "short_text",
+                    "required": true
+                  },
+                  {
+                    "name": "Text",
+                    "key": "text",
+                    "type": "long_text"
+                  },
+                  {
+                    "name": "Link URL",
+                    "key": "link_url",
+                    "type": "short_text"
+                  }
+                ]
+              }
+            ]
+          },
+          "image_text": {
+            "name": "Image and text",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Body",
+                "key": "body",
+                "type": "wysiwyg"
+              },
+              {
+                "name": "Image",
+                "key": "image",
+                "type": "media"
+              },
+              {
+                "name": "Image alt text",
+                "key": "image_alt",
+                "type": "short_text"
+              },
+              {
+                "name": "Image position",
+                "key": "image_position",
+                "type": "dropdown",
+                "options": [
+                  "left",
+                  "right"
+                ],
+                "default": "right"
+              },
+              {
+                "name": "Button label",
+                "key": "cta_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Button URL",
+                "key": "cta_url",
+                "type": "short_text"
+              }
+            ]
+          },
+          "gallery": {
+            "name": "Gallery",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Images",
+                "key": "images",
+                "type": "media",
+                "multiple": true
+              },
+              {
+                "name": "Images alt text",
+                "key": "images_alt",
+                "type": "short_text",
+                "multiple": true
+              },
+              {
+                "name": "Caption",
+                "key": "caption",
+                "type": "short_text"
+              }
+            ]
+          },
+          "stats": {
+            "name": "Stats",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Items",
+                "key": "items",
+                "type": "repeater",
+                "fields": [
+                  {
+                    "name": "Value",
+                    "key": "value",
+                    "type": "short_text",
+                    "required": true
+                  },
+                  {
+                    "name": "Label",
+                    "key": "label",
+                    "type": "short_text",
+                    "required": true
+                  }
+                ]
+              }
+            ]
+          },
+          "quote": {
+            "name": "Quote",
+            "fields": [
+              {
+                "name": "Quote",
+                "key": "quote",
+                "type": "long_text",
+                "required": true
+              },
+              {
+                "name": "Attribution",
+                "key": "attribution",
+                "type": "short_text"
+              },
+              {
+                "name": "Role",
+                "key": "role",
+                "type": "short_text"
+              },
+              {
+                "name": "Image",
+                "key": "image",
+                "type": "media"
+              }
+            ]
+          },
+          "cta_banner": {
+            "name": "Call to action",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text",
+                "required": true
+              },
+              {
+                "name": "Text",
+                "key": "text",
+                "type": "long_text"
+              },
+              {
+                "name": "Button label",
+                "key": "button_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Button URL",
+                "key": "button_url",
+                "type": "short_text"
+              },
+              {
+                "name": "Background",
+                "key": "background",
+                "type": "dropdown",
+                "options": [
+                  "primary",
+                  "accent",
+                  "dark",
+                  "light"
+                ],
+                "default": "primary"
+              }
+            ]
+          },
+          "faq_list": {
+            "name": "FAQ list",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Questions",
+                "key": "faqs",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "faqs",
+                "multiple": true
+              }
+            ]
+          },
+          "video_hero": {
+            "name": "Video hero",
+            "fields": [
+              {
+                "name": "Eyebrow",
+                "key": "eyebrow",
+                "type": "short_text"
+              },
+              {
+                "name": "Video, WebM 1080p",
+                "key": "video_webm",
+                "type": "media"
+              },
+              {
+                "name": "Video, MP4 1080p",
+                "key": "video_mp4",
+                "type": "media"
+              },
+              {
+                "name": "Video, WebM 720p (small screens)",
+                "key": "video_webm_720",
+                "type": "media"
+              },
+              {
+                "name": "Video, MP4 720p (small screens)",
+                "key": "video_mp4_720",
+                "type": "media"
+              },
+              {
+                "name": "Poster image (also shown with reduced motion or Save-Data)",
+                "key": "poster",
+                "type": "media",
+                "required": true
+              },
+              {
+                "name": "Poster alt text",
+                "key": "poster_alt",
+                "type": "short_text"
+              },
+              {
+                "name": "What the video shows (for screen readers)",
+                "key": "caption",
+                "type": "short_text"
+              }
+            ]
+          },
+          "anchor_nav": {
+            "name": "In-page navigation",
+            "fields": [
+              {
+                "name": "Label",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Links",
+                "key": "links",
+                "type": "repeater",
+                "fields": [
+                  {
+                    "name": "Label",
+                    "key": "label",
+                    "type": "short_text",
+                    "required": true
+                  },
+                  {
+                    "name": "Anchor",
+                    "key": "anchor",
+                    "type": "short_text",
+                    "required": true
+                  }
+                ]
+              }
+            ]
+          },
+          "mix_list": {
+            "name": "Mixes playlist",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Anchor (for in-page links, e.g. \"mixes\")",
+                "key": "anchor",
+                "type": "short_text"
+              },
+              {
+                "name": "Mixes",
+                "key": "mixes",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "mixes",
+                "multiple": true
+              },
+              {
+                "name": "Button label",
+                "key": "cta_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Button URL",
+                "key": "cta_url",
+                "type": "short_text"
+              }
+            ]
+          },
+          "streaming_embeds": {
+            "name": "Spotify and Mixcloud",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Anchor (for in-page links, e.g. \"mixes\")",
+                "key": "anchor",
+                "type": "short_text"
+              },
+              {
+                "name": "Spotify playlist, album or artist URL (open.spotify.com/…)",
+                "key": "spotify_url",
+                "type": "short_text"
+              },
+              {
+                "name": "Spotify profile URL",
+                "key": "spotify_profile_url",
+                "type": "short_text"
+              },
+              {
+                "name": "Mixcloud show URL (www.mixcloud.com/<user>/<show>/)",
+                "key": "mixcloud_url",
+                "type": "short_text"
+              },
+              {
+                "name": "Mixcloud profile URL",
+                "key": "mixcloud_profile_url",
+                "type": "short_text"
+              },
+              {
+                "name": "Note",
+                "key": "note",
+                "type": "long_text"
+              }
+            ]
+          },
+          "theme_nights": {
+            "name": "Theme nights",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Anchor (for in-page links, e.g. \"mixes\")",
+                "key": "anchor",
+                "type": "short_text"
+              },
+              {
+                "name": "Theme nights",
+                "key": "nights",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "theme-nights",
+                "multiple": true
+              }
+            ]
+          },
+          "pricing_packages": {
+            "name": "Packages and pricing",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Anchor (for in-page links, e.g. \"mixes\")",
+                "key": "anchor",
+                "type": "short_text"
+              },
+              {
+                "name": "Packages",
+                "key": "packages",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "packages",
+                "multiple": true
+              },
+              {
+                "name": "Add-ons",
+                "key": "add_ons",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "add-ons",
+                "multiple": true
+              },
+              {
+                "name": "Note",
+                "key": "note",
+                "type": "long_text"
+              },
+              {
+                "name": "Button label",
+                "key": "cta_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Button URL",
+                "key": "cta_url",
+                "type": "short_text"
+              }
+            ]
+          },
+          "event_calendar": {
+            "name": "Events calendar",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Anchor (for in-page links, e.g. \"mixes\")",
+                "key": "anchor",
+                "type": "short_text"
+              },
+              {
+                "name": "Events",
+                "key": "events",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "events",
+                "multiple": true
+              },
+              {
+                "name": "Dates (booked, on hold, public events)",
+                "key": "availability",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "availability",
+                "multiple": true
+              },
+              {
+                "name": "Show add-to-calendar links",
+                "key": "show_ics",
+                "type": "boolean",
+                "default": true
+              },
+              {
+                "name": "Button label",
+                "key": "cta_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Button URL",
+                "key": "cta_url",
+                "type": "short_text"
+              }
+            ]
+          },
+          "case_studies": {
+            "name": "Video case studies",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Anchor (for in-page links, e.g. \"mixes\")",
+                "key": "anchor",
+                "type": "short_text"
+              },
+              {
+                "name": "Case studies",
+                "key": "studies",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "case-studies",
+                "multiple": true
+              }
+            ]
+          },
+          "testimonials": {
+            "name": "Testimonials",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Anchor (for in-page links, e.g. \"mixes\")",
+                "key": "anchor",
+                "type": "short_text"
+              },
+              {
+                "name": "Testimonials",
+                "key": "testimonials",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "testimonials",
+                "multiple": true
+              }
+            ]
+          },
+          "epk_download": {
+            "name": "Press kit download",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Anchor (for in-page links, e.g. \"mixes\")",
+                "key": "anchor",
+                "type": "short_text"
+              },
+              {
+                "name": "Press kit (PDF)",
+                "key": "pdf",
+                "type": "media"
+              },
+              {
+                "name": "PDF button label",
+                "key": "pdf_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Press photos (ZIP)",
+                "key": "zip",
+                "type": "media"
+              },
+              {
+                "name": "ZIP button label",
+                "key": "zip_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Photos",
+                "key": "photos",
+                "type": "media",
+                "multiple": true
+              },
+              {
+                "name": "Photos alt text",
+                "key": "photos_alt",
+                "type": "short_text",
+                "multiple": true
+              },
+              {
+                "name": "Tech rider",
+                "key": "rider",
+                "type": "wysiwyg"
+              },
+              {
+                "name": "Press contact email",
+                "key": "contact_email",
+                "type": "short_text"
+              }
+            ]
+          },
+          "form_embed": {
+            "name": "Form",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Anchor (for in-page links, e.g. \"mixes\")",
+                "key": "anchor",
+                "type": "short_text"
+              },
+              {
+                "name": "Form key",
+                "key": "form_key",
+                "type": "short_text",
+                "required": true
+              },
+              {
+                "name": "Note under the heading",
+                "key": "note",
+                "type": "long_text"
+              }
+            ]
+          },
+          "social_links": {
+            "name": "Social links",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Anchor (for in-page links, e.g. \"mixes\")",
+                "key": "anchor",
+                "type": "short_text"
+              },
+              {
+                "name": "Links",
+                "key": "links",
+                "type": "repeater",
+                "fields": [
+                  {
+                    "name": "Platform",
+                    "key": "platform",
+                    "type": "dropdown",
+                    "options": [
+                      "instagram",
+                      "tiktok",
+                      "youtube",
+                      "soundcloud",
+                      "mixcloud",
+                      "spotify",
+                      "newsletter",
+                      "other"
+                    ]
+                  },
+                  {
+                    "name": "Label",
+                    "key": "label",
+                    "type": "short_text",
+                    "required": true
+                  },
+                  {
+                    "name": "URL",
+                    "key": "url",
+                    "type": "short_text",
+                    "required": true
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "seo": {
+          "url_pattern": "/{slug}",
+          "title_template": "{title} | {site_name}",
+          "schema_type": "ContactPage",
+          "json_ld_map": {
+            "headline": "fields.headline",
+            "description": "fields.intro",
+            "email": "fields.email",
+            "telephone": "fields.phone"
+          },
+          "og_type": "website",
+          "sitemap": {
+            "include": true,
+            "changefreq": "monthly",
+            "priority": 0.6
+          },
+          "description_field": "fields.intro",
+          "image_field": "fields.map_image"
+        }
+      }
+    }
+  ],
+  "collections": [
+    {
+      "key": "mixes",
+      "name": "Mixes",
+      "schema": {
+        "fields": [
+          {
+            "name": "Title",
+            "key": "title",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Slug",
+            "key": "slug",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Summary",
+            "key": "summary",
+            "type": "long_text"
+          },
+          {
+            "name": "Genre",
+            "key": "genre",
+            "type": "dropdown",
+            "options": [
+              "deep-house",
+              "disco",
+              "downtempo",
+              "yacht-rock",
+              "eighties-nineties",
+              "melodic-house",
+              "open-format"
+            ]
+          },
+          {
+            "name": "BPM",
+            "key": "bpm",
+            "type": "number"
+          },
+          {
+            "name": "Length (seconds)",
+            "key": "duration_seconds",
+            "type": "number"
+          },
+          {
+            "name": "Audio (AAC .m4a)",
+            "key": "audio",
+            "type": "media",
+            "required": true
+          },
+          {
+            "name": "Cover image",
+            "key": "cover_image",
+            "type": "media"
+          },
+          {
+            "name": "Cover image alt text",
+            "key": "cover_image_alt",
+            "type": "short_text"
+          },
+          {
+            "name": "Waveform (peak levels 0-100, comma separated; written by the generator)",
+            "key": "waveform",
+            "type": "long_text"
+          },
+          {
+            "name": "Recorded",
+            "key": "recorded_at",
+            "type": "date"
+          },
+          {
+            "name": "Mood",
+            "key": "mood",
+            "type": "short_text"
+          },
+          {
+            "name": "Sort order",
+            "key": "sort_order",
+            "type": "number"
+          }
+        ],
+        "seo": {
+          "url_pattern": "/mixes#{fields.slug}",
+          "title_template": "{fields.title} | {site_name}",
+          "schema_type": "MusicRecording",
+          "json_ld_map": {
+            "name": "fields.title",
+            "description": "fields.summary",
+            "image": "fields.cover_image",
+            "genre": "fields.genre"
+          },
+          "og_type": "website",
+          "sitemap": {
+            "include": false,
+            "changefreq": "monthly",
+            "priority": 0.5
+          },
+          "description_field": "fields.summary",
+          "image_field": "fields.cover_image"
+        }
+      }
+    },
+    {
+      "key": "theme-nights",
+      "name": "Theme nights",
+      "schema": {
+        "fields": [
+          {
+            "name": "Name",
+            "key": "name",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Slug",
+            "key": "slug",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Tagline",
+            "key": "tagline",
+            "type": "short_text"
+          },
+          {
+            "name": "Description",
+            "key": "description",
+            "type": "long_text"
+          },
+          {
+            "name": "Image",
+            "key": "image",
+            "type": "media"
+          },
+          {
+            "name": "Image alt text",
+            "key": "image_alt",
+            "type": "short_text"
+          },
+          {
+            "name": "Sample mix",
+            "key": "mix",
+            "type": "reference",
+            "reference_type": "collection",
+            "collection_key": "mixes"
+          },
+          {
+            "name": "Sort order",
+            "key": "sort_order",
+            "type": "number"
+          }
+        ],
+        "seo": {
+          "url_pattern": "/theme-nights#{fields.slug}",
+          "title_template": "{fields.name} | {site_name}",
+          "schema_type": "Thing",
+          "json_ld_map": {
+            "name": "fields.name",
+            "description": "fields.description",
+            "image": "fields.image"
+          },
+          "og_type": "website",
+          "sitemap": {
+            "include": false,
+            "changefreq": "monthly",
+            "priority": 0.5
+          },
+          "description_field": "fields.description",
+          "image_field": "fields.image"
+        }
+      }
+    },
+    {
+      "key": "packages",
+      "name": "Packages",
+      "schema": {
+        "fields": [
+          {
+            "name": "Name",
+            "key": "name",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Slug",
+            "key": "slug",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Event type",
+            "key": "event_type",
+            "type": "dropdown",
+            "options": [
+              "wedding",
+              "corporate",
+              "private_party"
+            ]
+          },
+          {
+            "name": "Price from",
+            "key": "price_from",
+            "type": "number",
+            "required": true
+          },
+          {
+            "name": "Currency",
+            "key": "currency",
+            "type": "short_text",
+            "default": "USD"
+          },
+          {
+            "name": "Hours included",
+            "key": "hours",
+            "type": "number"
+          },
+          {
+            "name": "Summary",
+            "key": "summary",
+            "type": "long_text"
+          },
+          {
+            "name": "What is included",
+            "key": "includes",
+            "type": "repeater",
+            "fields": [
+              {
+                "name": "Item",
+                "key": "item",
+                "type": "short_text",
+                "required": true
+              }
+            ]
+          },
+          {
+            "name": "Featured",
+            "key": "featured",
+            "type": "boolean",
+            "default": false
+          },
+          {
+            "name": "Image",
+            "key": "image",
+            "type": "media"
+          },
+          {
+            "name": "Image alt text",
+            "key": "image_alt",
+            "type": "short_text"
+          },
+          {
+            "name": "Sort order",
+            "key": "sort_order",
+            "type": "number"
+          }
+        ],
+        "seo": {
+          "url_pattern": "/packages#{fields.slug}",
+          "title_template": "{fields.name} | {site_name}",
+          "schema_type": "Offer",
+          "json_ld_map": {
+            "name": "fields.name",
+            "description": "fields.summary",
+            "price": "fields.price_from",
+            "priceCurrency": "fields.currency"
+          },
+          "og_type": "website",
+          "sitemap": {
+            "include": false,
+            "changefreq": "monthly",
+            "priority": 0.5
+          },
+          "description_field": "fields.summary",
+          "image_field": "fields.image"
+        }
+      }
+    },
+    {
+      "key": "add-ons",
+      "name": "Add-ons",
+      "schema": {
+        "fields": [
+          {
+            "name": "Name",
+            "key": "name",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Slug",
+            "key": "slug",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Price",
+            "key": "price",
+            "type": "number",
+            "required": true
+          },
+          {
+            "name": "Currency",
+            "key": "currency",
+            "type": "short_text",
+            "default": "USD"
+          },
+          {
+            "name": "Unit",
+            "key": "unit",
+            "type": "dropdown",
+            "options": [
+              "per_event",
+              "per_hour"
+            ]
+          },
+          {
+            "name": "Summary",
+            "key": "summary",
+            "type": "long_text"
+          },
+          {
+            "name": "Image",
+            "key": "image",
+            "type": "media"
+          },
+          {
+            "name": "Image alt text",
+            "key": "image_alt",
+            "type": "short_text"
+          },
+          {
+            "name": "Sort order",
+            "key": "sort_order",
+            "type": "number"
+          }
+        ],
+        "seo": {
+          "url_pattern": "/packages#{fields.slug}",
+          "title_template": "{fields.name} | {site_name}",
+          "schema_type": "Offer",
+          "json_ld_map": {
+            "name": "fields.name",
+            "description": "fields.summary",
+            "price": "fields.price",
+            "priceCurrency": "fields.currency"
+          },
+          "og_type": "website",
+          "sitemap": {
+            "include": false,
+            "changefreq": "monthly",
+            "priority": 0.5
+          },
+          "description_field": "fields.summary",
+          "image_field": "fields.image"
+        }
+      }
+    },
+    {
+      "key": "events",
+      "name": "Events",
+      "schema": {
+        "fields": [
+          {
+            "name": "Name",
+            "key": "name",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Slug",
+            "key": "slug",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Summary",
+            "key": "summary",
+            "type": "long_text",
+            "required": true
+          },
+          {
+            "name": "Description",
+            "key": "description",
+            "type": "wysiwyg"
+          },
+          {
+            "name": "Starts",
+            "key": "start_date",
+            "type": "date",
+            "required": true
+          },
+          {
+            "name": "Ends",
+            "key": "end_date",
+            "type": "date"
+          },
+          {
+            "name": "Ticket price",
+            "key": "price",
+            "type": "number"
+          },
+          {
+            "name": "Currency",
+            "key": "currency",
+            "type": "short_text",
+            "default": "USD"
+          },
+          {
+            "name": "Availability",
+            "key": "availability",
+            "type": "dropdown",
+            "options": [
+              "InStock",
+              "SoldOut",
+              "PreOrder",
+              "LimitedAvailability"
+            ]
+          },
+          {
+            "name": "Status",
+            "key": "event_status",
+            "type": "dropdown",
+            "options": [
+              "EventScheduled",
+              "EventPostponed",
+              "EventCancelled",
+              "EventRescheduled"
+            ]
+          },
+          {
+            "name": "Attendance mode",
+            "key": "attendance_mode",
+            "type": "dropdown",
+            "options": [
+              "OfflineEventAttendanceMode",
+              "OnlineEventAttendanceMode",
+              "MixedEventAttendanceMode"
+            ]
+          },
+          {
+            "name": "Venue",
+            "key": "location_name",
+            "type": "short_text"
+          },
+          {
+            "name": "Venue address",
+            "key": "location_address",
+            "type": "short_text"
+          },
+          {
+            "name": "Tickets URL",
+            "key": "ticket_url",
+            "type": "short_text"
+          },
+          {
+            "name": "Image",
+            "key": "image",
+            "type": "media"
+          },
+          {
+            "name": "Image alt text",
+            "key": "image_alt",
+            "type": "short_text"
+          },
+          {
+            "name": "Theme night",
+            "key": "theme_night",
+            "type": "reference",
+            "reference_type": "collection",
+            "collection_key": "theme-nights"
+          },
+          {
+            "name": "Featured",
+            "key": "featured",
+            "type": "boolean",
+            "default": false
+          }
+        ],
+        "seo": {
+          "url_pattern": "/gigs/{fields.slug}",
+          "title_template": "{fields.name} | {site_name}",
+          "schema_type": "Event",
+          "json_ld_map": {
+            "name": "fields.name",
+            "description": "fields.summary",
+            "image": "fields.image",
+            "startDate": "fields.start_date",
+            "endDate": "fields.end_date",
+            "eventStatus": "fields.event_status",
+            "eventAttendanceMode": "fields.attendance_mode",
+            "location.name": "fields.location_name",
+            "location.address": "fields.location_address",
+            "offers.price": "fields.price",
+            "offers.priceCurrency": "fields.currency",
+            "offers.availability": "fields.availability",
+            "offers.url": "fields.ticket_url"
+          },
+          "og_type": "website",
+          "sitemap": {
+            "include": true,
+            "changefreq": "monthly",
+            "priority": 0.5
+          },
+          "description_field": "fields.summary",
+          "image_field": "fields.image"
+        }
+      }
+    },
+    {
+      "key": "availability",
+      "name": "Availability",
+      "schema": {
+        "fields": [
+          {
+            "name": "Slug",
+            "key": "slug",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Date",
+            "key": "date",
+            "type": "date",
+            "required": true
+          },
+          {
+            "name": "Status",
+            "key": "status",
+            "type": "dropdown",
+            "options": [
+              "booked",
+              "hold",
+              "gig"
+            ],
+            "required": true
+          },
+          {
+            "name": "Label",
+            "key": "label",
+            "type": "short_text"
+          },
+          {
+            "name": "Note",
+            "key": "note",
+            "type": "long_text"
+          }
+        ],
+        "seo": {
+          "url_pattern": "/events#{fields.slug}",
+          "title_template": "{fields.date} | {site_name}",
+          "schema_type": "Thing",
+          "json_ld_map": {
+            "name": "fields.label",
+            "description": "fields.note"
+          },
+          "og_type": "website",
+          "sitemap": {
+            "include": false,
+            "changefreq": "monthly",
+            "priority": 0.5
+          },
+          "description_field": "fields.note"
+        }
+      }
+    },
+    {
+      "key": "case-studies",
+      "name": "Case studies",
+      "schema": {
+        "fields": [
+          {
+            "name": "Title",
+            "key": "title",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Slug",
+            "key": "slug",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Event type",
+            "key": "event_type",
+            "type": "dropdown",
+            "options": [
+              "wedding",
+              "corporate",
+              "private_party",
+              "club_night",
+              "festival"
+            ]
+          },
+          {
+            "name": "Venue type",
+            "key": "venue_type",
+            "type": "short_text"
+          },
+          {
+            "name": "Venue",
+            "key": "venue_name",
+            "type": "short_text"
+          },
+          {
+            "name": "Summary",
+            "key": "summary",
+            "type": "long_text"
+          },
+          {
+            "name": "Story",
+            "key": "story",
+            "type": "wysiwyg"
+          },
+          {
+            "name": "Poster image",
+            "key": "image",
+            "type": "media"
+          },
+          {
+            "name": "Image alt text",
+            "key": "image_alt",
+            "type": "short_text"
+          },
+          {
+            "name": "Video (MP4)",
+            "key": "video_mp4",
+            "type": "media"
+          },
+          {
+            "name": "Video length (seconds)",
+            "key": "video_duration",
+            "type": "number"
+          },
+          {
+            "name": "Guests",
+            "key": "guests",
+            "type": "number"
+          },
+          {
+            "name": "Date",
+            "key": "event_date",
+            "type": "date"
+          },
+          {
+            "name": "Sort order",
+            "key": "sort_order",
+            "type": "number"
+          }
+        ],
+        "seo": {
+          "url_pattern": "/work#{fields.slug}",
+          "title_template": "{fields.title} | {site_name}",
+          "schema_type": "CreativeWork",
+          "json_ld_map": {
+            "name": "fields.title",
+            "description": "fields.summary",
+            "image": "fields.image",
+            "video.contentUrl": "fields.video_mp4"
+          },
+          "og_type": "website",
+          "sitemap": {
+            "include": false,
+            "changefreq": "monthly",
+            "priority": 0.5
+          },
+          "description_field": "fields.summary",
+          "image_field": "fields.image"
+        }
+      }
+    },
+    {
+      "key": "testimonials",
+      "name": "Testimonials",
+      "schema": {
+        "fields": [
+          {
+            "name": "Quote",
+            "key": "quote",
+            "type": "long_text",
+            "required": true
+          },
+          {
+            "name": "Name",
+            "key": "name",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Role",
+            "key": "role",
+            "type": "short_text"
+          },
+          {
+            "name": "Organisation",
+            "key": "organisation",
+            "type": "short_text"
+          },
+          {
+            "name": "Event type",
+            "key": "event_type",
+            "type": "dropdown",
+            "options": [
+              "wedding",
+              "corporate",
+              "private_party",
+              "club_night"
+            ]
+          },
+          {
+            "name": "Slug",
+            "key": "slug",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Sort order",
+            "key": "sort_order",
+            "type": "number"
+          }
+        ],
+        "seo": {
+          "url_pattern": "/about#{fields.slug}",
+          "title_template": "{fields.name} | {site_name}",
+          "schema_type": "Review",
+          "json_ld_map": {
+            "reviewBody": "fields.quote",
+            "author.name": "fields.name"
+          },
+          "og_type": "website",
+          "sitemap": {
+            "include": false,
+            "changefreq": "monthly",
+            "priority": 0.5
+          },
+          "description_field": "fields.quote"
+        }
+      }
+    },
+    {
+      "key": "faqs",
+      "name": "FAQs",
+      "schema": {
+        "fields": [
+          {
+            "name": "Question",
+            "key": "question",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Slug",
+            "key": "slug",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Answer",
+            "key": "answer",
+            "type": "wysiwyg",
+            "required": true
+          },
+          {
+            "name": "Topic",
+            "key": "topic",
+            "type": "dropdown",
+            "options": [
+              "music",
+              "logistics",
+              "booking"
+            ]
+          },
+          {
+            "name": "Sort order",
+            "key": "sort_order",
+            "type": "number"
+          }
+        ],
+        "seo": {
+          "url_pattern": "/faq#{fields.slug}",
+          "title_template": "{fields.question} | {site_name}",
+          "schema_type": "Question",
+          "json_ld_map": {
+            "name": "fields.question",
+            "acceptedAnswer.text": "fields.answer"
+          },
+          "og_type": "website",
+          "sitemap": {
+            "include": false
+          },
+          "description_field": "fields.answer"
+        }
+      }
+    },
+    {
+      "key": "product-categories",
+      "name": "Product categories",
+      "schema": {
+        "fields": [
+          {
+            "name": "Title",
+            "key": "title",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Slug",
+            "key": "slug",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Description",
+            "key": "description",
+            "type": "long_text"
+          },
+          {
+            "name": "Image",
+            "key": "image",
+            "type": "media"
+          }
+        ],
+        "seo": {
+          "url_pattern": "/shop/category/{fields.slug}",
+          "title_template": "{fields.title} | {site_name}",
+          "schema_type": "CollectionPage",
+          "json_ld_map": {
+            "name": "fields.title",
+            "description": "fields.description"
+          },
+          "og_type": "website",
+          "sitemap": {
+            "include": true,
+            "changefreq": "weekly",
+            "priority": 0.6
+          },
+          "description_field": "fields.description",
+          "image_field": "fields.image"
+        }
+      }
+    },
+    {
+      "key": "products",
+      "name": "Products",
+      "schema": {
+        "fields": [
+          {
+            "name": "Title",
+            "key": "title",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Slug",
+            "key": "slug",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Summary",
+            "key": "summary",
+            "type": "long_text"
+          },
+          {
+            "name": "Description",
+            "key": "description",
+            "type": "wysiwyg"
+          },
+          {
+            "name": "Images",
+            "key": "images",
+            "type": "media",
+            "multiple": true
+          },
+          {
+            "name": "Image alt text",
+            "key": "image_alt",
+            "type": "short_text"
+          },
+          {
+            "name": "Category",
+            "key": "category",
+            "type": "reference",
+            "reference_type": "collection",
+            "collection_key": "product-categories"
+          },
+          {
+            "name": "Related products",
+            "key": "related",
+            "type": "reference",
+            "reference_type": "collection",
+            "collection_key": "products",
+            "multiple": true
+          },
+          {
+            "name": "Status",
+            "key": "status",
+            "type": "dropdown",
+            "options": [
+              "active",
+              "archived"
+            ],
+            "default": "active"
+          },
+          {
+            "name": "Variants",
+            "key": "variants",
+            "type": "repeater",
+            "fields": [
+              {
+                "name": "SKU",
+                "key": "sku",
+                "type": "short_text",
+                "required": true
+              },
+              {
+                "name": "Title",
+                "key": "title",
+                "type": "short_text"
+              },
+              {
+                "name": "Options",
+                "key": "options",
+                "type": "repeater",
+                "fields": [
+                  {
+                    "name": "Option",
+                    "key": "name",
+                    "type": "short_text",
+                    "required": true
+                  },
+                  {
+                    "name": "Value",
+                    "key": "value",
+                    "type": "short_text",
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "name": "Price",
+                "key": "price",
+                "type": "number",
+                "required": true,
+                "min": 0,
+                "format": "money"
+              },
+              {
+                "name": "Compare-at price",
+                "key": "compare_at_price",
+                "type": "number",
+                "min": 0,
+                "format": "money"
+              },
+              {
+                "name": "Currency (ISO 4217, e.g. USD)",
+                "key": "currency",
+                "type": "short_text",
+                "required": true
+              },
+              {
+                "name": "Stock (blank for untracked)",
+                "key": "stock",
+                "type": "number",
+                "min": 0
+              },
+              {
+                "name": "Weight (g)",
+                "key": "weight_grams",
+                "type": "number",
+                "min": 0
+              },
+              {
+                "name": "Image",
+                "key": "image",
+                "type": "media"
+              },
+              {
+                "name": "Shopify variant id",
+                "key": "shopify_variant_id",
+                "type": "short_text"
+              }
+            ]
+          }
+        ],
+        "seo": {
+          "url_pattern": "/shop/{fields.slug}",
+          "title_template": "{fields.title} | {site_name}",
+          "schema_type": "Product",
+          "json_ld_map": {
+            "name": "fields.title",
+            "description": "fields.summary",
+            "image": "fields.images"
+          },
+          "og_type": "product",
+          "sitemap": {
+            "include": true,
+            "changefreq": "weekly",
+            "priority": 0.8
+          },
+          "description_field": "fields.summary",
+          "image_field": "fields.images"
+        }
+      }
+    }
+  ]
+}

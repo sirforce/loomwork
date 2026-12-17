@@ -1,0 +1,79 @@
+{
+  "page_type": "case-study",
+  "status": "published",
+  "published_at": "2026-09-15T09:00:00.000Z",
+  "title": "Redrawing a city’s transit map around frequency",
+  "fields": {
+    "client": "Alder Bay Transit",
+    "client_industry": "Public sector and transit",
+    "year": 2026,
+    "headline": "Redrawing a city’s transit map around frequency",
+    "summary": "Alder Bay Transit runs 38 bus routes and four frequent lines. Its old map drew every route the same, so the buses that come every eight minutes looked no different from the ones that come twice a day. We redrew the map, the stop signs and the timetable panels.",
+    "cover_image": "media:station-canopy.jpg",
+    "cover_image_alt": "An empty train platform under a long canopy on steel supports",
+    "services": [
+      "@services/packaging-and-wayfinding",
+      "@services/brand-strategy"
+    ],
+    "team": [
+      "@team/jonah-feld",
+      "@team/dmitri-vale",
+      "@team/kit-navarro",
+      "@team/priya-sandoval",
+      "@team/rosa-ibarra"
+    ],
+    "challenge": "<p>The network had been redesigned in 2024 around four frequent lines, but the map had not. Riders couldn’t see which routes they could use without a timetable, so most still planned every trip as if the bus came hourly. The agency also had a board to persuade: the old map had been in use for nineteen years.</p>",
+    "approach": "<p>We drew the map in two layers. The four frequent lines, every ten minutes or better, are thick and coloured. All other routes are thin and grey. Stops served by a frequent line got a coloured symbol on the street, too.</p>\n<p>Dmitri drew the first versions by hand at full size on the studio wall so we could argue about bends and spacing before going to vectors. We tested printed drafts with 30 riders at Central Station and asked them to plan three trips. With the new map they got there faster and needed a timetable far less often.</p>\n<p>Priya helped the agency make its case to the board, using those test results and a one-page explanation of why frequency matters more than coverage to most riders.</p>",
+    "outcome": "<p>The new map went up at all 412 sheltered stops in the summer of 2026, with new stop flags and line timetable panels that show minutes between stops rather than clock times.</p>",
+    "results": [
+      {
+        "metric": "40% faster",
+        "label": "trip planning in testing",
+        "context": "Median time for 30 riders to plan three trips, new map compared with old."
+      },
+      {
+        "metric": "412",
+        "label": "stops with new map panels",
+        "context": "Installed over eight weeks, summer 2026."
+      },
+      {
+        "metric": "+9%",
+        "label": "ridership on the four frequent lines",
+        "context": "September 2026 compared with September 2025, alongside a service increase on the Gold line."
+      }
+    ],
+    "gallery": [
+      "media:alder-transit-map.png",
+      "media:alder-transit-identity.png",
+      "media:alder-transit-signs.png",
+      "media:concrete-platform.jpg"
+    ],
+    "gallery_alt": [
+      "Alder Bay Transit network map with red, green, blue and gold lines meeting at Central Station",
+      "Alder Bay Transit identity sheet with the A logo, five colour swatches and Grotesk type",
+      "Alder Bay Transit stop sign for Pell Street beside a Red line to Harbor timetable panel",
+      "Empty concrete railway platform with escalators and tracks in low afternoon light"
+    ],
+    "deliverables": [
+      "Frequent network map",
+      "Line diagrams",
+      "Stop flag design",
+      "Timetable panel system",
+      "Board presentation",
+      "Rider testing"
+    ],
+    "testimonial": "@testimonials/gideon-marsh",
+    "project_url": "https://abtransit.example/map",
+    "duration_weeks": 16,
+    "next_case_study": "@page/quarrylane-design-system"
+  },
+  "seo": {
+    "title": "Alder Bay Transit frequent network map | Northlight",
+    "description": "How redrawing a city transit map around frequency, with four bold lines and grey everything else, cut trip planning time by 40% in rider testing.",
+    "og_image": "media:og-work-alder-bay-transit.png",
+    "og_image_alt": "Alder Bay Transit case study: Redrawing a city’s transit map around frequency",
+    "schema_type": "CreativeWork",
+    "answer": "Northlight redrew the Alder Bay Transit map around frequency. The four lines that run every ten minutes or better are thick and coloured; the other 34 routes are thin and grey. In testing with 30 riders, trip planning was 40 percent faster. The map, new stop flags and timetable panels went up at 412 stops in 2026.",
+    "focus_keyword": "alder bay transit"
+  }
+}

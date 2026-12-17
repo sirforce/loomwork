@@ -1,0 +1,119 @@
+[
+  {
+    "id": "whole-day",
+    "fields": {
+      "name": "The Whole Day",
+      "slug": "whole-day",
+      "event_type": "wedding",
+      "price_from": 3192,
+      "currency": "USD",
+      "hours": 7,
+      "summary": "Ceremony, cocktail hour and reception with one DJ who knows the plan, from the processional to the last song.",
+      "includes": [
+        {
+          "item": "A planning call and a shared playlist"
+        },
+        {
+          "item": "Ceremony sound with two wireless microphones"
+        },
+        {
+          "item": "Cocktail hour and dinner music"
+        },
+        {
+          "item": "Four hours of dancing"
+        },
+        {
+          "item": "Dance-floor lighting"
+        }
+      ],
+      "featured": true,
+      "image": "media:package-wedding.jpg",
+      "image_alt": "Illustration of string lights over a dance floor with two rings glowing in amber",
+      "sort_order": 1
+    },
+    "seo": {
+      "title": "The Whole Day package | Halcyon Hart",
+      "description": "The Whole Day: Ceremony, cocktail hour and reception with one DJ who knows the plan, from the processional to the last. From $3,192.",
+      "og_image": "media:package-wedding.jpg",
+      "og_image_alt": "Illustration of string lights over a dance floor with two rings glowing in amber",
+      "schema_type": "Offer"
+    }
+  },
+  {
+    "id": "brand-night",
+    "fields": {
+      "name": "Brand Night",
+      "slug": "brand-night",
+      "event_type": "corporate",
+      "price_from": 2527,
+      "currency": "USD",
+      "hours": 5,
+      "summary": "Launches, staff parties and client evenings: music that fits the brand, clean announcements and a hard stop when the venue needs one.",
+      "includes": [
+        {
+          "item": "A brief with your events team"
+        },
+        {
+          "item": "Background sets for arrivals and speeches"
+        },
+        {
+          "item": "Wireless microphone for speeches"
+        },
+        {
+          "item": "Three hours of dancing"
+        },
+        {
+          "item": "Branded set list on request"
+        }
+      ],
+      "featured": false,
+      "image": "media:package-corporate.jpg",
+      "image_alt": "Illustration of a city skyline at night with a stage glowing violet",
+      "sort_order": 2
+    },
+    "seo": {
+      "title": "Brand Night package | Halcyon Hart",
+      "description": "Brand Night: Launches, staff parties and client evenings: music that fits the brand, clean announcements and a hard stop when the venue needs. From $2,527.",
+      "og_image": "media:package-corporate.jpg",
+      "og_image_alt": "Illustration of a city skyline at night with a stage glowing violet",
+      "schema_type": "Offer"
+    }
+  },
+  {
+    "id": "house-party",
+    "fields": {
+      "name": "House Party",
+      "slug": "house-party",
+      "event_type": "private_party",
+      "price_from": 1596,
+      "currency": "USD",
+      "hours": 4,
+      "summary": "Birthdays, anniversaries and garden parties: a compact setup that fits a living room or a marquee.",
+      "includes": [
+        {
+          "item": "A short planning call"
+        },
+        {
+          "item": "Compact speakers and a small booth"
+        },
+        {
+          "item": "Four hours of music"
+        },
+        {
+          "item": "Requests on the night"
+        }
+      ],
+      "featured": false,
+      "image": "media:package-private-party.jpg",
+      "image_alt": "Illustration of confetti and party lights in amber and magenta",
+      "sort_order": 3
+    },
+    "seo": {
+      "title": "House Party package | Halcyon Hart",
+      "description": "House Party: Birthdays, anniversaries and garden parties: a compact setup that fits a living room or a. From $1,596.",
+      "og_image": "media:package-private-party.jpg",
+      "og_image_alt": "Illustration of confetti and party lights in amber and magenta",
+      "schema_type": "Offer"
+    }
+  }
+]

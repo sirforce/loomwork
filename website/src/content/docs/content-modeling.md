@@ -1,0 +1,107 @@
+---
+title: Content modeling
+description: Field types, references, components and repeaters, and how to design page types and collections that render cleanly on any front end.
+updated: 2026-12-16
+---
+
+Your **content model** is the set of page types and collections in an environment. A good model describes *what* content is (a product, a location, a question and answer), not how one page happens to look today.
+
+## Schemas
+
+Page types and collections each have a schema: a list of field definitions.
+
+```json
+{
+  "name": "Case study",
+  "slug": "case-study",
+  "schema": {
+    "fields": [
+      { "key": "headline", "type": "short_text", "required": true },
+      { "key": "client", "type": "short_text" },
+      { "key": "hero_image", "type": "media" },
+      { "key": "industry", "type": "dropdown", "options": ["Retail", "Health", "Finance"] },
+      { "key": "body", "type": "wysiwyg" },
+      { "key": "related", "type": "reference", "reference_type": "page", "page_type": "case-study", "multiple": true }
+    ]
+  }
+}
+```
+
+Field keys are lowercase with underscores (`hero_image`), starting with a letter.
+
+Page types are managed under `/v2/admin/page-types/` and collections under `/v2/admin/collections/` (an Owner or Admin session, or a write key). Schemas also travel in [export packages](/docs/backups/), so you can model in Development and import the model elsewhere. A visual schema editor in the Admin UI is planned.
+
+## Field types
+
+| Type | JSON value | Pages | Collections | Notes |
+|------|------------|:-----:|:-----------:|-------|
+| `short_text` | string | ✓ | ✓ | One line; titles, names, slugs |
+| `long_text` | string | ✓ | ✓ | Plain multi-line text |
+| `wysiwyg` | string (HTML) | ✓ | ✓ | Rich text, edited with a Tiptap editor |
+| `number` | number | ✓ | ✓ | `min` and `max` optional |
+| `date` | string (ISO 8601) | ✓ | ✓ | |
+| `dropdown` | string | ✓ | ✓ | One of `options` |
+| `boolean` | boolean | ✓ | ✓ | |
+| `media` | string (URL) | ✓ | ✓ | A media library URL |
+| `reference` | object or array | ✓ | ✓ | Another page or collection item; `multiple` for a list |
+| `component` | object | ✓ | | A named group of fields |
+| `component_picker` | array | ✓ | | A list of mixed components, in order |
+| `repeater` | array | ✓ | | A repeating group of fields |
+
+Every field can be `required` and can have a `default`.
+
+## References
+
+A reference field points at pages (`reference_type: "page"`, optionally limited to one `page_type`) or collection items (`reference_type: "collection"` with a `collection_key`).
+
+When you read content, the `levels` parameter (1 to 5, default 2) controls how deep references are expanded:
+
+- `levels=1` returns references as API paths, such as `"/v2/pages/case-study/acme/"`.
+- `levels=2` expands the first level into objects with their fields.
+- `levels=3` to `5` expand references inside references.
+
+Ask only for the depth you render. Deep expansion makes responses larger and slower.
+
+## Components
+
+A **component** is a reusable group of fields stored as one object, such as a hero:
+
+```json
+"hero": {
+  "headline": "Build pages, not plumbing",
+  "subheadline": "Structured content for every screen",
+  "cta_text": "Get started",
+  "cta_url": "/docs/quick-start/"
+}
+```
+
+A **component picker** is an ordered list where each entry is one of several component types. It's how editors compose a landing page from blocks while you keep full control of the markup:
+
+```json
+"sections": [
+  { "feature_grid": { "title": "Why teams switch", "items": [] } },
+  { "testimonial": { "quote": "…", "author": "…" } },
+  { "cta_block": { "text": "Start free", "url": "/signup" } }
+]
+```
+
+Render a picker by switching on each entry's single key. When you update a picker through the API, send the whole array: partial updates replace it.
+
+## Repeaters
+
+A **repeater** is a list of identical groups, such as opening hours or pricing rows:
+
+```json
+"opening_hours": [
+  { "days": "Mon–Fri", "hours": "08:00–18:00" },
+  { "days": "Sat", "hours": "09:00–16:00" }
+]
+```
+
+## Modeling tips
+
+- **Model meaning, not layout.** Prefer `summary` and `hero_image` over `left_column_text`.
+- **Use collections for anything listed or reused**: FAQs, authors of case studies, store locations. Reference them from pages.
+- **Keep rich text for prose.** Structured facts (price, date, address) belong in their own fields so sites, feeds and JSON-LD can use them.
+- **Respect length limits.** Titles and slugs up to 255 characters (aim for 100); short descriptions up to 500 (aim for 200); rich text up to 100,000 characters.
+- **Plan URLs early.** With spec 039, each page type gets a `url_pattern` (for example `/case-studies/{slug}`) used for canonical URLs, sitemaps and automatic redirects. See [Rendering SEO](/docs/seo/).

@@ -1,0 +1,295 @@
+{
+  "name": "Book a test ride",
+  "description": "Book a 30 minute guided test ride of the Volta One. Requests are routed to the studio in the chosen city.",
+  "status": "published",
+  "definition": {
+    "version": 1,
+    "layout": "steps",
+    "fields": [
+      {
+        "key": "demo_notice",
+        "type": "statement",
+        "text": "This is a demo of Loomwork. Volta is a fictional bike company: the products and services here are not real, and nothing you send is ordered or booked. Messages go to the Loomwork team."
+      },
+      {
+        "key": "city",
+        "type": "single_choice",
+        "label": "Where would you like to ride?",
+        "required": true,
+        "options": [
+          {
+            "value": "port_linden",
+            "label": "Port Linden"
+          },
+          {
+            "value": "ashvale",
+            "label": "Ashvale"
+          },
+          {
+            "value": "northmere",
+            "label": "Northmere"
+          }
+        ]
+      },
+      {
+        "key": "ride_date",
+        "type": "date",
+        "label": "Preferred date",
+        "required": true,
+        "width": "half",
+        "help": "Test rides run on Saturdays and Sundays."
+      },
+      {
+        "key": "time_slot",
+        "type": "dropdown",
+        "label": "Time",
+        "required": true,
+        "width": "half",
+        "options": [
+          {
+            "value": "morning",
+            "label": "Morning (10:00 to 12:00)"
+          },
+          {
+            "value": "afternoon",
+            "label": "Afternoon (13:00 to 16:00)"
+          },
+          {
+            "value": "dusk",
+            "label": "Dusk ride (16:30)"
+          }
+        ]
+      },
+      {
+        "key": "height_cm",
+        "type": "number",
+        "label": "Your height (cm)",
+        "help": "So we bring the right frame size.",
+        "validation": {
+          "min": 140,
+          "max": 210
+        },
+        "width": "half"
+      },
+      {
+        "key": "colour",
+        "type": "dropdown",
+        "label": "Colour you'd like to try",
+        "width": "half",
+        "options": [
+          {
+            "value": "ember",
+            "label": "Ember"
+          },
+          {
+            "value": "graphite",
+            "label": "Graphite"
+          },
+          {
+            "value": "glacier",
+            "label": "Glacier"
+          },
+          {
+            "value": "moss",
+            "label": "Moss"
+          },
+          {
+            "value": "any",
+            "label": "Any"
+          }
+        ]
+      },
+      {
+        "key": "name",
+        "type": "short_text",
+        "label": "Your name",
+        "required": true,
+        "width": "half"
+      },
+      {
+        "key": "email",
+        "type": "email",
+        "label": "Email",
+        "required": true,
+        "width": "half"
+      },
+      {
+        "key": "phone",
+        "type": "phone",
+        "label": "Phone (for changes on the day)",
+        "width": "half"
+      },
+      {
+        "key": "waiver",
+        "type": "consent",
+        "label": "I'll wear closed shoes and the helmet provided, and ride at my own risk.",
+        "required": true
+      },
+      {
+        "key": "studio_notes",
+        "type": "long_text",
+        "label": "Studio notes",
+        "admin_only": true
+      }
+    ],
+    "steps": [
+      {
+        "id": "where",
+        "title": "Where and when",
+        "fields": [
+          "demo_notice",
+          "city",
+          "ride_date",
+          "time_slot"
+        ]
+      },
+      {
+        "id": "fit",
+        "title": "Your fit",
+        "fields": [
+          "height_cm",
+          "colour"
+        ]
+      },
+      {
+        "id": "contact",
+        "title": "How to reach you",
+        "fields": [
+          "name",
+          "email",
+          "phone",
+          "waiver",
+          "studio_notes"
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "dusk",
+        "title": "See you at dusk, {name}",
+        "message": "The {city} studio would confirm your dusk ride on {ride_date} within a day. Lights are on us. (Volta is a demo: nothing is booked.)",
+        "when": {
+          "field": "time_slot",
+          "op": "eq",
+          "value": "dusk"
+        }
+      },
+      {
+        "id": "thanks",
+        "title": "Thanks, {name}",
+        "message": "The {city} studio would confirm your test ride on {ride_date} within a day. (Volta is a demo: nothing is booked.)"
+      }
+    ]
+  },
+  "settings": {
+    "workflow": {
+      "statuses": [
+        "new",
+        "confirmed",
+        "ridden",
+        "done"
+      ],
+      "dispositions": [
+        "pre_ordered",
+        "no_show",
+        "not_interested"
+      ]
+    },
+    "pipeline": {
+      "steps": [
+        {
+          "id": "route",
+          "name": "Route by city",
+          "type": "branch",
+          "config": {
+            "paths": [
+              {
+                "name": "Port Linden",
+                "when": {
+                  "field": "city",
+                  "op": "eq",
+                  "value": "port_linden"
+                },
+                "goto": "port-linden"
+              },
+              {
+                "name": "Ashvale",
+                "when": {
+                  "field": "city",
+                  "op": "eq",
+                  "value": "ashvale"
+                },
+                "goto": "ashvale"
+              }
+            ],
+            "otherwise": "northmere"
+          }
+        },
+        {
+          "id": "port-linden",
+          "name": "Port Linden studio",
+          "type": "assign",
+          "config": {
+            "round_robin": [
+              "juno@voltacycles.example",
+              "marek@voltacycles.example"
+            ]
+          },
+          "next": "tag"
+        },
+        {
+          "id": "ashvale",
+          "name": "Ashvale studio",
+          "type": "assign",
+          "config": {
+            "to": "ashvale@voltacycles.example"
+          },
+          "next": "tag"
+        },
+        {
+          "id": "northmere",
+          "name": "Northmere studio",
+          "type": "assign",
+          "config": {
+            "to": "northmere@voltacycles.example"
+          }
+        },
+        {
+          "id": "tag",
+          "name": "Tag and set a due time",
+          "type": "update",
+          "config": {
+            "tags_add": [
+              "test-ride"
+            ],
+            "due_in_hours": 24
+          }
+        },
+        {
+          "id": "notify",
+          "name": "Notify",
+          "type": "notify",
+          "config": {
+            "to": [],
+            "subject": "Test ride: {name} in {city} on {ride_date} ({time_slot})",
+            "body": "{all_fields}"
+          }
+        },
+        {
+          "id": "autoreply",
+          "name": "Auto-reply",
+          "type": "autoreply",
+          "config": {
+            "email_field": "email",
+            "subject": "Your Volta test ride request (demo)",
+            "body": "Thanks, {name}. This is a Loomwork demo: Volta is fictional and no ride is booked."
+          }
+        }
+      ]
+    },
+    "spam": {
+      "min_seconds": 3
+    },
+    "save_and_continue": true
+  }
+}

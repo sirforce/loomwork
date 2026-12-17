@@ -1,0 +1,199 @@
+/**
+ * Schema-aware reference expansion for delivery responses.
+ *
+ * Walks fields using the page type / collection schema (including components,
+ * component pickers and repeaters) and replaces references with the content
+ * they point at:
+ *   - page references ("/v2/pages/<type>/<slug>/") -> { slug, page_type, title, fields }
+ *   - collection references (numeric item ids)     -> { meta: { id, collection, locale }, ...fields }
+ *
+ * `levels` counts reference hops: levels=1 leaves references alone, levels=2
+ * expands one hop, and so on (max 5). Page paths are also expanded where no
+ * schema describes a field, as before.
+ */
+import { prisma } from '../../shared/database/client.js';
+
+type FieldDef = {
+  key?: unknown;
+  type?: unknown;
+  reference_type?: unknown;
+  collection_key?: unknown;
+  component?: unknown;
+  fields?: FieldDef[];
+};
+interface SchemaLike {
+  fields?: FieldDef[];
+  components?: Record<string, { fields?: FieldDef[] }>;
+}
+
+export interface ExpandOptions {
+  organizationId: string;
+  locale: string;
+  defaultLocale?: string | undefined;
+  preview: boolean;
+}
+
+const PAGE_PATH = /^\/v2\/pages\/([^/]+)\/([^/]+)\/$/;
+const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+
+export class ReferenceExpander {
+  private pageCache = new Map<string, Promise<{ data: Record<string, unknown>; schema: unknown } | null>>();
+  private itemCache = new Map<string, Promise<{ data: Record<string, unknown>; schema: unknown } | null>>();
+
+  constructor(private opts: ExpandOptions) {}
+
+  /** Expand references in fields for the given number of levels (1 = none). */
+  async expand(fields: Record<string, unknown>, schema: unknown, levels: number): Promise<Record<string, unknown>> {
+    const hops = Math.min(Math.max(levels, 1), 5) - 1;
+    if (hops <= 0) return fields;
+    const s = (schema ?? {}) as SchemaLike;
+    return this.object(fields, s.fields ?? null, s, hops, new Set());
+  }
+
+  private async object(
+    obj: Record<string, unknown>,
+    defs: FieldDef[] | null,
+    schema: SchemaLike,
+    hops: number,
+    seen: Set<string>
+  ): Promise<Record<string, unknown>> {
+    const out: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(obj)) {
+      const def = defs?.find((d) => d.key === key);
+      out[key] = def ? await this.value(value, def, schema, hops, seen) : await this.untyped(value, schema, hops, seen);
+    }
+    return out;
+  }
+
+  /** No schema for this value: expand page paths, walk into objects and arrays. */
+  private async untyped(value: unknown, schema: SchemaLike, hops: number, seen: Set<string>): Promise<unknown> {
+    if (typeof value === 'string' && PAGE_PATH.test(value)) return (await this.page(value, hops, seen)) ?? value;
+    if (Array.isArray(value)) return Promise.all(value.map((v) => this.untyped(v, schema, hops, seen)));
+    if (isObject(value)) return this.object(value, null, schema, hops, seen);
+    return value;
+  }
+
+  private async value(value: unknown, def: FieldDef, schema: SchemaLike, hops: number, seen: Set<string>): Promise<unknown> {
+    const each = (fn: (v: unknown) => Promise<unknown>) => (Array.isArray(value) ? Promise.all(value.map(fn)) : fn(value));
+    switch (def.type) {
+      case 'reference':
+        if (def.reference_type === 'collection') {
+          const key = String(def.collection_key ?? '');
+          return each(async (v) => (typeof v === 'number' ? ((await this.item(key, v, hops, seen)) ?? v) : v));
+        }
+        return each(async (v) => (typeof v === 'string' && PAGE_PATH.test(v) ? ((await this.page(v, hops, seen)) ?? v) : v));
+      case 'repeater':
+        return Array.isArray(value)
+          ? Promise.all(value.map((row) => (isObject(row) ? this.object(row, def.fields ?? [], schema, hops, seen) : row)))
+          : value;
+      case 'component': {
+        const fields = (typeof def.component === 'string' ? schema.components?.[def.component]?.fields : undefined) ?? def.fields ?? [];
+        return isObject(value) ? this.object(value, fields, schema, hops, seen) : value;
+      }
+      case 'component_picker':
+        return Array.isArray(value)
+          ? Promise.all(
+              value.map(async (entry) => {
+                if (!isObject(entry) || typeof entry.type !== 'string' || !isObject(entry.fields)) return entry;
+                const fields = schema.components?.[entry.type]?.fields ?? [];
+                return { ...entry, fields: await this.object(entry.fields, fields, schema, hops, seen) };
+              })
+            )
+          : value;
+      default:
+        return value;
+    }
+  }
+
+  private async page(path: string, hops: number, seen: Set<string>): Promise<Record<string, unknown> | null> {
+    if (seen.has(path)) return null; // cycle
+    const loaded = await this.loadPage(path);
+    if (!loaded) return null;
+    const result = { ...loaded.data };
+    if (hops > 1) {
+      const s = (loaded.schema ?? {}) as SchemaLike;
+      result.fields = await this.object(result.fields as Record<string, unknown>, s.fields ?? null, s, hops - 1, new Set([...seen, path]));
+    }
+    return result;
+  }
+
+  private async item(collectionKey: string, id: number, hops: number, seen: Set<string>): Promise<Record<string, unknown> | null> {
+    const ref = `${collectionKey}#${id}`;
+    if (seen.has(ref)) return null;
+    const loaded = await this.loadItem(collectionKey, id);
+    if (!loaded) return null;
+    if (hops <= 1) return { ...loaded.data };
+    const s = (loaded.schema ?? {}) as SchemaLike;
+    const { meta, ...fields } = loaded.data;
+    const expanded = await this.object(fields, s.fields ?? null, s, hops - 1, new Set([...seen, ref]));
+    return { meta, ...expanded };
+  }
+
+  private versionFilter() {
+    const locales = [...new Set([this.opts.locale, this.opts.defaultLocale ?? this.opts.locale])];
+    return { locale: { in: locales }, ...(this.opts.preview ? {} : { isDraft: false }) };
+  }
+
+  private pickVersion<V extends { locale: string }>(versions: V[]): V | undefined {
+    return versions.find((v) => v.locale === this.opts.locale) ?? versions[0];
+  }
+
+  private loadPage(path: string) {
+    if (!this.pageCache.has(path)) {
+      this.pageCache.set(path, (async () => {
+        const [, type, slug] = path.match(PAGE_PATH)!;
+        const page = await prisma.page.findFirst({
+          where: {
+            organizationId: this.opts.organizationId,
+            slug: slug!,
+            deletedAt: null,
+            ...(type === '*' ? { pageTypeId: null } : { pageType: { slug: type! } }),
+            ...(this.opts.preview ? {} : { status: 'PUBLISHED' as const }),
+          },
+          include: { pageType: true, versions: { where: this.versionFilter(), orderBy: { versionNumber: 'desc' } } },
+        });
+        const version = page && this.pickVersion(page.versions);
+        if (!page || !version) return null;
+        return {
+          data: {
+            slug: page.slug,
+            page_type: page.pageType?.slug ?? null,
+            title: version.title,
+            locale: version.locale,
+            fields: (version.fields ?? {}) as Record<string, unknown>,
+          },
+          schema: page.pageType?.schema ?? null,
+        };
+      })());
+    }
+    return this.pageCache.get(path)!;
+  }
+
+  private loadItem(collectionKey: string, id: number) {
+    const key = `${collectionKey}#${id}`;
+    if (!this.itemCache.has(key)) {
+      this.itemCache.set(key, (async () => {
+        const item = await prisma.collectionItem.findFirst({
+          where: {
+            organizationId: this.opts.organizationId,
+            numericId: id,
+            deletedAt: null,
+            collection: { key: collectionKey },
+            ...(this.opts.preview ? {} : { status: 'PUBLISHED' as const }),
+          },
+          include: { collection: true, versions: { where: this.versionFilter(), orderBy: { versionNumber: 'desc' } } },
+        });
+        const version = item && this.pickVersion(item.versions);
+        if (!item || !version) return null;
+        return {
+          data: {
+            meta: { id: item.numericId, collection: collectionKey, locale: version.locale },
+            ...((version.fields ?? {}) as Record<string, unknown>),
+          },
+          schema: item.collection.schema,
+        };
+      })());
+    }
+    return this.itemCache.get(key)!;
+  }
+}

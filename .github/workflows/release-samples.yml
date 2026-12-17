@@ -1,0 +1,61 @@
+name: Release sample packages
+
+# Spec 058 §4: attach the sample content packages, their preview images and the gallery index to each release.
+# The Admin UI's Settings → Sample content can read the index from a release (SAMPLES_INDEX_URL pointing at
+# https://github.com/<owner>/<repo>/releases/download/<tag>/index.json); package URLs in it are relative.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to attach the packages to (the release must exist)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-samples-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  samples:
+    name: Build and attach sample packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build packages
+        run: pnpm samples:build
+
+      - name: Build the gallery index
+        run: pnpm samples:index
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload "$TAG" \
+            samples/dist/*.loomwork.json \
+            samples/dist/*.preview.png \
+            samples/dist/index.json \
+            --clobber

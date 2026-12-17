@@ -1,0 +1,18 @@
+[
+  {
+    "id": "add-ons",
+    "fields": {
+      "title": "Add-on packs",
+      "slug": "add-ons",
+      "description": "One-time packs that extend a Relay workspace. Subscriptions stay on the pricing page.",
+      "image": "media:planning-desk.jpg"
+    },
+    "seo": {
+      "title": "Add-on packs | Relay",
+      "description": "One-time packs that extend a Relay workspace. Subscriptions stay on the pricing page.",
+      "og_image": "media:planning-desk.jpg",
+      "og_image_alt": "A planning desk with a laptop and notes",
+      "schema_type": "CollectionPage"
+    }
+  }
+]

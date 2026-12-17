@@ -1,0 +1,19 @@
+{
+  "page_type": "contact-page",
+  "title": "Contact",
+  "fields": {
+    "headline": "Talk to the Loomwork team",
+    "intro": "Questions about Loomwork, access to the live CMS demo, a commercial license or anything else: send us a message. For bugs and feature ideas, GitHub issues are best.",
+    "email": "info@loomwork.link",
+    "form_heading": "Send us a message",
+    "form_intro": "We reply by email, usually within a few working days.",
+    "sections": []
+  },
+  "seo": {
+    "title": "Contact | Loomwork",
+    "description": "Send the Loomwork team a message: questions, access to the live CMS demo, commercial licenses, press or anything else.",
+    "og_image": "media:og-default.png",
+    "og_image_alt": "Contact Loomwork",
+    "schema_type": "ContactPage"
+  }
+}

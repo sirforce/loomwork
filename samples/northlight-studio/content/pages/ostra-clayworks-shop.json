@@ -1,0 +1,78 @@
+{
+  "page_type": "case-study",
+  "status": "published",
+  "published_at": "2026-06-23T09:00:00.000Z",
+  "title": "An online shop as calm as the studio it sells for",
+  "fields": {
+    "client": "Ostra Clayworks",
+    "client_industry": "Consumer goods",
+    "year": 2026,
+    "headline": "An online shop as calm as the studio it sells for",
+    "summary": "Ostra Clayworks is a ceramics studio of four potters selling through markets and two stockists. It wanted to sell directly online without looking like every other homeware brand. We designed the identity, the shop and the photography approach.",
+    "cover_image": "media:pottery-shaping.jpg",
+    "cover_image_alt": "Hands shaping a small clay pot on a spinning wheel",
+    "services": [
+      "@services/visual-identity",
+      "@services/websites"
+    ],
+    "team": [
+      "@team/hana-morrow",
+      "@team/ada-rennick",
+      "@team/wes-okafor",
+      "@team/kit-navarro"
+    ],
+    "challenge": "<p>Every piece Ostra makes is slightly different, and that is the point. Standard e-commerce assumes identical stock: one photo, one product, a quantity field. Ostra also fires in batches every three weeks, so “in stock” means something different every day.</p>",
+    "approach": "<p>We built the identity from the studio itself: a ring mark drawn from a bowl seen from above, a terracotta and ash palette taken from the clay bodies the potters use, and a serif with a slightly irregular rhythm for headings.</p>\n<p>The shop sells by form and glaze, not by individual piece, and every product page says so: “Every piece varies slightly.” Products show “Ships in 5 days” or “Next firing: 12 May” rather than a stock count. We wrote a photography brief the potters can follow on a phone, with a single grey board and window light, so new glazes can go online the day they come out of the kiln.</p>",
+    "outcome": "<p>Direct online sales overtook market sales within four months. Returns are rare, which the studio puts down to the honest product pages. The potters now shoot and list new work themselves.</p>",
+    "results": [
+      {
+        "metric": "52%",
+        "label": "of revenue now sold direct online",
+        "context": "By month six, up from zero; previously all sales went through markets and stockists."
+      },
+      {
+        "metric": "1.2%",
+        "label": "return rate",
+        "context": "Over the first six months of online sales."
+      },
+      {
+        "metric": "Same day",
+        "label": "from kiln to listing",
+        "context": "Using the photography brief and listing template."
+      }
+    ],
+    "gallery": [
+      "media:ostra-product-page.png",
+      "media:ostra-identity.png",
+      "media:pottery-wheel.jpg",
+      "media:pottery-sponge.jpg"
+    ],
+    "gallery_alt": [
+      "Ostra Clayworks shop product page mockup for the terracotta Tide bowl with glaze options",
+      "Ostra Clayworks identity sheet with the terracotta ring logo, five swatches and serif type",
+      "Black and white close-up of hands centring clay on a spinning pottery wheel",
+      "Clay-covered hands smoothing a small bowl with a yellow sponge on a pottery wheel"
+    ],
+    "deliverables": [
+      "Identity and ring mark",
+      "Palette and type",
+      "Shop design and build",
+      "Product page and stock messaging",
+      "Photography brief",
+      "Packaging inserts and care cards"
+    ],
+    "testimonial": "@testimonials/yara-solberg",
+    "project_url": "https://ostra.example",
+    "duration_weeks": 14,
+    "next_case_study": "@page/alder-bay-transit-map"
+  },
+  "seo": {
+    "title": "Ostra Clayworks identity and online shop | Northlight",
+    "description": "An identity and online shop for a four-potter ceramics studio, designed around one-of-a-kind pieces and firing schedules instead of stock counts.",
+    "og_image": "media:og-work-ostra-clayworks.png",
+    "og_image_alt": "Ostra Clayworks case study: An online shop as calm as the studio it sells for",
+    "schema_type": "CreativeWork",
+    "answer": "Northlight designed the identity and online shop for Ostra Clayworks, a four-potter ceramics studio. The shop sells by form and glaze, shows firing dates instead of stock counts, and tells buyers every piece varies. A phone-friendly photography brief lets the potters list new work the day it leaves the kiln. Online sales reached 52 percent of revenue in six months.",
+    "focus_keyword": "ostra clayworks"
+  }
+}

@@ -1,0 +1,92 @@
+---
+/** A blog post from the CMS, with the newsletter sign-up after it. */
+import Base from '../../layouts/Base.astro';
+import NotFound from '../../components/NotFound.astro';
+import Newsletter from '../../components/Newsletter.astro';
+import Picture from '../../components/Picture.astro';
+import { loadPost, loadPostNav } from '../../lib/cms/site';
+import { postNavHtml } from '../../lib/loomwork/post-nav';
+import { blogPosting } from '../../lib/jsonld';
+import { ogImagePath } from '../../lib/pages';
+import ShareBar from '../../components/ShareBar.astro';
+import { getSiteSettings } from '../../lib/cms';
+import { shareView } from '../../lib/loomwork/page-model';
+import { SITE } from '../../lib/site';
+
+const post = await loadPost(Astro.params.slug ?? '');
+if (!post) Astro.response.status = 404;
+const nav = post ? await loadPostNav(post.slug) : null;
+// The share bar (spec 062) for the post's canonical URL, with the site's sharing options (defaults without the CMS)
+const settings = post ? await getSiteSettings().catch(() => null) : null;
+const share = post ? shareView(settings ?? {}, 'posts', { canonical: new URL(post.path, SITE.url).href }, post.path, post.title) : undefined;
+const date = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+---
+{
+  post ? (
+    <Base
+      title={post.title}
+      description={post.description}
+      ogType="article"
+      published={post.published}
+      modified={post.updated}
+      author={post.author}
+      section={post.categories[0]}
+      tags={post.tags}
+      trail={[{ name: 'Blog', path: '/blog/' }, { name: post.title, path: post.path }]}
+      jsonLd={[blogPosting({ title: post.title, description: post.description, path: post.path, image: ogImagePath(post.path), published: post.published, modified: post.updated, author: post.author, tags: post.tags })]}
+    >
+      <article class="container post">
+        <nav class="crumbs" aria-label="Breadcrumb">
+          <a href="/blog/">← All posts</a>
+        </nav>
+        <div class="prose">
+          <p class="eyebrow">Blog</p>
+          <h1>{post.title}</h1>
+          <p class="meta">
+            <time datetime={post.published.toISOString()}>{date(post.published)}</time> · {post.author}
+          </p>
+          <p class="lead">{post.description}</p>
+          {post.image && <Picture pic={post.image} eager class="post-art" lightbox />}
+          <div class="rich" data-lightbox-scope set:html={post.html} />
+          <ShareBar share={share} />
+        </div>
+        <div class="post-more">
+          <Fragment set:html={postNavHtml(nav)} />
+        </div>
+      </article>
+      <section class="section section-alt">
+        <div class="container narrow">
+          <Newsletter id="post-newsletter" heading="Get new posts by email" text="Release notes and the occasional long post, a few times a year." />
+        </div>
+      </section>
+    </Base>
+  ) : (
+    <NotFound />
+  )
+}
+<style>
+  .post {
+    padding-top: 2.5rem;
+    padding-bottom: 4rem;
+  }
+  .post .prose,
+  .post-more {
+    margin: 0 auto;
+  }
+  .post-more {
+    max-width: 46rem;
+  }
+  .crumbs {
+    max-width: 46rem;
+    margin: 0 auto 1.5rem;
+  }
+  .crumbs a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .meta {
+    color: var(--text-muted);
+    font-size: 0.95rem;
+  }
+</style>

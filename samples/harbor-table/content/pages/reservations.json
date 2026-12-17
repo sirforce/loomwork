@@ -1,0 +1,198 @@
+{
+  "page_type": "landing-page",
+  "title": "Reservations",
+  "fields": {
+    "headline": "Reservations and hours",
+    "subheadline": "Book online for up to six. Call us for larger groups. The bar and four window tables are always kept for walk-ins.",
+    "hero_image": "media:wine-table.jpg",
+    "hero_image_alt": "Wine glasses and a bottle on a set table by a bright window",
+    "primary_cta_label": "Book online",
+    "primary_cta_url": "https://harbortable.example/reservations#book",
+    "secondary_cta_label": "Call 207-555-0148",
+    "secondary_cta_url": "tel:+12075550148",
+    "sections": [
+      {
+        "type": "reservation_widget",
+        "fields": {
+          "heading": "Book a table",
+          "text": "Choose a date and time, and we will hold the table for 15 minutes past your booking. Tables by the window can be requested but not guaranteed.",
+          "booking_url": "https://harbortable.example/reservations#book",
+          "phone": "207-555-0148",
+          "party_size_max": 6,
+          "note": "For 7 or more, call us between 1 pm and 5 pm, Tuesday to Sunday. Bar seats are always walk-in."
+        }
+      },
+      {
+        "type": "hours_table",
+        "fields": {
+          "heading": "Opening hours",
+          "rows": [
+            {
+              "days": "Tuesday to Thursday",
+              "hours": "5 pm to 9:30 pm",
+              "note": "Bar and raw bar from 4 pm"
+            },
+            {
+              "days": "Friday and Saturday",
+              "hours": "5 pm to 10 pm",
+              "note": "Bar and raw bar from 4 pm"
+            },
+            {
+              "days": "Sunday",
+              "hours": "10 am to 2 pm, then 5 pm to 9 pm",
+              "note": "Brunch, then dinner"
+            },
+            {
+              "days": "Monday",
+              "hours": "Closed",
+              "note": "The kitchen goes fishing"
+            }
+          ],
+          "note": "Last tables are seated 30 minutes before closing. We close for two weeks in early March; dates are posted here in January."
+        }
+      },
+      {
+        "type": "feature_grid",
+        "fields": {
+          "heading": "Before you come",
+          "columns": "3",
+          "items": [
+            {
+              "icon": "media:icon-calendar.svg",
+              "title": "Book ahead in summer",
+              "text": "July and August weekends book up three to four weeks out. Weeknights are easier."
+            },
+            {
+              "icon": "media:icon-users.svg",
+              "title": "Groups of 7 or more",
+              "text": "Call us and we will set a long table, or book the Net Loft for 13 to 24.",
+              "link_url": "/private-dining"
+            },
+            {
+              "icon": "media:icon-pin.svg",
+              "title": "Parking",
+              "text": "The town lot on Wharf Row is free after 5 pm. One accessible space at our door.",
+              "link_url": "/contact"
+            }
+          ]
+        }
+      },
+      {
+        "type": "faq_list",
+        "fields": {
+          "heading": "Booking questions",
+          "faqs": [
+            "@faqs/walk-ins",
+            "@faqs/how-far-ahead",
+            "@faqs/cancellations",
+            "@faqs/large-parties",
+            "@faqs/allergies"
+          ]
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Reservations and hours | Harbor Table, Port Tamsin",
+    "description": "Book a table at Harbor Table online for up to 6, or call 207-555-0148. Open Tuesday to Sunday for dinner, Sunday brunch, bar from 4 pm.",
+    "og_image": "media:og-reservations.png",
+    "og_image_alt": "Harbor Table: book a table on the waterfront",
+    "schema_type": "Restaurant",
+    "focus_keyword": "Harbor Table reservations",
+    "answer": "Book Harbor Table online for parties of up to six, up to 30 days ahead, or call 207-555-0148 for larger groups. We are open Tuesday to Thursday 5 to 9:30 pm, Friday and Saturday 5 to 10 pm, and Sunday for brunch and dinner. Bar seats are always walk-in.",
+    "faq": [
+      {
+        "question": "Do you take walk-ins?",
+        "answer": "Yes. The twelve bar seats and four window high-tops are kept for walk-ins and serve the full menu. On Friday and Saturday after 6:30 pm expect a wait; we will text you when a seat opens."
+      },
+      {
+        "question": "How far ahead can I book?",
+        "answer": "Online booking opens 30 days ahead at 9 am. For Friday and Saturday between 6 and 8 pm, book one to two weeks ahead, and three to four weeks ahead in July and August."
+      },
+      {
+        "question": "What is the cancellation policy?",
+        "answer": "Please cancel at least 24 hours ahead. For parties of 7 or more and ticketed dinners we hold a card and charge $25 a person for cancellations inside 48 hours."
+      },
+      {
+        "question": "Can you seat a large group?",
+        "answer": "We book up to 6 online. Call 207-555-0148 for 7 to 12 people. For 13 to 24, book the Net Loft, our private dining room upstairs."
+      },
+      {
+        "question": "Can you cook for my allergy?",
+        "answer": "Almost always. Tell us when you book and again at the table. We cook shellfish, nuts, sesame and wheat in one kitchen, so we cannot rule out cross-contact for severe allergies."
+      }
+    ],
+    "json_ld_extra": {
+      "@context": "https://schema.org",
+      "@type": "Restaurant",
+      "@id": "https://harbortable.example/#restaurant",
+      "name": "Harbor Table",
+      "url": "https://harbortable.example",
+      "telephone": "+1-207-555-0148",
+      "email": "hello@harbortable.example",
+      "image": "media:harbor-sunset.jpg",
+      "logo": "media:logo.png",
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "14 Wharf Row",
+        "addressLocality": "Port Tamsin",
+        "addressRegion": "ME",
+        "postalCode": "04599",
+        "addressCountry": "US"
+      },
+      "geo": {
+        "@type": "GeoCoordinates",
+        "latitude": 44.1931,
+        "longitude": -68.8762
+      },
+      "openingHoursSpecification": [
+        {
+          "@type": "OpeningHoursSpecification",
+          "dayOfWeek": [
+            "Tuesday",
+            "Wednesday",
+            "Thursday"
+          ],
+          "opens": "17:00",
+          "closes": "21:30"
+        },
+        {
+          "@type": "OpeningHoursSpecification",
+          "dayOfWeek": [
+            "Friday",
+            "Saturday"
+          ],
+          "opens": "17:00",
+          "closes": "22:00"
+        },
+        {
+          "@type": "OpeningHoursSpecification",
+          "dayOfWeek": "Sunday",
+          "opens": "10:00",
+          "closes": "14:00"
+        },
+        {
+          "@type": "OpeningHoursSpecification",
+          "dayOfWeek": "Sunday",
+          "opens": "17:00",
+          "closes": "21:00"
+        }
+      ],
+      "servesCuisine": [
+        "Seafood",
+        "New England",
+        "Seasonal"
+      ],
+      "acceptsReservations": "https://harbortable.example/reservations",
+      "menu": "https://harbortable.example/menu",
+      "hasMenu": "https://harbortable.example/menu",
+      "priceRange": "$$$",
+      "paymentAccepted": "Cash, credit card",
+      "currenciesAccepted": "USD",
+      "sameAs": [
+        "https://social.example/@harbortable",
+        "https://photos.example/harbortable"
+      ]
+    }
+  }
+}

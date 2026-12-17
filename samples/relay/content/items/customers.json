@@ -1,0 +1,162 @@
+[
+  {
+    "id": "larkspur-family-clinics",
+    "fields": {
+      "name": "Larkspur Family Clinics",
+      "slug": "larkspur-family-clinics",
+      "industry": "healthcare",
+      "logo": "media:logo-larkspur-family-clinics.png",
+      "location": "Hollis Bay, Oregon",
+      "team_size": 140,
+      "sites": 4,
+      "summary": "Four primary care clinics with nurses, medical assistants, front desk staff and phlebotomists working early, mid and late shifts six days a week.",
+      "quote": "Building the schedule used to take me most of Thursday. Now it's about 50 minutes, and the nurses sort out most of their own swaps before I even see them.",
+      "quote_person": "Renata Oduya",
+      "quote_role": "Clinic operations manager",
+      "quote_avatar": "media:avatar-renata-oduya.png",
+      "result_metric": "6 h → 50 min",
+      "result_label": "weekly time spent building the schedule",
+      "story_url": "/blog/larkspur-family-clinics-schedule-time"
+    },
+    "seo": {
+      "title": "Larkspur Family Clinics | Relay customers",
+      "description": "Four primary care clinics in Hollis Bay cut weekly scheduling from six hours to 50 minutes after moving 140 staff onto Relay.",
+      "og_image": "media:logo-larkspur-family-clinics.png",
+      "og_image_alt": "Larkspur Family Clinics logo",
+      "schema_type": "Organization"
+    }
+  },
+  {
+    "id": "copper-kettle-kitchens",
+    "fields": {
+      "name": "Copper Kettle Kitchens",
+      "slug": "copper-kettle-kitchens",
+      "industry": "restaurants",
+      "logo": "media:logo-copper-kettle-kitchens.png",
+      "location": "Fenwick, Michigan",
+      "team_size": 210,
+      "sites": 6,
+      "summary": "A restaurant group with four neighborhood restaurants, a shared prep kitchen and a fifth restaurant opening in 2026.",
+      "quote": "Before Relay, a sick call at 3 PM meant me texting twelve people. Now the shift goes out to everyone who can cover it and someone usually has it within ten minutes.",
+      "quote_person": "Marco Belverde",
+      "quote_role": "Director of operations",
+      "quote_avatar": "media:avatar-marco-belverde.png",
+      "result_metric": "41% fewer",
+      "result_label": "shifts that started short-staffed",
+      "story_url": "/blog/copper-kettle-kitchens-uncovered-shifts"
+    },
+    "seo": {
+      "title": "Copper Kettle Kitchens | Relay customers",
+      "description": "A six-site restaurant group cut short-staffed shifts by 41% by letting 210 staff swap and pick up open shifts in Relay.",
+      "og_image": "media:logo-copper-kettle-kitchens.png",
+      "og_image_alt": "Copper Kettle Kitchens logo",
+      "schema_type": "Organization"
+    }
+  },
+  {
+    "id": "northgate-fulfillment",
+    "fields": {
+      "name": "Northgate Fulfillment",
+      "slug": "northgate-fulfillment",
+      "industry": "warehousing",
+      "logo": "media:logo-northgate-fulfillment.png",
+      "location": "Ashby Junction, Ohio",
+      "team_size": 380,
+      "sites": 2,
+      "summary": "A third-party fulfillment company running two warehouses on three shifts a day, with seasonal staff doubling the team between October and January.",
+      "quote": "Peak season used to mean a wall of overtime and a payroll week nobody wanted to own. Last year overtime was down by almost a quarter and payroll took an afternoon.",
+      "quote_person": "Dana Whitcombe",
+      "quote_role": "Site lead, Building B",
+      "quote_avatar": "media:avatar-dana-whitcombe.png",
+      "result_metric": "23% less",
+      "result_label": "overtime during peak season",
+      "story_url": "/blog/northgate-fulfillment-peak-season"
+    },
+    "seo": {
+      "title": "Northgate Fulfillment | Relay customers",
+      "description": "Two warehouses and 380 staff on three shifts: how Northgate cut peak-season overtime by 23% and closed payroll in an afternoon.",
+      "og_image": "media:logo-northgate-fulfillment.png",
+      "og_image_alt": "Northgate Fulfillment logo",
+      "schema_type": "Organization"
+    }
+  },
+  {
+    "id": "juniper-and-lane",
+    "fields": {
+      "name": "Juniper & Lane",
+      "slug": "juniper-and-lane",
+      "industry": "retail",
+      "logo": "media:logo-juniper-and-lane.png",
+      "location": "Cedar Hollow, Vermont",
+      "team_size": 120,
+      "sites": 9,
+      "summary": "Nine home goods stores in small towns, most with a team of 10 to 16 part-time staff, many of them students.",
+      "quote": "Our part-timers have classes, second jobs and kids. Posting the schedule two weeks out instead of three days out was the single best thing we did for keeping them.",
+      "quote_person": "Aisha Kerrigan",
+      "quote_role": "Head of retail",
+      "quote_avatar": "media:avatar-aisha-kerrigan.png",
+      "result_metric": "14 days",
+      "result_label": "notice on every schedule, up from 3",
+      "story_url": "/blog/juniper-and-lane-two-weeks-ahead"
+    },
+    "seo": {
+      "title": "Juniper & Lane | Relay customers",
+      "description": "Nine home goods stores now publish schedules 14 days ahead instead of three, and part-time turnover fell in the first year.",
+      "og_image": "media:logo-juniper-and-lane.png",
+      "og_image_alt": "Juniper & Lane logo",
+      "schema_type": "Organization"
+    }
+  },
+  {
+    "id": "brightwater-senior-living",
+    "fields": {
+      "name": "Brightwater Senior Living",
+      "slug": "brightwater-senior-living",
+      "industry": "senior-care",
+      "logo": "media:logo-brightwater-senior-living.png",
+      "location": "Marlow Springs, Wisconsin",
+      "team_size": 260,
+      "sites": 3,
+      "summary": "Three residential care homes staffed around the clock by nurses, care aides, kitchen and housekeeping teams.",
+      "quote": "Open shifts with a premium filled the gaps we used to send to agencies. We used about 38% fewer agency hours this year, and the residents see familiar faces.",
+      "quote_person": "Tomas Weller",
+      "quote_role": "Director of care",
+      "quote_avatar": "media:avatar-tomas-weller.png",
+      "result_metric": "38% fewer",
+      "result_label": "agency staff hours in 2026"
+    },
+    "seo": {
+      "title": "Brightwater Senior Living | Relay customers",
+      "description": "Three care homes with 260 staff filled more gaps from their own team with open shifts and used 38% fewer agency hours in 2026.",
+      "og_image": "media:logo-brightwater-senior-living.png",
+      "og_image_alt": "Brightwater Senior Living logo",
+      "schema_type": "Organization"
+    }
+  },
+  {
+    "id": "saltmarsh-aquatic-center",
+    "fields": {
+      "name": "Saltmarsh Aquatic Center",
+      "slug": "saltmarsh-aquatic-center",
+      "industry": "leisure",
+      "logo": "media:logo-saltmarsh-aquatic-center.png",
+      "location": "Port Alder, Maine",
+      "team_size": 90,
+      "sites": 2,
+      "summary": "A public pool and a seasonal outdoor lido with lifeguards, swim instructors and front desk staff, most of them part-time.",
+      "quote": "Every lifeguard shift needs someone with a current certificate. Relay won't let a swap go through if the certificate has lapsed, which takes a big worry off my plate.",
+      "quote_person": "June Halvorsen",
+      "quote_role": "Aquatics coordinator",
+      "quote_avatar": "media:avatar-june-halvorsen.png",
+      "result_metric": "4 minutes",
+      "result_label": "median time to fill a lifeguard callout"
+    },
+    "seo": {
+      "title": "Saltmarsh Aquatic Center | Relay customers",
+      "description": "A public pool and summer lido fill lifeguard callouts in a median of four minutes, with certificates checked on every swap.",
+      "og_image": "media:logo-saltmarsh-aquatic-center.png",
+      "og_image_alt": "Saltmarsh Aquatic Center logo",
+      "schema_type": "Organization"
+    }
+  }
+]

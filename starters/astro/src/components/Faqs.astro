@@ -1,0 +1,17 @@
+---
+import type { Faq } from '@/lib/loomwork/content';
+interface Props {
+  faqs: Faq[];
+}
+const { faqs } = Astro.props;
+---
+<div class="faqs">
+  {
+    faqs.map((faq) => (
+      <details id={faq.id} class="faq">
+        <summary>{faq.question}</summary>
+        <div class="prose" set:html={faq.html} />
+      </details>
+    ))
+  }
+</div>

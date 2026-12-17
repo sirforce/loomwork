@@ -1,0 +1,51 @@
+{
+  "page_type": "landing-page",
+  "title": "FAQ",
+  "fields": {
+    "headline": "Questions planners and couples ask",
+    "subheadline": "Requests, timings, equipment, travel and deposits. Anything else, ask in the booking form.",
+    "hero_image": "media:press-decks.jpg",
+    "hero_image_alt": "Hands in silhouette over a glowing DJ controller",
+    "sections": [
+      {
+        "type": "faq_list",
+        "fields": {
+          "heading": "Music",
+          "faqs": [
+            "@faqs/requests",
+            "@faqs/do-not-play",
+            "@faqs/first-dance"
+          ]
+        }
+      },
+      {
+        "type": "faq_list",
+        "fields": {
+          "heading": "Logistics",
+          "faqs": [
+            "@faqs/equipment",
+            "@faqs/space-and-power",
+            "@faqs/travel"
+          ]
+        }
+      },
+      {
+        "type": "faq_list",
+        "fields": {
+          "heading": "Booking",
+          "faqs": [
+            "@faqs/deposit",
+            "@faqs/how-far-ahead"
+          ]
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "FAQ | Halcyon Hart",
+    "description": "Answers to what planners and couples ask Halcyon Hart: requests, first dances, equipment, power, travel, deposits and how far ahead to book.",
+    "og_image": "media:og-faq.png",
+    "og_image_alt": "Halcyon Hart FAQ",
+    "schema_type": "FAQPage"
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "page_type": "landing-page",
+  "title": "Suppliers",
+  "fields": {
+    "headline": "Who catches it, who grows it",
+    "subheadline": "We buy from five boats, farms and co-ops, all but one within 20 km. Here is who they are and what they bring us.",
+    "hero_image": "media:harvest-greens.jpg",
+    "hero_image_alt": "Hands cutting leafy greens in a farm field",
+    "primary_cta_label": "See the menu",
+    "primary_cta_url": "/menu",
+    "sections": [
+      {
+        "type": "supplier_list",
+        "fields": {
+          "heading": "Our suppliers",
+          "intro": "Distances are by road from our kitchen door.",
+          "suppliers": [
+            "@suppliers/margaret-rose",
+            "@suppliers/gannet-ledge-oysters",
+            "@suppliers/pell-point-lobster",
+            "@suppliers/hollis-brook-farm",
+            "@suppliers/saltmeadow-growers"
+          ],
+          "show_map": true
+        }
+      },
+      {
+        "type": "image_text",
+        "fields": {
+          "heading": "How we buy",
+          "body": "<p>We agree prices with each supplier at the start of the season and pay within seven days. With the farms we commit to quantities before they plant, so the risk of a new crop is shared. With the boats, we take what they land and build the menu around it.</p><p>When something runs short, we change the menu instead of buying from further away.</p>",
+          "image": "media:seafood-on-ice.jpg",
+          "image_alt": "Whole fish, shrimp, mussels and scallop shells on ice",
+          "image_position": "left"
+        }
+      },
+      {
+        "type": "gallery",
+        "fields": {
+          "heading": "Where it comes from",
+          "images": [
+            "media:oyster-farm.jpg",
+            "media:lobster-traps-stack.jpg",
+            "media:market-vegetables.jpg",
+            "media:heirloom-tomatoes.jpg"
+          ],
+          "images_alt": [
+            "Rows of oyster farm posts stretching across shallow open water",
+            "Close-up of stacked yellow and green wire lobster traps tied with rope",
+            "Garlic, beets, carrots and spring onions in wooden market crates",
+            "Red, yellow, green and dark heirloom tomatoes on a wooden board"
+          ]
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Our suppliers: boats, farms and growers | Harbor Table",
+    "description": "The day boat, oyster farm, lobster co-op and two vegetable farms that supply Harbor Table, most of them within 20 km of our kitchen.",
+    "og_image": "media:og-suppliers.png",
+    "og_image_alt": "Harbor Table suppliers: who catches it, who grows it",
+    "schema_type": "WebPage",
+    "answer": "Harbor Table buys from five local suppliers: the F/V Margaret Rose for day-boat fish and scallops, Gannet Ledge Oyster Co., the Pell Point Lobster Co-op, and Hollis Brook Farm and Saltmeadow Growers for vegetables and eggs. All but one are within 20 km, and we pay every supplier within seven days."
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "page_type": "landing-page",
+  "title": "Journal",
+  "fields": {
+    "headline": "Journal",
+    "subheadline": "Notes from the booth: planning music for weddings and events.",
+    "hero_image": "media:gallery-ocean-room.jpg",
+    "hero_image_alt": "A crowd in silhouette under cyan and violet beams"
+  },
+  "seo": {
+    "title": "Journal | Halcyon Hart",
+    "description": "Notes from the booth by Halcyon Hart: first-dance edits, planning music for launches, and what is in the booth at a wedding.",
+    "og_image": "media:og-journal.png",
+    "og_image_alt": "Halcyon Hart journal",
+    "schema_type": "CollectionPage"
+  }
+}

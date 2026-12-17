@@ -1,0 +1,18 @@
+[
+  {
+    "id": "art-prints",
+    "fields": {
+      "title": "Art prints",
+      "slug": "art-prints",
+      "description": "Prints of studio work and studies, on archival matte paper in three sizes, signed and numbered.",
+      "image": "media:gallery-white-hall.jpg"
+    },
+    "seo": {
+      "title": "Art prints | Northlight Studio",
+      "description": "Prints of studio work and studies, on archival matte paper in three sizes, signed and numbered.",
+      "og_image": "media:gallery-white-hall.jpg",
+      "og_image_alt": "Framed prints on the wall of a white gallery",
+      "schema_type": "CollectionPage"
+    }
+  }
+]

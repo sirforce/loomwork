@@ -1,0 +1,175 @@
+{
+  "name": "Halcyon Hart",
+  "description": "An event DJ: hero video, mixes with a persistent player, Spotify and Mixcloud embeds, theme nights, packages with add-ons, an events calendar, video case studies, a press kit and a booking form with an estimate.",
+  "source": {
+    "name": "Halcyon Hart (Loomwork sample)",
+    "slug": "halcyon-hart"
+  },
+  "default_published_at": "2026-11-02T15:00:00.000Z",
+  "site": {
+    "name": "Halcyon Hart",
+    "base_url": "https://halcyonhart.example",
+    "default_locale": "en",
+    "locales": [
+      "en"
+    ],
+    "title_separator": " | ",
+    "default_og_image": "media:og-default.png",
+    "twitter_site": "@halcyonhart",
+    "organization": {
+      "type": "ProfessionalService",
+      "name": "Halcyon Hart",
+      "legal_name": "Halcyon Hart Sound LLC",
+      "logo": "media:logo.png",
+      "url": "https://halcyonhart.example",
+      "email": "bookings@halcyonhart.example",
+      "telephone": "+1-555-0137",
+      "founding_date": "2014",
+      "address": {
+        "street_address": "41 Kiln Street, Studio 3",
+        "locality": "Lumen Bay",
+        "region": "Lumen County",
+        "postal_code": "00000",
+        "country": "US"
+      },
+      "area_served": [
+        "Lumen Bay",
+        "Fenwick Hollow",
+        "Ninth Pier",
+        "Glassmoor"
+      ],
+      "price_range": "$$",
+      "same_as": []
+    },
+    "noindex": false,
+    "ai_crawlers": {
+      "GPTBot": "allow",
+      "ClaudeBot": "allow",
+      "PerplexityBot": "allow",
+      "Google-Extended": "allow",
+      "CCBot": "disallow"
+    },
+    "llms": {
+      "summary": "Halcyon Hart is a fictional open-format event DJ in Lumen Bay, made up for the Loomwork demo. Weddings, brand nights and private parties, public theme nights (yacht rock, disco, 80s and 90s, house), six short mixes, packages from $1,596, a calendar of public events and open dates, video case studies, a press kit and a booking form.",
+      "include_types": [
+        "pages",
+        "posts",
+        "mixes",
+        "theme-nights",
+        "packages",
+        "add-ons",
+        "events",
+        "case-studies",
+        "faqs"
+      ]
+    },
+    "posts": {
+      "url_pattern": "/journal/{slug}"
+    },
+    "theme": {
+      "mode": "dark",
+      "colors": {
+        "background": "#F5F3FA",
+        "surface": "#FFFFFF",
+        "text": "#120F1C",
+        "muted": "#56506A",
+        "primary": "#C2187E",
+        "on_primary": "#FFFFFF",
+        "accent": "#0A9CB8",
+        "border": "#E2DCEE"
+      },
+      "dark": {
+        "background": "#07060C",
+        "surface": "#120F1E",
+        "text": "#F4F0FF",
+        "muted": "#A9A2C2",
+        "primary": "#FF3DAE",
+        "on_primary": "#07060C",
+        "accent": "#2EE6FF",
+        "border": "#2A2440"
+      },
+      "fonts": {
+        "heading": "bebas-neue",
+        "body": "dm-sans"
+      },
+      "radius": "soft",
+      "header": "inline",
+      "hero": "full-bleed",
+      "cards": "overlay",
+      "buttons": "pill",
+      "density": "comfortable"
+    },
+    "social": [
+      {
+        "network": "instagram",
+        "url": "https://instagram.example/halcyonhart",
+        "handle": "@halcyonhart"
+      },
+      {
+        "network": "tiktok",
+        "url": "https://tiktok.example/halcyonhart",
+        "handle": "@halcyonhart"
+      },
+      {
+        "network": "youtube",
+        "url": "https://youtube.example/halcyonhart"
+      },
+      {
+        "network": "soundcloud",
+        "url": "https://soundcloud.example/halcyonhart"
+      },
+      {
+        "network": "mixcloud",
+        "url": "https://mixcloud.example/halcyonhart"
+      },
+      {
+        "network": "spotify",
+        "url": "https://spotify.example/halcyonhart"
+      },
+      {
+        "network": "email",
+        "url": "mailto:hello@halcyonhart.example",
+        "label": "Email us"
+      }
+    ],
+    "sharing": {
+      "networks": [
+        "x",
+        "facebook",
+        "bluesky",
+        "threads",
+        "email"
+      ],
+      "enabled_on": [
+        "posts"
+      ]
+    }
+  },
+  "redirects": [
+    {
+      "from": "/blog/*",
+      "to": "/journal/*",
+      "status": 301
+    },
+    {
+      "from": "/book",
+      "to": "/booking",
+      "status": 301
+    },
+    {
+      "from": "/pricing",
+      "to": "/packages",
+      "status": 301
+    },
+    {
+      "from": "/epk",
+      "to": "/press",
+      "status": 301
+    },
+    {
+      "from": "/mixtapes",
+      "to": "/mixes",
+      "status": 301
+    }
+  ]
+}

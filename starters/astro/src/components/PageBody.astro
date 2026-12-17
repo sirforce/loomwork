@@ -1,0 +1,240 @@
+---
+/** The main content for a page model, by view. */
+import type { PageModel } from '@/lib/loomwork/page-model';
+import AuthorCard from './AuthorCard.astro';
+import Cards from './Cards.astro';
+import Chips from './Chips.astro';
+import Faqs from './Faqs.astro';
+import Fields from './Fields.astro';
+import Hero from './Hero.astro';
+import Img from './Img.astro';
+import { wrapHtmlImages } from '@/lib/loomwork/lightbox';
+import { postNavHtml } from '@/lib/loomwork/post-nav';
+import PostCards from './PostCards.astro';
+import ShareBar from './ShareBar.astro';
+import Section from './Section.astro';
+import DemoNotice from './DemoNotice.astro';
+import FormPanel from './FormPanel.astro';
+import type { SiteForm } from '@/lib/loomwork/forms';
+import { leadsWithMotionHero } from '@/lib/loomwork/motion';
+
+interface Props {
+  model: PageModel;
+  /** The CMS form shown on contact pages. */
+  form?: SiteForm | null;
+}
+const { model: m, form = null } = Astro.props;
+const contact = m.view === 'contact' ? m.contact : null;
+const demo = !!m.chrome.demo;
+---
+{
+  m.view === 'landing' && (
+    <>
+      {!leadsWithMotionHero(m.sections) && <Hero hero={m.hero} />}
+      {m.sections.map((s) => <Section section={s} />)}
+      {m.extra.length > 0 && (
+        <div class="container section">
+          <Fields fields={m.extra} />
+        </div>
+      )}
+      {m.listing && m.listing.cards.length > 0 && (
+        <section class="section">
+          <div class="container">
+            <h2>{m.listing.title}</h2>
+            {m.listing.demoNotice && <DemoNotice />}
+            <Cards cards={m.listing.cards} />
+            {m.listing.more && (
+              <p class="pagination">
+                <span />
+                <a href={m.listing.more.href} rel="next">{m.listing.more.label} →</a>
+              </p>
+            )}
+          </div>
+        </section>
+      )}
+    </>
+  )
+}
+{
+  m.view === 'contact' && contact && (
+    <>
+      <section class="hero">
+        <div class="container hero__inner">
+          <div class="hero__text">
+            <h1>{contact.headline}</h1>
+            {contact.intro && <p class="lede">{contact.intro}</p>}
+          </div>
+        </div>
+      </section>
+      <section class="section">
+        <div class="container contact">
+          <div class="contact__details">
+            {demo && <DemoNotice />}
+            <dl class="facts">
+              {contact.email && (
+                <div class="facts__row">
+                  <dt>Email</dt>
+                  <dd><a href={`mailto:${contact.email}`}>{contact.email}</a></dd>
+                </div>
+              )}
+              {contact.phone && (
+                <div class="facts__row">
+                  <dt>Phone</dt>
+                  <dd><a href={`tel:${contact.phone.replace(/[^+\d]/g, '')}`}>{contact.phone}</a></dd>
+                </div>
+              )}
+              {contact.address && (
+                <div class="facts__row">
+                  <dt>Address</dt>
+                  <dd class="pre-line">{contact.address}</dd>
+                </div>
+              )}
+              {contact.hours && (
+                <div class="facts__row">
+                  <dt>Hours</dt>
+                  <dd class="pre-line">{contact.hours}</dd>
+                </div>
+              )}
+            </dl>
+            {contact.map && <Img image={contact.map} lightbox />}
+            {contact.extra.length > 0 && <Fields fields={contact.extra} level={3} />}
+          </div>
+          {form && <FormPanel form={form} heading={contact.form?.heading ?? 'Send us a message'} intro={contact.form?.intro} demo={demo} siteName={m.chrome.name} />}
+        </div>
+      </section>
+      {m.sections.map((s) => <Section section={s} />)}
+    </>
+  )
+}
+{
+  m.view === 'detail' && (
+    <article class="detail">
+      <header class="container container--narrow detail__header">
+        {m.back && (
+          <p class="breadcrumb">
+            <a href={m.back.href}>← {m.back.label}</a>
+          </p>
+        )}
+        <h1>{m.detail.title}</h1>
+        {m.detail.demoNotice && <DemoNotice />}
+        {m.detail.summary && <p class="lede">{m.detail.summary}</p>}
+      </header>
+      {m.detail.image && (
+        <div class="container detail__image">
+          <Img image={m.detail.image} eager sizes="(min-width: 1200px) 1100px, 100vw" lightbox />
+        </div>
+      )}
+      <div class="container container--narrow">
+        <Fields fields={m.detail.fields} />
+      </div>
+    </article>
+  )
+}
+{
+  m.view === 'post' && (
+    <article class="post">
+      <header class="container container--narrow post__header">
+        <p class="breadcrumb">
+          <a href={m.blog.href}>← {m.blog.label}</a>
+        </p>
+        {m.categories.length > 0 && <Chips links={m.categories} small />}
+        <h1>{m.post.title}</h1>
+        {m.post.summary && <p class="lede">{m.post.summary}</p>}
+        <p class="muted">
+          {m.author && (m.authorHref ? <a href={m.authorHref}>{m.author.name}</a> : m.author.name)}
+          {m.post.iso && (
+            <>
+              {m.author && ' · '}
+              <time datetime={m.post.iso}>{m.post.date}</time>
+            </>
+          )}
+        </p>
+      </header>
+      {m.post.image && (
+        <div class="container post__image">
+          <Img image={m.post.image} eager sizes="(min-width: 1200px) 1100px, 100vw" lightbox />
+        </div>
+      )}
+      <div class="container container--narrow">
+        <div class="prose post__body" data-lightbox-scope set:html={wrapHtmlImages(m.post.html)} />
+        {m.tags.length > 0 && (
+          <div class="post__tags">
+            <Chips links={m.tags} small prefix="#" label="Tags" />
+          </div>
+        )}
+        <ShareBar share={m.share} />
+        {m.author && <AuthorCard author={m.author} href={m.authorHref} />}
+        <Fragment set:html={postNavHtml(m.nav)} />
+      </div>
+      {m.related.length > 0 && (
+        <section class="section">
+          <div class="container">
+            <h2>Related posts</h2>
+            <PostCards posts={m.related} />
+          </div>
+        </section>
+      )}
+    </article>
+  )
+}
+{
+  m.view === 'blog' && (
+    <div class="container section">
+      <header class="section__header">
+        <h1>{m.title}</h1>
+        {m.intro && <p class="lede">{m.intro}</p>}
+      </header>
+      {m.author && <AuthorCard author={m.author} />}
+      {m.categories.length > 0 && (
+        <nav aria-label="Categories" class="filters">
+          <Chips links={m.categories} />
+        </nav>
+      )}
+      {m.posts.length ? <PostCards posts={m.posts} /> : <p>No posts yet.</p>}
+      {(m.prev || m.next) && (
+        <nav class="pagination" aria-label="Posts pages">
+          {m.prev ? <a href={m.prev} rel="prev">← Newer posts</a> : <span />}
+          {m.next && <a href={m.next} rel="next">Older posts →</a>}
+        </nav>
+      )}
+      {m.tags.length > 0 && (
+        <nav aria-label="Tags" class="filters filters--tags">
+          <h2 class="small-heading">Tags</h2>
+          <Chips links={m.tags} small />
+        </nav>
+      )}
+    </div>
+  )
+}
+{
+  m.view === 'collection' && (
+    <div class="container section">
+      <header class="section__header">
+        <h1>{m.title}</h1>
+        {m.demoNotice && <DemoNotice />}
+      </header>
+      <Cards cards={m.cards} headingLevel={2} />
+    </div>
+  )
+}
+{
+  m.view === 'faq' && (
+    <div class="container container--narrow section">
+      <h1>{m.title}</h1>
+      {m.groups.map((g) => (
+        <section class="section--faq_list">
+          {g.topic && <h2>{g.topic}</h2>}
+          <Faqs faqs={g.faqs} />
+        </section>
+      ))}
+    </div>
+  )
+}
+{
+  /* Posts place the share bar after the article body; other kinds after the content (spec 062) */
+  m.view !== 'post' && m.share && (
+    <div class="container container--narrow section--share">
+      <ShareBar share={m.share} />
+    </div>
+  )
+}

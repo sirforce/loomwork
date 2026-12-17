@@ -1,0 +1,83 @@
+{
+  "page_type": "case-study",
+  "status": "published",
+  "published_at": "2025-08-19T09:00:00.000Z",
+  "title": "Wayfinding and a website for a museum people got lost in",
+  "fields": {
+    "client": "Saltmarsh Museum",
+    "client_industry": "Culture and museums",
+    "year": 2025,
+    "headline": "Wayfinding and a website for a museum people kept getting lost in",
+    "summary": "The Saltmarsh Museum doubled in size with a new wing, and visitors started getting lost. We designed a wayfinding system for four levels and a new website that answers the visit questions before people arrive.",
+    "cover_image": "media:gallery-white-hall.jpg",
+    "cover_image_alt": "A long white gallery hall lit by curved ceiling light strips",
+    "services": [
+      "@services/packaging-and-wayfinding",
+      "@services/websites"
+    ],
+    "team": [
+      "@team/jonah-feld",
+      "@team/sunniva-hale",
+      "@team/kit-navarro",
+      "@team/dmitri-vale",
+      "@team/wes-okafor"
+    ],
+    "challenge": "<p>The new wing connected to the old building on two levels but not the other two, and the lifts in each half served different floors. Front-desk staff estimated they spent half their time giving directions. The museum’s own visitor survey found that a third of visitors never reached the top-floor gallery at all.</p>\n<p>The website made it worse: opening hours were three clicks deep, and access information was a PDF.</p>",
+    "approach": "<p>We walked every route in the building with a stopwatch and a clipboard, then with twelve visitors, including two wheelchair users and a parent with a buggy. We mapped 31 decision points where a visitor had to choose a direction, and designed signs for those points only. The result was 64 signs, replacing 140.</p>\n<p>Each level got a color and a number that are used everywhere: in the lifts, on the signs, on the printed map and on the website. Room names stayed, but every room also got a short code, like G4, that staff can give over the phone.</p>\n<p>Online, we wrote the visit page first and designed it second. Hours, getting there, access and “with children” are now the top of the page, and the level guide uses the same colors as the building.</p>",
+    "outcome": "<p>Visitors now reach the top-floor Tidal Gallery at nearly the rate they reach the ground floor, and front-desk staff log far fewer direction questions. The visit page has become the most-used page on the site, and the access information is now HTML that screen readers can use.</p>",
+    "results": [
+      {
+        "metric": "−62%",
+        "label": "direction questions at the front desk",
+        "context": "Measured by front-desk tallies over four weekends before and after the new signs."
+      },
+      {
+        "metric": "84%",
+        "label": "of visitors reach the top-floor gallery",
+        "context": "Up from 66 percent, from the museum’s exit survey."
+      },
+      {
+        "metric": "64",
+        "label": "signs replacing 140",
+        "context": "Fewer signs, placed only at the 31 points where visitors have to make a choice."
+      }
+    ],
+    "gallery": [
+      "media:saltmarsh-signs.png",
+      "media:saltmarsh-identity.png",
+      "media:saltmarsh-floorplan.png",
+      "media:saltmarsh-web.png",
+      "media:gallery-frames.jpg",
+      "media:floor-plan-review.jpg"
+    ],
+    "gallery_alt": [
+      "Saltmarsh Museum wayfinding signs: directional panels, a room identifier and an entrance hall totem",
+      "Saltmarsh Museum identity sheet with the wave logo, slate and signal yellow swatches and type",
+      "Saltmarsh Museum level 0 visitor map with Boat Hall, entrance hall, café, shop and a key",
+      "Saltmarsh Museum website Plan your visit page mockup with a level guide",
+      "Empty picture frames hung on dark grey walls of a gallery with a polished marble floor",
+      "Hands typing on a laptop showing architectural drawings, with printed floor plans on the desk"
+    ],
+    "deliverables": [
+      "Wayfinding strategy",
+      "Sign family and fabrication drawings",
+      "Printed visitor map",
+      "Room coding system",
+      "Website design and build",
+      "Visit and access content"
+    ],
+    "testimonial": "@testimonials/tomasz-riel",
+    "project_url": "https://saltmarsh.example",
+    "duration_weeks": 22,
+    "next_case_study": "@page/kestrel-trail-app"
+  },
+  "seo": {
+    "title": "Saltmarsh Museum wayfinding and website | Northlight",
+    "description": "A wayfinding system and visit-first website for a four-level museum: 64 signs instead of 140, and 62% fewer direction questions at the front desk.",
+    "og_image": "media:og-work-saltmarsh-museum.png",
+    "og_image_alt": "Saltmarsh Museum case study: Wayfinding and a website for a museum people kept getting lost in",
+    "schema_type": "CreativeWork",
+    "answer": "Northlight designed wayfinding and a new website for the Saltmarsh Museum after a new wing left visitors lost. We mapped 31 decision points, replaced 140 signs with 64, gave each level a color and number used everywhere, and put hours and access at the top of the visit page. Direction questions at the front desk fell 62 percent.",
+    "focus_keyword": "saltmarsh museum"
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "page_type": "guide",
+  "published_at": "2026-09-01T09:00:00.000Z",
+  "title": "Connect calendar feeds",
+  "fields": {
+    "headline": "Connect shifts to your calendar app",
+    "summary": "Subscribe to your private calendar feed so your Relay shifts appear in the calendar app you already use, and stay up to date when the schedule changes.",
+    "audience": "staff",
+    "difficulty": "beginner",
+    "time_minutes": 5,
+    "hero_image": "media:wall-clocks.jpg",
+    "hero_image_alt": "A wall clock hanging from a bracket",
+    "prerequisites": [
+      "A Relay account on a Team plan or above",
+      "A calendar app that can subscribe to iCal feeds (most can)"
+    ],
+    "steps": [
+      {
+        "title": "Copy your feed link",
+        "text": "<p>In the Relay app, open <strong>Me → Calendar feed</strong> and tap <strong>Copy link</strong>. On the web, it's under your name in the top corner. The link is private to you.</p>"
+      },
+      {
+        "title": "Subscribe in your calendar app",
+        "text": "<p>In your calendar app, look for <strong>Add calendar</strong>, <strong>Subscribe to calendar</strong> or <strong>From URL</strong>, and paste the link. Give the calendar a name, such as <em>Work shifts</em>, and a color you'll recognize.</p><p>Subscribe, don't import. An imported file is a one-time copy that won't update.</p>"
+      },
+      {
+        "title": "Check that shifts appear",
+        "text": "<p>Your upcoming shifts should appear within a few minutes, each with the location, role and any notes. If nothing shows, wait ten minutes and refresh; some calendar apps only check subscribed calendars a few times an hour.</p>",
+        "image": "media:mock-availability.png",
+        "image_alt": "A month view of shifts and availability in Relay"
+      },
+      {
+        "title": "Keep the link private",
+        "text": "<p>Anyone with your link can see your shifts. If you share it by mistake, go back to <strong>Me → Calendar feed</strong> and tap <strong>Reset link</strong>, then subscribe again with the new one.</p>"
+      }
+    ],
+    "tips": "<h3>Good to know</h3><ul><li>The feed is read-only. To swap or drop a shift, use the Relay app; the change reaches your calendar automatically.</li><li>Changes can take up to a few hours to show, depending on your calendar app. The Relay app is always current.</li><li>Managers: you can subscribe to a whole location's or role's feed from <strong>Schedule → Share → Calendar feed</strong>.</li></ul>",
+    "related_features": [
+      "@features/calendar-feeds",
+      "@features/mobile-app"
+    ],
+    "related_guides": [
+      "@page/invite-your-team",
+      "@page/set-up-your-first-schedule"
+    ]
+  },
+  "seo": {
+    "title": "How to add your Relay shifts to your calendar app",
+    "description": "Copy your private feed link from the Relay app and subscribe to it in any calendar app so your shifts stay up to date automatically.",
+    "og_image": "media:og-guides.png",
+    "og_image_alt": "Relay guides: step-by-step guides for admins, managers and staff",
+    "twitter_card": "summary_large_image",
+    "schema_type": "HowTo",
+    "answer": "To see Relay shifts in your calendar app, open Me then Calendar feed in the Relay app and copy your private link. In your calendar app, choose to subscribe to a calendar from a URL and paste it. Shifts appear within minutes and update when the schedule changes. Reset the link if you share it by mistake.",
+    "howto": {
+      "name": "Connect shifts to your calendar app",
+      "total_time": "PT5M",
+      "steps": [
+        {
+          "name": "Copy your feed link",
+          "text": "In the Relay app, open Me → Calendar feed and tap Copy link. On the web, it's under your name in the top corner. The link is private to you.",
+          "image": null
+        },
+        {
+          "name": "Subscribe in your calendar app",
+          "text": "In your calendar app, look for Add calendar, Subscribe to calendar or From URL, and paste the link. Give the calendar a name, such as Work shifts, and a color you'll recognize.Subscribe, don't import. An imported file is a one-time copy that won't update.",
+          "image": null
+        },
+        {
+          "name": "Check that shifts appear",
+          "text": "Your upcoming shifts should appear within a few minutes, each with the location, role and any notes. If nothing shows, wait ten minutes and refresh; some calendar apps only check subscribed calendars a few times an hour.",
+          "image": "media:mock-availability.png"
+        },
+        {
+          "name": "Keep the link private",
+          "text": "Anyone with your link can see your shifts. If you share it by mistake, go back to Me → Calendar feed and tap Reset link, then subscribe again with the new one.",
+          "image": null
+        }
+      ]
+    }
+  }
+}

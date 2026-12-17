@@ -1,0 +1,11 @@
+---
+/**
+ * Starts the analytics providers set in the environment (see src/lib/loomwork/analytics.ts). The config comes from
+ * /api/site-config at run time, so prerendered pages follow the deployed environment. Nothing loads when no provider
+ * is configured.
+ */
+---
+<script>
+  import { startAnalytics } from '@/lib/loomwork/analytics-client';
+  void startAnalytics();
+</script>

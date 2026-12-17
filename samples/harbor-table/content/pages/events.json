@@ -1,0 +1,66 @@
+{
+  "page_type": "landing-page",
+  "title": "Events",
+  "fields": {
+    "headline": "Events",
+    "subheadline": "Ticketed dinners with the people who catch and grow our food, hands-on classes in the kitchen, and two big days a year on the town wharf.",
+    "hero_image": "media:lobster-traps-dock.jpg",
+    "hero_image_alt": "Lobster traps and barrels stacked on a wooden dock by the water",
+    "primary_cta_label": "Get event news",
+    "primary_cta_url": "/contact#newsletter",
+    "sections": [
+      {
+        "type": "event_list",
+        "fields": {
+          "heading": "Coming up",
+          "events": [
+            "@events/new-years-eve-2026",
+            "@events/scallop-season-dinner-2027",
+            "@events/sourdough-class-2027",
+            "@events/cool-climate-wine-dinner-2027",
+            "@events/oyster-and-cider-day-2027",
+            "@events/first-asparagus-supper-2027",
+            "@events/solstice-clambake-2027"
+          ],
+          "show_past": false
+        }
+      },
+      {
+        "type": "rich_text",
+        "fields": {
+          "heading": "How tickets work",
+          "body": "<p>Tickets include food, tax and service. Drinks and wine pairings are extra unless we say otherwise. If you cannot come, you can give your ticket to someone else; just tell us their name. We refund tickets in full up to 7 days before the event.</p><p>Tell us about allergies and dietary needs when you buy. For most dinners we can cook a vegetarian version of every course with a week's notice.</p>"
+        }
+      },
+      {
+        "type": "event_list",
+        "fields": {
+          "heading": "Recently",
+          "events": [
+            "@events/oyster-shucking-class-november-2026",
+            "@events/fall-harvest-supper-2026"
+          ],
+          "show_past": true
+        }
+      },
+      {
+        "type": "cta_banner",
+        "fields": {
+          "heading": "Planning your own event?",
+          "text": "The Net Loft upstairs seats 24 over the harbor. We also cater on the wharf for up to 150.",
+          "button_label": "Private dining",
+          "button_url": "/private-dining",
+          "background": "dark"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Events: dinners, classes and the clambake | Harbor Table",
+    "description": "Ticketed dinners, shucking and sourdough classes, oysters and cider on the wharf, and the summer solstice clambake in Port Tamsin, Maine.",
+    "og_image": "media:og-events.png",
+    "og_image_alt": "Harbor Table events: dinners, classes and the summer clambake",
+    "schema_type": "CollectionPage",
+    "answer": "Harbor Table runs ticketed dinners with our fishermen and farmers, hands-on shucking and sourdough classes, and two big days on the Port Tamsin wharf: oysters and cider on May 1 and the solstice clambake on June 19, 2027. Tickets include food, tax and service and are refundable up to 7 days ahead."
+  }
+}

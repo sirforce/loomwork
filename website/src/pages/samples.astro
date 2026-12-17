@@ -1,0 +1,54 @@
+---
+/**
+ * /samples/: the downloadable sample packages (spec 058 §4), copied into the site at build time with index.json
+ * (the Admin UI's sample gallery reads it). The intro and import steps come from the CMS landing page `samples`.
+ */
+import Landing from '../components/Landing.astro';
+import NotFound from '../components/NotFound.astro';
+import { loadRoute } from '../lib/cms/site';
+import { SAMPLES, formatSize } from '../lib/samples';
+import { trackAttrs } from '../lib/cta';
+
+const r = await loadRoute('/samples/', ['frameworks']);
+if (!r) Astro.response.status = 404;
+const fwName = (slug: string | null) => r?.data.frameworks.find((f) => f.slug === slug)?.name ?? slug;
+const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+---
+{
+  r ? (
+    <Landing page={r.page} data={r.data} path="/samples/">
+      <section class="section section-alt" aria-labelledby="packages">
+        <div class="container">
+          <h2 id="packages">Packages</h2>
+          <p>
+            Machine-readable list: <a href="/samples/index.json">/samples/index.json</a> (name, set, starter, counts, size, preview and SHA-256 of
+            each package).
+          </p>
+          <ul class="grid grid-3 cards sample-cards">
+            {SAMPLES.map((s) => (
+              <li class="card sample" id={`sample-${s.set}`}>
+                {s.preview_image && <img src={s.preview_image} alt={`${s.name} share image`} loading="lazy" decoding="async" width="1200" height="630" />}
+                <h3>{s.name}</h3>
+                <p>{s.description}</p>
+                <p class="small muted">
+                  {count(s.counts.pages ?? 0, 'page')}, {count(s.counts.posts ?? 0, 'post')}, {count(s.counts.collection_items ?? 0, 'item')},{' '}
+                  {count(s.counts.media ?? 0, 'media file')}
+                  {s.starter && <> · shown with the {fwName(s.starter)} starter</>}
+                  {!s.fictional && <> · a real site</>}
+                </p>
+                <a class="btn btn-primary" href={s.url} download {...trackAttrs(s.url)}>
+                  Download ({formatSize(s.size)})
+                </a>
+                <p class="small muted sha">
+                  SHA-256 <code>{s.sha256.slice(0, 16)}…</code>
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    </Landing>
+  ) : (
+    <NotFound />
+  )
+}

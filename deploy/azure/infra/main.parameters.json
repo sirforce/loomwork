@@ -1,0 +1,26 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "environmentName": { "value": "${AZURE_ENV_NAME}" },
+    "location": { "value": "${AZURE_LOCATION}" },
+    "adminEmail": { "value": "${LOOMWORK_ADMIN_EMAIL}" },
+    "betterAuthSecret": { "value": "${LOOMWORK_BETTER_AUTH_SECRET}" },
+    "provisioningSecret": { "value": "${LOOMWORK_PROVISIONING_SECRET}" },
+    "keyEncryptionSecret": { "value": "${LOOMWORK_KEY_ENCRYPTION_SECRET}" },
+    "jwtSecret": { "value": "${LOOMWORK_JWT_SECRET}" },
+    "commerceSecretKey": { "value": "${LOOMWORK_COMMERCE_SECRET_KEY}" },
+    "postgresPassword": { "value": "${LOOMWORK_POSTGRES_PASSWORD}" },
+    "valkeyPassword": { "value": "${LOOMWORK_VALKEY_PASSWORD}" },
+    "adminPublicUrl": { "value": "${LOOMWORK_ADMIN_PUBLIC_URL=}" },
+    "apiPublicUrl": { "value": "${LOOMWORK_API_PUBLIC_URL=}" },
+    "postgresSkuName": { "value": "${LOOMWORK_POSTGRES_SKU=Standard_B1ms}" },
+    "postgresSkuTier": { "value": "${LOOMWORK_POSTGRES_TIER=Burstable}" },
+    "apiExists": { "value": "${SERVICE_API_RESOURCE_EXISTS=false}" },
+    "adminExists": { "value": "${SERVICE_ADMIN_RESOURCE_EXISTS=false}" },
+    "gatewayExists": { "value": "${SERVICE_GATEWAY_RESOURCE_EXISTS=false}" },
+    "workerExists": { "value": "${LOOMWORK_WORKER_EXISTS=false}" },
+    "apiMigrateImage": { "value": "${LOOMWORK_API_MIGRATE_IMAGE=}" },
+    "adminToolsImage": { "value": "${LOOMWORK_ADMIN_TOOLS_IMAGE=}" }
+  }
+}

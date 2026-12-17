@@ -1,0 +1,55 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
+import { NightlyBackups } from '../../../src/components/transfer/nightly-backups';
+
+const zero = { pages: 0, posts: 0 };
+const report = (dry: boolean) => ({ dry_run: dry, mode: 'replace', created: { ...zero, pages: 2 }, updated: zero, skipped: zero, deleted: { ...zero, posts: 1 }, warnings: [] });
+
+describe('NightlyBackups (spec 058 §5)', () => {
+  const fetchMock = vi.fn();
+  beforeEach(() => {
+    fetchMock.mockReset();
+    vi.stubGlobal('fetch', fetchMock);
+  });
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+
+  it('renders nothing for users who are not owners', async () => {
+    fetchMock.mockResolvedValue(json({ error: 'Only tenant owners can access nightly backups' }, 403));
+    const { container } = render(<NightlyBackups tenantId="t-1" environmentId="e-1" envName="Production" />);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    await waitFor(() => expect(container.textContent).toBe(''));
+  });
+
+  it('says when nightly backups are not configured', async () => {
+    fetchMock.mockResolvedValue(json({ configured: false, data: [] }));
+    render(<NightlyBackups tenantId="t-1" environmentId="e-1" envName="Production" />);
+    expect(await screen.findByText(/not configured/)).toBeTruthy();
+  });
+
+  it('lists backups and restores one after a dry run', async () => {
+    fetchMock
+      .mockResolvedValueOnce(json({ configured: true, data: [{ key: 'acme/production/2026-12-16.loomwork.json.gz', date: '2026-12-16', size: 2048 }] }))
+      .mockResolvedValueOnce(json({ data: report(true) }))
+      .mockResolvedValueOnce(json({ data: report(false) }));
+    render(<NightlyBackups tenantId="t-1" environmentId="e-1" envName="Production" />);
+    expect(await screen.findByText('2026-12-16')).toBeTruthy();
+    expect(fetchMock.mock.calls[0]![0]).toBe('/api/tenants/t-1/environments/e-1/backups/nightly');
+
+    fireEvent.click(screen.getByRole('button', { name: /Restore/ }));
+    expect(await screen.findByText(/Restore the nightly backup of 2026-12-16/)).toBeTruthy();
+    const [url, init] = fetchMock.mock.calls[1]!;
+    expect(url).toBe('/api/tenants/t-1/environments/e-1/backups/nightly/2026-12-16/restore');
+    expect(JSON.parse((init as RequestInit).body as string)).toEqual({ dryRun: true });
+
+    const confirm = screen.getAllByRole('button', { name: 'Restore' }).at(-1)!;
+    fireEvent.click(confirm);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+    expect(JSON.parse((fetchMock.mock.calls[2]![1] as RequestInit).body as string)).toEqual({ dryRun: false });
+    expect(await screen.findByText(/Restored the nightly backup of 2026-12-16/)).toBeTruthy();
+  });
+});

@@ -1,0 +1,73 @@
+{
+  "page_type": "contact-page",
+  "title": "Contact us",
+  "fields": {
+    "headline": "Talk to a person who knows coffee",
+    "intro": "Questions about an order, a brewing problem, wholesale, events or press: write to us and someone on the team will reply within one working day.",
+    "email": "hello@emberandoak.example",
+    "phone": "+1 541-555-0142",
+    "address": "Ember & Oak Coffee Roasters\n418 Foundry Street\nCedar Falls, OR 97000",
+    "hours": "Roastery office: Monday to Friday, 08:00 to 16:00 Pacific\nCafé hours are on each café page",
+    "map_image": "media:cafes-map.png",
+    "map_image_alt": "Illustrated map of Cedar Falls showing the Foundry Street, Millrace and Juniper Hill cafés",
+    "form_heading": "Send us a message",
+    "form_intro": "Pick a topic so your message reaches the right person.",
+    "form_topics": [
+      "An order or delivery",
+      "Subscriptions",
+      "Brewing help",
+      "Wholesale",
+      "Events and catering",
+      "Press",
+      "Something else"
+    ],
+    "sections": [
+      {
+        "type": "feature_grid",
+        "fields": {
+          "heading": "Or reach the right team directly",
+          "columns": "3",
+          "items": [
+            {
+              "icon": "media:icon-check.svg",
+              "title": "Orders",
+              "text": "orders@emberandoak.example. Changes before 10:00 Pacific on the next roast day."
+            },
+            {
+              "icon": "media:icon-users.svg",
+              "title": "Wholesale",
+              "text": "wholesale@emberandoak.example, or call +1 541-555-0149.",
+              "link_url": "/wholesale"
+            },
+            {
+              "icon": "media:icon-pin.svg",
+              "title": "Cafés",
+              "text": "Each café has its own phone and email for events and lost property.",
+              "link_url": "/cafes"
+            }
+          ]
+        }
+      },
+      {
+        "type": "location_list",
+        "fields": {
+          "heading": "Our cafés",
+          "cafes": [
+            "@cafes/foundry-street",
+            "@cafes/millrace",
+            "@cafes/juniper-hill"
+          ]
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Contact Ember & Oak Coffee",
+    "description": "Email, phone and address for Ember & Oak Coffee in Cedar Falls, plus direct contacts for orders, wholesale and our three cafés.",
+    "og_image": "media:og-contact.png",
+    "og_image_alt": "Contact Ember & Oak: talk to a person who knows coffee",
+    "twitter_card": "summary",
+    "focus_keyword": "contact ember and oak",
+    "schema_type": "ContactPage"
+  }
+}

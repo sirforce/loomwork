@@ -1,0 +1,42 @@
+[
+  {
+    "slug": "tova-lindqvist",
+    "first_name": "Tova",
+    "last_name": "Lindqvist",
+    "email": "tova@wayfarerjournal.example",
+    "title": "Founding editor",
+    "bio": "Tova started Wayfarer Journal in 2016 after ten years of editing guidebooks she wished were more honest. She writes about the far north, night trains and places that are better in bad weather, and still answers reader email herself.",
+    "profile_image": "media:avatar-tova-lindqvist.png",
+    "social": { "twitter": "https://social.example/@tovalindqvist", "instagram": "https://photos.example/tovalindqvist", "linkedin": null, "facebook": null, "pinterest": null }
+  },
+  {
+    "slug": "joel-marchetti",
+    "first_name": "Joel",
+    "last_name": "Marchetti",
+    "email": "joel@wayfarerjournal.example",
+    "title": "Senior writer, mountains and trails",
+    "bio": "Joel has walked hut-to-hut routes on four continents and still packs one pair of socks too many. He writes about long trails, mountain weather and how to do big walks without a guide or a sponsor.",
+    "profile_image": "media:avatar-joel-marchetti.png",
+    "social": { "twitter": "https://social.example/@joelwalks", "instagram": "https://photos.example/joelwalks", "linkedin": null, "facebook": null, "pinterest": null }
+  },
+  {
+    "slug": "anjali-mercer",
+    "first_name": "Anjali",
+    "last_name": "Mercer",
+    "email": "anjali@wayfarerjournal.example",
+    "title": "Cities and food editor",
+    "bio": "Anjali eats her way through cities one market at a time and believes breakfast tells you more about a place than any museum. She edits our city guides and our practical section, and travels with a single carry-on bag.",
+    "profile_image": "media:avatar-anjali-mercer.png",
+    "social": { "twitter": "https://social.example/@anjalieats", "instagram": "https://photos.example/anjalieats", "linkedin": "https://work.example/in/anjalimercer", "facebook": null, "pinterest": null }
+  },
+  {
+    "slug": "callum-ferris",
+    "first_name": "Callum",
+    "last_name": "Ferris",
+    "email": "callum@wayfarerjournal.example",
+    "title": "Photo editor",
+    "bio": "Callum chooses every photograph we publish and takes a good share of them himself. He likes early starts, long lenses and landscapes that change with the weather, and he runs our photography submissions.",
+    "profile_image": "media:avatar-callum-ferris.png",
+    "social": { "twitter": null, "instagram": "https://photos.example/callumferris", "linkedin": null, "facebook": null, "pinterest": "https://pins.example/callumferris" }
+  }
+]

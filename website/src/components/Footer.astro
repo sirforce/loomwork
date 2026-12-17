@@ -1,0 +1,148 @@
+---
+/**
+ * Site footer: navigation, the newsletter sign-up (CMS form `newsletter`) and the credits every Loomwork site shows
+ * (spec 052: Built with Loomwork, the AGPL-3.0 source, Made by Brent Ferree, Contact, Privacy), plus "Cookie
+ * settings" when a cookie-setting analytics provider is on.
+ */
+import Logo from './Logo.astro';
+import Newsletter from './Newsletter.astro';
+import { SITE, repoFile } from '../lib/site';
+import { footerLinks } from '../lib/loomwork/demo';
+import { trackAttrs } from '../lib/cta';
+import { socialLinksHtml, type SocialLink } from '../lib/loomwork/social';
+interface Props {
+  /** The theme fonts' credit (lib/site-theme.ts fontCredit). */
+  fonts?: string;
+  /** Loomwork's social profiles from the CMS site settings (spec 062); none until the owner adds them. */
+  social?: SocialLink[];
+}
+const { fonts = '', social = [] } = Astro.props;
+const year = new Date().getFullYear();
+// The shared credits use /contact and /privacy; this site's URLs end with a slash.
+// On this site "Built with Loomwork" explains how the site itself runs on Loomwork (/built-with-loomwork/)
+const credits = footerLinks().map((l) =>
+  /^Built with Loomwork/.test(l.label)
+    ? { ...l, href: '/built-with-loomwork/', external: false }
+    : { ...l, href: l.external || l.href.endsWith('/') ? l.href : `${l.href}/` }
+);
+---
+<footer class="site-footer">
+  <div class="container cols">
+    <div class="brand">
+      <Logo size={26} />
+      <p>{SITE.tagline}</p>
+      {social.length > 0 && <Fragment set:html={socialLinksHtml(social, { className: 'lw-social--footer' })} />}
+      <Newsletter id="footer-newsletter" heading="Release notes by email" text="A few times a year. No spam, no tracking pixels." compact />
+    </div>
+    <nav aria-label="Product">
+      <h2>Product</h2>
+      <ul>
+        <li><a href="/features/">Features</a></li>
+        <li><a href="/demos/" {...trackAttrs('/demos/')}>Live demos</a></li>
+        <li><a href="/starters/">Starters</a></li>
+        <li><a href="/pricing/">Pricing</a></li>
+        <li><a href="/roadmap/">Roadmap</a></li>
+        <li><a href="/changelog/">Changelog</a></li>
+      </ul>
+    </nav>
+    <nav aria-label="Developers">
+      <h2>Developers</h2>
+      <ul>
+        <li><a href="/docs/quick-start/" {...trackAttrs('/docs/quick-start/')}>Quick start</a></li>
+        <li><a href="/docs/">Developer guide</a></li>
+        <li><a href="/samples/">Sample content</a></li>
+        <li><a href="/docs/api-reference/">API reference</a></li>
+        <li><a href="/llms.txt">llms.txt</a></li>
+      </ul>
+    </nav>
+    <nav aria-label="Community">
+      <h2>Community</h2>
+      <ul>
+        <li><a href={SITE.repo} rel="noopener" {...trackAttrs(SITE.repo)}>Star on GitHub</a></li>
+        <li><a href="/community/">Contribute</a></li>
+        <li><a href="/blog/">Blog</a></li>
+        <li><a href={repoFile('SECURITY.md')} rel="noopener">Security</a></li>
+        <li><a href="/rss.xml">RSS</a></li>
+      </ul>
+    </nav>
+  </div>
+  <div class="container legal">
+    <nav aria-label="About this site">
+      <ul class="credits">
+        {credits.map((l) => <li><a href={l.href} rel={l.external ? 'noopener' : undefined}>{l.label}</a></li>)}
+        <li><button type="button" class="linkish" data-lw-cookie-settings hidden>Cookie settings</button></li>
+      </ul>
+    </nav>
+    <p>© {year} The Loomwork contributors.{fonts && ` ${fonts}`}</p>
+  </div>
+</footer>
+<style>
+  .site-footer {
+    border-top: 1px solid var(--border);
+    padding: 3rem 0 1.5rem;
+    margin-top: 0;
+    background: var(--bg);
+  }
+  .cols {
+    display: grid;
+    gap: 2rem;
+    grid-template-columns: 1fr;
+  }
+  @media (min-width: 768px) {
+    .cols {
+      grid-template-columns: 2fr 1fr 1fr 1fr;
+    }
+  }
+  .brand p {
+    color: var(--text-muted);
+    margin: 0.5rem 0 0;
+  }
+  h2 {
+    font-size: 0.85rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 0.5rem;
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  li a,
+  .linkish {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    min-width: 44px;
+    color: var(--text);
+    text-decoration: none;
+  }
+  li a:hover,
+  .linkish:hover {
+    text-decoration: underline;
+  }
+  .linkish {
+    background: none;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    cursor: pointer;
+  }
+  .credits {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.25rem;
+  }
+  .legal {
+    margin-top: 2rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+  .brand :global(.newsletter) {
+    margin-top: 1.5rem;
+    max-width: 24rem;
+  }
+</style>

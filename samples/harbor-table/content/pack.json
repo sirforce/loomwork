@@ -1,0 +1,187 @@
+{
+  "name": "Harbor Table",
+  "description": "A seasonal seafood-and-vegetables restaurant on a working harbor: menu with dietary flags, events and tickets, the kitchen team, local suppliers, reservations and hours.",
+  "source": {
+    "name": "Harbor Table (Loomwork sample)",
+    "slug": "harbor-table"
+  },
+  "default_published_at": "2026-09-01T13:00:00.000Z",
+  "site": {
+    "name": "Harbor Table",
+    "base_url": "https://harbortable.example",
+    "default_locale": "en",
+    "locales": [
+      "en"
+    ],
+    "title_separator": " | ",
+    "default_og_image": "media:og-default.png",
+    "twitter_site": "@harbortable",
+    "organization": {
+      "type": "Restaurant",
+      "name": "Harbor Table",
+      "legal_name": "Harbor Table Kitchen LLC",
+      "logo": "media:logo.png",
+      "url": "https://harbortable.example",
+      "email": "hello@harbortable.example",
+      "telephone": "+1-207-555-0148",
+      "founding_date": "2016",
+      "address": {
+        "street_address": "14 Wharf Row",
+        "locality": "Port Tamsin",
+        "region": "ME",
+        "postal_code": "04599",
+        "country": "US"
+      },
+      "geo": {
+        "latitude": 44.1931,
+        "longitude": -68.8762
+      },
+      "opening_hours": [
+        "Tu-Th 17:00-21:30",
+        "Fr-Sa 17:00-22:00",
+        "Su 10:00-14:00",
+        "Su 17:00-21:00"
+      ],
+      "serves_cuisine": [
+        "Seafood",
+        "New England",
+        "Seasonal"
+      ],
+      "price_range": "$$$",
+      "accepts_reservations": true,
+      "menu_url": "/menu",
+      "same_as": []
+    },
+    "noindex": false,
+    "ai_crawlers": {
+      "GPTBot": "allow",
+      "ClaudeBot": "allow",
+      "PerplexityBot": "allow",
+      "Google-Extended": "allow",
+      "CCBot": "disallow"
+    },
+    "llms": {
+      "summary": "Harbor Table is a 64-seat seafood and vegetable restaurant on the working waterfront of Port Tamsin, Maine. The menu changes with the season and is built on fish and shellfish landed at the town pier and vegetables from farms within 30 km. Dinner Tuesday to Sunday, brunch on Sunday, a raw bar, ticketed dinners and classes, and a private dining room for up to 24.",
+      "include_types": [
+        "pages",
+        "posts",
+        "dishes",
+        "menu-sections",
+        "events",
+        "chefs",
+        "suppliers",
+        "faqs"
+      ]
+    },
+    "posts": {
+      "url_pattern": "/news/{slug}"
+    },
+    "theme": {
+      "mode": "dark",
+      "colors": {
+        "background": "#F4F1EA",
+        "surface": "#FFFFFF",
+        "text": "#0E1A2B",
+        "muted": "#4F5B6B",
+        "primary": "#8C6D2E",
+        "on_primary": "#FFFFFF",
+        "accent": "#2F5D62",
+        "border": "#DDD6C6"
+      },
+      "dark": {
+        "background": "#0B1422",
+        "surface": "#122036",
+        "text": "#F3EBDD",
+        "muted": "#A9B3C2",
+        "primary": "#C9A45C",
+        "on_primary": "#0B1422",
+        "accent": "#7FB2B5",
+        "border": "#22324B"
+      },
+      "fonts": {
+        "heading": "cormorant-garamond",
+        "body": "dm-sans"
+      },
+      "radius": "subtle",
+      "header": "inline",
+      "hero": "full-bleed",
+      "cards": "overlay",
+      "buttons": "outline",
+      "density": "spacious"
+    },
+    "banners": [
+      {
+        "id": "closed-mondays",
+        "tone": "info",
+        "title": "Closed Mondays",
+        "message": "The dining room is closed every Monday. Book Tuesday to Sunday, or call us for private dining.",
+        "link": {
+          "label": "Private dining",
+          "url": "/private-dining"
+        },
+        "starts_at": "2026-12-01T00:00:00Z",
+        "ends_at": "2027-12-31T00:00:00Z",
+        "timezone": "America/New_York",
+        "scope": "pages",
+        "paths": [
+          "/reservations"
+        ],
+        "dismissible": false,
+        "collapsible": true
+      }
+    ],
+    "social": [
+      {
+        "network": "instagram",
+        "url": "https://instagram.example/harbortable",
+        "handle": "@harbortable"
+      },
+      {
+        "network": "facebook",
+        "url": "https://facebook.example/harbortable"
+      },
+      {
+        "network": "tiktok",
+        "url": "https://tiktok.example/harbortable",
+        "handle": "@harbortable"
+      },
+      {
+        "network": "email",
+        "url": "mailto:hello@harbortable.example",
+        "label": "Email us"
+      }
+    ],
+    "sharing": {
+      "enabled_on": [
+        "posts"
+      ]
+    }
+  },
+  "redirects": [
+    {
+      "from": "/blog/*",
+      "to": "/news/*",
+      "status": 301
+    },
+    {
+      "from": "/menus",
+      "to": "/menu",
+      "status": 301
+    },
+    {
+      "from": "/book",
+      "to": "/reservations",
+      "status": 302
+    },
+    {
+      "from": "/dinner-menu.pdf",
+      "to": "/menu",
+      "status": 301
+    },
+    {
+      "from": "/events/thanksgiving-2025",
+      "status": 410,
+      "to": null
+    }
+  ]
+}

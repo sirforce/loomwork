@@ -1,0 +1,212 @@
+[
+  {
+    "file": "logo.svg",
+    "kind": "logo",
+    "alt": "Ember & Oak Coffee logo"
+  },
+  {
+    "file": "mark.svg",
+    "kind": "logo",
+    "alt": "Ember & Oak Coffee mark"
+  },
+  {
+    "file": "logo.png",
+    "kind": "logo",
+    "alt": "Ember & Oak Coffee logo"
+  },
+  {
+    "file": "og-default.png",
+    "kind": "og",
+    "alt": "Ember & Oak Coffee: Small-batch coffee, roasted slow and shipped fresh"
+  },
+  {
+    "file": "og-home.png",
+    "kind": "og",
+    "alt": "Ember & Oak Coffee: Small-batch coffee, roasted slow and shipped fresh"
+  },
+  {
+    "file": "og-about.png",
+    "kind": "og",
+    "alt": "About Ember & Oak: Twelve years of roasting in Cedar Falls"
+  },
+  {
+    "file": "og-shop.png",
+    "kind": "og",
+    "alt": "Shop coffee: Single origins, house blends and a proper decaf"
+  },
+  {
+    "file": "og-subscriptions.png",
+    "kind": "og",
+    "alt": "Subscriptions: Fresh coffee on your schedule"
+  },
+  {
+    "file": "og-wholesale.png",
+    "kind": "og",
+    "alt": "Wholesale: Coffee and training for cafés, restaurants and offices"
+  },
+  {
+    "file": "og-cafes.png",
+    "kind": "og",
+    "alt": "Our cafés: Three cafés in Cedar Falls"
+  },
+  {
+    "file": "og-brew-guides.png",
+    "kind": "og",
+    "alt": "Brew guides: Better coffee at home, step by step"
+  },
+  {
+    "file": "og-faq.png",
+    "kind": "og",
+    "alt": "Help: Questions about orders, subscriptions and brewing"
+  },
+  {
+    "file": "og-contact.png",
+    "kind": "og",
+    "alt": "Contact: Talk to a person who knows coffee"
+  },
+  {
+    "file": "avatar-maren-holt.png",
+    "kind": "avatar",
+    "alt": "Monogram avatar for Maren Holt"
+  },
+  {
+    "file": "avatar-sol-abernathy.png",
+    "kind": "avatar",
+    "alt": "Monogram avatar for Sol Abernathy"
+  },
+  {
+    "file": "avatar-jonah-whitlock.png",
+    "kind": "avatar",
+    "alt": "Monogram avatar for Jonah Whitlock"
+  },
+  {
+    "file": "icon-flame.svg",
+    "kind": "icon",
+    "alt": "Flame icon"
+  },
+  {
+    "file": "icon-cup.svg",
+    "kind": "icon",
+    "alt": "Coffee cup icon"
+  },
+  {
+    "file": "icon-leaf.svg",
+    "kind": "icon",
+    "alt": "Leaf icon"
+  },
+  {
+    "file": "icon-pin.svg",
+    "kind": "icon",
+    "alt": "Map pin icon"
+  },
+  {
+    "file": "icon-calendar.svg",
+    "kind": "icon",
+    "alt": "Calendar icon"
+  },
+  {
+    "file": "icon-globe.svg",
+    "kind": "icon",
+    "alt": "Globe icon"
+  },
+  {
+    "file": "icon-users.svg",
+    "kind": "icon",
+    "alt": "People icon"
+  },
+  {
+    "file": "icon-check.svg",
+    "kind": "icon",
+    "alt": "Check mark icon"
+  },
+  {
+    "file": "icon-clock.svg",
+    "kind": "icon",
+    "alt": "Clock icon"
+  },
+  {
+    "file": "icon-heart.svg",
+    "kind": "icon",
+    "alt": "Heart icon"
+  },
+  {
+    "file": "roast-levels.png",
+    "kind": "illustration",
+    "alt": "Chart of five roast levels from light to dark, with bean colour, drop temperature and flavour for each"
+  },
+  {
+    "file": "green-prices-2025.png",
+    "kind": "illustration",
+    "alt": "Bar chart of the price per pound Ember & Oak paid for eight green coffees in 2025, from $3.55 to $6.40, all at or above the commodity market range"
+  },
+  {
+    "file": "cafes-map.png",
+    "kind": "illustration",
+    "alt": "Illustrated map of Cedar Falls showing the Foundry Street, Millrace and Juniper Hill cafés"
+  },
+  {
+    "file": "bag-guji-highlands.png",
+    "kind": "product",
+    "alt": "A 340 g bag of Ember & Oak Guji Highlands with a light roast label and tasting notes of jasmine, bergamot, white peach"
+  },
+  {
+    "file": "bag-huila-los-arrayanes.png",
+    "kind": "product",
+    "alt": "A 340 g bag of Ember & Oak Huila Los Arrayanes with a medium-light roast label and tasting notes of red apple, panela, milk chocolate"
+  },
+  {
+    "file": "bag-nyeri-kiamuthi.png",
+    "kind": "product",
+    "alt": "A 340 g bag of Ember & Oak Nyeri Kiamuthi AA with a light roast label and tasting notes of blackcurrant, pink grapefruit, cane sugar"
+  },
+  {
+    "file": "bag-cerrado-boa-vista.png",
+    "kind": "product",
+    "alt": "A 340 g bag of Ember & Oak Cerrado Boa Vista with a medium roast label and tasting notes of roasted hazelnut, cocoa, brown sugar"
+  },
+  {
+    "file": "bag-huehuetenango-flor-de-cumbre.png",
+    "kind": "product",
+    "alt": "A 340 g bag of Ember & Oak Huehuetenango Flor de Cumbre with a medium-light roast label and tasting notes of toffee, red grape, cocoa nib"
+  },
+  {
+    "file": "bag-tarrazu-quebrada-alta.png",
+    "kind": "product",
+    "alt": "A 340 g bag of Ember & Oak Tarrazú Quebrada Alta Honey with a medium-light roast label and tasting notes of apricot, wildflower honey, almond"
+  },
+  {
+    "file": "bag-kerinci-lembah-hijau.png",
+    "kind": "product",
+    "alt": "A 340 g bag of Ember & Oak Kerinci Lembah Hijau with a medium-dark roast label and tasting notes of cedar, dark chocolate, clove"
+  },
+  {
+    "file": "bag-boquete-gesha.png",
+    "kind": "product",
+    "alt": "A 170 g bag of Ember & Oak Boquete Gesha with a light roast label and tasting notes of orange blossom, lime zest, black tea"
+  },
+  {
+    "file": "bag-winter-hearth-blend.png",
+    "kind": "product",
+    "alt": "A 340 g bag of Ember & Oak Winter Hearth Blend with a medium roast label and tasting notes of dark chocolate, cherry, gingerbread spice"
+  },
+  {
+    "file": "bag-foundry-espresso.png",
+    "kind": "product",
+    "alt": "A 340 g bag of Ember & Oak Foundry Street Espresso with a medium roast label and tasting notes of milk chocolate, caramel, dried cherry"
+  },
+  {
+    "file": "bag-daybreak-blend.png",
+    "kind": "product",
+    "alt": "A 340 g bag of Ember & Oak Daybreak House Blend with a medium roast label and tasting notes of brown sugar, almond, orange"
+  },
+  {
+    "file": "bag-lantern-decaf.png",
+    "kind": "product",
+    "alt": "A 340 g bag of Ember & Oak Lantern Decaf with a medium roast label and tasting notes of milk chocolate, red apple, molasses"
+  },
+  {
+    "file": "ember-and-oak-wholesale-price-list.pdf",
+    "kind": "document",
+    "alt": "Ember & Oak wholesale price list (PDF, 1 page): 12 coffees, prices per kilogram"
+  }
+]

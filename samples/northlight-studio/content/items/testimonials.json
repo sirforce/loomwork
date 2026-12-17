@@ -1,0 +1,154 @@
+[
+  {
+    "id": "delia-ashcombe",
+    "fields": {
+      "quote": "We were nervous about changing anything our older customers would notice. Northlight tested every application with them before we committed, and the complaints we braced for never came. Branch staff asked for the new signs early.",
+      "slug": "delia-ashcombe",
+      "person_name": "Delia Ashcombe",
+      "person_role": "Chief marketing officer",
+      "company": "Fenwick Mutual",
+      "case_study": "@page/fenwick-mutual-rebrand",
+      "rating": 5
+    },
+    "seo": {
+      "title": "Delia Ashcombe, Fenwick Mutual on Northlight Studio",
+      "description": "We were nervous about changing anything our older customers would notice.",
+      "og_image": "media:og-work-fenwick-mutual.png",
+      "og_image_alt": "Fenwick Mutual case study share image",
+      "schema_type": "Review"
+    }
+  },
+  {
+    "id": "tomasz-riel",
+    "fields": {
+      "quote": "The front desk used to spend half its day giving directions. Now they talk to visitors about the collection. Northlight walked every route in the building with a stopwatch before they drew a single sign.",
+      "slug": "tomasz-riel",
+      "person_name": "Tomasz Riel",
+      "person_role": "Head of visitor experience",
+      "company": "Saltmarsh Museum",
+      "case_study": "@page/saltmarsh-museum-wayfinding",
+      "rating": 5
+    },
+    "seo": {
+      "title": "Tomasz Riel, Saltmarsh Museum on Northlight Studio",
+      "description": "The front desk used to spend half its day giving directions.",
+      "og_image": "media:og-work-saltmarsh-museum.png",
+      "og_image_alt": "Saltmarsh Museum case study share image",
+      "schema_type": "Review"
+    }
+  },
+  {
+    "id": "bea-lindahl",
+    "fields": {
+      "quote": "They took the app out on the trail with our customers, in the rain, with one bar of signal. Everything that did not survive that test got cut. The app is smaller than the one we asked for and far more used.",
+      "slug": "bea-lindahl",
+      "person_name": "Bea Lindahl",
+      "person_role": "Head of digital",
+      "company": "Kestrel Outfitters",
+      "case_study": "@page/kestrel-trail-app",
+      "rating": 5
+    },
+    "seo": {
+      "title": "Bea Lindahl, Kestrel Outfitters on Northlight Studio",
+      "description": "They took the app out on the trail with our customers, in the rain, with one bar of signal.",
+      "og_image": "media:og-work-kestrel-trail-app.png",
+      "og_image_alt": "Kestrel Outfitters case study share image",
+      "schema_type": "Review"
+    }
+  },
+  {
+    "id": "marcus-oyelaran",
+    "fields": {
+      "quote": "We used to brief a designer every time a supplier gave us a new product. Now our buying team fills in a template and the label is at the printer the same week. It has paid for itself twice over.",
+      "slug": "marcus-oyelaran",
+      "person_name": "Marcus Oyelaran",
+      "person_role": "General manager",
+      "company": "Common Acre Co-op",
+      "case_study": "@page/common-acre-packaging",
+      "rating": 5
+    },
+    "seo": {
+      "title": "Marcus Oyelaran, Common Acre Co-op on Northlight Studio",
+      "description": "We used to brief a designer every time a supplier gave us a new product.",
+      "og_image": "media:og-work-common-acre.png",
+      "og_image_alt": "Common Acre Co-op case study share image",
+      "schema_type": "Review"
+    }
+  },
+  {
+    "id": "nell-prentiss",
+    "fields": {
+      "quote": "Northlight treated our donors like people with ten minutes and a phone, which is what they are. The new form is shorter, kinder and raises more. Our monthly giving programme exists because of it.",
+      "slug": "nell-prentiss",
+      "person_name": "Nell Prentiss",
+      "person_role": "Executive director",
+      "company": "Brightwater Literacy Project",
+      "case_study": "@page/brightwater-donation-flow",
+      "rating": 5
+    },
+    "seo": {
+      "title": "Nell Prentiss, Brightwater Literacy Project",
+      "description": "Northlight treated our donors like people with ten minutes and a phone, which is what they are.",
+      "og_image": "media:og-work-brightwater.png",
+      "og_image_alt": "Brightwater Literacy Project case study share image",
+      "schema_type": "Review"
+    }
+  },
+  {
+    "id": "yara-solberg",
+    "fields": {
+      "quote": "I was worried a shop would make us look like every other homeware brand. It feels like walking into the studio. Hana even came to two firings to understand why no two bowls are the same.",
+      "slug": "yara-solberg",
+      "person_name": "Yara Solberg",
+      "person_role": "Founder and potter",
+      "company": "Ostra Clayworks",
+      "case_study": "@page/ostra-clayworks-shop",
+      "rating": 5
+    },
+    "seo": {
+      "title": "Yara Solberg, Ostra Clayworks on Northlight Studio",
+      "description": "I was worried a shop would make us look like every other homeware brand.",
+      "og_image": "media:og-work-ostra-clayworks.png",
+      "og_image_alt": "Ostra Clayworks case study share image",
+      "schema_type": "Review"
+    }
+  },
+  {
+    "id": "gideon-marsh",
+    "fields": {
+      "quote": "The old map showed every route equally, so it showed nothing. Northlight made the case for drawing frequency first, and then helped us make that case to the board. Riders noticed within a week.",
+      "slug": "gideon-marsh",
+      "person_name": "Gideon Marsh",
+      "person_role": "Director of customer information",
+      "company": "Alder Bay Transit",
+      "case_study": "@page/alder-bay-transit-map",
+      "rating": 5
+    },
+    "seo": {
+      "title": "Gideon Marsh, Alder Bay Transit on Northlight Studio",
+      "description": "The old map showed every route equally, so it showed nothing.",
+      "og_image": "media:og-work-alder-bay-transit.png",
+      "og_image_alt": "Alder Bay Transit case study share image",
+      "schema_type": "Review"
+    }
+  },
+  {
+    "id": "farah-iqbal",
+    "fields": {
+      "quote": "Our last design system was a library nobody opened. This one was built with our engineers, rolled out one team at a time, and is now the fastest way to ship a screen. Adoption was the deliverable, and they delivered it.",
+      "slug": "farah-iqbal",
+      "person_name": "Farah Iqbal",
+      "person_role": "VP of product",
+      "company": "Quarrylane Analytics",
+      "case_study": "@page/quarrylane-design-system",
+      "rating": 5
+    },
+    "seo": {
+      "title": "Farah Iqbal, Quarrylane Analytics on Northlight Studio",
+      "description": "Our last design system was a library nobody opened.",
+      "og_image": "media:og-work-quarrylane.png",
+      "og_image_alt": "Quarrylane Analytics case study share image",
+      "schema_type": "Review"
+    }
+  }
+]

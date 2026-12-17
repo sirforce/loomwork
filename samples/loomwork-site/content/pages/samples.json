@@ -1,0 +1,25 @@
+{
+  "page_type": "landing-page",
+  "title": "Sample content",
+  "fields": {
+    "eyebrow": "Samples",
+    "headline": "Load a sample site into your Loomwork",
+    "subheadline": "Every demo, and this website, is a Loomwork package: page types, collections, pages, posts, forms and media in one JSON file. Download one and import it into any environment.",
+    "sections": [
+      {
+        "type": "rich_text",
+        "fields": {
+          "heading": "How to import a package",
+          "body": "<ol><li>In the Admin UI, open <strong>Settings → Backups</strong> in the environment you want to fill, and choose <strong>Import</strong>.</li><li>Upload the package, read the dry-run report, then import with <strong>merge</strong> (keep what is there) or <strong>replace</strong> (start fresh).</li></ol><p>From a Loomwork checkout you can also run <code>pnpm samples:load &lt;set&gt; --api &lt;url&gt; --key &lt;write key&gt;</code>. The sample text and generated graphics are CC0; the photos are CC0 or public domain, with credits in each set.</p>"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Sample content | Loomwork",
+    "description": "Download the Loomwork sample sites as packages and import them into your own installation: the fictional demo businesses and the loomwork.link website.",
+    "og_image": "media:og-default.png",
+    "og_image_alt": "Sample content: Loomwork",
+    "schema_type": "WebPage"
+  }
+}

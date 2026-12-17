@@ -1,0 +1,310 @@
+[
+  {
+    "id": "dolomites-hut-to-hut",
+    "fields": {
+      "title": "Dolomites hut to hut",
+      "slug": "dolomites-hut-to-hut",
+      "summary": "Eight stages across the Dolomites from hut to hut, with route maps, elevation profiles and booking tips.",
+      "description": "<p>The route from our Dolomites story, stage by stage: where to start, which huts to book early and how to bail out when the weather turns.</p>",
+      "images": [
+        "media:route-dolomites.png"
+      ],
+      "image_alt": "Route map of the Dolomites hut-to-hut walk",
+      "category": "@product-categories/guidebooks",
+      "status": "active",
+      "variants": [
+        {
+          "sku": "WJ-DOLO-PB",
+          "title": "Paperback",
+          "options": [
+            {
+              "name": "format",
+              "value": "Paperback"
+            }
+          ],
+          "price": 2400,
+          "currency": "USD",
+          "stock": 60,
+          "weight_grams": 420
+        },
+        {
+          "sku": "WJ-DOLO-PDF",
+          "title": "PDF",
+          "options": [
+            {
+              "name": "format",
+              "value": "PDF"
+            }
+          ],
+          "price": 1200,
+          "currency": "USD",
+          "stock": null
+        }
+      ],
+      "related": [
+        "@products/patagonia-w-trek"
+      ]
+    },
+    "seo": {
+      "title": "Dolomites hut to hut | Wayfarer Journal",
+      "description": "Eight stages across the Dolomites from hut to hut, with route maps, elevation profiles and hut booking tips. Paperback or PDF.",
+      "og_image": "media:route-dolomites.png",
+      "og_image_alt": "Route map of the Dolomites hut-to-hut walk",
+      "schema_type": "Product"
+    }
+  },
+  {
+    "id": "kansai-by-rail",
+    "fields": {
+      "title": "Kansai by rail",
+      "slug": "kansai-by-rail",
+      "summary": "Kyoto, Nara and the Kii Peninsula by train, with passes, timetables and day plans for a slow week.",
+      "description": "<p>A week of Kansai without a car: which rail pass is worth it, where to stay, and day plans that leave time to sit in a garden.</p>",
+      "images": [
+        "media:route-kansai.png"
+      ],
+      "image_alt": "Rail route map of the Kansai region",
+      "category": "@product-categories/guidebooks",
+      "status": "active",
+      "variants": [
+        {
+          "sku": "WJ-KANS-PB",
+          "title": "Paperback",
+          "options": [
+            {
+              "name": "format",
+              "value": "Paperback"
+            }
+          ],
+          "price": 2200,
+          "currency": "USD",
+          "stock": 60,
+          "weight_grams": 420
+        },
+        {
+          "sku": "WJ-KANS-PDF",
+          "title": "PDF",
+          "options": [
+            {
+              "name": "format",
+              "value": "PDF"
+            }
+          ],
+          "price": 1100,
+          "currency": "USD",
+          "stock": null
+        }
+      ],
+      "related": [
+        "@products/kyoto-map-print"
+      ]
+    },
+    "seo": {
+      "title": "Kansai by rail | Wayfarer Journal",
+      "description": "Kyoto, Nara and the Kii Peninsula by train, with rail passes, timetables and day plans for a slow week. Paperback or PDF.",
+      "og_image": "media:route-kansai.png",
+      "og_image_alt": "Rail route map of the Kansai region",
+      "schema_type": "Product"
+    }
+  },
+  {
+    "id": "patagonia-w-trek",
+    "fields": {
+      "title": "Patagonia W Trek",
+      "slug": "patagonia-w-trek",
+      "summary": "The W in Torres del Paine in five days, with campsites, refugios, wind forecasts and packing lists.",
+      "description": "<p>Everything we wish we had known before walking the W: which direction to walk, where the wind hits hardest and what to carry.</p>",
+      "images": [
+        "media:route-patagonia.png"
+      ],
+      "image_alt": "Route map of the W Trek in Torres del Paine",
+      "category": "@product-categories/guidebooks",
+      "status": "active",
+      "variants": [
+        {
+          "sku": "WJ-PATA-PB",
+          "title": "Paperback",
+          "options": [
+            {
+              "name": "format",
+              "value": "Paperback"
+            }
+          ],
+          "price": 2600,
+          "currency": "USD",
+          "stock": 60,
+          "weight_grams": 420
+        },
+        {
+          "sku": "WJ-PATA-PDF",
+          "title": "PDF",
+          "options": [
+            {
+              "name": "format",
+              "value": "PDF"
+            }
+          ],
+          "price": 1300,
+          "currency": "USD",
+          "stock": null
+        }
+      ],
+      "related": [
+        "@products/dolomites-hut-to-hut"
+      ]
+    },
+    "seo": {
+      "title": "Patagonia W Trek | Wayfarer Journal",
+      "description": "The W Trek in Torres del Paine in five days, with campsites, refugios, wind forecasts and packing lists. Paperback or PDF.",
+      "og_image": "media:route-patagonia.png",
+      "og_image_alt": "Route map of the W Trek in Torres del Paine",
+      "schema_type": "Product"
+    }
+  },
+  {
+    "id": "lofoten-map-print",
+    "fields": {
+      "title": "Lofoten Islands map print",
+      "slug": "lofoten-map-print",
+      "summary": "Our illustrated map of the Lofoten Islands, from Svolvær to Å, printed on heavy matte paper.",
+      "description": "<p>Printed on 250 g matte paper with archival inks. The framed version comes in solid oak with glass, ready to hang.</p>",
+      "images": [
+        "media:map-lofoten-islands.png"
+      ],
+      "image_alt": "Illustrated map of the Lofoten Islands",
+      "category": "@product-categories/map-prints",
+      "status": "active",
+      "variants": [
+        {
+          "sku": "WJ-LOFO-A3",
+          "title": "A3",
+          "options": [
+            {
+              "name": "size",
+              "value": "A3"
+            }
+          ],
+          "price": 3500,
+          "currency": "USD",
+          "stock": 25,
+          "weight_grams": 200
+        },
+        {
+          "sku": "WJ-LOFO-A2",
+          "title": "A2",
+          "options": [
+            {
+              "name": "size",
+              "value": "A2"
+            }
+          ],
+          "price": 5500,
+          "currency": "USD",
+          "stock": 15,
+          "weight_grams": 300
+        },
+        {
+          "sku": "WJ-LOFO-A2F",
+          "title": "A2 / Oak frame",
+          "options": [
+            {
+              "name": "size",
+              "value": "A2"
+            },
+            {
+              "name": "frame",
+              "value": "Oak frame"
+            }
+          ],
+          "price": 12000,
+          "currency": "USD",
+          "stock": 5,
+          "weight_grams": 2400
+        }
+      ],
+      "related": [
+        "@products/kyoto-map-print"
+      ]
+    },
+    "seo": {
+      "title": "Lofoten Islands map print | Wayfarer Journal",
+      "description": "An illustrated map of the Lofoten Islands on heavy matte paper, in A3 or A2, unframed or in a solid oak frame.",
+      "og_image": "media:map-lofoten-islands.png",
+      "og_image_alt": "Illustrated map of the Lofoten Islands",
+      "schema_type": "Product"
+    }
+  },
+  {
+    "id": "kyoto-map-print",
+    "fields": {
+      "title": "Kyoto map print",
+      "slug": "kyoto-map-print",
+      "summary": "Our illustrated map of Kyoto with its temples, gardens and walking routes, printed on heavy matte paper.",
+      "description": "<p>Printed on 250 g matte paper with archival inks. The framed version comes in solid oak with glass, ready to hang.</p>",
+      "images": [
+        "media:map-kyoto.png"
+      ],
+      "image_alt": "Illustrated map of Kyoto",
+      "category": "@product-categories/map-prints",
+      "status": "active",
+      "variants": [
+        {
+          "sku": "WJ-KYOT-A3",
+          "title": "A3",
+          "options": [
+            {
+              "name": "size",
+              "value": "A3"
+            }
+          ],
+          "price": 3500,
+          "currency": "USD",
+          "stock": 25,
+          "weight_grams": 200
+        },
+        {
+          "sku": "WJ-KYOT-A2",
+          "title": "A2",
+          "options": [
+            {
+              "name": "size",
+              "value": "A2"
+            }
+          ],
+          "price": 5500,
+          "currency": "USD",
+          "stock": 15,
+          "weight_grams": 300
+        },
+        {
+          "sku": "WJ-KYOT-A2F",
+          "title": "A2 / Oak frame",
+          "options": [
+            {
+              "name": "size",
+              "value": "A2"
+            },
+            {
+              "name": "frame",
+              "value": "Oak frame"
+            }
+          ],
+          "price": 12000,
+          "currency": "USD",
+          "stock": 5,
+          "weight_grams": 2400
+        }
+      ],
+      "related": [
+        "@products/lofoten-map-print"
+      ]
+    },
+    "seo": {
+      "title": "Kyoto map print | Wayfarer Journal",
+      "description": "An illustrated map of Kyoto with temples, gardens and walking routes, in A3 or A2, unframed or in a solid oak frame.",
+      "og_image": "media:map-kyoto.png",
+      "og_image_alt": "Illustrated map of Kyoto",
+      "schema_type": "Product"
+    }
+  }
+]

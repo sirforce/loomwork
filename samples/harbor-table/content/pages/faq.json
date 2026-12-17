@@ -1,0 +1,134 @@
+{
+  "page_type": "landing-page",
+  "title": "FAQ",
+  "fields": {
+    "headline": "Questions we get asked a lot",
+    "subheadline": "Bookings, allergies, parking, kids, private dining and gift cards. If your question is not here, call us at 207-555-0148.",
+    "hero_image": "media:steamed-clams.jpg",
+    "hero_image_alt": "A pan of steamed clams in broth with lemon and bread",
+    "sections": [
+      {
+        "type": "faq_list",
+        "fields": {
+          "heading": "Reservations",
+          "faqs": [
+            "@faqs/walk-ins",
+            "@faqs/how-far-ahead",
+            "@faqs/cancellations",
+            "@faqs/large-parties"
+          ]
+        }
+      },
+      {
+        "type": "faq_list",
+        "fields": {
+          "heading": "Food and allergies",
+          "faqs": [
+            "@faqs/allergies",
+            "@faqs/vegetarian-vegan",
+            "@faqs/gluten-free"
+          ]
+        }
+      },
+      {
+        "type": "faq_list",
+        "fields": {
+          "heading": "Private dining",
+          "faqs": [
+            "@faqs/private-dining-capacity",
+            "@faqs/private-dining-minimum"
+          ]
+        }
+      },
+      {
+        "type": "faq_list",
+        "fields": {
+          "heading": "Getting here, gift cards and families",
+          "faqs": [
+            "@faqs/parking",
+            "@faqs/gift-cards",
+            "@faqs/kids",
+            "@faqs/dress-code",
+            "@faqs/dogs"
+          ]
+        }
+      },
+      {
+        "type": "cta_banner",
+        "fields": {
+          "heading": "Still have a question?",
+          "text": "Call us between 1 pm and 5 pm, Tuesday to Sunday, or send us a note.",
+          "button_label": "Contact us",
+          "button_url": "/contact",
+          "background": "light"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "FAQ: bookings, allergies, parking | Harbor Table",
+    "description": "Answers about walk-ins, booking ahead, cancellations, allergies, vegan and gluten-free food, private dining, parking, gift cards and kids.",
+    "og_image": "media:og-faq.png",
+    "og_image_alt": "Harbor Table FAQ: questions we get asked a lot",
+    "schema_type": "FAQPage",
+    "answer": "Harbor Table takes walk-ins at the bar, opens online booking 30 days ahead and asks for 24 hours notice to cancel. Every dish lists allergens and there is always a vegan main. Parking in the town lot is free after 5 pm, gift cards never expire, and children are welcome.",
+    "faq": [
+      {
+        "question": "Do you take walk-ins?",
+        "answer": "Yes. The twelve seats at the bar and the four high-tops by the window are always kept for walk-ins, and we serve the full menu there. On Friday and Saturday evenings expect a wait after 6:30 pm; we will take your number and text you when a seat opens."
+      },
+      {
+        "question": "How far ahead can I book a table?",
+        "answer": "Online booking opens 30 days ahead at 9 am. Most weeknights have tables a day or two out. For Friday and Saturday between 6 and 8 pm, book a week or two ahead, and three to four weeks ahead in July and August."
+      },
+      {
+        "question": "What is your cancellation policy?",
+        "answer": "Please cancel or change your booking at least 24 hours ahead, online or by phone. For parties of 7 or more, and for ticketed dinners, we hold a card and charge $25 a person for cancellations inside 48 hours, because we buy fish and produce for you."
+      },
+      {
+        "question": "Can you seat a large group?",
+        "answer": "We book parties of up to 6 online. For 7 to 12 people, call us at 207-555-0148 and we will set a long table in the dining room. For 13 to 24, the Net Loft upstairs is yours; see private dining."
+      },
+      {
+        "question": "Can you cook for my allergy?",
+        "answer": "Almost always. Every dish on our menu lists its allergens, and our cooks can adjust most plates. Tell us when you book and again when you sit down. We cook shellfish, nuts, sesame and wheat in one kitchen, so we cannot promise there is no cross-contact for severe allergies."
+      },
+      {
+        "question": "Is there anything for vegetarians and vegans?",
+        "answer": "Yes. There is always a vegan main, the market vegetable plate, plus vegan sorbet, several vegetarian small plates and a vegetarian pasta. Many other dishes can be made vegan; the menu notes which ones, and your server will know the rest."
+      },
+      {
+        "question": "Do you have gluten-free options?",
+        "answer": "About half the menu is gluten-free as written, including the raw bar, most of the fish and the soup. Our fries share a fryer with battered fish, so they are not safe for coeliacs. We can bring gluten-free crackers in place of bread."
+      },
+      {
+        "question": "How many people does the private dining room hold?",
+        "answer": "The Net Loft seats 24 at one long table or 30 at three rounds, and holds 40 standing for a reception. It has its own stairs, a small bar and windows on three sides over the harbor."
+      },
+      {
+        "question": "Is there a minimum spend for private dining?",
+        "answer": "Yes. The food and drink minimum is $1,200 Tuesday to Thursday and $2,400 on Friday, Saturday and Sunday evenings, before tax and a 20% service charge. There is no room fee. Lunch events on Saturdays start at $900."
+      },
+      {
+        "question": "Where do I park?",
+        "answer": "The town lot on Wharf Row, 100 meters west of us, is free after 5 pm and on Sundays. In summer it fills by 7 pm; there is overflow parking at the school on Ferry Street, a five-minute walk uphill. We have one accessible space right outside our door."
+      },
+      {
+        "question": "Where can I buy a gift card, and do they expire?",
+        "answer": "Buy one at our gift card page for any amount from $25, or at the host stand. We email them straight away or post a printed card for free. Our gift cards never expire and can be used for dinner, brunch, events and classes."
+      },
+      {
+        "question": "Do you welcome children?",
+        "answer": "Yes. We have high chairs, crayons and a short children's menu with fish and chips, olive-oil pasta and a small sundae, each $11. For a quieter meal, Sunday brunch and early weeknight tables are the easiest with little ones."
+      },
+      {
+        "question": "Is there a dress code?",
+        "answer": "No. Come as you are. You will see people in boots straight off the boats next to people in their best clothes for a birthday. Bring a sweater for the window tables in winter."
+      },
+      {
+        "question": "Can I bring my dog?",
+        "answer": "Dogs are welcome on the deck from May to October, and we bring out water bowls. Only service animals are allowed inside the dining room and at the bar."
+      }
+    ]
+  }
+}

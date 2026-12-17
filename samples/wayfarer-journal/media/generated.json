@@ -1,0 +1,217 @@
+[
+  {
+    "file": "logo.svg",
+    "kind": "logo",
+    "alt": "Wayfarer Journal logo"
+  },
+  {
+    "file": "mark.svg",
+    "kind": "logo",
+    "alt": "Wayfarer Journal mark"
+  },
+  {
+    "file": "logo.png",
+    "kind": "logo",
+    "alt": "Wayfarer Journal logo"
+  },
+  {
+    "file": "og-default.png",
+    "kind": "og",
+    "alt": "Wayfarer Journal: Slow, honest travel writing from the places worth the journey"
+  },
+  {
+    "file": "og-home.png",
+    "kind": "og",
+    "alt": "Wayfarer Journal: Slow, honest travel writing from the places worth the journey"
+  },
+  {
+    "file": "og-about.png",
+    "kind": "og",
+    "alt": "About Wayfarer Journal: Reader-funded. No press trips. We pay our own way."
+  },
+  {
+    "file": "og-destinations.png",
+    "kind": "og",
+    "alt": "Destinations: Fourteen places we keep going back to"
+  },
+  {
+    "file": "og-itineraries.png",
+    "kind": "og",
+    "alt": "Itineraries: Day-by-day routes we have walked, driven and ridden"
+  },
+  {
+    "file": "og-newsletter.png",
+    "kind": "og",
+    "alt": "The Wayfarer Dispatch: One good story and one useful thing, every other Thursday"
+  },
+  {
+    "file": "og-write-for-us.png",
+    "kind": "og",
+    "alt": "Write for us: We pay for stories only you could write"
+  },
+  {
+    "file": "og-faq.png",
+    "kind": "og",
+    "alt": "Questions: How we work, how to pitch and how to plan"
+  },
+  {
+    "file": "og-contact.png",
+    "kind": "og",
+    "alt": "Contact: Write to the editors"
+  },
+  {
+    "file": "avatar-tova-lindqvist.png",
+    "kind": "avatar",
+    "alt": "Monogram avatar for Tova Lindqvist"
+  },
+  {
+    "file": "avatar-joel-marchetti.png",
+    "kind": "avatar",
+    "alt": "Monogram avatar for Joel Marchetti"
+  },
+  {
+    "file": "avatar-anjali-mercer.png",
+    "kind": "avatar",
+    "alt": "Monogram avatar for Anjali Mercer"
+  },
+  {
+    "file": "avatar-callum-ferris.png",
+    "kind": "avatar",
+    "alt": "Monogram avatar for Callum Ferris"
+  },
+  {
+    "file": "icon-compass.svg",
+    "kind": "icon",
+    "alt": "Compass icon"
+  },
+  {
+    "file": "icon-pen.svg",
+    "kind": "icon",
+    "alt": "Pen icon"
+  },
+  {
+    "file": "icon-camera.svg",
+    "kind": "icon",
+    "alt": "Camera icon"
+  },
+  {
+    "file": "icon-pin.svg",
+    "kind": "icon",
+    "alt": "Map pin icon"
+  },
+  {
+    "file": "icon-inbox.svg",
+    "kind": "icon",
+    "alt": "Inbox icon"
+  },
+  {
+    "file": "icon-heart.svg",
+    "kind": "icon",
+    "alt": "Heart icon"
+  },
+  {
+    "file": "route-lofoten.png",
+    "kind": "map",
+    "alt": "Route sketch: Lofoten by road and ferry, Bodø to Moskenes to Å to Reine to Ramberg to Nusfjord to Unstad to Henningsvær to Svolvær"
+  },
+  {
+    "file": "route-dolomites.png",
+    "kind": "map",
+    "alt": "Route sketch: Six days on the Alta Via 1, Lago di Braies to Sennes plateau to Fanes to Lagazuoi to Cinque Torri to Passo Staulanza to Civetta"
+  },
+  {
+    "file": "route-kansai.png",
+    "kind": "map",
+    "alt": "Route sketch: Kyoto, Kōya-san and the Kumano Kodo, Kyoto to Nara to Kōya-san to Kii-Tanabe to Chikatsuyu to Hongū to Yunomine"
+  },
+  {
+    "file": "route-morocco.png",
+    "kind": "map",
+    "alt": "Route sketch: Marrakech to the High Atlas, Marrakech to Imlil to Tizi n’Tichka to Aït Benhaddou to Skoura to Dadès Gorge"
+  },
+  {
+    "file": "route-patagonia.png",
+    "kind": "map",
+    "alt": "Route sketch: The W trek and the southern ice, Puerto Natales to Pudeto to Paine Grande to Grey to Valle del Francés to Central to Base Torres to El Calafate to Perito Moreno"
+  },
+  {
+    "file": "route-new-zealand.png",
+    "kind": "map",
+    "alt": "Route sketch: Fiordland and the deep south, Queenstown to Glenorchy to Te Anau to Milford Sound to Manapouri to Curio Bay to Nugget Point to Dunedin"
+  },
+  {
+    "file": "map-destinations.png",
+    "kind": "map",
+    "alt": "World map of the fourteen Wayfarer Journal destinations, from Lofoten and Svalbard in the north to Torres del Paine and Fiordland in the south"
+  },
+  {
+    "file": "map-lofoten-islands.png",
+    "kind": "map",
+    "alt": "Locator map of Lofoten Islands, Norway, with the surrounding coastline and a world map inset"
+  },
+  {
+    "file": "map-dolomites.png",
+    "kind": "map",
+    "alt": "Locator map of The Dolomites, Italy, with the surrounding coastline and a world map inset"
+  },
+  {
+    "file": "map-porto.png",
+    "kind": "map",
+    "alt": "Locator map of Porto, Portugal, with the surrounding coastline and a world map inset"
+  },
+  {
+    "file": "map-isle-of-skye.png",
+    "kind": "map",
+    "alt": "Locator map of Isle of Skye, United Kingdom (Scotland), with the surrounding coastline and a world map inset"
+  },
+  {
+    "file": "map-kyoto.png",
+    "kind": "map",
+    "alt": "Locator map of Kyoto, Japan, with the surrounding coastline and a world map inset"
+  },
+  {
+    "file": "map-hoi-an.png",
+    "kind": "map",
+    "alt": "Locator map of Hoi An, Vietnam, with the surrounding coastline and a world map inset"
+  },
+  {
+    "file": "map-luang-prabang.png",
+    "kind": "map",
+    "alt": "Locator map of Luang Prabang, Laos, with the surrounding coastline and a world map inset"
+  },
+  {
+    "file": "map-marrakech-high-atlas.png",
+    "kind": "map",
+    "alt": "Locator map of Marrakech and the High Atlas, Morocco, with the surrounding coastline and a world map inset"
+  },
+  {
+    "file": "map-namib-desert.png",
+    "kind": "map",
+    "alt": "Locator map of The Namib Desert, Namibia, with the surrounding coastline and a world map inset"
+  },
+  {
+    "file": "map-torres-del-paine.png",
+    "kind": "map",
+    "alt": "Locator map of Torres del Paine, Chile, with the surrounding coastline and a world map inset"
+  },
+  {
+    "file": "map-oaxaca.png",
+    "kind": "map",
+    "alt": "Locator map of Oaxaca, Mexico, with the surrounding coastline and a world map inset"
+  },
+  {
+    "file": "map-fiordland.png",
+    "kind": "map",
+    "alt": "Locator map of Fiordland, New Zealand, with the surrounding coastline and a world map inset"
+  },
+  {
+    "file": "map-tasmania.png",
+    "kind": "map",
+    "alt": "Locator map of Tasmania, Australia, with the surrounding coastline and a world map inset"
+  },
+  {
+    "file": "map-svalbard.png",
+    "kind": "map",
+    "alt": "Locator map of Svalbard, Norway, with the surrounding coastline and a world map inset"
+  }
+]

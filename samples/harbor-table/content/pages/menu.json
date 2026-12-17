@@ -1,0 +1,130 @@
+{
+  "page_type": "landing-page",
+  "title": "Menu",
+  "fields": {
+    "headline": "The menu",
+    "subheadline": "It changes with the boats and the farms, sometimes between lunch prep and dinner service. Prices in US dollars; a 4% kitchen wage fee is added to every check and goes to our cooks.",
+    "hero_image": "media:the-pass.jpg",
+    "hero_image_alt": "Cooks' hands finishing a row of plates at the pass",
+    "primary_cta_label": "Book a table",
+    "primary_cta_url": "/reservations",
+    "secondary_cta_label": "Printable menu",
+    "secondary_cta_url": "/menu#print",
+    "sections": [
+      {
+        "type": "feature_grid",
+        "fields": {
+          "heading": "Reading the menu",
+          "intro": "Every dish lists its allergens. These marks show what each plate is as written; our cooks can change most of them.",
+          "columns": "4",
+          "items": [
+            {
+              "icon": "media:icon-leaf.svg",
+              "title": "Vegetarian and vegan",
+              "text": "V is vegetarian, VG is vegan. There is always a vegan main and a vegan dessert."
+            },
+            {
+              "icon": "media:icon-wheat.svg",
+              "title": "Gluten-free",
+              "text": "GF means gluten-free as written. Fries share a fryer with battered fish."
+            },
+            {
+              "icon": "media:icon-fish.svg",
+              "title": "Shellfish",
+              "text": "Dishes with shellfish are marked. Our raw shellfish is served raw: ask if you are unsure."
+            },
+            {
+              "icon": "media:icon-shield.svg",
+              "title": "Allergies",
+              "text": "Tell us when you book and when you sit down. We cook nuts, sesame and shellfish in one kitchen.",
+              "link_url": "/faq#allergies"
+            }
+          ]
+        }
+      },
+      {
+        "type": "menu_section_list",
+        "fields": {
+          "heading": "Dinner, brunch and the bar",
+          "intro": "Raw bar from 4 pm. Dinner Tuesday to Sunday. Brunch Sundays, 10 am to 2 pm.",
+          "sections": [
+            "@menu-sections/raw-bar",
+            "@menu-sections/small-plates",
+            "@menu-sections/mains",
+            "@menu-sections/desserts",
+            "@menu-sections/brunch",
+            "@menu-sections/bar"
+          ],
+          "show_dishes": true
+        }
+      },
+      {
+        "type": "dish_highlight",
+        "fields": {
+          "heading": "Only for a few weeks",
+          "intro": "Dishes that follow a season. When it ends, they come off the menu until next year.",
+          "dishes": [
+            "@dishes/scallop-crudo",
+            "@dishes/chicories-pear-walnut",
+            "@dishes/asparagus-salad",
+            "@dishes/heirloom-tomatoes",
+            "@dishes/wild-blueberry-tart"
+          ]
+        }
+      },
+      {
+        "type": "image_text",
+        "fields": {
+          "heading": "Take the menu with you",
+          "body": "<p>This is the dinner menu as it stands this week, ready to print or save. Dishes marked V are vegetarian, VG vegan, GF gluten-free and N contain nuts.</p><p>Planning a group? Send it round, then call us to set a menu for the table.</p>",
+          "image": "media:menu-card.png",
+          "image_alt": "Printable Harbor Table winter dinner menu card listing dishes, prices and dietary marks",
+          "image_position": "right",
+          "cta_label": "Private dining menus",
+          "cta_url": "/private-dining"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Menu: seafood, vegetables and pie | Harbor Table",
+    "description": "Raw bar, small plates, mains, desserts, Sunday brunch and the bar. Dietary marks and allergens on every dish. Changes with the season.",
+    "og_image": "media:og-menu.png",
+    "og_image_alt": "Harbor Table menu: raw bar, small plates, mains and pie",
+    "schema_type": "Menu",
+    "focus_keyword": "seafood menu",
+    "answer": "The Harbor Table menu has a raw bar, small plates from $7, mains from $25 to $54, desserts, Sunday brunch and a bar with zero-proof drinks. It changes with the fishing and growing seasons. Every dish lists allergens and is marked vegetarian, vegan, gluten-free or containing nuts.",
+    "json_ld_extra": {
+      "@context": "https://schema.org",
+      "@type": "Menu",
+      "name": "Harbor Table dinner menu",
+      "inLanguage": "en",
+      "hasMenuSection": [
+        {
+          "@type": "MenuSection",
+          "name": "Raw bar"
+        },
+        {
+          "@type": "MenuSection",
+          "name": "Small plates"
+        },
+        {
+          "@type": "MenuSection",
+          "name": "Mains"
+        },
+        {
+          "@type": "MenuSection",
+          "name": "Desserts"
+        },
+        {
+          "@type": "MenuSection",
+          "name": "Sunday brunch"
+        },
+        {
+          "@type": "MenuSection",
+          "name": "Bar"
+        }
+      ]
+    }
+  }
+}

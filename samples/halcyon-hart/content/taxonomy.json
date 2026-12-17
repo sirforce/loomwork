@@ -1,0 +1,30 @@
+{
+  "categories": [
+    {
+      "slug": "planning",
+      "name": "Planning"
+    },
+    {
+      "slug": "behind-the-booth",
+      "name": "Behind the booth"
+    }
+  ],
+  "tags": [
+    {
+      "slug": "weddings",
+      "name": "Weddings"
+    },
+    {
+      "slug": "corporate",
+      "name": "Corporate events"
+    },
+    {
+      "slug": "playlists",
+      "name": "Playlists"
+    },
+    {
+      "slug": "gear",
+      "name": "Gear"
+    }
+  ]
+}

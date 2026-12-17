@@ -1,0 +1,42 @@
+---
+/**
+ * /shop, /shop/<product>, /shop/cart and /shop/thanks (spec 057), rendered on request (category and page come from
+ * the query string; product reads are memoised for LOOMWORK_CACHE_TTL seconds). Without a commerce catalog in the
+ * CMS, the content at these URLs (if any) renders exactly as the catch-all route renders it.
+ */
+import Base from '@/layouts/Base.astro';
+import PageBody from '@/components/PageBody.astro';
+import Shop from '@/components/Shop.astro';
+import ShareBar from '@/components/ShareBar.astro';
+import { isPreviewCookie, PREVIEW_COOKIE } from '@/lib/cms';
+import { loadContentPage } from '@/lib/content-route';
+import { loadShop } from '@/lib/shop-route';
+
+export const prerender = false;
+
+const rest = (Astro.params.rest ?? '').split('/').filter(Boolean);
+const shop = await loadShop(rest, Astro.url.searchParams);
+const preview = shop === 'content' && isPreviewCookie(Astro.cookies.get(PREVIEW_COOKIE)?.value);
+const content = shop === 'content' ? await loadContentPage(['/shop', ...rest].join('/'), preview) : null;
+if (!shop || (shop === 'content' && !content)) return new Response(null, { status: 404, statusText: 'Not found' });
+if (preview) Astro.response.headers.set('cache-control', 'private, no-store');
+if (shop !== 'content' && (shop.kind === 'cart' || shop.kind === 'thanks')) Astro.response.headers.set('cache-control', 'no-store');
+---
+{
+  content ? (
+    <Base seo={content.model.seo} chrome={content.model.chrome} preview={preview}>
+      <PageBody model={content.model} form={content.form} />
+    </Base>
+  ) : (
+    shop && shop !== 'content' && (
+      <Base seo={shop.seo} chrome={shop.chrome}>
+        <Shop html={shop.html} kind={shop.kind} demo={shop.demo} />
+        {shop.share && (
+          <div class="container section--share">
+            <ShareBar share={shop.share} />
+          </div>
+        )}
+      </Base>
+    )
+  )
+}

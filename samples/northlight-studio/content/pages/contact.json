@@ -1,0 +1,72 @@
+{
+  "page_type": "contact-page",
+  "status": "published",
+  "published_at": "2026-09-01T09:00:00.000Z",
+  "title": "Contact",
+  "fields": {
+    "headline": "Tell us what you are working on",
+    "intro": "The more you tell us about the problem, the more useful our reply will be. We answer every message within two working days.",
+    "email": "hello@northlight.example",
+    "phone": "+1-555-0164",
+    "address": "Northlight Studio\n212 Ropewalk Lane, Floor 3\nAlder Bay, WA 98000",
+    "hours": "Monday to Thursday, 9:00 to 17:30. The studio is closed on Fridays.",
+    "form_heading": "Send us a message",
+    "form_intro": "Choose a topic so your message reaches the right person.",
+    "form_topics": [
+      "New business",
+      "Press and speaking",
+      "Careers",
+      "Something else"
+    ],
+    "sections": [
+      {
+        "type": "feature_grid",
+        "fields": {
+          "heading": "Who to contact",
+          "columns": "3",
+          "items": [
+            {
+              "title": "New business",
+              "text": "Rosa Ibarra, studio producer. new-business@northlight.example. Tell us the problem, your timing and, if you can, your budget range.",
+              "link_url": "mailto:new-business@northlight.example"
+            },
+            {
+              "title": "Press and speaking",
+              "text": "Ada Rennick, founder. press@northlight.example. Interviews, talks, juries and teaching.",
+              "link_url": "mailto:press@northlight.example"
+            },
+            {
+              "title": "Careers",
+              "text": "careers@northlight.example. Applications for listed roles, the apprenticeship and the freelance bench.",
+              "link_url": "/careers"
+            }
+          ]
+        }
+      },
+      {
+        "type": "rich_text",
+        "fields": {
+          "heading": "What to include in a new business enquiry",
+          "body": "<ul><li>What you want to change, and why now</li><li>Who will make the final decision</li><li>Any fixed dates, such as a launch, an event or a board meeting</li><li>A budget range, if you have one. It helps us suggest the right scope; it is never the opening of a negotiation.</li></ul><p>We book new projects six to eight weeks ahead. If you are on a tighter timeline, say so and we will tell you honestly whether we can help.</p>"
+        }
+      },
+      {
+        "type": "image_text",
+        "fields": {
+          "heading": "Visiting the studio",
+          "body": "<p>We are on the third floor of the old rope factory on the waterfront, five minutes’ walk from Central Station on the Red and Green lines. There is a lift from the Ropewalk Lane entrance. Please book a time before visiting; we are often out at client sites.</p>",
+          "image": "media:concrete-stairs.jpg",
+          "image_alt": "Wide concrete stairs with metal railings under a bright sky, in black and white",
+          "image_position": "right"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Contact Northlight Studio",
+    "description": "Contact Northlight Studio in Alder Bay about new projects, press or careers. We reply to every message within two working days.",
+    "og_image": "media:og-contact.png",
+    "og_image_alt": "Contact Northlight Studio share image",
+    "schema_type": "ContactPage"
+  }
+}

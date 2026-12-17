@@ -1,0 +1,561 @@
+import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { CollectionSchema, PageTypeSchema, SchemaField } from '@loomwork/client';
+import { z } from 'zod';
+import { type Context, findCollectionItem, localeArg, locator, requireLocator, type Locator } from '../context.js';
+import { capResult, MAX_PAGE_SIZE, ToolInputError, run } from '../result.js';
+import { getItem } from './read.js';
+
+/** Largest file upload_media accepts as base64 (decoded bytes). Larger files: upload from a URL. */
+export const MAX_BASE64_BYTES = 10 * 1024 * 1024;
+
+const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const FIELD_KEY = /^[a-z][a-z0-9_]*$/;
+
+const COLLECTION_FIELD_TYPES = [
+  'short_text',
+  'long_text',
+  'wysiwyg',
+  'number',
+  'date',
+  'dropdown',
+  'boolean',
+  'media',
+  'reference',
+] as const;
+const PAGE_FIELD_TYPES = [...COLLECTION_FIELD_TYPES, 'component', 'component_picker', 'repeater'] as const;
+
+const fieldShape = (types: readonly [string, ...string[]]) =>
+  z.object({
+    key: z.string().min(1).max(100).regex(FIELD_KEY).describe('Field key: lowercase, starts with a letter, a-z 0-9 _.'),
+    type: z.enum(types).describe('Field type.'),
+    required: z.boolean().optional(),
+    default: z.unknown().optional(),
+    multiple: z.boolean().optional().describe('Allow several values (media, reference).'),
+    reference_type: z.enum(['page', 'collection']).optional().describe('Reference fields: what they point to.'),
+    page_type: z.string().optional().describe('Reference to pages: the page type slug.'),
+    collection_key: z.string().optional().describe('Reference to collection items: the collection key.'),
+    options: z.array(z.string()).optional().describe('Dropdown fields: the choices.'),
+    min: z.number().optional(),
+    max: z.number().optional(),
+  });
+
+const pageTypeField = fieldShape(PAGE_FIELD_TYPES);
+const collectionField = fieldShape(COLLECTION_FIELD_TYPES);
+type FieldInput = z.infer<typeof pageTypeField>;
+
+const seoConfig = z
+  .record(z.string(), z.unknown())
+  .optional()
+  .describe('SEO defaults for the type, e.g. { "url_pattern": "/blog/{slug}/", "schema_type": "Article" }.');
+
+const W = { readOnlyHint: false, openWorldHint: false } as const;
+
+/** Check a field list against the current model before sending it: duplicates, options, references. */
+export function checkFields(
+  fields: FieldInput[],
+  model: { pageTypes: string[]; collections: string[] },
+  self: { kind: 'page_type' | 'collection'; id: string }
+): string[] {
+  const errors: string[] = [];
+  const seen = new Set<string>();
+  for (const f of fields) {
+    if (seen.has(f.key)) errors.push(`duplicate field key "${f.key}"`);
+    seen.add(f.key);
+    if (f.type === 'dropdown' && !f.options?.length) errors.push(`${f.key}: dropdown fields need options`);
+    if (f.type === 'reference') {
+      if (!f.reference_type) errors.push(`${f.key}: reference fields need reference_type ("page" or "collection")`);
+      if (f.reference_type === 'page' && f.page_type) {
+        const ok = model.pageTypes.includes(f.page_type) || (self.kind === 'page_type' && self.id === f.page_type);
+        if (!ok) errors.push(`${f.key}: page type "${f.page_type}" does not exist`);
+      }
+      if (f.reference_type === 'collection') {
+        if (!f.collection_key) errors.push(`${f.key}: collection references need collection_key`);
+        else {
+          const ok = model.collections.includes(f.collection_key) || (self.kind === 'collection' && self.id === f.collection_key);
+          if (!ok) errors.push(`${f.key}: collection "${f.collection_key}" does not exist`);
+        }
+      }
+    }
+  }
+  return errors;
+}
+
+async function loadModel(ctx: Context) {
+  const [pageTypes, collections] = await Promise.all([ctx.client.schema.pageTypes(), ctx.client.schema.collections()]);
+  return { pageTypes, collections };
+}
+
+const names = (m: { pageTypes: PageTypeSchema[]; collections: CollectionSchema[] }) => ({
+  pageTypes: m.pageTypes.map((t) => t.slug),
+  collections: m.collections.map((c) => c.key),
+});
+
+function invalid(errors: string[]): never {
+  throw new ToolInputError(`Not sent: the definition has problems.\n- ${errors.join('\n- ')}`);
+}
+
+/** Field keys a draft sets that the type does not define, and required fields it leaves empty (creation only). */
+function checkContentFields(fields: Record<string, unknown>, schema: SchemaField[] | undefined, creating: boolean): string[] {
+  if (!schema) return [];
+  const known = new Set(schema.map((f) => f.key));
+  const errors = Object.keys(fields)
+    .filter((k) => !known.has(k))
+    .map((k) => `unknown field "${k}" (known: ${[...known].join(', ') || 'none'})`);
+  if (creating) {
+    for (const f of schema) {
+      const v = fields[f.key];
+      if (f.required && (v === undefined || v === null || v === '')) errors.push(`required field "${f.key}" is missing`);
+    }
+  }
+  return errors;
+}
+
+function contentPath(l: Locator): string {
+  const seg = encodeURIComponent;
+  if (l.type === 'page') return `/pages/${seg(l.page_type || '*')}/${seg(l.slug!)}/`;
+  if (l.type === 'post') return `/posts/${seg(l.slug!)}/`;
+  return `/content/${seg(l.collection!)}/${l.id}/`;
+}
+
+async function currentStatus(ctx: Context, l: Locator, locale: string | undefined): Promise<string | undefined> {
+  if (l.type === 'collection_item') {
+    // Items carry no status: one the read key can see is live
+    const live = await findCollectionItem(ctx.client, l.collection!, l.id!, { locale });
+    if (live) return 'published';
+    if (!(await findCollectionItem(ctx.previewClient ?? ctx.client, l.collection!, l.id!, { locale, preview: true }))) {
+      throw new ToolInputError(`No item ${l.id} in collection "${l.collection}".`);
+    }
+    return 'draft';
+  }
+  const item = (await getItem(ctx, l, { locale, levels: 1, preview: true })) as { status?: string };
+  return item.status;
+}
+
+async function resolveForm(ctx: Context, form: string, tool: string): Promise<{ id: string; key: string }> {
+  const res = await ctx.api.call<{ data: Array<{ id: string; key: string }> }>('/admin/forms/', { key: 'write', tool });
+  const hit = (res?.data ?? []).find((f) => f.id === form || f.key === form);
+  if (!hit) throw new ToolInputError(`No form "${form}". Use list_forms (status: "all") to see the forms.`);
+  return hit;
+}
+
+const confirmArg = z
+  .literal(true)
+  .describe('Must be true, and only after the user has explicitly agreed to this action in the conversation.');
+
+export function registerWriteTools(server: McpServer, ctx: Context): void {
+  const call = ctx.api.call;
+
+  // --- Content model --------------------------------------------------------------------------------------
+
+  server.registerTool(
+    'create_page_type',
+    {
+      title: 'Create a page type',
+      description:
+        'Creates a page type (a schema for pages, e.g. "service" or "landing"). The definition is validated first (field keys, types, dropdown options, references to existing page types and collections); nothing is sent when it fails. ' +
+        'Call describe_content_model first. Changes the content model for everyone in this environment: describe the planned type to the user and get agreement before calling. ' +
+        'Prefer creating it in the development environment, then moving it with export_content.',
+      inputSchema: {
+        name: z.string().min(1).max(255).describe('Display name, e.g. "Service".'),
+        slug: z.string().min(1).max(255).regex(SLUG).describe('URL-safe slug, e.g. "service".'),
+        fields: z.array(pageTypeField).max(100).describe('The fields, in editor order.'),
+        seo: seoConfig,
+      },
+      annotations: { title: 'Create a page type', ...W, destructiveHint: false, idempotentHint: false },
+    },
+    async (a) =>
+      run(async () => {
+        const model = await loadModel(ctx);
+        if (model.pageTypes.some((t) => t.slug === a.slug)) invalid([`a page type "${a.slug}" already exists; use update_page_type`]);
+        const errors = checkFields(a.fields, names(model), { kind: 'page_type', id: a.slug });
+        if (errors.length) invalid(errors);
+        const res = await call<{ data: PageTypeSchema }>('/admin/page-types/', {
+          method: 'POST',
+          key: 'write',
+          tool: 'create_page_type',
+          body: { name: a.name, slug: a.slug, schema: { fields: a.fields, ...(a.seo && { seo: a.seo }) } },
+        });
+        return { created: res.data };
+      }, ctx.maxChars)
+  );
+
+  server.registerTool(
+    'update_page_type',
+    {
+      title: 'Update a page type',
+      description:
+        'Renames a page type or replaces its field list and/or SEO settings. `fields`, when given, REPLACES the whole list: include every existing field you keep (get them from describe_content_model). ' +
+        'Removing a field hides its values on existing pages, so when fields would be removed the tool refuses unless confirm is true; ask the user first and name the fields. Validated before sending.',
+      inputSchema: {
+        slug: z.string().min(1).describe('The page type to change.'),
+        name: z.string().min(1).max(255).optional().describe('New display name.'),
+        fields: z.array(pageTypeField).max(100).optional().describe('The complete new field list.'),
+        seo: seoConfig,
+        confirm: z.boolean().optional().describe('Set true only after the user agreed to removing the listed fields.'),
+      },
+      annotations: { title: 'Update a page type', ...W, destructiveHint: true, idempotentHint: true },
+    },
+    async (a) =>
+      run(async () => {
+        const model = await loadModel(ctx);
+        const current = model.pageTypes.find((t) => t.slug === a.slug);
+        if (!current) throw new ToolInputError(`No page type "${a.slug}". Use describe_content_model to see the page types.`);
+        const existing = (current.schema?.fields ?? []) as FieldInput[];
+        const fields = a.fields ?? existing;
+        if (a.fields) {
+          const errors = checkFields(a.fields, names(model), { kind: 'page_type', id: a.slug });
+          if (errors.length) invalid(errors);
+          const removed = existing.map((f) => f.key).filter((k) => !a.fields!.some((f) => f.key === k));
+          if (removed.length && a.confirm !== true) {
+            throw new ToolInputError(
+              `This would remove fields ${removed.map((k) => `"${k}"`).join(', ')} from "${a.slug}" (${current.page_count} pages). ` +
+                'Their values stop showing on existing pages. Ask the user; if they agree, call again with confirm: true.'
+            );
+          }
+        }
+        const seo = a.seo ?? current.schema?.seo;
+        const res = await call<{ data: PageTypeSchema }>(`/admin/page-types/${encodeURIComponent(current.id)}`, {
+          method: 'PATCH',
+          key: 'write',
+          tool: 'update_page_type',
+          body: {
+            ...(a.name && { name: a.name }),
+            ...((a.fields || a.seo) && { schema: { fields, ...(seo && { seo }) } }),
+          },
+        });
+        return { updated: res.data };
+      }, ctx.maxChars)
+  );
+
+  server.registerTool(
+    'create_collection',
+    {
+      title: 'Create a collection',
+      description:
+        'Creates a collection (a simpler schema for lists of items such as team members, FAQs or locations; items get numeric ids; no components). ' +
+        'Validated first (field keys, types, options, references). Changes the content model: describe it to the user and get agreement before calling.',
+      inputSchema: {
+        name: z.string().min(1).max(255).describe('Display name, e.g. "Team members".'),
+        key: z.string().min(1).max(255).regex(SLUG).describe('Key, e.g. "team-members".'),
+        fields: z.array(collectionField).max(100).describe('The fields.'),
+        seo: seoConfig,
+      },
+      annotations: { title: 'Create a collection', ...W, destructiveHint: false, idempotentHint: false },
+    },
+    async (a) =>
+      run(async () => {
+        const model = await loadModel(ctx);
+        if (model.collections.some((c) => c.key === a.key)) invalid([`a collection "${a.key}" already exists`]);
+        const errors = checkFields(a.fields, names(model), { kind: 'collection', id: a.key });
+        if (errors.length) invalid(errors);
+        const res = await call<{ data: CollectionSchema }>('/admin/collections/', {
+          method: 'POST',
+          key: 'write',
+          tool: 'create_collection',
+          body: { name: a.name, key: a.key, schema: { fields: a.fields, ...(a.seo && { seo: a.seo }) } },
+        });
+        return { created: res.data };
+      }, ctx.maxChars)
+  );
+
+  // --- Content --------------------------------------------------------------------------------------------
+
+  server.registerTool(
+    'create_draft',
+    {
+      title: 'Create content as a draft',
+      description:
+        'Creates a page, post or collection item as a DRAFT (never published; use publish after the user approves). ' +
+        'Pages: page_type (or "*" for a single page), slug, fields keyed as in the page type. Posts: slug and fields { title, author (author slug), body (HTML), summary, categories, tags, featured_image, featured_image_alt, seo_title, meta_description }. ' +
+        'Collection items: collection and fields. Field keys are checked against the content model first.',
+      inputSchema: {
+        type: z.enum(['page', 'post', 'collection_item']).describe('What to create.'),
+        page_type: z.string().optional().describe('Pages: the page type slug, or "*" for a single page.'),
+        slug: z.string().regex(SLUG).optional().describe('Pages and posts: the slug.'),
+        collection: z.string().optional().describe('Collection items: the collection key.'),
+        fields: z.record(z.string(), z.unknown()).describe('Field values.'),
+        seo: z.record(z.string(), z.unknown()).optional().describe('SEO values (title, description, og_image, answer, faq, …).'),
+        locale: localeArg,
+      },
+      annotations: { title: 'Create content as a draft', ...W, destructiveHint: false, idempotentHint: false },
+    },
+    async (a) =>
+      run(async () => {
+        const base = { status: 'draft', ...(a.locale && { locale: a.locale }), ...(a.seo && { seo: a.seo }) };
+        if (a.type === 'page') {
+          if (!a.slug) throw new ToolInputError('A page needs a slug.');
+          const typed = a.page_type && a.page_type !== '*';
+          if (typed) {
+            const t = (await ctx.client.schema.pageTypes()).find((p) => p.slug === a.page_type);
+            if (!t) throw new ToolInputError(`No page type "${a.page_type}". Use describe_content_model.`);
+            const errors = checkContentFields(a.fields, t.schema?.fields, true);
+            if (errors.length) invalid(errors);
+          }
+          const res = await call('/pages/', {
+            method: 'POST',
+            key: 'write',
+            tool: 'create_draft',
+            body: { ...base, page_type: typed ? a.page_type : null, slug: a.slug, fields: a.fields },
+          });
+          return { result: res, item: { type: 'page', page_type: typed ? a.page_type : '*', slug: a.slug, status: 'draft' } };
+        }
+        if (a.type === 'post') {
+          if (!a.slug) throw new ToolInputError('A post needs a slug.');
+          if (!a.fields.title || !a.fields.author) throw new ToolInputError('A post needs fields.title and fields.author (an author slug).');
+          const res = await call('/posts/', { method: 'POST', key: 'write', tool: 'create_draft', body: { ...a.fields, ...base, slug: a.slug } });
+          return { result: res, item: { type: 'post', slug: a.slug, status: 'draft' } };
+        }
+        if (!a.collection) throw new ToolInputError('A collection item needs collection (the key).');
+        const c = (await ctx.client.schema.collections()).find((x) => x.key === a.collection);
+        if (!c) throw new ToolInputError(`No collection "${a.collection}". Use describe_content_model.`);
+        const errors = checkContentFields(a.fields, c.schema?.fields, true);
+        if (errors.length) invalid(errors);
+        const res = await call('/content/', { method: 'POST', key: 'write', tool: 'create_draft', body: { ...base, key: a.collection, fields: a.fields } });
+        return {
+          result: res,
+          item: { type: 'collection_item', collection: a.collection, status: 'draft' },
+          hint: 'Find the new item id with list_content (type collection_item, preview: true).',
+        };
+      }, ctx.maxChars)
+  );
+
+  server.registerTool(
+    'update_draft',
+    {
+      title: 'Edit content',
+      description:
+        'Edits the fields, SEO values or slug of a page, post or collection item. Only the fields you pass change (they are merged). Never changes the status. ' +
+        'If the item is already PUBLISHED, the edit goes live immediately: the tool refuses unless confirm is true, so tell the user and get agreement first.',
+      inputSchema: {
+        ...locator,
+        fields: z.record(z.string(), z.unknown()).optional().describe('Field values to change.'),
+        seo: z.record(z.string(), z.unknown()).optional().describe('SEO values to change.'),
+        new_slug: z.string().regex(SLUG).optional().describe('Pages and posts: rename the slug (published pages keep a redirect).'),
+        locale: localeArg,
+        confirm: z.boolean().optional().describe('Required (true) to edit published content, after the user agreed.'),
+      },
+      annotations: { title: 'Edit content', ...W, destructiveHint: true, idempotentHint: true },
+    },
+    async (a) =>
+      run(async () => {
+        requireLocator(a);
+        if (!a.fields && !a.seo && !a.new_slug) throw new ToolInputError('Nothing to change: pass fields, seo or new_slug.');
+        if (a.fields && a.type !== 'post') {
+          const schema =
+            a.type === 'page'
+              ? a.page_type && a.page_type !== '*'
+                ? (await ctx.client.schema.pageTypes()).find((p) => p.slug === a.page_type)?.schema?.fields
+                : undefined
+              : (await ctx.client.schema.collections()).find((c) => c.key === a.collection)?.schema?.fields;
+          const errors = checkContentFields(a.fields, schema, false);
+          if (errors.length) invalid(errors);
+        }
+        const status = await currentStatus(ctx, a, a.locale);
+        if (status === 'published' && a.confirm !== true) {
+          throw new ToolInputError(
+            'This item is published: the edit would go live immediately. Ask the user; if they agree, call again with confirm: true.'
+          );
+        }
+        const body =
+          a.type === 'post'
+            ? { ...(a.fields ?? {}), ...(a.seo && { seo: a.seo }), ...(a.new_slug && { slug: a.new_slug }), ...(a.locale && { locale: a.locale }) }
+            : {
+                ...(a.fields && { fields: a.fields }),
+                ...(a.seo && { seo: a.seo }),
+                ...(a.new_slug && { slug: a.new_slug }),
+                ...(a.locale && { locale: a.locale }),
+              };
+        const res = await call(contentPath(a), { method: 'PATCH', key: 'write', tool: 'update_draft', body });
+        return { result: res, status_before: status ?? 'unknown' };
+      }, ctx.maxChars)
+  );
+
+  server.registerTool(
+    'publish',
+    {
+      title: 'Publish content',
+      description:
+        'Publishes a draft page, post or collection item so it appears on the live site (and fires publish webhooks, e.g. site rebuilds). ' +
+        'ALWAYS ask the user first and name the item; only call with confirm: true after they say yes. Never publish on your own initiative.',
+      inputSchema: { ...locator, locale: localeArg, confirm: confirmArg },
+      annotations: { title: 'Publish content', ...W, destructiveHint: true, idempotentHint: true },
+    },
+    async (a) =>
+      run(async () => {
+        if ((a as { confirm?: unknown }).confirm !== true) throw new ToolInputError('publish needs confirm: true, after the user agreed.');
+        requireLocator(a);
+        const res = await call(contentPath(a), {
+          method: 'PATCH',
+          key: 'write',
+          tool: 'publish',
+          body: { status: 'published', ...(a.locale && { locale: a.locale }) },
+        });
+        return { result: res, published: { type: a.type, page_type: a.page_type, slug: a.slug, collection: a.collection, id: a.id } };
+      }, ctx.maxChars)
+  );
+
+  server.registerTool(
+    'upload_media',
+    {
+      title: 'Upload media',
+      description:
+        `Adds a file to the media library, either from a public URL (the API downloads it; images up to 10 MB, documents 25 MB, video 100 MB) or from base64 data (up to ${MAX_BASE64_BYTES / 1024 / 1024} MB, needs a filename with an extension). ` +
+        'Returns the media id and URL to use in media fields. Only upload files the user provided or asked for, and that they have the rights to.',
+      inputSchema: {
+        url: z.string().url().optional().describe('A public http(s) URL to fetch.'),
+        data_base64: z.string().optional().describe('The file contents, base64-encoded.'),
+        filename: z.string().max(255).optional().describe('File name with extension (required with data_base64), e.g. "hero.jpg".'),
+        folder: z.string().max(255).optional().describe('Optional folder.'),
+      },
+      annotations: { title: 'Upload media', ...W, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+    },
+    async (a) =>
+      run(async () => {
+        if (Boolean(a.url) === Boolean(a.data_base64)) throw new ToolInputError('Pass exactly one of url or data_base64.');
+        if (a.url) {
+          if (!/^https?:\/\//i.test(a.url)) throw new ToolInputError('url must be http or https.');
+          const res = await call<{ data: unknown }>('/media/', {
+            method: 'POST',
+            key: 'write',
+            tool: 'upload_media',
+            body: { url: a.url, ...(a.folder && { folder: a.folder }) },
+          });
+          return { media: res.data };
+        }
+        if (!a.filename || !/\.[a-z0-9]+$/i.test(a.filename)) throw new ToolInputError('data_base64 needs a filename with an extension.');
+        const clean = a.data_base64!.replace(/^data:[^;]+;base64,/, '').replace(/\s+/g, '');
+        if (!/^[A-Za-z0-9+/]*={0,2}$/.test(clean)) throw new ToolInputError('data_base64 is not valid base64.');
+        const approx = Math.floor((clean.length * 3) / 4);
+        if (approx > MAX_BASE64_BYTES) {
+          throw new ToolInputError(`The file is about ${(approx / 1024 / 1024).toFixed(1)} MB; base64 uploads are limited to ${MAX_BASE64_BYTES / 1024 / 1024} MB. Upload from a URL instead.`);
+        }
+        const bytes = Uint8Array.from(atob(clean), (ch) => ch.charCodeAt(0));
+        const form = new FormData();
+        if (a.folder) form.append('folder', a.folder);
+        form.append('file', new Blob([bytes]), a.filename);
+        const res = await call<{ data: unknown }>('/media/', { method: 'POST', key: 'write', tool: 'upload_media', body: form });
+        return { media: res.data };
+      }, ctx.maxChars)
+  );
+
+  // --- SEO, forms, export ---------------------------------------------------------------------------------
+
+  server.registerTool(
+    'seo_audit',
+    {
+      title: 'Run the SEO audit',
+      description:
+        'Runs the site SEO audit for this environment: missing or long titles and descriptions, missing share images and alt text, duplicate titles, noindex pages, broken canonical URLs and similar findings, with the item each applies to. ' +
+        'Use it to plan SEO fixes; make the fixes with update_draft (seo values) after the user agrees.',
+      inputSchema: {
+        production: z.boolean().optional().describe('Apply production rules (e.g. flag noindex) (default false).'),
+      },
+      annotations: { title: 'Run the SEO audit', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async (a) =>
+      run(
+        async () =>
+          call('/admin/seo/audit/', { key: 'write', tool: 'seo_audit', query: { ...(a.production && { environment: 'production' }) } }),
+        ctx.maxChars
+      )
+  );
+
+  const formArg = z.string().min(1).describe('The form key (e.g. "contact") or id.');
+
+  server.registerTool(
+    'form_submissions',
+    {
+      title: 'Read form submissions',
+      description:
+        'Lists submissions to one form, newest first, with filters and pages. CONTAINS PERSONAL DATA (names, emails, messages): only use it for what the user asked, show only what they need, ' +
+        'do not copy it into code, commits, logs, tests or other tools, and prefer form_report for numbers.',
+      inputSchema: {
+        form: formArg,
+        status: z.string().optional().describe('Workflow status, e.g. "new", "in_progress", "closed".'),
+        disposition: z.string().optional().describe('Disposition, e.g. "qualified".'),
+        spam: z.boolean().optional().describe('true: only spam; false: hide spam.'),
+        q: z.string().max(200).optional().describe('Search text.'),
+        from: z.string().optional().describe('From date (ISO, e.g. 2026-12-01).'),
+        to: z.string().optional().describe('To date (ISO).'),
+        page: z.number().int().positive().optional(),
+        page_size: z.number().int().min(1).max(MAX_PAGE_SIZE).optional(),
+      },
+      annotations: { title: 'Read form submissions', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async (a) =>
+      run(async () => {
+        const f = await resolveForm(ctx, a.form, 'form_submissions');
+        return call(`/admin/forms/${encodeURIComponent(f.id)}/submissions/`, {
+          key: 'write',
+          tool: 'form_submissions',
+          query: {
+            status: a.status,
+            disposition: a.disposition,
+            spam: a.spam,
+            q: a.q,
+            from: a.from,
+            to: a.to,
+            page: a.page,
+            page_size: a.page_size ?? 20,
+          },
+        });
+      }, ctx.maxChars)
+  );
+
+  server.registerTool(
+    'form_report',
+    {
+      title: 'Form report',
+      description:
+        "A form's report: totals by status and disposition, daily submissions, views, starts, completion rate, and per-field summaries (choice counts, averages, NPS). " +
+        'Text-answer samples in the report can contain personal data: summarise, do not copy them elsewhere.',
+      inputSchema: {
+        form: formArg,
+        from: z.string().optional().describe('From date (ISO).'),
+        to: z.string().optional().describe('To date (ISO).'),
+      },
+      annotations: { title: 'Form report', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async (a) =>
+      run(async () => {
+        const f = await resolveForm(ctx, a.form, 'form_report');
+        return call(`/admin/forms/${encodeURIComponent(f.id)}/report/`, { key: 'write', tool: 'form_report', query: { from: a.from, to: a.to } });
+      }, ctx.maxChars)
+  );
+
+  server.registerTool(
+    'export_content',
+    {
+      title: 'Export a Loomwork package',
+      description:
+        'Exports content as a Loomwork package (JSON) for backup or for moving content between environments (import it with the Admin UI or POST /v2/admin/import/). ' +
+        'With no items, the whole environment; or select items: "page_types", "collections", "pages", "posts", "collection_items", "media", "page:<type>/<slug>", "page:<slug>", "post:<slug>", "collection_item:<key>/<id>", "media:<id>". ' +
+        'Dependencies (types, authors, referenced content) are included. Large packages return a summary only: narrow the items. Form submissions are never exported.',
+      inputSchema: {
+        items: z.array(z.string().min(1)).max(200).optional().describe('Selectors (see description). Omit for everything.'),
+        include_media: z
+          .enum(['reference', 'inline'])
+          .optional()
+          .describe('"reference" (default): media by URL. "inline": file contents in base64 (large).'),
+      },
+      annotations: { title: 'Export a Loomwork package', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async (a) =>
+      run(async () => {
+        const pkg = await call<Record<string, unknown>>('/admin/export/', {
+          method: 'POST',
+          key: 'write',
+          tool: 'export_content',
+          body: { ...(a.items && { items: a.items }), include_media: a.include_media ?? 'reference' },
+        });
+        const summary: Record<string, unknown> = { format: pkg.format, version: pkg.version, scope: pkg.scope, counts: {} };
+        for (const [k, v] of Object.entries(pkg)) if (Array.isArray(v)) (summary.counts as Record<string, number>)[k] = v.length;
+        const whole = { summary, package: pkg };
+        if (capResult(whole, Number.MAX_SAFE_INTEGER).length <= ctx.maxChars) return whole;
+        return {
+          summary,
+          note: 'The package is too large to return here. Export fewer items (e.g. ["page_types", "collections"] or single items), or download it from the Admin UI (Settings, Backups).',
+        };
+      }, ctx.maxChars)
+  );
+}

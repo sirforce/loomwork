@@ -1,0 +1,28 @@
+{
+  "categories": [
+    { "slug": "roasting", "name": "Roasting" },
+    { "slug": "origins", "name": "Origins" },
+    { "slug": "brewing", "name": "Brewing" },
+    { "slug": "cafe-life", "name": "Café life" },
+    { "slug": "sourcing", "name": "Sourcing" },
+    { "slug": "news", "name": "News" }
+  ],
+  "tags": [
+    { "slug": "light-roast", "name": "Light roast" },
+    { "slug": "roast-profiles", "name": "Roast profiles" },
+    { "slug": "espresso", "name": "Espresso" },
+    { "slug": "pour-over", "name": "Pour-over" },
+    { "slug": "cold-brew", "name": "Cold brew" },
+    { "slug": "grinding", "name": "Grinding" },
+    { "slug": "water", "name": "Water" },
+    { "slug": "processing", "name": "Processing" },
+    { "slug": "harvest", "name": "Harvest" },
+    { "slug": "transparency", "name": "Transparency" },
+    { "slug": "ethiopia", "name": "Ethiopia" },
+    { "slug": "colombia", "name": "Colombia" },
+    { "slug": "decaf", "name": "Decaf" },
+    { "slug": "seasonal", "name": "Seasonal" },
+    { "slug": "barista-training", "name": "Barista training" },
+    { "slug": "milk-drinks", "name": "Milk drinks" }
+  ]
+}

@@ -1,0 +1,345 @@
+'use client';
+
+import { ExportItemButton } from '@/components/transfer/export-item-button';
+import { useState, useEffect } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import { ArrowLeft, Save, ExternalLink, Loader2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { cmsApi, type Page, type PageType } from '@/lib/cms-api';
+import { renderField } from '@/components/content/fields';
+import { useAutoSave } from '@/hooks/use-auto-save';
+import { EditorTabs } from '@/components/seo/editor-tabs';
+import { SeoPanel } from '@/components/seo/seo-panel';
+import { cleanSeo, type SeoFields } from '@/lib/seo';
+
+export default function PageEditorPage() {
+  const params = useParams();
+  const router = useRouter();
+  const pageType = params.pageType as string;
+  const slug = params.slug as string;
+
+  const [page, setPage] = useState<Page | null>(null);
+  const [pageTypeSchema, setPageTypeSchema] = useState<PageType | null>(null);
+  const [fields, setFields] = useState<Record<string, unknown>>({});
+  const [seo, setSeo] = useState<SeoFields>({});
+  const [status, setStatus] = useState<'draft' | 'published'>('draft');
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetchPage();
+    if (pageType !== '*') {
+      fetchPageType();
+    }
+  }, [pageType, slug]);
+
+  async function fetchPage() {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await cmsApi.getPage(pageType, slug);
+      setPage(data);
+      setFields(data.fields || {});
+      setSeo(data.seo_fields ?? {});
+      setStatus(data.status || (data.published ? 'published' : 'draft'));
+    } catch (err) {
+      console.error('Failed to fetch page:', err);
+      setError('Failed to load page.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function fetchPageType() {
+    try {
+      const types = await cmsApi.listPageTypes();
+      const type = types.find((t) => t.slug === pageType);
+      if (type) {
+        setPageTypeSchema(type);
+      }
+    } catch (err) {
+      console.error('Failed to fetch page type:', err);
+    }
+  }
+
+  async function handleSave(dataToSave: { fields: Record<string, unknown>; seo: SeoFields }) {
+    try {
+      await cmsApi.updatePage(pageType, slug, {
+        fields: dataToSave.fields,
+        seo: cleanSeo(dataToSave.seo),
+      });
+    } catch (err) {
+      console.error('Failed to save:', err);
+      throw err;
+    }
+  }
+
+  const autoSave = useAutoSave({ fields, seo }, handleSave, {
+    debounceMs: 3000,
+    enabled: !loading,
+  });
+
+  async function handlePublish() {
+    setSaving(true);
+    try {
+      await cmsApi.updatePage(pageType, slug, {
+        status: 'published',
+        fields,
+        seo: cleanSeo(seo),
+      });
+      setStatus('published');
+      await fetchPage();
+    } catch (err) {
+      console.error('Failed to publish:', err);
+      setError('Failed to publish page.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleUnpublish() {
+    setSaving(true);
+    try {
+      await cmsApi.updatePage(pageType, slug, {
+        status: 'draft',
+      });
+      setStatus('draft');
+      await fetchPage();
+    } catch (err) {
+      console.error('Failed to unpublish:', err);
+      setError('Failed to unpublish page.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function handleFieldChange(key: string, value: unknown) {
+    setFields((prev) => ({
+      ...prev,
+      [key]: value,
+    }));
+  }
+
+  function formatLastSaved(date: Date | null) {
+    if (!date) return '';
+    const now = new Date();
+    const diff = now.getTime() - date.getTime();
+    const seconds = Math.floor(diff / 1000);
+    const minutes = Math.floor(seconds / 60);
+
+    if (seconds < 60) return 'Just now';
+    if (minutes < 60) return `${minutes} minute${minutes > 1 ? 's' : ''} ago`;
+    return date.toLocaleTimeString();
+  }
+
+  if (loading) {
+    return (
+      <div className="container mx-auto py-8">
+        <div className="text-muted-foreground">Loading page...</div>
+      </div>
+    );
+  }
+
+  if (error || !page) {
+    return (
+      <div className="container mx-auto py-8">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => router.push('/content/pages')}
+          className="mb-4"
+        >
+          <ArrowLeft className="h-4 w-4 mr-2" />
+          Back to Pages
+        </Button>
+        <div className="text-destructive">{error || 'Page not found'}</div>
+      </div>
+    );
+  }
+
+  // Default fields if no page type schema
+  const schemaFields = pageTypeSchema?.fields || [
+    { key: 'title', name: 'Title', type: 'short_text' as const, required: true },
+    { key: 'content', name: 'Content', type: 'wysiwyg' as const },
+  ];
+
+  return (
+    <div className="container mx-auto py-8">
+      <div className="mb-6">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => router.push('/content/pages')}
+          className="mb-4"
+        >
+          <ArrowLeft className="h-4 w-4 mr-2" />
+          Back to Pages
+        </Button>
+
+        <div className="flex items-start justify-between">
+          <div>
+            <h1 className="text-2xl font-bold">{page.name || slug}</h1>
+            <div className="flex items-center gap-2 mt-1 text-sm text-muted-foreground">
+              <span>{pageType === '*' ? 'Single Page' : pageType}</span>
+              <span>·</span>
+              {autoSave.status === 'saving' && (
+                <span className="flex items-center gap-1">
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                  Saving...
+                </span>
+              )}
+              {autoSave.status === 'saved' && (
+                <span>Last saved {formatLastSaved(autoSave.lastSaved)}</span>
+              )}
+              {autoSave.status === 'error' && (
+                <span className="text-destructive">Save failed</span>
+              )}
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <ExportItemButton selector={`page:${pageType}/${slug}`} />
+            <Button
+              variant="outline"
+              onClick={() => autoSave.saveNow()}
+              disabled={saving || autoSave.status === 'saving'}
+            >
+              <Save className="h-4 w-4 mr-2" />
+              Save
+            </Button>
+            {status === 'draft' ? (
+              <Button onClick={handlePublish} disabled={saving}>
+                Publish
+              </Button>
+            ) : (
+              <Button variant="outline" onClick={handleUnpublish} disabled={saving}>
+                Unpublish
+              </Button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <EditorTabs
+        seo={
+          <SeoPanel
+            value={seo}
+            onChange={setSeo}
+            context={{
+              title: String(fields.title || page.seo?.title || slug),
+              text: Object.values(fields).filter((v): v is string => typeof v === 'string').join('\n'),
+              url: page.seo?.url ?? null,
+              siteName: page.seo?.open_graph.site_name ?? null,
+              image: null,
+              imageAlt: null,
+              resolved: page.seo,
+            }}
+          />
+        }
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Main Content */}
+          <div className="lg:col-span-2 space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Content</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                {schemaFields.map((field) => (
+                  <div key={field.key}>
+                    {renderField(
+                      field,
+                      fields[field.key],
+                      (value) => handleFieldChange(field.key, value)
+                    )}
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Sidebar */}
+          <div className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Status</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center gap-2">
+                  <Badge variant={status === 'published' ? 'default' : 'secondary'}>
+                    {status}
+                  </Badge>
+                </div>
+
+                {page.published && (
+                  <div>
+                    <Label className="text-sm text-muted-foreground">
+                      Last published
+                    </Label>
+                    <p className="text-sm">
+                      {new Date(page.published).toLocaleDateString('en-US', {
+                        month: 'short',
+                        day: 'numeric',
+                        year: 'numeric',
+                        hour: 'numeric',
+                        minute: '2-digit',
+                      })}
+                    </p>
+                  </div>
+                )}
+
+                <div>
+                  <Label className="text-sm text-muted-foreground">
+                    Last updated
+                  </Label>
+                  <p className="text-sm">
+                    {new Date(page.updated).toLocaleDateString('en-US', {
+                      month: 'short',
+                      day: 'numeric',
+                      year: 'numeric',
+                      hour: 'numeric',
+                      minute: '2-digit',
+                    })}
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Page Info</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <Label className="text-sm text-muted-foreground">Slug</Label>
+                  <p className="text-sm font-mono">{slug}</p>
+                </div>
+
+                <div>
+                  <Label className="text-sm text-muted-foreground">Page Type</Label>
+                  <p className="text-sm">{pageType === '*' ? 'Single Page' : pageType}</p>
+                </div>
+
+                {status === 'published' && (
+                  <Button variant="outline" className="w-full" asChild>
+                    <a
+                      href={`/preview/${pageType}/${slug}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <ExternalLink className="h-4 w-4 mr-2" />
+                      View Live
+                    </a>
+                  </Button>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </EditorTabs>
+    </div>
+  );
+}

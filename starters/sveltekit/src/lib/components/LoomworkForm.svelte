@@ -1,0 +1,215 @@
+<script lang="ts">
+  /**
+   * Renders a CMS form with the shared engine (@loomwork/forms via #lib/loomwork/forms): one page or step by
+   * step with progress, Back and Next (Enter continues), conditional fields, calculations, Turnstile on the
+   * last step and the ending from the API. Posts to this site's /api/forms/<key>/submit, never to the CMS.
+   * The form also posts there before the script runs (or without JavaScript): the route redirects back to this page
+   * with the result, which the page's server puts in `form.native` (#lib/loomwork/form-native).
+   */
+  import { onDestroy, onMount, tick, untrack } from 'svelte';
+  import {
+    advance,
+    answer,
+    back,
+    calculations,
+    currentStep,
+    endingToShow,
+    isLastStep,
+    postSubmission,
+    progress,
+    sendFormEvent,
+    stepFields,
+    submission,
+    submitPath,
+    withServerErrors,
+    type Ending,
+    type FormPayload,
+  } from '#lib/loomwork/forms';
+  import { flashState, nativeStateValue, RETURN_FIELD, STATE_FIELD } from '#lib/loomwork/form-native';
+  import FormField from './FormField.svelte';
+
+  let {
+    form,
+    query = {},
+    turnstileSiteKey,
+    heading,
+    intro,
+    note,
+  }: { form: FormPayload; query?: Record<string, string>; turnstileSiteKey?: string; heading?: string; intro?: string; note?: string } = $props();
+
+  const def = $derived(form.definition);
+  let fs = $state(untrack(() => flashState(form, query)));
+  const fields = $derived(stepFields(def, fs));
+  const step = $derived(currentStep(def, fs));
+  const last = $derived(isLastStep(def, fs));
+  const multi = $derived(def.layout !== 'single');
+  const pos = $derived(progress(def, fs));
+  const calc = $derived(calculations(def, fs));
+  const useTurnstile = $derived(!!turnstileSiteKey && form.settings.turnstile);
+  const headingId = $derived(`lwf-${form.key}-title`);
+  let website = $state('');
+  let token = $state('');
+  let sending = $state(false);
+  let message = $state(untrack(() => form.native?.flash?.message ?? ''));
+  let ending: Ending | null = $state(untrack(() => (form.native?.flash?.ending ? { id: 'sent', ...form.native.flash.ending } : null)));
+  // Back works only with the script; until then the form steps forward through the server
+  let mounted = $state(false);
+  let root: HTMLElement | undefined = $state();
+  let turnstileEl: HTMLElement | undefined = $state();
+  let widget: { reset(): void; remove(): void } | undefined;
+  let analytics: typeof import('#lib/loomwork/analytics-browser') | undefined;
+
+  const track = (event: string) => analytics?.track(event, { form: form.key });
+
+  onMount(async () => {
+    mounted = true;
+    // Funnel counters exist for CMS forms only, not the built-in contact form.
+    if (!form.legacy) sendFormEvent(form.key, 'view');
+    analytics = await import('#lib/loomwork/analytics-browser');
+    track('form_view');
+  });
+  onDestroy(() => widget?.remove());
+
+  $effect(() => {
+    const el = turnstileEl;
+    if (!el || !useTurnstile || !last) return;
+    let gone = false;
+    import('#lib/loomwork/turnstile')
+      .then(({ renderTurnstile }) => renderTurnstile(el, turnstileSiteKey!, (t) => (token = t)))
+      .then((w) => {
+        if (gone) w.remove();
+        else widget = w;
+      })
+      .catch(() => (message = 'The spam check could not load. Please allow challenges.cloudflare.com, or email us instead.'));
+    return () => {
+      gone = true;
+      widget?.remove();
+      widget = undefined;
+      token = '';
+    };
+  });
+
+  function set(key: string, value: unknown) {
+    const first = !fs.started;
+    fs = answer(fs, key, value);
+    if (first) {
+      if (!form.legacy) sendFormEvent(form.key, 'start');
+      track('form_start');
+    }
+  }
+
+  async function focusField(key: string) {
+    await tick();
+    root
+      ?.querySelector<HTMLElement>(
+        `[data-field="${key}"] input:not([type=hidden]), [data-field="${key}"] select, [data-field="${key}"] textarea, [data-field="${key}"] fieldset`
+      )
+      ?.focus();
+  }
+
+  async function focusStep() {
+    await tick();
+    root?.querySelector<HTMLElement>('.form-step-title, .form-progress')?.focus();
+  }
+
+  function goBack() {
+    fs = back(fs);
+    message = '';
+    focusStep();
+  }
+
+  async function onsubmit(e: SubmitEvent) {
+    e.preventDefault();
+    if (sending) return;
+    message = '';
+    const r = advance(def, fs);
+    fs = r.state;
+    if (r.type === 'invalid') return focusField(r.focus);
+    if (r.type === 'step') return focusStep();
+    if (useTurnstile && !token) {
+      message = 'Please complete the spam check before sending.';
+      return;
+    }
+    sending = true;
+    const res = await postSubmission(
+      form.key,
+      submission(def, fs, {
+        page_url: location.href,
+        ...(form.started_token && { started_token: form.started_token }),
+        ...(token && { turnstile_token: token }),
+        website,
+        ...(form.legacy && { legacy: true }),
+      })
+    );
+    sending = false;
+    if (res.ok) {
+      track('form_submit');
+      ending = endingToShow(def, fs, res.ending);
+      const url = ending.redirect_url;
+      if (url && /^https?:\/\//i.test(url)) location.assign(url);
+      await tick();
+      root?.querySelector<HTMLElement>('.form-ending')?.focus();
+      return;
+    }
+    message = res.message;
+    if (res.code === 'TURNSTILE_FAILED') {
+      widget?.reset();
+      token = '';
+    }
+    if (res.errors && Object.keys(res.errors).length) {
+      const moved = withServerErrors(def, fs, res.errors);
+      fs = moved.state;
+      if (moved.focus) return focusField(moved.focus);
+    }
+    await tick();
+    root?.querySelector<HTMLElement>('.form-message')?.focus();
+  }
+</script>
+
+<div bind:this={root} class="lw-form" id="lwf-{form.key}" style="scroll-margin-top:8rem" data-form={form.key}>
+  {#if heading}<h2 id={headingId}>{heading}</h2>{/if}
+  {#if intro}<p>{intro}</p>{/if}
+  {#if note}<p class="demo-notice">{note}</p>{/if}
+  {#if form.settings.closed}
+    <p class="form-closed" role="status">{form.settings.closed_message || 'This form is closed and no longer accepts responses.'}</p>
+  {:else if ending}
+    <div class="form-ending" role="status" tabindex="-1">
+      <h3>{ending.title ?? 'Thank you'}</h3>
+      {#if ending.message}<p class="pre-line">{ending.message}</p>{/if}
+    </div>
+  {:else}
+    <form class="contact-form" method="post" action={submitPath(form.key)} novalidate aria-labelledby={heading ? headingId : undefined} aria-label={heading ? undefined : form.name} {onsubmit}>
+      {#if multi}
+        <p class="form-progress" tabindex="-1">Step {pos.index} of {pos.total}</p>
+        <progress value={pos.index} max={pos.total} aria-hidden="true"></progress>
+        {#if step?.title}<h3 class="form-step-title" tabindex="-1">{step.title}</h3>{/if}
+        {#if step?.description}<p>{step.description}</p>{/if}
+      {/if}
+      {#if message}<p class="form-message" role="alert" tabindex="-1">{message}</p>{/if}
+      <div class="form-grid">
+        {#each fields as field (field.key)}
+          <FormField
+            formKey={form.key}
+            {field}
+            value={fs.answers[field.key]}
+            error={fs.errors[field.key]}
+            calculated={calc[field.key]}
+            onupdate={(v) => set(field.key, v)}
+          />
+        {/each}
+      </div>
+      <div class="lw-hp" aria-hidden="true">
+        <label>Leave this empty <input bind:value={website} name="website" tabindex="-1" autocomplete="off" /></label>
+      </div>
+      <input type="hidden" name={STATE_FIELD} value={nativeStateValue(form, fs)} />
+      <input type="hidden" name={RETURN_FIELD} value={form.native?.returnTo ?? `/forms/${form.key}`} />
+      {#if last && useTurnstile}<div bind:this={turnstileEl} class="turnstile"></div>{/if}
+      <p class="form-actions">
+        {#if mounted && fs.history.length}<button type="button" class="button button-secondary" onclick={goBack}>Back</button>{/if}
+        <button type="submit" class="button" disabled={sending} aria-busy={sending ? 'true' : undefined}>
+          {!last ? 'Next' : sending ? 'Sending…' : 'Send'}
+        </button>
+      </p>
+    </form>
+  {/if}
+</div>

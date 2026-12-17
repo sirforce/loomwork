@@ -1,0 +1,101 @@
+{
+  "page_type": "landing-page",
+  "title": "The design story",
+  "fields": {
+    "eyebrow": "The design story",
+    "headline": "From a napkin sketch to a frame you can ride",
+    "subheadline": "Three years, eleven prototypes and one continuous line from the handlebars to the back wheel.",
+    "hero_image": "media:story-sketch.webp",
+    "hero_image_alt": "A pencil line drawing of an early Volta One design on cream paper",
+    "primary_cta_label": "See the specs",
+    "primary_cta_url": "/specs",
+    "sections": [
+      {
+        "type": "story_band",
+        "fields": {
+          "heading": "Three years, one line",
+          "intro": "From a sketch on a delivery note to launch night.",
+          "moments": [
+            "@story-moments/a-line-on-a-delivery-note",
+            "@story-moments/the-blueprint",
+            "@story-moments/prototype-three",
+            "@story-moments/winter-on-the-coast-road",
+            "@story-moments/the-city-fleet",
+            "@story-moments/launch-night"
+          ]
+        }
+      },
+      {
+        "type": "pinned_sequence",
+        "fields": {
+          "heading": "How the line became a bike",
+          "intro": "Four stages, one frame. Scroll through them.",
+          "steps": [
+            {
+              "title": "Sketch",
+              "text": "One curve from the head tube over the seat cluster into the rear axle. If a part broke the line, it had to move.",
+              "image": "media:story-sketch.webp",
+              "image_alt": "A pencil line drawing of an early Volta One design on cream paper"
+            },
+            {
+              "title": "Blueprint",
+              "text": "The geometry settles: a long, low top tube for an upright ride, and a down tube deep enough to hide a 540 Wh battery.",
+              "image": "media:story-blueprint.webp",
+              "image_alt": "A blueprint of the Volta One frame drawn in white lines on a blue grid"
+            },
+            {
+              "title": "Prototype",
+              "text": "Raw aluminium, welded in-house. Prototype three was the first one that rode the way the drawing looked.",
+              "image": "media:story-prototype.webp",
+              "image_alt": "An unpainted aluminium prototype of the Volta One in the workshop"
+            },
+            {
+              "title": "Production",
+              "text": "Four powder-coat colourways, integrated lights, and a belt that runs 30,000 km without oil.",
+              "image": "media:colour-ember.webp",
+              "image_alt": "The Volta One in Ember, side on"
+            }
+          ]
+        }
+      },
+      {
+        "type": "quote",
+        "fields": {
+          "quote": "We kept asking one question: does this part break the line? If it did, it moved inside the frame or it went.",
+          "attribution": "Ines Varga",
+          "role": "Co-founder and head of design"
+        }
+      },
+      {
+        "type": "image_text",
+        "fields": {
+          "heading": "Tested where it rains",
+          "body": "<p>Four prototypes spent the winter of 2025 on the coast road: 11,000 km of salt, rain and headwind. The belt and the sealed hub came back clean; the first battery latch did not, so we redesigned it.</p>",
+          "image": "media:coast-sunset.jpg",
+          "image_alt": "An empty road running along a long beach at sunset, seen from above",
+          "image_position": "left",
+          "cta_label": "Read the winter test notes",
+          "cta_url": "/journal/a-winter-on-the-coast-road"
+        }
+      },
+      {
+        "type": "cta_banner",
+        "fields": {
+          "heading": "See it in person",
+          "text": "Test rides run every weekend in three cities.",
+          "button_label": "Book a test ride",
+          "button_url": "/forms/book-test-ride",
+          "background": "primary"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "The design story of the Volta One",
+    "description": "How a single line drawn on a delivery note became the Volta One electric bike: sketches, a blueprint, raw prototypes and a winter of testing.",
+    "og_image": "media:og-design.png",
+    "og_image_alt": "The design story: from a napkin sketch to a frame you can ride",
+    "twitter_card": "summary_large_image",
+    "schema_type": "AboutPage"
+  }
+}

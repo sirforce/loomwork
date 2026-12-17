@@ -1,0 +1,85 @@
+{
+  "page_type": "landing-page",
+  "title": "About",
+  "fields": {
+    "headline": "About Halcyon",
+    "subheadline": "Reading the room since the first wedding in 2014.",
+    "hero_image": "media:press-silhouette.jpg",
+    "hero_image_alt": "Halcyon Hart in silhouette wearing headphones against violet and amber light",
+    "sections": [
+      {
+        "type": "rich_text",
+        "fields": {
+          "heading": "How a night is planned",
+          "body": "<p>It starts with a call: who is coming, what they danced to at their last good party, and what must never be played. Halcyon builds a set from that, shares it a week ahead, and then keeps half of it in reserve for what the room asks for on the night.</p><p>The other half is craft: warm handovers between songs, a microphone voice that is heard and then disappears, and a booth that looks good in your photos.</p>"
+        }
+      },
+      {
+        "type": "stats",
+        "fields": {
+          "heading": "Since 2014",
+          "items": [
+            {
+              "value": "400+",
+              "label": "Weddings, launches and nights"
+            },
+            {
+              "value": "4",
+              "label": "Public theme nights"
+            },
+            {
+              "value": "24 h",
+              "label": "To reply to every booking request"
+            }
+          ]
+        }
+      },
+      {
+        "type": "testimonials",
+        "fields": {
+          "heading": "What people say",
+          "anchor": "testimonials",
+          "testimonials": [
+            "@testimonials/mara-and-tobi",
+            "@testimonials/ines-okafor",
+            "@testimonials/dev-calloway",
+            "@testimonials/priya-santangelo",
+            "@testimonials/lantern-works"
+          ]
+        }
+      },
+      {
+        "type": "gallery",
+        "fields": {
+          "heading": "Nights",
+          "images": [
+            "media:gallery-laser-fan.jpg",
+            "media:gallery-golden-hour.jpg",
+            "media:gallery-ocean-room.jpg"
+          ],
+          "images_alt": [
+            "Illustration of a DJ behind the booth as lasers fan out over the crowd",
+            "Illustration of a DJ in headphones behind a booth under golden spotlights",
+            "Illustration of a DJ performing under teal and violet light beams"
+          ]
+        }
+      },
+      {
+        "type": "social_links",
+        "fields": {
+          "heading": "Follow along",
+          "anchor": "social",
+          "intro": "Fictional profiles on reserved example addresses: Halcyon Hart is not a real DJ. The list comes from the site's social profiles.",
+          "links": []
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "About Halcyon | Halcyon Hart",
+    "description": "About Halcyon Hart, an open-format event DJ in Lumen Bay since 2014: how a night is planned, and what couples and planners say.",
+    "og_image": "media:og-about.png",
+    "og_image_alt": "About Halcyon Hart",
+    "schema_type": "AboutPage"
+  }
+}

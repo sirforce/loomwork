@@ -1,0 +1,136 @@
+[
+  {
+    "id": "sms-credits",
+    "fields": {
+      "title": "SMS reminder credits",
+      "slug": "sms-credits",
+      "summary": "Text-message shift reminders and swap alerts for staff who do not use the app. Credits never expire.",
+      "description": "<p>Each text uses one credit. Credits are shared across the workspace and never expire.</p>",
+      "images": [
+        "media:mock-mobile.png"
+      ],
+      "image_alt": "Relay shift reminders on a phone screen",
+      "category": "@product-categories/add-ons",
+      "status": "active",
+      "variants": [
+        {
+          "sku": "RL-SMS-1000",
+          "title": "1,000 credits",
+          "options": [
+            {
+              "name": "credits",
+              "value": "1,000"
+            }
+          ],
+          "price": 2000,
+          "currency": "USD",
+          "stock": null
+        },
+        {
+          "sku": "RL-SMS-5000",
+          "title": "5,000 credits",
+          "options": [
+            {
+              "name": "credits",
+              "value": "5,000"
+            }
+          ],
+          "price": 9000,
+          "compare_at_price": 10000,
+          "currency": "USD",
+          "stock": null
+        }
+      ],
+      "related": [
+        "@products/onboarding-session"
+      ]
+    },
+    "seo": {
+      "title": "SMS reminder credits | Relay",
+      "description": "SMS shift reminders and swap alerts for staff without the app, in packs of 1,000 or 5,000 credits that never expire.",
+      "og_image": "media:mock-mobile.png",
+      "og_image_alt": "Relay shift reminders on a phone screen",
+      "schema_type": "Product"
+    }
+  },
+  {
+    "id": "onboarding-session",
+    "fields": {
+      "title": "Guided onboarding session",
+      "slug": "onboarding-session",
+      "summary": "Ninety minutes with a Relay specialist to import your team, set up locations and build your first schedule.",
+      "description": "<p>We import your staff list, set up roles, locations and availability rules, and build the first two weeks of schedules with you on a video call.</p>",
+      "images": [
+        "media:mock-provisioning.png"
+      ],
+      "image_alt": "The Relay team import screen",
+      "category": "@product-categories/add-ons",
+      "status": "active",
+      "variants": [
+        {
+          "sku": "RL-ONBOARD-90",
+          "title": "90 minutes",
+          "options": [
+            {
+              "name": "length",
+              "value": "90 minutes"
+            }
+          ],
+          "price": 29900,
+          "currency": "USD",
+          "stock": 20
+        }
+      ],
+      "related": [
+        "@products/extra-locations-pack"
+      ]
+    },
+    "seo": {
+      "title": "Guided onboarding session | Relay",
+      "description": "A 90-minute video session with a Relay specialist to import your team, set up locations and build your first schedules.",
+      "og_image": "media:mock-provisioning.png",
+      "og_image_alt": "The Relay team import screen",
+      "schema_type": "Product"
+    }
+  },
+  {
+    "id": "extra-locations-pack",
+    "fields": {
+      "title": "Extra locations pack",
+      "slug": "extra-locations-pack",
+      "summary": "Five more locations for a workspace, each with its own schedule, staff and labor report.",
+      "description": "<p>For growing teams that need a few more sites before the next plan. A one-time purchase that stays with the workspace.</p>",
+      "images": [
+        "media:mock-locations.png"
+      ],
+      "image_alt": "The Relay locations screen with several sites",
+      "category": "@product-categories/add-ons",
+      "status": "active",
+      "variants": [
+        {
+          "sku": "RL-LOC-5",
+          "title": "5 locations",
+          "options": [
+            {
+              "name": "locations",
+              "value": "5"
+            }
+          ],
+          "price": 14900,
+          "currency": "USD",
+          "stock": null
+        }
+      ],
+      "related": [
+        "@products/sms-credits"
+      ]
+    },
+    "seo": {
+      "title": "Extra locations pack | Relay",
+      "description": "Five more locations for a Relay workspace, each with its own schedule, staff and labor report. A one-time purchase.",
+      "og_image": "media:mock-locations.png",
+      "og_image_alt": "The Relay locations screen with several sites",
+      "schema_type": "Product"
+    }
+  }
+]

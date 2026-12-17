@@ -1,0 +1,32 @@
+name: CLA
+
+# Every commit author in a pull request must have agreed to CLA.md (see scripts/cla-check.mjs).
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  cla:
+    name: Contributor License Agreement
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Collect commit authors
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/commits" \
+            --jq '.[] | (.author.login // "null")' > "$RUNNER_TEMP/authors.txt"
+          cat "$RUNNER_TEMP/authors.txt"
+      - name: Check signatures
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: PR_AUTHORS="$(cat "$RUNNER_TEMP/authors.txt")" node scripts/cla-check.mjs

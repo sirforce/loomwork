@@ -1,0 +1,67 @@
+---
+/**
+ * /contact/: the CMS contact page with the CMS form `contact` (spec 052 §3, spec 053), Turnstile when
+ * TURNSTILE_SITE_KEY is set. The form posts to this site's /api/forms/contact, which calls the forms API with the
+ * server-held key. When the CMS has no contact form, the built-in one is used.
+ */
+import Base from '../layouts/Base.astro';
+import NotFound from '../components/NotFound.astro';
+import CmsForm from '../components/CmsForm.astro';
+import { loadRoute } from '../lib/cms/site';
+import { formsClient } from '../lib/cms';
+import { CONTACT_FORM, fallbackForm, loadForm } from '../lib/loomwork/forms';
+import { readFlash } from '../lib/loomwork/form-native';
+import { LOOMWORK_READ_TOKEN } from 'astro:env/server';
+import { str } from '../lib/cms/model';
+
+const r = await loadRoute('/contact/');
+if (!r) Astro.response.status = 404;
+let form = fallbackForm();
+try {
+  form = (await loadForm(formsClient(), CONTACT_FORM)) ?? form;
+} catch {
+  /* the built-in form */
+}
+// after a submit without JavaScript: the errors and values, or the ending (never cached)
+const flash = await readFlash(LOOMWORK_READ_TOKEN, form.key, (name) => Astro.cookies.get(name)?.value);
+if (flash) Astro.response.headers.set('cache-control', 'private, no-store');
+const f = r?.page.fields ?? {};
+const email = str(f.email);
+---
+{
+  r ? (
+    <Base title={r.page.title} description={r.page.description} trail={[{ name: 'Contact', path: '/contact/' }]}>
+      <section class="container section contact">
+        <div>
+          <p class="eyebrow">Contact</p>
+          <h1>{r.page.headline}</h1>
+          {str(f.intro) && <p class="lead">{str(f.intro)}</p>}
+          {email && (
+            <p>
+              Or email <a href={`mailto:${email}`}>{email}</a>.
+            </p>
+          )}
+        </div>
+        <div class="card form-card" aria-labelledby="contact-form-h">
+          <h2 id="contact-form-h">{str(f.form_heading) ?? 'Send us a message'}</h2>
+          {str(f.form_intro) && <p class="muted">{str(f.form_intro)}</p>}
+          <CmsForm form={form} returnTo="/contact/" flash={flash} />
+        </div>
+      </section>
+    </Base>
+  ) : (
+    <NotFound />
+  )
+}
+<style>
+  .contact {
+    display: grid;
+    gap: 2.5rem;
+    align-items: start;
+  }
+  @media (min-width: 1024px) {
+    .contact {
+      grid-template-columns: 1fr 1.1fr;
+    }
+  }
+</style>

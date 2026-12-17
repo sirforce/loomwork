@@ -1,0 +1,50 @@
+# AGENTS.md: Loomwork
+
+Instructions for AI coding agents contributing to Loomwork, an open-source, self-hosted, multi-tenant headless
+CMS. `CLAUDE.md` has the full background (architecture, specs, design decisions); this file is the short version.
+
+## Layout
+
+| Path | What | License |
+|---|---|---|
+| `api/` | CMS API: Fastify 4, Prisma (PostgreSQL), BullMQ on Valkey. Routes in `src/modules/**/**.routes.ts` | AGPL-3.0 |
+| `admin/` | Admin UI: Next.js App Router, BetterAuth, shadcn/ui | AGPL-3.0 |
+| `packages/client`, `packages/dotnet` | TypeScript and .NET delivery clients | MIT |
+| `packages/forms` | Form engine shared by API, Admin UI and sites | MIT |
+| `packages/mcp` | MCP server for AI agents (stdio, and `/mcp` in the API) | MIT |
+| `starters/` | Next.js, Astro, Nuxt, SvelteKit, ASP.NET Core site starters (each has its own AGENTS.md) | MIT |
+| `samples/`, `deploy/` | Sample content packs, deployment templates | MIT |
+| `website/` | loomwork.link and the developer guide (Astro, Markdown docs) | AGPL-3.0 |
+| `specs/` | Specifications; implemented ones move to `specs/implemented/` | |
+
+Licensing details: `LICENSING.md`. MIT folders must never import AGPL code.
+
+## Commands
+
+```bash
+pnpm install
+docker compose up                                     # the whole product
+docker compose -f docker/docker-compose.yml up -d     # services only, then: pnpm dev
+pnpm --filter api exec vitest run && pnpm --filter api exec tsc --noEmit -p .
+pnpm --filter api test:db                             # real PostgreSQL, databases ending in _test only
+pnpm --filter admin exec vitest run && pnpm --filter admin exec tsc --noEmit -p .
+pnpm --filter @loomwork/client test                   # likewise forms, mcp
+pnpm starters:test && pnpm website:build && pnpm website:test
+pnpm test:scripts && pnpm license:audit
+```
+
+## Rules
+
+- **TDD.** Write the failing test first, then the code. Every change keeps the commands above green.
+- **Test databases.** Database tests only ever touch databases whose names end in `_test`; never
+  `cms_content` or `cms_admin`.
+- **API conventions.** `/v2/` prefix, trailing slashes, read keys (`cms_read_` + 32 hex) for published content,
+  write keys (`cms_write_` + 32 hex) for writes and drafts (`preview=1`). Content is isolated per tenant and
+  environment.
+- **Dependencies.** Open source with permissive licenses only (MIT, Apache-2.0, BSD, ISC); `pnpm license:audit`
+  must pass.
+- **Names.** Never name other CMS or form products anywhere (code, docs, samples, tests, commits). Describe
+  alternatives by category.
+- **Process.** Conventional commits (`feat:`, `fix:`, `docs:`, …). Larger features start as a spec in `specs/`;
+  record changes in `CHANGELOG.md` under the spec.
+- **Secrets.** Never commit keys or `.env` files; never log tokens.

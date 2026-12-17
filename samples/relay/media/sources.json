@@ -1,0 +1,21 @@
+{
+  "max_width": 1600,
+  "quality": 78,
+  "photos": [
+    { "file": "warehouse-aisle.jpg", "openverse_id": "8dc5d646-233b-4101-a2a4-979de4427ea7", "alt": "A long warehouse aisle between tall pallet racks stacked with boxes" },
+    { "file": "warehouse-floor.jpg", "openverse_id": "4632e229-3216-49d4-bf7b-1a6d9b8cd0c1", "alt": "A wide warehouse floor with rows of stacked containers and pallets" },
+    { "file": "hospital-corridor.jpg", "openverse_id": "b4da570c-a12b-4c72-996b-6ca1e5d98b21", "alt": "A long, sunlit hospital corridor with windows along one side" },
+    { "file": "kitchen-line.jpg", "openverse_id": "ff771d44-c530-46da-bde9-147724bb53fd", "alt": "Cooks working the line in a restaurant kitchen under hanging lamps" },
+    { "file": "kitchen-prep.jpg", "openverse_id": "4f51f1f9-310e-4ace-80e1-ebd7e1990c7d", "alt": "A cook preparing food at an open kitchen counter with shelves of jars" },
+    { "file": "kitchen-open.jpg", "openverse_id": "5fe5427c-325a-4830-b5c9-32d70abdc9a7", "alt": "An open restaurant kitchen with a chalkboard menu above the counter" },
+    { "file": "clinic-waiting-room.jpg", "openverse_id": "e41db11f-cf3c-43bd-b9a2-3b278f3e29fc", "alt": "An empty clinic waiting room with rows of chairs and a reception window" },
+    { "file": "clinic-hallway.jpg", "openverse_id": "9add16c2-40f6-4233-b3b5-13d2f433bb15", "alt": "A clinic hallway with exam room doors and an anatomy poster" },
+    { "file": "clinic-exam-room.jpg", "openverse_id": "0bcae2ee-61c8-4f93-bdee-ced54fb16490", "alt": "A tidy clinic exam room with an exam table and a small desk" },
+    { "file": "retail-floor.jpg", "openverse_id": "cd2ee68a-6a6b-431d-baa2-ad40fab00fd6", "alt": "Clothing racks on the floor of a bright retail store" },
+    { "file": "clothing-hangers.jpg", "openverse_id": "fa9b99c7-dfc4-4606-bcff-3bd8bd794d17", "alt": "Close-up of garments on wooden hangers along a store rail" },
+    { "file": "planning-desk.jpg", "openverse_id": "a720e66f-e815-4374-a1f4-cf1eca1f300b", "alt": "Paper sketches of app screens on a wooden desk with pens" },
+    { "file": "notebook-coffee.jpg", "openverse_id": "d231e587-aed9-4a1a-80a1-6319b8b3be09", "alt": "An open notebook and pencil next to a cup of coffee on a desk" },
+    { "file": "cafe-counter.jpg", "openverse_id": "4e44fc3f-4253-4bd8-931c-8c2f6335783b", "alt": "A café counter with pastries under glass domes" },
+    { "file": "wall-clocks.jpg", "openverse_id": "6f859478-6320-4462-b52a-cdbbd1f635fe", "alt": "A black-and-white photo of a wall clock hanging from a bracket" }
+  ]
+}

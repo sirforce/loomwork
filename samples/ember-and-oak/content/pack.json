@@ -1,0 +1,245 @@
+{
+  "name": "Ember & Oak Coffee",
+  "description": "A specialty coffee roaster with three cafés: shop, brew guides, origin stories and café pages, in English and French.",
+  "source": {
+    "name": "Ember & Oak Coffee (Loomwork sample)",
+    "slug": "ember-and-oak"
+  },
+  "default_published_at": "2026-09-01T09:00:00.000Z",
+  "site": {
+    "name": "Ember & Oak Coffee",
+    "base_url": "https://emberandoak.example",
+    "default_locale": "en",
+    "locales": [
+      "en",
+      "fr"
+    ],
+    "title_separator": " | ",
+    "default_og_image": "media:og-default.png",
+    "twitter_site": "@emberandoak",
+    "organization": {
+      "type": "Organization",
+      "name": "Ember & Oak Coffee",
+      "legal_name": "Ember & Oak Coffee Roasters LLC",
+      "logo": "media:logo.png",
+      "url": "https://emberandoak.example",
+      "email": "hello@emberandoak.example",
+      "telephone": "+1-541-555-0142",
+      "founding_date": "2014",
+      "address": {
+        "street_address": "418 Foundry Street",
+        "locality": "Cedar Falls",
+        "region": "OR",
+        "postal_code": "97000",
+        "country": "US"
+      },
+      "same_as": []
+    },
+    "noindex": false,
+    "ai_crawlers": {
+      "GPTBot": "allow",
+      "ClaudeBot": "allow",
+      "PerplexityBot": "allow",
+      "Google-Extended": "allow",
+      "CCBot": "disallow"
+    },
+    "llms": {
+      "summary": "Ember & Oak Coffee is a small-batch specialty roaster in Cedar Falls with three cafés. We roast single-origin coffees and house blends in small batches, ship within 48 hours of roasting, and publish free brew guides for pour-over, French press, espresso and cold brew.",
+      "include_types": [
+        "pages",
+        "posts",
+        "products",
+        "cafes",
+        "faqs"
+      ]
+    },
+    "posts": {
+      "url_pattern": "/journal/{slug}"
+    },
+    "theme": {
+      "mode": "light",
+      "colors": {
+        "background": "#F6EFE6",
+        "surface": "#FFFDF9",
+        "text": "#2B1A12",
+        "muted": "#6B5A4E",
+        "primary": "#B8501C",
+        "on_primary": "#FFFFFF",
+        "accent": "#5E7B5A",
+        "border": "#E4D8CA"
+      },
+      "dark": {
+        "background": "#1A120D",
+        "surface": "#241912",
+        "text": "#F6EFE6",
+        "muted": "#C2B2A4",
+        "primary": "#E07A45",
+        "on_primary": "#1A120D",
+        "accent": "#9DB896",
+        "border": "#3A2A20"
+      },
+      "fonts": {
+        "heading": "fraunces",
+        "body": "inter"
+      },
+      "radius": "soft",
+      "header": "centered",
+      "hero": "split",
+      "cards": "elevated",
+      "buttons": "rounded",
+      "density": "comfortable"
+    },
+    "navigation": {
+      "main": [
+        {
+          "label": "Shop",
+          "path": "/shop"
+        },
+        {
+          "label": "Subscriptions",
+          "path": "/subscriptions"
+        },
+        {
+          "label": "Brew guides",
+          "path": "/brew-guides"
+        },
+        {
+          "label": "Cafés",
+          "path": "/cafes"
+        },
+        {
+          "label": "Wholesale",
+          "path": "/wholesale"
+        },
+        {
+          "label": "Journal",
+          "path": "/journal"
+        },
+        {
+          "label": "Contact",
+          "path": "/contact"
+        }
+      ],
+      "footer": [
+        {
+          "label": "About us",
+          "path": "/about"
+        },
+        {
+          "label": "FAQ",
+          "path": "/faq"
+        },
+        {
+          "label": "Shop",
+          "path": "/shop"
+        },
+        {
+          "label": "Subscriptions",
+          "path": "/subscriptions"
+        },
+        {
+          "label": "Wholesale",
+          "path": "/wholesale"
+        },
+        {
+          "label": "Journal",
+          "path": "/journal"
+        },
+        {
+          "label": "Contact",
+          "path": "/contact"
+        }
+      ]
+    },
+    "banners": [
+      {
+        "id": "winter-shipping",
+        "tone": "info",
+        "title": "Holiday shipping",
+        "message": "Order by **22 December** for delivery before the holidays. Bean subscriptions ship free all winter.",
+        "link": {
+          "label": "Shop coffee",
+          "url": "/shop"
+        },
+        "starts_at": "2026-12-01T00:00:00Z",
+        "ends_at": "2027-03-21T00:00:00Z",
+        "timezone": "Europe/London",
+        "scope": "site",
+        "exclude_paths": [
+          "/shop/cart",
+          "/shop/thanks"
+        ],
+        "dismissible": true,
+        "collapsible": false,
+        "translations": {
+          "fr": {
+            "title": "Livraisons des fêtes",
+            "message": "Commandez avant le **22 décembre** pour être livré avant les fêtes. Les abonnements sont livrés gratuitement tout l’hiver.",
+            "link": {
+              "label": "Voir le café",
+              "url": "/shop"
+            }
+          }
+        }
+      }
+    ],
+    "social": [
+      {
+        "network": "instagram",
+        "url": "https://instagram.example/emberandoak",
+        "handle": "@emberandoak"
+      },
+      {
+        "network": "facebook",
+        "url": "https://facebook.example/emberandoak"
+      },
+      {
+        "network": "tiktok",
+        "url": "https://tiktok.example/emberandoak",
+        "handle": "@emberandoak"
+      },
+      {
+        "network": "pinterest",
+        "url": "https://pinterest.example/emberandoak"
+      },
+      {
+        "network": "email",
+        "url": "mailto:hello@emberandoak.example",
+        "label": "Email us"
+      }
+    ],
+    "sharing": {
+      "enabled_on": [
+        "posts",
+        "products"
+      ]
+    }
+  },
+  "redirects": [
+    {
+      "from": "/blog/*",
+      "to": "/journal/*",
+      "status": 301
+    },
+    {
+      "from": "/store",
+      "to": "/shop",
+      "status": 301
+    },
+    {
+      "from": "/guides/cold-brew",
+      "to": "/brew-guides/cold-brew",
+      "status": 301
+    },
+    {
+      "from": "/shop/holiday-blend-2025",
+      "to": "/shop/winter-hearth-blend",
+      "status": 301
+    },
+    {
+      "from": "/cafes/river-street",
+      "status": 410,
+      "to": null
+    }
+  ]
+}

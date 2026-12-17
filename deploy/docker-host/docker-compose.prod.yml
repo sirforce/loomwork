@@ -1,0 +1,294 @@
+# =============================================================================
+# Loomwork on a single Docker host (production)
+#
+#   cd deploy/docker-host
+#   ./generate-secrets.sh            # creates .env with generated secrets
+#   $EDITOR .env                     # domains, storage, bootstrap email
+#   docker compose -f docker-compose.prod.yml up -d --build
+#
+# Differences from the root docker-compose.yml (which is for local use):
+#   - no insecure defaults: every secret must come from .env (compose fails fast)
+#   - no published database / Valkey ports; only Caddy listens on 80/443
+#   - one PostgreSQL server with two databases (content + admin)
+#   - Valkey requires a password; append-only persistence
+#   - Caddy terminates TLS (automatic HTTPS) and keeps /v2/internal/* and
+#     /metrics off the public internet
+#   - media goes to real object storage (Azure Blob or any S3-compatible
+#     service); there is no storage emulator here
+#   - restart policies, healthchecks, memory/CPU limits, log rotation
+#
+# See README.md in this folder for the step-by-step guide, upgrades and backups.
+# =============================================================================
+
+name: loomwork
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-content-db-url: &content-db-url postgresql://${POSTGRES_USER:-loomwork}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/${CONTENT_DB_NAME:-loomwork_content}
+x-admin-db-url: &admin-db-url postgresql://${POSTGRES_USER:-loomwork}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/${ADMIN_DB_NAME:-loomwork_admin}
+
+# API + worker
+x-api-env: &api-env
+  NODE_ENV: production
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  API_HOST: 0.0.0.0
+  API_PORT: "3800"
+  DATABASE_URL: *content-db-url
+  REDIS_URL: redis://:${VALKEY_PASSWORD:?set VALKEY_PASSWORD in .env}@valkey:6379
+  JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+  PROVISIONING_SECRET: ${PROVISIONING_SECRET:?set PROVISIONING_SECRET in .env}
+  CORS_ORIGINS: ${CORS_ORIGINS:-https://${ADMIN_DOMAIN}}
+  PREVIEW_BASE_URL: https://${API_DOMAIN:?set API_DOMAIN in .env}/preview
+  # Public URLs: provider webhook and return URLs (commerce), links in form notification emails
+  API_PUBLIC_URL: https://${API_DOMAIN}
+  ADMIN_PUBLIC_URL: https://${ADMIN_DOMAIN}
+  # Caddy is one proxy hop in front of the API: real client IPs for rate limits and audit logs
+  TRUST_PROXY: ${TRUST_PROXY:-1}
+  # Commerce (spec 057): seals payment provider credentials; never change it after first use
+  COMMERCE_SECRET_KEY: ${COMMERCE_SECRET_KEY:?set COMMERCE_SECRET_KEY in .env (./generate-secrets.sh)}
+  COMMERCE_TEST_ONLY: ${COMMERCE_TEST_ONLY:-false}
+  # MCP server for AI agents at /mcp (spec 054)
+  MCP_ENABLED: ${MCP_ENABLED:-false}
+  RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-1000}
+  RATE_LIMIT_WINDOW_MS: ${RATE_LIMIT_WINDOW_MS:-60000}
+  # Media storage (see .env.example): azure | s3 | none
+  STORAGE_DRIVER: ${STORAGE_DRIVER:-s3}
+  AZURE_STORAGE_CONNECTION_STRING: ${AZURE_STORAGE_CONNECTION_STRING:-}
+  AZURE_STORAGE_CONTAINER: ${AZURE_STORAGE_CONTAINER:-media}
+  AZURE_STORAGE_PUBLIC_URL: ${AZURE_STORAGE_PUBLIC_URL:-}
+  S3_ENDPOINT: ${S3_ENDPOINT:-}
+  S3_REGION: ${S3_REGION:-auto}
+  S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+  S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+  S3_BUCKET: ${S3_BUCKET:-}
+  S3_PUBLIC_URL: ${S3_PUBLIC_URL:-}
+  S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-false}
+
+# Admin UI + admin migrations + bootstrap
+x-admin-env: &admin-env
+  NODE_ENV: production
+  DATABASE_URL: *admin-db-url
+  CMS_API_URL: http://api:3800
+  NEXT_PUBLIC_APP_URL: https://${ADMIN_DOMAIN:?set ADMIN_DOMAIN in .env}
+  BETTER_AUTH_URL: https://${ADMIN_DOMAIN}
+  BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in .env}
+  PROVISIONING_SECRET: ${PROVISIONING_SECRET}
+  KEY_ENCRYPTION_SECRET: ${KEY_ENCRYPTION_SECRET:?set KEY_ENCRYPTION_SECRET in .env}
+  EMAIL_PROVIDER: ${EMAIL_PROVIDER:-console}
+  RESEND_API_KEY: ${RESEND_API_KEY:-}
+  EMAIL_FROM: ${EMAIL_FROM:-}
+  ENABLE_GOOGLE_AUTH: ${ENABLE_GOOGLE_AUTH:-false}
+  GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+  GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+
+x-api-build: &api-build
+  context: ../..
+  dockerfile: api/Dockerfile
+
+x-admin-build: &admin-build
+  context: ../..
+  dockerfile: admin/Dockerfile
+  args:
+    # Compiled into the browser bundle; rebuild the admin image after changing
+    NEXT_PUBLIC_APP_URL: https://${ADMIN_DOMAIN}
+
+services:
+  # ---------------------------------------------------------------------------
+  # Edge
+  # ---------------------------------------------------------------------------
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"  # HTTP/3
+    environment:
+      ADMIN_DOMAIN: ${ADMIN_DOMAIN}
+      API_DOMAIN: ${API_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env (Let's Encrypt account email)}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+      admin:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits: { cpus: "0.50", memory: 256M }
+    logging: *logging
+
+  # ---------------------------------------------------------------------------
+  # Data (private network only: no published ports)
+  # ---------------------------------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-loomwork}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${CONTENT_DB_NAME:-loomwork_content}
+      ADMIN_DB_NAME: ${ADMIN_DB_NAME:-loomwork_admin}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    shm_size: 256mb
+    deploy:
+      resources:
+        limits: { cpus: "1.00", memory: 1G }
+    logging: *logging
+
+  valkey:
+    image: valkey/valkey:8-alpine  # BSD-3, Redis-protocol compatible
+    restart: unless-stopped
+    command: ["sh", "-c", "exec valkey-server --requirepass \"$$VALKEY_PASSWORD\" --appendonly yes --maxmemory-policy noeviction"]
+    environment:
+      VALKEY_PASSWORD: ${VALKEY_PASSWORD}
+      REDISCLI_AUTH: ${VALKEY_PASSWORD}
+    volumes:
+      - valkey-data:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    deploy:
+      resources:
+        limits: { cpus: "0.50", memory: 256M }
+    logging: *logging
+
+  # ---------------------------------------------------------------------------
+  # One-shot jobs (run on every `up`; migrations are idempotent)
+  # ---------------------------------------------------------------------------
+  migrate-content:
+    build:
+      <<: *api-build
+      target: migrate
+    image: loomwork-api-migrate:${LOOMWORK_TAG:-prod}
+    environment:
+      DATABASE_URL: *content-db-url
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+    logging: *logging
+
+  migrate-admin:
+    build:
+      <<: *admin-build
+      target: tools
+    image: loomwork-admin-tools:${LOOMWORK_TAG:-prod}
+    command: ["node_modules/.bin/prisma", "migrate", "deploy", "--config", "prisma/prisma.config.ts"]
+    environment:
+      DATABASE_URL: *admin-db-url
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+    logging: *logging
+
+  bootstrap:
+    # Creates the first super admin (idempotent), then exits.
+    #   docker compose -f docker-compose.prod.yml logs bootstrap
+    image: loomwork-admin-tools:${LOOMWORK_TAG:-prod}
+    pull_policy: never  # built by migrate-admin
+    environment:
+      <<: *admin-env
+      ADMIN_PUBLIC_URL: https://${ADMIN_DOMAIN}
+      LOOMWORK_ADMIN_EMAIL: ${LOOMWORK_ADMIN_EMAIL:?set LOOMWORK_ADMIN_EMAIL in .env}
+      LOOMWORK_ADMIN_PASSWORD: ${LOOMWORK_ADMIN_PASSWORD:-}
+      LOOMWORK_DEMO_TENANT: ${LOOMWORK_DEMO_TENANT:-false}
+    depends_on:
+      migrate-admin:
+        condition: service_completed_successfully
+      api:
+        condition: service_healthy
+    restart: "no"
+    logging: *logging
+
+  # ---------------------------------------------------------------------------
+  # Applications
+  # ---------------------------------------------------------------------------
+  api:
+    build:
+      <<: *api-build
+      target: runtime
+    image: loomwork-api:${LOOMWORK_TAG:-prod}
+    restart: unless-stopped
+    environment:
+      <<: *api-env
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3800/health >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+    depends_on:
+      migrate-content:
+        condition: service_completed_successfully
+      valkey:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits: { cpus: "1.00", memory: 768M }
+    logging: *logging
+
+  worker:
+    image: loomwork-api:${LOOMWORK_TAG:-prod}
+    pull_policy: never  # built by the api service
+    restart: unless-stopped
+    command: ["node", "dist/jobs/worker.js"]
+    environment:
+      <<: *api-env
+    healthcheck:
+      disable: true
+    depends_on:
+      api:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits: { cpus: "1.00", memory: 768M }
+    logging: *logging
+
+  admin:
+    build:
+      <<: *admin-build
+      target: runtime
+    image: loomwork-admin:${LOOMWORK_TAG:-prod}
+    restart: unless-stopped
+    environment:
+      <<: *admin-env
+      PORT: "3801"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3801/login >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      start_period: 40s
+      retries: 5
+    depends_on:
+      migrate-admin:
+        condition: service_completed_successfully
+      api:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits: { cpus: "1.00", memory: 768M }
+    logging: *logging
+
+volumes:
+  postgres-data:
+  valkey-data:
+  caddy-data:
+  caddy-config:

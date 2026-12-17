@@ -1,0 +1,144 @@
+{
+  "page_type": "itinerary",
+  "title": "Six days on the Alta Via 1",
+  "fields": {
+    "summary": "The first six stages of the Alta Via 1, the Dolomites’ classic hut-to-hut route, from Lago di Braies south past the Fanes plateau, Lagazuoi and the Cinque Torri to the foot of the Civetta. About 75 km on foot, a mountain hut every night and dinner cooked for you.",
+    "hero_image": "media:dolomites-trail.jpg",
+    "hero_image_alt": "A gravel path curving toward pale limestone towers under a blue sky",
+    "route_map": "media:route-dolomites.png",
+    "route_map_alt": "Route sketch of the Alta Via 1 from Lago di Braies through the Sennes plateau, Fanes, Lagazuoi, Cinque Torri and Passo Staulanza to the Civetta",
+    "duration_days": 6,
+    "best_season": "Late June to mid-September, when the huts are open",
+    "budget_level": "moderate",
+    "pace": "active",
+    "countries": [
+      "Italy"
+    ],
+    "regions": [
+      "South Tyrol",
+      "Veneto",
+      "Dolomites"
+    ],
+    "start_point": "Lago di Braies",
+    "end_point": "Civetta (descend to Alleghe)",
+    "total_distance_km": 75,
+    "transport": [
+      "on foot",
+      "bus",
+      "train to the valley"
+    ],
+    "days": [
+      {
+        "day": 1,
+        "title": "Lago di Braies to the Sennes plateau",
+        "summary": "A steep start from a famous green lake into quiet high pasture.",
+        "morning": "Arrive at Lago di Braies by bus from Dobbiaco: road access for cars is restricted in high summer. Walk the lakeshore and start the long climb through larch woods and scree towards the Forcella Sora Forno.",
+        "afternoon": "Cross the saddle and drop on to the rolling Sennes plateau, all limestone pavement and cowbells. Expect around 1,100 m of climbing today.",
+        "evening": "Dinner at the hut is usually three courses at a shared table. Bed early: the light is up before six.",
+        "overnight": "Mountain hut on the Sennes plateau",
+        "distance_km": 13,
+        "image": "media:dolomites-meadow.jpg",
+        "image_alt": "Yellow and pink wildflowers in a meadow below a wall of jagged peaks",
+        "destination": "@destinations/dolomites"
+      },
+      {
+        "day": 2,
+        "title": "Sennes to the Fanes plateau",
+        "summary": "A short descent and a gentle climb into one of the loveliest high basins in the range.",
+        "morning": "Walk down to the hamlet of Pederü along an old military road, then climb steadily up the valley towards the Fanes huts.",
+        "afternoon": "Arrive early and spend the afternoon on the plateau. Short side walks lead to small lakes and marmot burrows.",
+        "evening": "Sit outside as the walls of the Conturines turn pink at sunset.",
+        "overnight": "Mountain hut on the Fanes plateau",
+        "distance_km": 12,
+        "destination": "@destinations/dolomites"
+      },
+      {
+        "day": 3,
+        "title": "Fanes to Lagazuoi",
+        "summary": "The hardest day: over two passes and up to one of the highest huts in the Dolomites.",
+        "morning": "Climb gently to the Passo di Limo, then over the Lago di Limo basin and down into the valley below the Fanis peaks.",
+        "afternoon": "The final climb to the Forcella del Lago is steep, on loose scree. From the col, a long traverse leads to the hut on top of the Lagazuoi at about 2,750 m.",
+        "evening": "Stay up for the sunset: the view takes in most of the Dolomites, from the Marmolada glacier to the Tofane.",
+        "overnight": "Mountain hut on the Lagazuoi summit",
+        "distance_km": 14,
+        "image": "media:dolomites-trail.jpg",
+        "image_alt": "A gravel path curving toward pale limestone towers under a blue sky",
+        "destination": "@destinations/dolomites"
+      },
+      {
+        "day": 4,
+        "title": "Lagazuoi to the Cinque Torri",
+        "summary": "A short day through First World War tunnels and over a high road pass.",
+        "morning": "Descend through the restored wartime tunnels inside the Lagazuoi, with a headtorch and helmet, or take the easier path down to Passo Falzarego.",
+        "afternoon": "Cross the pass and climb to the huts below the Averau and Nuvolau. The open-air museum of trenches around the Cinque Torri is worth an hour.",
+        "evening": "Watch climbers on the five towers in the evening light.",
+        "overnight": "Mountain hut near the Cinque Torri",
+        "distance_km": 9,
+        "destination": "@destinations/dolomites"
+      },
+      {
+        "day": 5,
+        "title": "Over Passo Giau to Passo Staulanza",
+        "summary": "A long day of open meadows under the huge block of Monte Pelmo.",
+        "morning": "Drop to Passo Giau and continue south over grassy cols and small passes, with the Croda da Lago to the east.",
+        "afternoon": "The path swings round below the Pelmo, which looks like a stone throne from this side. Water is scarce, so fill up at every hut.",
+        "evening": "A hearty plate of polenta and a cold drink at the hut near Passo Staulanza.",
+        "overnight": "Mountain hut near Passo Staulanza",
+        "distance_km": 16,
+        "image": "media:dolomites-meadow.jpg",
+        "image_alt": "Yellow and pink wildflowers in a meadow below a wall of jagged peaks",
+        "destination": "@destinations/dolomites"
+      },
+      {
+        "day": 6,
+        "title": "To the Civetta and down",
+        "summary": "The great north-west wall of the Civetta, then a descent to the valley.",
+        "morning": "Climb to the small lake below the Civetta’s north-west face, one of the biggest rock walls in the Alps.",
+        "afternoon": "Descend to Alleghe on foot or by the lift, and take the bus to the railway in the valley. Strong walkers can continue the Alta Via 1 south towards Belluno, another four or five days.",
+        "evening": "A swim in the lake at Alleghe if your legs agree.",
+        "overnight": "Hotel or guesthouse in Alleghe",
+        "distance_km": 11,
+        "destination": "@destinations/dolomites"
+      }
+    ],
+    "know_before": "<h3>Season</h3><p>Most huts open from late June to mid- or late September. Snow can linger on the north side of high cols into early July; check conditions before you go.</p><h3>Bookings</h3><p>Book every hut, months ahead for July and August. Half board (dinner, bed and breakfast) is the norm. Bring a sleeping-bag liner: it is required in most huts.</p><h3>Money</h3><p>Cards are accepted in more huts every year, but carry enough cash for the whole route in case the connection is down.</p><h3>Safety</h3><p>Afternoon thunderstorms are common in summer. Start early, be off exposed ground by early afternoon, and know your escape routes to the road passes.</p><h3>What to pack</h3><ul><li>A 30 to 35 litre pack, kept under 8 kg</li><li>Waterproof jacket, warm layer, hat and gloves</li><li>Headtorch for the tunnels</li><li>Hut slippers are usually provided; bring light shoes anyway</li></ul>",
+    "gallery": [
+      "media:dolomites-trail.jpg",
+      "media:dolomites-meadow.jpg",
+      "media:dolomites-lakes.jpg",
+      "media:dolomites-tre-cime.jpg"
+    ],
+    "gallery_alt": [
+      "Gravel hiking trail curving toward the Tre Cime di Lavaredo under a blue sky",
+      "Yellow and pink wildflowers in tall meadow grass before a jagged Dolomite ridge",
+      "Two green alpine lakes in a grassy basin ringed by pale limestone cliffs",
+      "The three rock towers of the Tre Cime di Lavaredo above green slopes and scree"
+    ],
+    "destinations": [
+      "@destinations/dolomites"
+    ],
+    "related_itineraries": [
+      "@page/patagonia-w-trek",
+      "@page/lofoten-by-road-and-ferry"
+    ]
+  },
+  "seo": {
+    "title": "Alta Via 1 in six days: Dolomites hut-to-hut route",
+    "description": "Stage by stage on the first six days of the Alta Via 1, from Lago di Braies to the Civetta: distances, huts, climbs and what to pack.",
+    "og_image": "media:dolomites-trail.jpg",
+    "og_image_alt": "A gravel path curving toward pale limestone towers under a blue sky",
+    "schema_type": "TouristTrip",
+    "focus_keyword": "Alta Via 1",
+    "answer": "The first six stages of the Alta Via 1 run about 75 km from Lago di Braies to the Civetta, sleeping in a mountain hut every night. Expect five to seven hours of walking a day and steep climbs. Walk it between late June and mid-September, and book every hut months in advance.",
+    "faq": [
+      {
+        "question": "When is the best time to walk the Alta Via 1?",
+        "answer": "Between late June and mid-September, when the huts are open. July and August are busiest; early September often has the most settled weather."
+      },
+      {
+        "question": "Do I need a guide for the Alta Via 1?",
+        "answer": "No. The route is well marked and has no technical climbing on the main line, though some sections are steep and exposed. You need fitness, a map and sensible weather judgement."
+      }
+    ]
+  }
+}

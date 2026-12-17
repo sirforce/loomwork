@@ -1,0 +1,14 @@
+{
+  "max_width": 1600,
+  "quality": 78,
+  "photos": [
+    { "file": "city-dusk.jpg", "openverse_id": "c362ef24-e680-4413-9be7-f3611ca3ed77", "alt": "A city skyline across still water at dusk, the sky fading from blue to orange" },
+    { "file": "skyline-silhouette.jpg", "openverse_id": "7806e5d6-62ad-48ad-9c93-88542c9776f7", "alt": "Tall buildings in black silhouette against an orange sunset sky" },
+    { "file": "coast-road.jpg", "openverse_id": "d8f76c3f-617d-4b31-b2a6-e60babe6cf2a", "alt": "A road curving along a rocky coastline above a deep blue sea" },
+    { "file": "coast-sunset.jpg", "openverse_id": "2bcd98b1-5b53-4e2d-a385-9ced8fc26ace", "alt": "An empty road running along a long beach at sunset, seen from above" },
+    { "file": "hills-road.jpg", "openverse_id": "98a8e042-86a3-4997-b57f-295dbca9c581", "alt": "A quiet country road winding between green hills under a cloudy sky" },
+    { "file": "night-street.jpg", "openverse_id": "5efb10ab-2370-433c-890e-1ea83633b5d1", "alt": "An empty city street at night lit by a row of cool white street lamps" },
+    { "file": "night-bridge.jpg", "openverse_id": "8bb6fd8b-72ee-42e2-b9a2-b1e196490914", "alt": "A lit steel bridge over a wide river at night, with city lights along both banks" },
+    { "file": "city-avenue.jpg", "openverse_id": "b30c0e90-9b93-47fc-8c32-2a2ea8403b3a", "alt": "A wide tree-lined city avenue seen from above, with buses and cars in the lanes" }
+  ]
+}

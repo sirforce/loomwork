@@ -1,0 +1,122 @@
+{
+  "page_type": "landing-page",
+  "title": "Private dining",
+  "fields": {
+    "headline": "Private dining in the Net Loft",
+    "subheadline": "The room upstairs where the fishermen once mended nets now seats 24 at one long table, with windows over the harbor on three sides.",
+    "hero_image": "media:kitchen-line.jpg",
+    "hero_image_alt": "An open kitchen with pendant lights and glassware set out for service",
+    "primary_cta_label": "Send an enquiry",
+    "primary_cta_url": "/contact?topic=private-dining",
+    "secondary_cta_label": "Call 207-555-0148",
+    "secondary_cta_url": "tel:+12075550148",
+    "sections": [
+      {
+        "type": "stats",
+        "fields": {
+          "heading": "The room",
+          "items": [
+            {
+              "value": "24",
+              "label": "seated at one long table"
+            },
+            {
+              "value": "30",
+              "label": "seated at three round tables"
+            },
+            {
+              "value": "40",
+              "label": "standing for a reception"
+            },
+            {
+              "value": "$1,200",
+              "label": "minimum spend, Tuesday to Thursday"
+            }
+          ]
+        }
+      },
+      {
+        "type": "image_text",
+        "fields": {
+          "heading": "A menu for your table",
+          "body": "<p>Choose a family-style menu for the whole table, starting at $85 a person, or a four-course plated dinner from $110. Nadia will write it with you around the season, and we will cook for every allergy and diet in the room.</p><ul><li>Family style: raw bar to start, three shared mains, sides and pie</li><li>Plated: four courses, with a choice of main</li><li>Reception: passed oysters, crab toasts and small plates, from $55 a person</li></ul>",
+          "image": "media:seafood-on-ice.jpg",
+          "image_alt": "Fish and shellfish on ice for a raw bar spread",
+          "image_position": "right"
+        }
+      },
+      {
+        "type": "feature_grid",
+        "fields": {
+          "heading": "What people book it for",
+          "columns": "3",
+          "items": [
+            {
+              "icon": "media:icon-heart.svg",
+              "title": "Rehearsal dinners",
+              "text": "Our most common booking, May to October. Book six to nine months ahead for a Friday."
+            },
+            {
+              "icon": "media:icon-users.svg",
+              "title": "Work dinners and retreats",
+              "text": "A screen and speaker are in the room. Lunches on Saturdays start at $900."
+            },
+            {
+              "icon": "media:icon-ticket.svg",
+              "title": "Birthdays and wakes",
+              "text": "We have hosted both, often for the same families. We will help you get it right."
+            }
+          ]
+        }
+      },
+      {
+        "type": "gallery",
+        "fields": {
+          "heading": "From the kitchen",
+          "images": [
+            "media:oysters-on-ice.jpg",
+            "media:seared-halibut.jpg",
+            "media:chocolate-cake.jpg",
+            "media:red-cocktail.jpg"
+          ],
+          "images_alt": [
+            "Freshly shucked oysters on a platter with lemon wedges",
+            "Seared halibut on asparagus with microgreens and a yellow sauce",
+            "A slice of layered chocolate cake with cream filling on a white plate",
+            "A tall red cocktail over ice with a grapefruit slice on the rim"
+          ],
+          "caption": "Dishes from recent private dinners."
+        }
+      },
+      {
+        "type": "faq_list",
+        "fields": {
+          "heading": "Private dining questions",
+          "faqs": [
+            "@faqs/private-dining-capacity",
+            "@faqs/private-dining-minimum",
+            "@faqs/allergies"
+          ]
+        }
+      },
+      {
+        "type": "cta_banner",
+        "fields": {
+          "heading": "Tell us about your event",
+          "text": "Send the date, the number of guests and what you are celebrating. Dev Ashcombe will reply within two working days.",
+          "button_label": "Send an enquiry",
+          "button_url": "/contact?topic=private-dining",
+          "background": "primary"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Private dining for up to 24 | Harbor Table",
+    "description": "The Net Loft seats 24 over the harbor in Port Tamsin. Family-style or plated menus, rehearsal dinners, birthdays and work dinners.",
+    "og_image": "media:og-private-dining.png",
+    "og_image_alt": "Harbor Table private dining: the Net Loft seats 24 over the water",
+    "schema_type": "WebPage",
+    "answer": "Harbor Table's private dining room, the Net Loft, seats 24 at one long table, 30 at rounds or 40 standing, with harbor views on three sides. Menus start at $85 a person family style. The food and drink minimum is $1,200 Tuesday to Thursday and $2,400 Friday to Sunday, with no room fee."
+  }
+}

@@ -1,0 +1,29 @@
+# Copy to terraform.tfvars and edit. (terraform.tfvars is git-ignored.)
+region          = "eu-west-1"
+name            = "loomwork"
+admin_domain    = "cms.example.com"
+api_domain      = "api.example.com"
+certificate_arn = "arn:aws:acm:eu-west-1:123456789012:certificate/00000000-0000-0000-0000-000000000000"
+admin_email     = "admin@example.com"
+
+# Image tag you pushed (see README)
+image_tag = "2026-12-16"
+
+# First apply: 0 (no images or migrations yet). Then 1 or more.
+app_desired_count = 0
+
+# Cost/safety knobs
+# nat_gateway         = true   # false: tasks get public IPs instead (~$32/month less)
+# db_instance_class   = "db.t4g.micro"
+# db_multi_az         = false
+# cache_node_type     = "cache.t4g.micro"
+# deletion_protection = true
+
+# Optional CDN in front of the bucket
+# media_public_url = "https://media.example.com"
+
+# Use an existing VPC instead of creating one
+# create_vpc         = false
+# vpc_id             = "vpc-..."
+# public_subnet_ids  = ["subnet-...", "subnet-..."]
+# private_subnet_ids = ["subnet-...", "subnet-..."]

@@ -1,0 +1,115 @@
+{
+  "page_type": "landing-page",
+  "title": "Destinations",
+  "fields": {
+    "headline": "Fourteen places we keep going back to",
+    "subheadline": "Practical guides to the places our writers know best: when to go, how long to stay, how to get there and what to skip.",
+    "hero_image": "media:patagonia-reflection.jpg",
+    "hero_image_alt": "The granite horns of the Paine massif reflected in a still lake at dawn",
+    "primary_cta_label": "Browse itineraries",
+    "primary_cta_url": "/itineraries",
+    "sections": [
+      {
+        "type": "destination_grid",
+        "fields": {
+          "heading": "Europe",
+          "destinations": [
+            "@destinations/lofoten-islands",
+            "@destinations/dolomites",
+            "@destinations/porto",
+            "@destinations/isle-of-skye"
+          ],
+          "columns": "4"
+        }
+      },
+      {
+        "type": "destination_grid",
+        "fields": {
+          "heading": "Asia",
+          "destinations": [
+            "@destinations/kyoto",
+            "@destinations/hoi-an",
+            "@destinations/luang-prabang"
+          ],
+          "columns": "3"
+        }
+      },
+      {
+        "type": "destination_grid",
+        "fields": {
+          "heading": "Africa",
+          "destinations": [
+            "@destinations/marrakech-high-atlas",
+            "@destinations/namib-desert"
+          ],
+          "columns": "2"
+        }
+      },
+      {
+        "type": "destination_grid",
+        "fields": {
+          "heading": "The Americas",
+          "destinations": [
+            "@destinations/torres-del-paine",
+            "@destinations/oaxaca"
+          ],
+          "columns": "2"
+        }
+      },
+      {
+        "type": "destination_grid",
+        "fields": {
+          "heading": "Oceania and the polar north",
+          "destinations": [
+            "@destinations/fiordland",
+            "@destinations/tasmania",
+            "@destinations/svalbard"
+          ],
+          "columns": "3"
+        }
+      },
+      {
+        "type": "map",
+        "fields": {
+          "heading": "All destinations",
+          "latitude": 20,
+          "longitude": 20,
+          "zoom": 2,
+          "destinations": [
+            "@destinations/lofoten-islands",
+            "@destinations/dolomites",
+            "@destinations/porto",
+            "@destinations/isle-of-skye",
+            "@destinations/kyoto",
+            "@destinations/hoi-an",
+            "@destinations/luang-prabang",
+            "@destinations/marrakech-high-atlas",
+            "@destinations/namib-desert",
+            "@destinations/torres-del-paine",
+            "@destinations/oaxaca",
+            "@destinations/fiordland",
+            "@destinations/tasmania",
+            "@destinations/svalbard"
+          ],
+          "fallback_image": "media:map-destinations.png",
+          "fallback_image_alt": "Diagram of the fourteen Wayfarer Journal destinations plotted by latitude and longitude"
+        }
+      },
+      {
+        "type": "rich_text",
+        "fields": {
+          "heading": "How we write a destination guide",
+          "body": "<p>Each guide is written by someone who has spent real time there, usually across more than one season. We lead with when to go and how to get there, because those two decisions shape everything else. We say when a place is expensive, crowded or best avoided at certain times, and we check every guide at least once a year.</p>"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Destination guides | Wayfarer Journal",
+    "description": "Practical travel guides to fourteen places, from Lofoten and Kyoto to Patagonia and Svalbard: seasons, getting there and what to skip.",
+    "og_image": "media:og-destinations.png",
+    "og_image_alt": "Wayfarer Journal destinations: fourteen places we keep going back to",
+    "schema_type": "CollectionPage",
+    "focus_keyword": "destination guides"
+  }
+}

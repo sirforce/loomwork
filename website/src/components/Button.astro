@@ -1,0 +1,16 @@
+---
+/**
+ * A call to action. Conversion targets (quick starts, demos, GitHub, samples) are tracked with `track()`.
+ * `newTab`: opens in a new tab (the live demos, so visitors keep their place on www), said to screen readers.
+ */
+import { trackAttrs } from '../lib/cta';
+interface Props {
+  href: string;
+  variant?: 'primary' | 'secondary' | 'accent';
+  class?: string;
+  newTab?: boolean;
+}
+const { href, variant = 'primary', class: cls, newTab = false } = Astro.props;
+const external = /^https?:\/\//.test(href);
+---
+<a class:list={['btn', `btn-${variant}`, cls]} href={href} target={newTab ? '_blank' : undefined} rel={external || newTab ? 'noopener' : undefined} {...trackAttrs(href)}><slot />{newTab && <span class="visually-hidden"> (opens in a new tab)</span>}</a>

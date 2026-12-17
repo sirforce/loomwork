@@ -1,0 +1,68 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/Azure/azure-dev/main/schemas/v1.0/azure.yaml.json
+#
+# Loomwork on Azure Container Apps (Azure Developer CLI).
+#   cd deploy/azure && azd up
+# See README.md. Images are built remotely in the environment's Azure Container
+# Registry (no local Docker needed).
+name: loomwork
+metadata:
+  template: loomwork-azure-container-apps
+
+infra:
+  provider: bicep
+  path: infra
+  module: main
+
+services:
+  api:
+    project: ../..
+    host: containerapp
+    language: docker
+    docker:
+      path: ./api/Dockerfile
+      context: .
+      target: runtime
+      remoteBuild: true
+
+  admin:
+    project: ../..
+    host: containerapp
+    language: docker
+    docker:
+      path: ./admin/Dockerfile
+      context: .
+      target: runtime
+      remoteBuild: true
+      buildArgs:
+        # Compiled into the browser bundle (Bicep output, or your custom domain)
+        - NEXT_PUBLIC_APP_URL=${ADMIN_PUBLIC_URL}
+
+  gateway:
+    project: ../gateway
+    host: containerapp
+    language: docker
+    docker:
+      path: ./Dockerfile
+      context: .
+      remoteBuild: true
+
+hooks:
+  # Generate the secrets once and keep them in the azd environment
+  preprovision:
+    posix:
+      shell: sh
+      run: ./scripts/preprovision.sh
+      interactive: true
+      continueOnError: false
+  # Build the migration images and migrate both databases before the apps update
+  predeploy:
+    posix:
+      shell: sh
+      run: ./scripts/predeploy.sh
+      continueOnError: false
+  # Point the worker at the new API image, then run the (idempotent) bootstrap
+  postdeploy:
+    posix:
+      shell: sh
+      run: ./scripts/postdeploy.sh
+      continueOnError: false

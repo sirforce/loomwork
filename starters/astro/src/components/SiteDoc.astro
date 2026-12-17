@@ -1,0 +1,27 @@
+---
+/** A simple text page (privacy, demo explanation) from structured content. */
+import type { Run, SiteDoc } from '@/lib/loomwork/privacy';
+interface Props {
+  doc: SiteDoc;
+}
+const { doc } = Astro.props;
+const runs = (r: Run[]) => r;
+---
+<article class="container container--narrow section doc">
+  <h1>{doc.title}</h1>
+  <p class="lede">{runs(doc.intro).map((r) => (typeof r === 'string' ? r : <a href={r.href}>{r.text}</a>))}</p>
+  {
+    doc.sections.map((s) => (
+      <section>
+        <h2>{s.heading}</h2>
+        {s.paragraphs.map((p) => <p>{p.map((r) => (typeof r === 'string' ? r : <a href={r.href}>{r.text}</a>))}</p>)}
+        {s.list && (
+          <ul>
+            {s.list.map((p) => <li>{p.map((r) => (typeof r === 'string' ? r : <a href={r.href}>{r.text}</a>))}</li>)}
+          </ul>
+        )}
+      </section>
+    ))
+  }
+  <slot />
+</article>

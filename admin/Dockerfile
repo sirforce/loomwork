@@ -1,0 +1,78 @@
+# syntax=docker/dockerfile:1
+#
+# Loomwork Admin UI image (Next.js standalone server).
+# Build context is the repository root (pnpm workspace):
+#   docker build -f admin/Dockerfile -t loomwork-admin .
+#   docker build -f admin/Dockerfile --target tools -t loomwork-admin-tools .
+#
+# Targets:
+#   runtime (default)  Admin UI server on port 3801
+#   tools              Prisma CLI + tsx: migrations (`prisma migrate deploy`) and
+#                      the first-run bootstrap (`tsx scripts/bootstrap.ts`, default CMD)
+#
+# NEXT_PUBLIC_APP_URL is compiled into the browser bundle: pass the URL people
+# will open the Admin UI at (default http://localhost:3801).
+
+ARG NODE_VERSION=22
+
+# ---------------------------------------------------------------------------
+FROM node:${NODE_VERSION}-alpine AS base
+RUN apk add --no-cache libc6-compat
+ENV PNPM_HOME=/pnpm \
+    PRISMA_HIDE_UPDATE_MESSAGE=1 \
+    PATH=/pnpm:$PATH \
+    NEXT_TELEMETRY_DISABLED=1
+RUN npm install -g pnpm@9.15.0 && npm cache clean --force
+WORKDIR /repo
+
+# ---------------------------------------------------------------------------
+FROM base AS deps
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY admin/package.json admin/
+COPY packages/forms/package.json packages/forms/
+# `admin...` also installs the workspace packages the Admin UI depends on (the form engine)
+RUN --mount=type=cache,id=loomwork-pnpm-store,target=/pnpm/store \
+    pnpm install --frozen-lockfile --filter "admin..."
+
+# ---------------------------------------------------------------------------
+# Sources + generated Prisma client. Also the image for migrations and bootstrap.
+FROM deps AS tools
+COPY packages/forms/ packages/forms/
+RUN pnpm --filter @loomwork/forms build
+COPY admin/ admin/
+WORKDIR /repo/admin
+# Prisma 7 reads the datasource URL from prisma.config.ts; generate needs any value
+RUN DATABASE_URL=postgresql://build:build@localhost:5432/build \
+    node_modules/.bin/prisma generate --config prisma/prisma.config.ts
+ENV NODE_ENV=production
+USER node
+CMD ["node_modules/.bin/tsx", "scripts/bootstrap.ts"]
+
+# ---------------------------------------------------------------------------
+FROM tools AS build
+USER root
+ARG NEXT_PUBLIC_APP_URL=http://localhost:3801
+# Where users get this build's source (AGPL-3.0 section 13); set it for a modified version
+ARG NEXT_PUBLIC_LOOMWORK_SOURCE_URL=
+ENV NEXT_PUBLIC_APP_URL=${NEXT_PUBLIC_APP_URL} \
+    NEXT_PUBLIC_LOOMWORK_SOURCE_URL=${NEXT_PUBLIC_LOOMWORK_SOURCE_URL} \
+    NEXT_OUTPUT=standalone
+# Route modules construct the Prisma client at import time; no connection is made
+RUN DATABASE_URL=postgresql://build:build@localhost:5432/build node_modules/.bin/next build
+
+# ---------------------------------------------------------------------------
+FROM node:${NODE_VERSION}-alpine AS runtime
+RUN apk add --no-cache libc6-compat
+WORKDIR /app
+ENV NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1 \
+    PORT=3801 \
+    HOSTNAME=0.0.0.0
+RUN addgroup -S -g 1001 loomwork && adduser -S -u 1001 -G loomwork loomwork
+COPY --from=build --chown=loomwork:loomwork /repo/admin/.next/standalone ./
+COPY --from=build --chown=loomwork:loomwork /repo/admin/.next/static ./admin/.next/static
+USER loomwork
+EXPOSE 3801
+HEALTHCHECK --interval=10s --timeout=5s --start-period=30s --retries=5 \
+  CMD wget -qO- "http://127.0.0.1:${PORT}/login" >/dev/null || exit 1
+CMD ["node", "admin/server.js"]

@@ -1,0 +1,210 @@
+@page "/{**path}"
+@model SiteModel
+@{
+    var ctx = Model.Ctx;
+}
+@switch (Model.Kind)
+{
+    case ViewKind.Content:
+        @Html.Raw(Model.Body)
+        break;
+
+    case ViewKind.NotFound:
+        <article class="page page--not-found">
+            <header class="hero hero--plain">
+                <div class="container hero__inner">
+                    <div class="hero__text">
+                        <h1>@ctx.T("not_found")</h1>
+                        <p class="hero__lead">@ctx.T("not_found_text")</p>
+                        <div class="hero__actions"><a class="button button--primary" href="@ctx.Href("/")">@ctx.T("back_home")</a></div>
+                    </div>
+                </div>
+            </header>
+        </article>
+        break;
+
+    case ViewKind.BlogIndex:
+        <article class="page page--blog">
+            <header class="hero hero--plain">
+                <div class="container hero__inner">
+                    <div class="hero__text">
+                        @if (Model.Author is { } author)
+                        {
+                            <div class="author-head">
+                                @if (author.ProfileImage is { } img)
+                                {
+                                    @Html.Raw(Img.Tag(img, $"{author.FirstName} {author.LastName}", ctx, "avatar avatar--lg", 160, 160, eager: true))
+                                }
+                                <div>
+                                    <h1>@Model.ListTitle</h1>
+                                    @if (Model.ListLead is { } lead) { <p class="hero__lead">@lead</p> }
+                                </div>
+                            </div>
+                            @if (author.Bio is { } bio) { <div class="measure author-bio">@Html.Raw(FieldRenderer.Paragraphs(H.StripTags(bio)))</div> }
+                        }
+                        else
+                        {
+                            <h1>@Model.ListTitle</h1>
+                            @if (Model.ListLead is { } lead) { <p class="hero__lead">@lead</p> }
+                        }
+                    </div>
+                </div>
+            </header>
+            <div class="section">
+                <div class="container">
+                    <nav class="filters" aria-label="@ctx.T("categories")">
+                        <ul class="chips">
+                            <li><a href="@ctx.Href(Model.BlogPath)" aria-current="@(Model.ActiveFilter is null && Model.Author is null ? "page" : null)">@ctx.T("all_posts")</a></li>
+                            @foreach (var c in Model.Categories)
+                            {
+                                <li><a href="@ctx.Href($"{Model.BlogPath}/category/{c.Slug}")" aria-current="@(Model.ActiveFilter == "category:" + c.Slug ? "page" : null)">@c.Name</a></li>
+                            }
+                        </ul>
+                    </nav>
+                    @if (Model.Posts.Count == 0)
+                    {
+                        <p>@ctx.T("no_posts")</p>
+                    }
+                    else
+                    {
+                        <ul class="card-grid post-grid">
+                            @for (var i = 0; i < Model.Posts.Count; i++)
+                            {
+                                <li><partial name="_PostCard" model="(Model, Model.Posts[i], i < 3)" /></li>
+                            }
+                        </ul>
+                    }
+                    @if (Model.TotalPages > 1)
+                    {
+                        <nav class="pagination" aria-label="Pagination">
+                            @if (Model.PageNumber > 1)
+                            {
+                                <a rel="prev" class="button button--secondary" href="?page=@(Model.PageNumber - 1)">← @ctx.T("previous")</a>
+                            }
+                            <span>@ctx.T("page_of", Model.PageNumber, Model.TotalPages)</span>
+                            @if (Model.PageNumber < Model.TotalPages)
+                            {
+                                <a rel="next" class="button button--secondary" href="?page=@(Model.PageNumber + 1)">@ctx.T("next") →</a>
+                            }
+                        </nav>
+                    }
+                    @if (Model.Tags.Count > 0)
+                    {
+                        <nav class="filters filters--tags" aria-label="@ctx.T("tags")">
+                            <h2 class="filters__heading">@ctx.T("tags")</h2>
+                            <ul class="chips">
+                                @foreach (var t in Model.Tags)
+                                {
+                                    <li><a href="@ctx.Href($"{Model.BlogPath}/tag/{t.Slug}")" aria-current="@(Model.ActiveFilter == "tag:" + t.Slug ? "page" : null)">#@t.Name</a></li>
+                                }
+                            </ul>
+                        </nav>
+                    }
+                </div>
+            </div>
+        </article>
+        break;
+
+    case ViewKind.Post:
+        var post = Model.Post!;
+        <article class="page post">
+            <header class="post__header container measure">
+                @if (post.Categories.Count > 0)
+                {
+                    <p class="post__kicker">
+                        @foreach (var c in post.Categories)
+                        {
+                            <a href="@ctx.Href($"{Model.BlogPath}/category/{c.Slug}")">@c.Name</a>
+                        }
+                    </p>
+                }
+                <h1>@post.Title</h1>
+                @if (post.Summary is { } summary) { <p class="hero__lead">@summary</p> }
+                <p class="post__meta">
+                    @if (post.Author is { } a)
+                    {
+                        <a href="@ctx.Href($"{Model.BlogPath}/author/{a.Slug}")">@a.FirstName @a.LastName</a><span aria-hidden="true"> · </span>
+                    }
+                    <time datetime="@post.Published?.ToString("o")">@Model.FormatDate(post.Published)</time><span aria-hidden="true"> · </span>@Model.ReadingTime(post)
+                </p>
+            </header>
+            @if (post.FeaturedImage is { } featured)
+            {
+                <figure class="post__image container">
+                    @Html.Raw(Lightbox.Link(Img.Tag(featured, post.FeaturedImageAlt ?? "", ctx, null, 1600, 1000, eager: true, sizes: "(min-width: 1100px) 1040px, 100vw"), featured, post.FeaturedImageAlt, ctx))
+                </figure>
+            }
+            <div class="container measure">
+                <div class="prose post__body" data-lightbox-scope>@Html.Raw(Lightbox.WrapHtmlImages(post.Body))</div>
+                @if (post.Tags.Count > 0)
+                {
+                    <ul class="chips post__tags" aria-label="@ctx.T("tags")">
+                        @foreach (var t in post.Tags)
+                        {
+                            <li><a href="@ctx.Href($"{Model.BlogPath}/tag/{t.Slug}")">#@t.Name</a></li>
+                        }
+                    </ul>
+                }
+                @* Share bar (spec 062): links built on the server, copy and share sheet shown by /lw-share.js. *@
+                @Html.Raw(Model.ShareBar)
+                @if (Model.Author is { } writer)
+                {
+                    <aside class="author-card" aria-label="@ctx.T("written_by")">
+                        @if (writer.ProfileImage is { } img)
+                        {
+                            @Html.Raw(Img.Tag(img, "", ctx, "avatar", 96, 96, eager: false))
+                        }
+                        <div>
+                            <p class="author-card__label">@ctx.T("written_by")</p>
+                            <p class="author-card__name"><a href="@ctx.Href($"{Model.BlogPath}/author/{writer.Slug}")">@writer.FirstName @writer.LastName</a></p>
+                            @if (writer.Title is { } t) { <p class="author-card__title">@t</p> }
+                            @if (writer.Bio is { } bio) { <p>@H.Truncate(H.StripTags(bio), 240)</p> }
+                        </div>
+                    </aside>
+                }
+                @if (Model.Neighbours.Any)
+                {
+                    <nav class="post-nav" aria-label="@ctx.T("more_posts")">
+                        <ul class="post-nav__list" role="list">
+                            @foreach (var (side, other) in new[] { ("previous", Model.Neighbours.Previous), ("next", Model.Neighbours.Next) })
+                            {
+                                if (other is null) { continue; }
+                                <li class="post-nav__item post-nav__item--@side">
+                                    <a class="post-nav__link" href="@Model.PostPath(other.Slug)" rel="@(side == "previous" ? "prev" : "next")">
+                                        <span class="post-nav__arrow" aria-hidden="true">@(side == "previous" ? "←" : "→")</span>
+                                        @if (other.FeaturedImage is { } thumb)
+                                        {
+                                            <img class="post-nav__thumb" src="@thumb" alt="" width="64" height="64" loading="lazy" decoding="async" data-no-lightbox>
+                                        }
+                                        <span class="post-nav__text">
+                                            <span class="post-nav__label">@ctx.T(side == "previous" ? "previous_post" : "next_post")</span>
+                                            <span class="post-nav__title">@other.Title</span>
+                                            @if (other.Published is { } when)
+                                            {
+                                                <time class="post-nav__date" datetime="@when.ToString("o")">@Model.FormatDate(when)</time>
+                                            }
+                                        </span>
+                                    </a>
+                                </li>
+                            }
+                        </ul>
+                    </nav>
+                }
+            </div>
+            @if (Model.Related.Count > 0)
+            {
+                <section class="section section--related" aria-labelledby="related-heading">
+                    <div class="container">
+                        <h2 id="related-heading" class="section__heading">@ctx.T("related")</h2>
+                        <ul class="card-grid post-grid">
+                            @foreach (var r in Model.Related)
+                            {
+                                <li><partial name="_PostCard" model="(Model, r, false)" /></li>
+                            }
+                        </ul>
+                    </div>
+                </section>
+            }
+        </article>
+        break;
+}

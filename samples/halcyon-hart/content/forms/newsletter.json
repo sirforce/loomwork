@@ -1,0 +1,59 @@
+{
+  "name": "Newsletter",
+  "description": "Monthly news: new mixes and theme-night dates.",
+  "status": "published",
+  "definition": {
+    "version": 1,
+    "layout": "single",
+    "fields": [
+      {
+        "key": "demo_notice",
+        "type": "statement",
+        "text": "This is a demo of Loomwork. Halcyon Hart is a fictional DJ, so there is no real newsletter: your address is stored in the demo and deleted after 7 days."
+      },
+      {
+        "key": "email",
+        "type": "email",
+        "label": "Email",
+        "required": true
+      },
+      {
+        "key": "interests",
+        "type": "multi_choice",
+        "label": "Tell me about",
+        "options": [
+          {
+            "value": "mixes",
+            "label": "New mixes"
+          },
+          {
+            "value": "theme_nights",
+            "label": "Theme-night dates"
+          },
+          {
+            "value": "wedding_tips",
+            "label": "Wedding music tips"
+          }
+        ]
+      },
+      {
+        "key": "consent",
+        "type": "consent",
+        "label": "Send me the monthly email. I can unsubscribe at any time.",
+        "required": true
+      }
+    ],
+    "endings": [
+      {
+        "id": "thanks",
+        "title": "You are on the list",
+        "message": "Thanks! (Halcyon Hart is a demo: no emails will be sent.)"
+      }
+    ]
+  },
+  "settings": {
+    "spam": {
+      "min_seconds": 2
+    }
+  }
+}

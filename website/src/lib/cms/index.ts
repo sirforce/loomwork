@@ -1,0 +1,72 @@
+/**
+ * The website's CMS access (server only): the Loomwork tenant's Production environment through `@loomwork/client`,
+ * with the read key from LOOMWORK_READ_TOKEN. Every read goes through the content cache (cache.ts): 5 minutes in
+ * memory (LOOMWORK_CACHE_TTL), cleared by /api/revalidate, the last good copy served when the CMS is down, and a
+ * CmsUnavailableError (a 503 page) when there has never been a copy.
+ */
+import { LOOMWORK_API_URL, LOOMWORK_CACHE_TTL, LOOMWORK_READ_TOKEN } from 'astro:env/server';
+import { createClient, type LoomworkClient, type Page, type Post, type Redirect, type SiteSettings } from '@loomwork/client';
+import { createContentCache } from './cache';
+import { bannerCacheTtl } from '../loomwork/banners';
+import type { ItemLike } from './model';
+
+export const cache = createContentCache({ ttlMs: (import.meta.env.DEV ? 0 : LOOMWORK_CACHE_TTL) * 1000 });
+
+function client(headers?: Record<string, string>): LoomworkClient {
+  if (!LOOMWORK_API_URL || !LOOMWORK_READ_TOKEN) throw new Error('LOOMWORK_API_URL and LOOMWORK_READ_TOKEN are not set');
+  return createClient({ baseUrl: LOOMWORK_API_URL, token: LOOMWORK_READ_TOKEN, ...(headers && { requestInit: { headers } }) });
+}
+
+/** A page by type and slug (null when it doesn't exist), references expanded two levels. */
+export const getPage = (type: string, slug: string) => cache.get(`page:${type}/${slug}`, () => client().pages.getOrNull(type, slug, { levels: 2 })) as Promise<Page | null>;
+
+/** Every page of a type (quick starts). */
+export const getPages = (type: string) =>
+  cache.get(`pages:${type}`, async () => {
+    const out: Page[] = [];
+    for (let page = 1; page <= 20; page++) {
+      const res = await client().pages.list(type, { page, pageSize: 100 });
+      out.push(...res.data);
+      if (!res.meta.next_page) break;
+    }
+    return out;
+  });
+
+/** Every item of a collection. */
+export const getItems = (key: string) =>
+  cache.get(`items:${key}`, async () => {
+    const out: ItemLike[] = [];
+    for (let page = 1; page <= 20; page++) {
+      const res = await client().collections.list(key, { page, pageSize: 100 });
+      out.push(...(res.data as unknown as ItemLike[]));
+      if (!res.meta.next_page) break;
+    }
+    return out;
+  });
+
+/** Every published post, newest first, without bodies. */
+export const getPosts = () =>
+  cache.get('posts', async () => {
+    const out: Post[] = [];
+    for (let page = 1; page <= 50; page++) {
+      const res = await client().posts.list({ page, pageSize: 50, excludeBody: true });
+      out.push(...res.data);
+      if (!res.meta.next_page) break;
+    }
+    return out.sort((a, b) => (b.published ?? '').localeCompare(a.published ?? ''));
+  });
+
+export const getPost = (slug: string) => cache.get(`post:${slug}`, () => client().posts.getOrNull(slug)) as Promise<Post | null>;
+
+/** The redirects managed in Loomwork; never fails (no redirects when the CMS has never answered). */
+export const getRedirects = () => cache.get('redirects', () => client().seo.redirects()).catch(() => [] as Redirect[]);
+
+/**
+ * The site settings (name, SEO defaults, the theme (spec 060) and banners (spec 061)). Kept no longer than the next
+ * banner start or end, so scheduled banners appear and go on time.
+ */
+export const getSiteSettings = () =>
+  cache.get('site', () => client().seo.site(), (site: SiteSettings, ttl) => bannerCacheTtl(site, ttl)) as Promise<SiteSettings>;
+
+/** Forms: the read key, never cached, with the visitor's address and browser forwarded for rate limits and spam checks. */
+export const formsClient = (forward: Record<string, string> = {}) => client(forward);

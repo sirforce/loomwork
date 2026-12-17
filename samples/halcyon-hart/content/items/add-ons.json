@@ -1,0 +1,107 @@
+[
+  {
+    "id": "lighting",
+    "fields": {
+      "name": "Uplighting and dance-floor lights",
+      "slug": "lighting",
+      "price": 599,
+      "currency": "USD",
+      "unit": "per_event",
+      "summary": "Twelve battery uplighters in your colours, plus moving heads over the dance floor.",
+      "image": "media:addon-lighting.jpg",
+      "image_alt": "Illustration of uplighters washing a wall in violet and amber",
+      "sort_order": 1
+    },
+    "seo": {
+      "title": "Uplighting and dance-floor lights | Halcyon Hart",
+      "description": "Uplighting and dance-floor lights, an add-on to any Halcyon Hart package: Twelve battery uplighters in your colours, plus moving heads over the dance.",
+      "og_image": "media:addon-lighting.jpg",
+      "og_image_alt": "Illustration of uplighters washing a wall in violet and amber",
+      "schema_type": "Offer"
+    }
+  },
+  {
+    "id": "mc",
+    "fields": {
+      "name": "MC and announcements",
+      "slug": "mc",
+      "price": 333,
+      "currency": "USD",
+      "unit": "per_event",
+      "summary": "Grand entrance, toasts, first dance and last call, announced warmly and briefly.",
+      "image": "media:addon-mc.jpg",
+      "image_alt": "Illustration of a microphone with a soft violet glow",
+      "sort_order": 2
+    },
+    "seo": {
+      "title": "MC and announcements | Halcyon Hart",
+      "description": "MC and announcements, an add-on to any Halcyon Hart package: Grand entrance, toasts, first dance and last call, announced warmly and.",
+      "og_image": "media:addon-mc.jpg",
+      "og_image_alt": "Illustration of a microphone with a soft violet glow",
+      "schema_type": "Offer"
+    }
+  },
+  {
+    "id": "live-sax",
+    "fields": {
+      "name": "Live saxophone",
+      "slug": "live-sax",
+      "price": 865,
+      "currency": "USD",
+      "unit": "per_event",
+      "summary": "A saxophonist playing over the DJ set for two 30-minute spots. The crowd will film it.",
+      "image": "media:addon-sax.jpg",
+      "image_alt": "Illustration of a saxophone outlined in amber light",
+      "sort_order": 3
+    },
+    "seo": {
+      "title": "Live saxophone | Halcyon Hart",
+      "description": "Live saxophone, an add-on to any Halcyon Hart package: A saxophonist playing over the DJ set for two 30-minute spots. The crowd will film.",
+      "og_image": "media:addon-sax.jpg",
+      "og_image_alt": "Illustration of a saxophone outlined in amber light",
+      "schema_type": "Offer"
+    }
+  },
+  {
+    "id": "ceremony",
+    "fields": {
+      "name": "Ceremony sound",
+      "slug": "ceremony",
+      "price": 399,
+      "currency": "USD",
+      "unit": "per_event",
+      "summary": "A second, separate system for a ceremony in another space, with a lapel microphone.",
+      "image": "media:addon-ceremony.jpg",
+      "image_alt": "Illustration of a small speaker and a lapel microphone with garden lights",
+      "sort_order": 4
+    },
+    "seo": {
+      "title": "Ceremony sound | Halcyon Hart",
+      "description": "Ceremony sound, an add-on to any Halcyon Hart package: A second, separate system for a ceremony in another space, with a lapel.",
+      "og_image": "media:addon-ceremony.jpg",
+      "og_image_alt": "Illustration of a small speaker and a lapel microphone with garden lights",
+      "schema_type": "Offer"
+    }
+  },
+  {
+    "id": "extra-hour",
+    "fields": {
+      "name": "Extra hour",
+      "slug": "extra-hour",
+      "price": 333,
+      "currency": "USD",
+      "unit": "per_hour",
+      "summary": "Keep going. Book ahead, or decide on the night if the venue allows.",
+      "image": "media:addon-extra-hour.jpg",
+      "image_alt": "Illustration of a clock face ringed in violet light",
+      "sort_order": 5
+    },
+    "seo": {
+      "title": "Extra hour | Halcyon Hart",
+      "description": "Extra hour, an add-on to any Halcyon Hart package: Keep going. Book ahead, or decide on the night if the venue.",
+      "og_image": "media:addon-extra-hour.jpg",
+      "og_image_alt": "Illustration of a clock face ringed in violet light",
+      "schema_type": "Offer"
+    }
+  }
+]

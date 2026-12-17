@@ -1,0 +1,149 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'feat/**']
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Type check, tests and license audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: cms
+          POSTGRES_PASSWORD: cms_dev_password
+          POSTGRES_DB: postgres
+        ports: ['5480:5432']
+        options: >-
+          --health-cmd "pg_isready -U cms"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma clients
+        run: |
+          pnpm --filter api exec prisma generate
+          pnpm --filter admin exec prisma generate --config prisma/prisma.config.ts
+        env:
+          DATABASE_URL: postgresql://cms:cms_dev_password@localhost:5480/postgres
+
+      - name: Build workspace packages (the API and Admin UI import their dist)
+        run: |
+          pnpm --filter @loomwork/client build
+          pnpm --filter @loomwork/forms build
+          pnpm --filter @loomwork/mcp build
+
+      - name: Type check (API)
+        run: pnpm --filter api exec tsc --noEmit -p .
+
+      - name: Type check (Admin UI)
+        run: pnpm --filter admin exec tsc --noEmit -p .
+
+      - name: Unit and integration tests (API)
+        run: pnpm --filter api exec vitest run
+
+      - name: Database tests (API, real PostgreSQL)
+        run: pnpm --filter api test:db
+        env:
+          TEST_DATABASE_URL: postgresql://cms:cms_dev_password@localhost:5480/cms_test
+
+      - name: Tests (Admin UI)
+        run: pnpm --filter admin exec vitest run
+
+      - name: Packages (type check and tests)
+        run: |
+          for p in @loomwork/client @loomwork/forms @loomwork/mcp @loomwork/cli create-loomwork-site; do
+            pnpm --filter "$p" typecheck
+            pnpm --filter "$p" test
+          done
+
+      - name: Script tests
+        run: pnpm test:scripts
+
+      - name: Dependency license audit
+        run: pnpm license:audit
+
+  dotnet:
+    name: .NET client
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            11.0.x
+      - name: Test
+        run: dotnet test packages/dotnet/Loomwork.slnx
+      - name: Pack
+        run: dotnet pack packages/dotnet/src/Loomwork.Client -c Release -o artifacts
+      - name: ASP.NET Core starter (unit tests; smoke tests skip without a demo API)
+        run: dotnet test starters/aspnetcore/Loomwork.Starter.slnx
+
+  starters:
+    name: Starter kits (Next.js, Astro, Nuxt, SvelteKit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build the sample sets and the client
+        run: |
+          pnpm samples:build
+          pnpm --filter @loomwork/client build
+      - name: Type check
+        run: pnpm --filter './starters/*' --if-present typecheck
+      - name: Unit tests (all five sample sets, no API needed)
+        run: pnpm starters:test
+
+  build:
+    name: Production builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter api exec prisma generate
+      - run: pnpm --filter admin exec prisma generate --config prisma/prisma.config.ts
+        env:
+          DATABASE_URL: postgresql://localhost/unused
+      - name: Build API
+        run: pnpm --filter api build
+      - name: Build Admin UI
+        run: pnpm --filter admin build
+        env:
+          DATABASE_URL: postgresql://localhost/unused
+          BETTER_AUTH_SECRET: ci-build-only-secret-not-used-at-runtime

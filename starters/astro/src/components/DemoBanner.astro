@@ -1,0 +1,13 @@
+---
+/** The demo bar: a compact, high-visibility strip at the top of every page on demo sites, never dismissible. */
+import { demoBanner } from '@/lib/loomwork/demo';
+interface Props {
+  name: string;
+}
+const b = demoBanner(Astro.props.name);
+---
+<aside class="demo-bar" aria-label="Demo site">
+<div class="demo-banner" role="note">
+  <p><strong>{b.lead}</strong><span aria-hidden="true"> · </span><span>{b.text}</span><span aria-hidden="true"> · </span><a href={b.link.href}>{b.link.label}</a></p>
+</div>
+</aside>

@@ -1,0 +1,77 @@
+{
+  "page_type": "landing-page",
+  "title": "Pre-order",
+  "fields": {
+    "eyebrow": "Pre-order",
+    "headline": "Reserve a Volta One",
+    "subheadline": "A 150 USD deposit holds your colour and frame size. It comes off the price and is refundable until your bike ships.",
+    "hero_image": "media:hero-bike-moss.webp",
+    "hero_image_alt": "The Volta One electric bike in Moss, seen from the front three-quarters",
+    "primary_cta_label": "Pre-order now",
+    "primary_cta_url": "/shop/volta-one-deposit",
+    "secondary_cta_label": "Shop accessories",
+    "secondary_cta_url": "/shop",
+    "sections": [
+      {
+        "type": "colour_switcher",
+        "fields": {
+          "heading": "Pick your colour",
+          "intro": "Four powder-coat finishes on the same frame. Choose one and pre-order it in your size.",
+          "product": "@products/volta-one-deposit",
+          "colourways": [
+            "@colourways/ember",
+            "@colourways/graphite",
+            "@colourways/glacier",
+            "@colourways/moss"
+          ],
+          "option_name": "Colour",
+          "cta_label": "Pre-order in this colour"
+        }
+      },
+      {
+        "type": "feature_grid",
+        "fields": {
+          "heading": "How pre-orders work",
+          "columns": "3",
+          "items": [
+            {
+              "icon": "media:icon-bolt.svg",
+              "title": "Choose",
+              "text": "Pick a colour and a frame size. You can change either until your bike is built."
+            },
+            {
+              "icon": "media:icon-lock.svg",
+              "title": "Reserve",
+              "text": "Pay a 150 USD deposit. It comes off the 3,290 USD price and is refundable until shipping."
+            },
+            {
+              "icon": "media:icon-calendar.svg",
+              "title": "Ride",
+              "text": "First deliveries are planned for spring 2027, in deposit order."
+            }
+          ]
+        }
+      },
+      {
+        "type": "faq_list",
+        "fields": {
+          "heading": "Pre-order questions",
+          "faqs": [
+            "@faqs/how-does-the-deposit-work",
+            "@faqs/when-will-my-bike-ship",
+            "@faqs/can-i-change-colour-or-size",
+            "@faqs/which-size-am-i"
+          ]
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Pre-order the Volta One",
+    "description": "Reserve a Volta One e-bike with a refundable 150 USD deposit in Ember, Graphite, Glacier or Moss, and three frame sizes. Demo checkout.",
+    "og_image": "media:og-pre-order.png",
+    "og_image_alt": "Pre-order: reserve a Volta One with a refundable deposit",
+    "twitter_card": "summary_large_image",
+    "schema_type": "WebPage"
+  }
+}

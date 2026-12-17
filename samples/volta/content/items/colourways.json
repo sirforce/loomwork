@@ -1,0 +1,98 @@
+[
+  {
+    "id": "ember",
+    "fields": {
+      "name": "Ember",
+      "slug": "ember",
+      "summary": "A burnt orange you can see from a block away, in a deep gloss that shows off the line of the frame. The launch colour.",
+      "finish": "Gloss powder coat",
+      "swatch": "#d4562a",
+      "option_value": "Ember",
+      "image": "media:colour-ember.webp",
+      "image_alt": "The Volta One in Ember, side on",
+      "hero_image": "media:hero-bike-ember.webp",
+      "hero_image_alt": "The Volta One electric bike in Ember, seen from the front three-quarters",
+      "sort_order": 1
+    },
+    "seo": {
+      "title": "Volta One in Ember",
+      "description": "The Volta One electric bike in Ember: gloss powder coat. A burnt orange you can see from a block away, in a deep gloss that shows off the line of.",
+      "og_image": "media:colour-ember.webp",
+      "og_image_alt": "The Volta One in Ember, side on",
+      "twitter_card": "summary_large_image",
+      "schema_type": "WebPage"
+    }
+  },
+  {
+    "id": "graphite",
+    "fields": {
+      "name": "Graphite",
+      "slug": "graphite",
+      "summary": "A dark, satin grey that goes with everything and hides the city. The accent stripe is the only bright thing on it.",
+      "finish": "Satin powder coat",
+      "swatch": "#3b4048",
+      "option_value": "Graphite",
+      "image": "media:colour-graphite.webp",
+      "image_alt": "The Volta One in Graphite, side on",
+      "hero_image": "media:hero-bike-graphite.webp",
+      "hero_image_alt": "The Volta One electric bike in Graphite, seen from the front three-quarters",
+      "sort_order": 2
+    },
+    "seo": {
+      "title": "Volta One in Graphite",
+      "description": "The Volta One electric bike in Graphite: satin powder coat. A dark, satin grey that goes with everything and hides the city. The accent stripe is the.",
+      "og_image": "media:colour-graphite.webp",
+      "og_image_alt": "The Volta One in Graphite, side on",
+      "twitter_card": "summary_large_image",
+      "schema_type": "WebPage"
+    }
+  },
+  {
+    "id": "glacier",
+    "fields": {
+      "name": "Glacier",
+      "slug": "glacier",
+      "summary": "A pale blue-white pearl that catches low winter light, with a blue accent stripe and graphite components.",
+      "finish": "Pearl powder coat",
+      "swatch": "#c9d6df",
+      "option_value": "Glacier",
+      "image": "media:colour-glacier.webp",
+      "image_alt": "The Volta One in Glacier, side on",
+      "hero_image": "media:hero-bike-glacier.webp",
+      "hero_image_alt": "The Volta One electric bike in Glacier, seen from the front three-quarters",
+      "sort_order": 3
+    },
+    "seo": {
+      "title": "Volta One in Glacier",
+      "description": "The Volta One electric bike in Glacier: pearl powder coat. A pale blue-white pearl that catches low winter light, with a blue accent stripe and.",
+      "og_image": "media:colour-glacier.webp",
+      "og_image_alt": "The Volta One in Glacier, side on",
+      "twitter_card": "summary_large_image",
+      "schema_type": "WebPage"
+    }
+  },
+  {
+    "id": "moss",
+    "fields": {
+      "name": "Moss",
+      "slug": "moss",
+      "summary": "A deep matte green with a warm yellow accent, for riders who would rather blend into the park than the traffic.",
+      "finish": "Matte powder coat",
+      "swatch": "#4f6b4a",
+      "option_value": "Moss",
+      "image": "media:colour-moss.webp",
+      "image_alt": "The Volta One in Moss, side on",
+      "hero_image": "media:hero-bike-moss.webp",
+      "hero_image_alt": "The Volta One electric bike in Moss, seen from the front three-quarters",
+      "sort_order": 4
+    },
+    "seo": {
+      "title": "Volta One in Moss",
+      "description": "The Volta One electric bike in Moss: matte powder coat. A deep matte green with a warm yellow accent, for riders who would rather blend into the.",
+      "og_image": "media:colour-moss.webp",
+      "og_image_alt": "The Volta One in Moss, side on",
+      "twitter_card": "summary_large_image",
+      "schema_type": "WebPage"
+    }
+  }
+]

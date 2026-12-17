@@ -1,0 +1,80 @@
+{
+  "page_type": "case-study",
+  "status": "published",
+  "published_at": "2025-03-11T09:00:00.000Z",
+  "title": "A packaging system for 340 own-label products",
+  "fields": {
+    "client": "Common Acre Co-op",
+    "client_industry": "Food and grocery",
+    "year": 2024,
+    "headline": "A packaging system for 340 own-label products",
+    "summary": "Common Acre is a member-owned grocery co-op with three stores and 340 own-label products, each with a label drawn by whoever was available at the time. We designed a packaging system its buying team can run without a designer.",
+    "cover_image": "media:carrots-crate.jpg",
+    "cover_image_alt": "Fresh carrots with their tops in a wooden crate",
+    "services": [
+      "@services/packaging-and-wayfinding",
+      "@services/visual-identity"
+    ],
+    "team": [
+      "@team/hana-morrow",
+      "@team/ada-rennick",
+      "@team/kit-navarro",
+      "@team/rosa-ibarra"
+    ],
+    "challenge": "<p>Common Acre’s own-label range had grown one product at a time for twenty years. Oats from a farm forty miles away sat next to oats from a national wholesaler, and the labels gave shoppers no way to tell. Every new product needed a freelance designer, cost about $1,200 in design time and took a month.</p>\n<p>Members kept asking the same question at the till: which of these is actually local?</p>",
+    "approach": "<p>We sorted all 340 products into six categories and designed one label layout on a shared grid, with a colour band per category. The band carries the one fact shoppers told us mattered most, usually where the product comes from, in words: “Grown 60 km away”, not a badge.</p>\n<p>Hana built the layouts as templates in three sizes, with locked type styles and a short guide the buying team tested on twenty real products before sign-off. We also set up a print process with the co-op’s existing printer so short runs stay affordable.</p>",
+    "outcome": "<p>The range was relabelled over a year as old stock ran out, starting with the 60 best sellers. The buying team now produces new labels in-house, and a label goes from template to printer in under a week.</p>",
+    "results": [
+      {
+        "metric": "−90%",
+        "label": "design cost per new product",
+        "context": "From about $1,200 of freelance time to roughly two hours of staff time."
+      },
+      {
+        "metric": "5 days",
+        "label": "from new product to printed label",
+        "context": "Previously about four weeks."
+      },
+      {
+        "metric": "+17%",
+        "label": "own-label sales",
+        "context": "In the twelve months after relabelling, across all three stores; prices were unchanged."
+      }
+    ],
+    "gallery": [
+      "media:common-acre-packaging.png",
+      "media:common-acre-identity.png",
+      "media:common-acre-labels.png",
+      "media:tomatoes-crate.jpg",
+      "media:color-chart-loupe.jpg"
+    ],
+    "gallery_alt": [
+      "Five Common Acre product labels, from rolled oats to apple cider vinegar, each with a colour band",
+      "Common Acre Co-op identity sheet with the green sun-over-field logo, five swatches and type",
+      "Common Acre label template grid beside six category colours, from grains and pulses to frozen",
+      "Green crate full of ripe red tomatoes lined with newspaper",
+      "Printer's loupe resting on a blue and cyan colour chart with tabbed pages"
+    ],
+    "deliverables": [
+      "Product category architecture",
+      "Label template system in three sizes",
+      "Category colour palette",
+      "Template guide for buyers",
+      "Print specification",
+      "Shelf-edge labels"
+    ],
+    "testimonial": "@testimonials/marcus-oyelaran",
+    "project_url": "https://commonacre.example",
+    "duration_weeks": 12,
+    "next_case_study": "@page/brightwater-donation-flow"
+  },
+  "seo": {
+    "title": "Common Acre Co-op packaging system | Northlight",
+    "description": "A template packaging system for a grocery co-op’s 340 own-label products: one grid, six category colours and labels made in-house in five days.",
+    "og_image": "media:og-work-common-acre.png",
+    "og_image_alt": "Common Acre Co-op case study: A packaging system for 340 own-label products",
+    "schema_type": "CreativeWork",
+    "answer": "Northlight designed a packaging system for Common Acre Co-op’s 340 own-label products. We grouped them into six categories, built one label template on a shared grid with a colour band stating origin in plain words, and trained the buying team to use it. Design cost per new product fell about 90 percent and own-label sales rose 17 percent.",
+    "focus_keyword": "common acre co-op"
+  }
+}

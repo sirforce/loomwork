@@ -1,0 +1,164 @@
+[
+  {
+    "id": "r1",
+    "fields": {
+      "quote": "Guji Highlands is the first coffee that made me understand what people mean by floral. I brew it at 1:16 on a cone and drink it slowly so I can taste the peach come through as it cools.",
+      "reviewer": "Priya N.",
+      "reviewer_location": "Eugene, OR",
+      "rating": 5,
+      "product": "@products/guji-highlands",
+      "date": "2026-01-14"
+    },
+    "seo": {
+      "title": "Review by Priya N. | Ember & Oak",
+      "description": "Guji Highlands is the first coffee that made me understand what people mean by floral. I brew it at 1:16 on a cone and drink it slowly so I can taste the…",
+      "og_image": "media:og-shop.png",
+      "og_image_alt": "Ember & Oak Coffee: single origins, house blends and a proper decaf",
+      "schema_type": "Review"
+    }
+  },
+  {
+    "id": "r2",
+    "fields": {
+      "quote": "Switched our office from supermarket beans to Daybreak a year ago. Nobody complains about the coffee any more, which in an office of 30 is a small miracle.",
+      "reviewer": "Daniel R.",
+      "reviewer_location": "Salem, OR",
+      "rating": 5,
+      "product": "@products/daybreak-blend",
+      "date": "2026-03-02"
+    },
+    "seo": {
+      "title": "Review by Daniel R. | Ember & Oak",
+      "description": "Switched our office from supermarket beans to Daybreak a year ago. Nobody complains about the coffee any more, which in an office of 30 is a small miracle.",
+      "og_image": "media:og-shop.png",
+      "og_image_alt": "Ember & Oak Coffee: single origins, house blends and a proper decaf",
+      "schema_type": "Review"
+    }
+  },
+  {
+    "id": "r3",
+    "fields": {
+      "quote": "Foundry Street Espresso is very forgiving on my home machine. I followed the dial-in guide, landed on 18 in and 38 out at 28 seconds, and it has tasted like caramel ever since.",
+      "reviewer": "Marisol T.",
+      "reviewer_location": "Portland, OR",
+      "rating": 5,
+      "product": "@products/foundry-espresso",
+      "date": "2026-02-21"
+    },
+    "seo": {
+      "title": "Review by Marisol T. | Ember & Oak",
+      "description": "Foundry Street Espresso is very forgiving on my home machine. I followed the dial-in guide, landed on 18 in and 38 out at 28 seconds, and it has tasted…",
+      "og_image": "media:og-shop.png",
+      "og_image_alt": "Ember & Oak Coffee: single origins, house blends and a proper decaf",
+      "schema_type": "Review"
+    }
+  },
+  {
+    "id": "r4",
+    "fields": {
+      "quote": "Lantern is the first decaf I have bought twice. It tastes like a sweet Colombian, not like cardboard. I make a French press after dinner most nights.",
+      "reviewer": "Gretchen A.",
+      "reviewer_location": "Boise, ID",
+      "rating": 5,
+      "product": "@products/lantern-decaf",
+      "date": "2026-06-08"
+    },
+    "seo": {
+      "title": "Review by Gretchen A. | Ember & Oak",
+      "description": "Lantern is the first decaf I have bought twice. It tastes like a sweet Colombian, not like cardboard. I make a French press after dinner most nights.",
+      "og_image": "media:og-shop.png",
+      "og_image_alt": "Ember & Oak Coffee: single origins, house blends and a proper decaf",
+      "schema_type": "Review"
+    }
+  },
+  {
+    "id": "r5",
+    "fields": {
+      "quote": "The Kenyan is wild in the best way: blackcurrant and grapefruit, almost like a juice. Too bright for my partner, which means more for me.",
+      "reviewer": "Theo K.",
+      "reviewer_location": "Seattle, WA",
+      "rating": 4,
+      "product": "@products/nyeri-kiamuthi",
+      "date": "2026-04-27"
+    },
+    "seo": {
+      "title": "Review by Theo K. | Ember & Oak",
+      "description": "The Kenyan is wild in the best way: blackcurrant and grapefruit, almost like a juice. Too bright for my partner, which means more for me.",
+      "og_image": "media:og-shop.png",
+      "og_image_alt": "Ember & Oak Coffee: single origins, house blends and a proper decaf",
+      "schema_type": "Review"
+    }
+  },
+  {
+    "id": "r6",
+    "fields": {
+      "quote": "Winter Hearth is our December coffee now. Chocolatey enough for my dad who drinks it with cream, interesting enough for me black.",
+      "reviewer": "Hannah L.",
+      "reviewer_location": "Cedar Falls, OR",
+      "rating": 5,
+      "product": "@products/winter-hearth-blend",
+      "date": "2025-12-19"
+    },
+    "seo": {
+      "title": "Review by Hannah L. | Ember & Oak",
+      "description": "Winter Hearth is our December coffee now. Chocolatey enough for my dad who drinks it with cream, interesting enough for me black.",
+      "og_image": "media:og-shop.png",
+      "og_image_alt": "Ember & Oak Coffee: single origins, house blends and a proper decaf",
+      "schema_type": "Review"
+    }
+  },
+  {
+    "id": "r7",
+    "fields": {
+      "quote": "Rich, heavy and spicy in a stovetop pot. Kerinci is exactly what I want on a cold morning. Shipping was fast; roasted on Monday, at my door Wednesday.",
+      "reviewer": "Omar S.",
+      "reviewer_location": "Bend, OR",
+      "rating": 5,
+      "product": "@products/kerinci-lembah-hijau",
+      "date": "2026-01-30"
+    },
+    "seo": {
+      "title": "Review by Omar S. | Ember & Oak",
+      "description": "Rich, heavy and spicy in a stovetop pot. Kerinci is exactly what I want on a cold morning. Shipping was fast; roasted on Monday, at my door Wednesday.",
+      "og_image": "media:og-shop.png",
+      "og_image_alt": "Ember & Oak Coffee: single origins, house blends and a proper decaf",
+      "schema_type": "Review"
+    }
+  },
+  {
+    "id": "r8",
+    "fields": {
+      "quote": "Expensive for a small bag, but the Gesha is like nothing else I have tried. Orange blossom and black tea. I saved the last 30 grams for my birthday.",
+      "reviewer": "Ines V.",
+      "reviewer_location": "San Francisco, CA",
+      "rating": 4,
+      "product": "@products/boquete-gesha",
+      "date": "2026-05-16"
+    },
+    "seo": {
+      "title": "Review by Ines V. | Ember & Oak",
+      "description": "Expensive for a small bag, but the Gesha is like nothing else I have tried. Orange blossom and black tea. I saved the last 30 grams for my birthday.",
+      "og_image": "media:og-shop.png",
+      "og_image_alt": "Ember & Oak Coffee: single origins, house blends and a proper decaf",
+      "schema_type": "Review"
+    }
+  },
+  {
+    "id": "r9",
+    "fields": {
+      "quote": "Huila Los Arrayanes is my default bag. Sweet, apple-y, never fussy, good in every brewer I own. I love that I know whose farm it comes from.",
+      "reviewer": "Carla M.",
+      "reviewer_location": "Spokane, WA",
+      "rating": 5,
+      "product": "@products/huila-los-arrayanes",
+      "date": "2026-08-03"
+    },
+    "seo": {
+      "title": "Review by Carla M. | Ember & Oak",
+      "description": "Huila Los Arrayanes is my default bag. Sweet, apple-y, never fussy, good in every brewer I own. I love that I know whose farm it comes from.",
+      "og_image": "media:og-shop.png",
+      "og_image_alt": "Ember & Oak Coffee: single origins, house blends and a proper decaf",
+      "schema_type": "Review"
+    }
+  }
+]

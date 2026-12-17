@@ -1,0 +1,86 @@
+{
+  "page_type": "landing-page",
+  "title": "Compare",
+  "fields": {
+    "headline": "Relay, spreadsheets, group chat or an all-in-one HR suite?",
+    "subheadline": "Most shift teams schedule with one of these four. Each is the right tool for someone. Here's an honest look at where each one works and where it starts to cost you time.",
+    "hero_image": "media:notebook-coffee.jpg",
+    "hero_image_alt": "An open notebook and pencil next to a cup of coffee",
+    "primary_cta_label": "Start free",
+    "primary_cta_url": "https://app.relayshifts.example/signup",
+    "secondary_cta_label": "Book a demo",
+    "secondary_cta_url": "/book-a-demo",
+    "sections": [
+      {
+        "type": "comparison_table",
+        "fields": {
+          "heading": "Side by side",
+          "intro": "Compared by category, as most teams use them. Your setup may do more with add-ons or extra work.",
+          "columns": ["Relay", "Spreadsheets", "Group chat", "All-in-one HR suites"],
+          "rows": [
+            { "capability": "Build a weekly schedule", "values": ["Yes, with templates and auto-fill", "Yes, by hand", "No, the schedule lives elsewhere", "Yes, often as one module of many"], "note": "Spreadsheets are fast for a small, stable team." },
+            { "capability": "Staff see their own shifts on a phone", "values": ["Yes, in a free app, offline too", "A shared file or a photo of it", "A photo of the schedule", "Yes, in the suite's app"] },
+            { "capability": "Swaps with automatic checks", "values": ["Roles, hours, rest and coverage", "No", "Agreed in the thread, checked by you", "Varies; often basic"] },
+            { "capability": "Open shifts offered to eligible staff only", "values": ["Yes", "No", "Posted to everyone", "Sometimes"] },
+            { "capability": "Availability and time off in one place", "values": ["Yes, with balances and coverage checks", "Separate tabs or paper", "Messages to remember", "Yes"] },
+            { "capability": "Labor cost while you schedule", "values": ["Live, against a budget", "With formulas you maintain", "No", "Usually in reports after the fact"] },
+            { "capability": "Payroll-ready hours", "values": ["Export mapped to your provider (Business)", "Manual totals", "No", "Yes, if you also run payroll in the suite"] },
+            { "capability": "Record of who changed what", "values": ["Full audit log", "Version history, hard to read", "Scrollback", "Yes"] },
+            { "capability": "Time to get started", "values": ["An afternoon", "Minutes", "Minutes", "Weeks to months"] },
+            { "capability": "Cost for 40 people", "values": ["$0 to $224 a month", "Free", "Free", "Often $8 to $20 per person per month, with annual contracts"] }
+          ],
+          "footnote": "Prices for other categories are typical ranges we see when customers switch, not quotes. Check current pricing with any vendor you're considering."
+        }
+      },
+      {
+        "type": "rich_text",
+        "fields": {
+          "heading": "When a spreadsheet is enough",
+          "body": "<p>If you have fewer than ten people, the same shifts every week and one person who owns the file, a spreadsheet works well. It's free and everyone knows how to use it.</p><p>It starts to cost you when people swap shifts, when availability changes every week, or when the file has three versions. The time goes into checking: is this the latest copy, does this swap put someone into overtime, who said they could cover Saturday? If that sounds familiar, <a href=\"/pricing\">Relay Free</a> covers up to ten people and imports your spreadsheet.</p>"
+        }
+      },
+      {
+        "type": "rich_text",
+        "fields": {
+          "heading": "When group chat is enough",
+          "body": "<p>A group chat is a good way to reach everyone quickly, and many teams will keep one for that. For swaps and cover requests it is less reliable: the request scrolls away, three people say yes at once, and the manager has to check whether the person who said yes is qualified and not already on 45 hours.</p><p>Relay keeps the conversation for the things it's good at and moves swaps and open shifts into a list with checks. Most teams find the chat gets a lot quieter.</p>"
+        }
+      },
+      {
+        "type": "rich_text",
+        "fields": {
+          "heading": "When an all-in-one HR suite is the better choice",
+          "body": "<p>If you want one system for hiring, onboarding, benefits, payroll and scheduling, and you have someone to run it, a suite can make sense. You get one vendor and one login.</p><p>The trade-off is usually depth and speed. Scheduling is one module among many, so features like swap checks, open-shift offers and live labor costs tend to be simpler, and rollouts take longer. Many of our customers use Relay for scheduling alongside an HR suite and connect the two with the payroll export or our API.</p>"
+        }
+      },
+      {
+        "type": "quote",
+        "fields": {
+          "quote": "We kept our HR system for hiring and payroll and moved scheduling to Relay. The export took an afternoon to set up and payroll has been one file ever since.",
+          "attribution": "Dana Whitcombe",
+          "role": "Site lead, Northgate Fulfillment",
+          "image": "media:avatar-dana-whitcombe.png"
+        }
+      },
+      {
+        "type": "cta_banner",
+        "fields": {
+          "heading": "Bring your spreadsheet",
+          "text": "Import your people and paste last week's schedule. You'll see it in Relay in about ten minutes.",
+          "button_label": "Start free",
+          "button_url": "https://app.relayshifts.example/signup",
+          "background": "primary"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Relay vs spreadsheets, group chat and HR suites",
+    "description": "An honest comparison of four ways to schedule shift teams: Relay, spreadsheets, group chat and all-in-one HR suites, and when each fits.",
+    "og_image": "media:og-compare.png",
+    "og_image_alt": "Relay, spreadsheets, group chat or an all-in-one HR suite? An honest look at when each one is the right tool",
+    "twitter_card": "summary_large_image",
+    "schema_type": "WebPage",
+    "answer": "Spreadsheets suit small teams with stable shifts, and group chat is good for quick messages, but neither checks swaps, availability or overtime. All-in-one HR suites fit organizations that want one system for everything and can spend weeks on rollout. Relay focuses on scheduling: swaps with checks, time off, labor costs and payroll export, set up in an afternoon."
+  }
+}

@@ -1,0 +1,14 @@
+---
+/**
+ * The Loomwork panel after the footer of every demo page: Loomwork's own look whatever the theme, a line saying the
+ * business is fictitious, "Explore Loomwork →", a card per other demo and the project links (markup from the core).
+ */
+import type { Link } from '@/lib/loomwork/content';
+import { DEMO_PANEL_ATTRS, demoPanelHtml } from '@/lib/loomwork/demo';
+interface Props {
+  name: string;
+  moreDemos?: Link[];
+}
+const { name, moreDemos = [] } = Astro.props;
+---
+<section {...DEMO_PANEL_ATTRS} set:html={demoPanelHtml(name, moreDemos)} />

@@ -1,0 +1,25 @@
+{
+  "page_type": "landing-page",
+  "title": "Blog",
+  "fields": {
+    "eyebrow": "Blog",
+    "headline": "Notes from the loom",
+    "subheadline": "Release notes, guides and technical write-ups from the Loomwork project.",
+    "sections": [
+      {
+        "type": "newsletter",
+        "fields": {
+          "heading": "Get new posts by email",
+          "text": "Release notes and the occasional long post, a few times a year."
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Blog | Loomwork",
+    "description": "Release notes, guides and technical write-ups from the Loomwork project, the open-source headless CMS.",
+    "og_image": "media:og-default.png",
+    "og_image_alt": "Blog: Loomwork",
+    "schema_type": "WebPage"
+  }
+}

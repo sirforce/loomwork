@@ -1,0 +1,161 @@
+import { requestSerializer } from './shared/logging/redact.js';
+import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
+import './shared/types/fastify.js'; // Augment Fastify types
+import cors from '@fastify/cors';
+import helmet from '@fastify/helmet';
+
+const DOCS_CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: https:",
+  "font-src 'self' data:",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "frame-ancestors 'self'",
+].join('; ');
+import jwt from '@fastify/jwt';
+import rateLimit from '@fastify/rate-limit';
+import { ApiError } from './shared/errors/api-error.js';
+import sensible from '@fastify/sensible';
+import { getConfig } from './config/index.js';
+import { setupErrorHandler } from './shared/errors/index.js';
+import { requestContextPlugin } from './shared/middleware/index.js';
+import { auditPlugin } from './shared/audit/plugin.js';
+import { privacyPlugin } from './shared/privacy/plugin.js';
+import { registerModules } from './modules/index.js';
+import { monitoringRoutes, metricsPlugin } from './modules/monitoring/index.js';
+import swaggerPlugin from './shared/plugins/swagger.js';
+import { mcpRoutes } from './modules/mcp/mcp.routes.js';
+
+/**
+ * TRUST_PROXY: "true" (trust all), a hop count ("1"), or a comma-separated list
+ * of addresses/CIDRs. Needed behind a load balancer so rate limits see real client IPs.
+ */
+export function trustProxySetting(value: string | undefined): boolean | number | string | undefined {
+  if (!value || value === 'false') return undefined;
+  if (value === 'true') return true;
+  if (/^\d+$/.test(value)) return parseInt(value, 10);
+  return value;
+}
+
+export interface BuildAppOptions {
+  logger?: FastifyServerOptions['logger'];
+}
+
+export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyInstance> {
+  const config = getConfig();
+
+  const baseLogger = options.logger ?? {
+    level: config.logging.level,
+    ...(config.isDevelopment && {
+      transport: {
+        target: 'pino-pretty',
+        options: {
+          colorize: true,
+        },
+      },
+    }),
+  };
+  // Request URLs can carry ?auth_token=: never write tokens to the logs
+  const logger =
+    baseLogger && typeof baseLogger === 'object'
+      ? { ...baseLogger, serializers: { ...(baseLogger as { serializers?: object }).serializers, req: requestSerializer } }
+      : baseLogger;
+
+  const trustProxy = trustProxySetting(process.env.TRUST_PROXY);
+  const serverOptions = {
+    logger: logger as FastifyServerOptions['logger'],
+    ...(trustProxy !== undefined && { trustProxy }),
+    requestIdHeader: 'x-request-id',
+    requestIdLogLabel: 'requestId',
+  } as FastifyServerOptions;
+  const fastify = Fastify(serverOptions);
+
+  // Set up error handling
+  setupErrorHandler(fastify);
+
+  // Register request context
+  await fastify.register(requestContextPlugin);
+
+  // Audit events for mutations, exports and denials (spec 056); registered before any route
+  await fastify.register(auditPlugin);
+
+  // Masked responses for the showcase's read-only visitor (spec 058); registered before any route
+  await fastify.register(privacyPlugin);
+
+  // Register plugins
+  await registerPlugins(fastify, config);
+
+  // Register routes
+  await registerRoutes(fastify);
+
+  return fastify;
+}
+
+async function registerPlugins(
+  fastify: FastifyInstance,
+  config: ReturnType<typeof getConfig>
+): Promise<void> {
+  // CORS
+  await fastify.register(cors, {
+    origin: config.cors.origins,
+    credentials: true,
+  });
+
+  // Security headers
+  await fastify.register(helmet, {
+    contentSecurityPolicy: config.isProduction,
+  });
+
+  // The API reference (Scalar) boots from an inline script and inline styles, which the strict
+  // policy above blocks (blank page). Give /docs its own policy; everything else stays strict.
+  fastify.addHook('onSend', async (request, reply) => {
+    if (request.url === '/docs' || request.url.startsWith('/docs/')) {
+      reply.header('content-security-policy', DOCS_CSP);
+    }
+  });
+
+  // Rate limiting
+  await fastify.register(rateLimit, {
+    max: config.rateLimit.max,
+    timeWindow: config.rateLimit.windowMs,
+    // Thrown as an ApiError so the error handler answers 429 RATE_LIMITED (not 500)
+    errorResponseBuilder: (_request, context) => ApiError.rateLimited(Math.ceil(context.ttl / 1000)),
+  });
+
+  // Sensible defaults (httpErrors, etc.)
+  await fastify.register(sensible);
+
+  // JWT authentication
+  await fastify.register(jwt, {
+    secret: config.jwt.secret,
+  });
+
+  // OpenAPI documentation with Scalar UI
+  await fastify.register(swaggerPlugin);
+}
+
+async function registerRoutes(fastify: FastifyInstance): Promise<void> {
+  // Register monitoring routes (health checks, metrics)
+  await fastify.register(monitoringRoutes);
+
+  // Register metrics plugin for request tracking
+  await fastify.register(metricsPlugin);
+
+  // Register API modules (v2 routes)
+  await fastify.register(registerModules);
+
+  // MCP server for AI agents at /mcp (spec 054), only when MCP_ENABLED=true
+  await fastify.register(mcpRoutes);
+
+  // Root redirect to docs
+  fastify.get('/', {
+    schema: { hide: true },
+  }, async (_request, reply) => {
+    return reply.redirect('/docs');
+  });
+}
+
+export { Fastify };

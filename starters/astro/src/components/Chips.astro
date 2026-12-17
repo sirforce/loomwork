@@ -1,0 +1,22 @@
+---
+import type { Link } from '@/lib/loomwork/content';
+interface Props {
+  links: Link[];
+  small?: boolean;
+  prefix?: string;
+  label?: string;
+}
+const { links, small = false, prefix = '', label } = Astro.props;
+---
+<ul role="list" class={`chips${small ? ' chips--small' : ''}`} aria-label={label}>
+  {
+    links.map((l) => (
+      <li>
+        <a href={l.href}>
+          {prefix}
+          {l.label}
+        </a>
+      </li>
+    ))
+  }
+</ul>

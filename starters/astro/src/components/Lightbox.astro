@@ -1,0 +1,12 @@
+---
+/**
+ * Starts the image lightbox (src/lib/loomwork/lightbox.ts) once per page load. Without JavaScript the links around
+ * images open the full image. `astro:page-load` fires after client-side navigation if you add view transitions.
+ */
+---
+
+<script>
+  import { mountLightbox, scanLightbox } from '@/lib/loomwork/lightbox';
+  mountLightbox();
+  document.addEventListener('astro:page-load', () => scanLightbox());
+</script>

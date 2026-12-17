@@ -1,0 +1,53 @@
+---
+import type { Chrome } from '@/lib/loomwork/page-model';
+import Credits from './Credits.astro';
+import { socialLinksHtml } from '@/lib/loomwork/social';
+import DemoPanel from './DemoPanel.astro';
+interface Props {
+  chrome: Chrome;
+}
+const { chrome } = Astro.props;
+const NAMES: Record<string, string> = { en: 'English', fr: 'Français', de: 'Deutsch', es: 'Español', it: 'Italiano', nl: 'Nederlands', pt: 'Português', ja: '日本語' };
+const languageName = (code: string) => NAMES[code] ?? code.toUpperCase();
+---
+<footer class="site-footer">
+  <div class="container site-footer__inner">
+    <div>
+      <p class="site-footer__name">{chrome.name}</p>
+      {chrome.summary && <p class="muted">{chrome.summary}</p>}
+      {chrome.social?.length ? <Fragment set:html={socialLinksHtml(chrome.social, { className: 'lw-social--footer' })} /> : null}
+      {
+        chrome.languages.length > 1 && (
+          <nav aria-label="Language" class="languages">
+            <ul role="list">
+              {chrome.languages.map((l) => (
+                <li>
+                  <a href={l.href} hreflang={l.locale} lang={l.locale} aria-current={l.current ? 'true' : undefined}>
+                    {languageName(l.locale)}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )
+      }
+    </div>
+    <nav aria-label="Footer">
+      <ul role="list">
+        {chrome.nav.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+      </ul>
+    </nav>
+    {
+      chrome.collections.length > 0 && (
+        <nav aria-label="Browse">
+          <ul role="list">
+            {chrome.collections.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+            <li><a href="/rss.xml">RSS feed</a></li>
+          </ul>
+        </nav>
+      )
+    }
+  </div>
+  <Credits demo={chrome.demo} />
+</footer>
+{chrome.demo && <DemoPanel name={chrome.name} moreDemos={chrome.moreDemos} />}

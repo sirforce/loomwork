@@ -1,0 +1,94 @@
+{
+  "page_type": "guide",
+  "published_at": "2026-09-01T09:00:00.000Z",
+  "title": "Configure shift swaps and approvals",
+  "fields": {
+    "headline": "Configure shift swaps, open shifts and approvals",
+    "summary": "Decide who can swap with whom, which checks a swap must pass, whether you approve each one, and how open shifts are offered and filled.",
+    "audience": "admins",
+    "difficulty": "intermediate",
+    "time_minutes": 20,
+    "hero_image": "media:mock-swap.png",
+    "hero_image_alt": "A Relay swap request with automatic checks and an Approve swap button",
+    "prerequisites": [
+      "Team plan or above",
+      "Account admin or location manager access",
+      "Roles set up for every shift"
+    ],
+    "steps": [
+      {
+        "title": "Turn on swaps for the location",
+        "text": "<p>Go to <strong>Settings → Locations</strong>, choose the location and open <strong>Swaps and open shifts</strong>. Turn on <strong>Allow swaps</strong>. Staff can now offer a shift to coworkers, or trade it for one of theirs.</p>"
+      },
+      {
+        "title": "Choose the checks",
+        "text": "<p>Relay always checks that the person taking the shift holds its role. Choose which other checks apply:</p><ul><li>Weekly hours limit and overtime</li><li>Minimum rest between shifts (for example 10 hours)</li><li>Availability of the person taking the shift</li><li>Minimum staffing for the shift</li><li>Valid certificates for roles that need one</li></ul>",
+        "image": "media:mock-swap.png",
+        "image_alt": "The checks listed on a swap request"
+      },
+      {
+        "title": "Decide who approves",
+        "text": "<p>Under <strong>Approval</strong>, pick one: <strong>Manager approves every swap</strong>, <strong>Auto-approve swaps that pass every check</strong>, or <strong>No approval</strong>. Most teams start with the first and move to auto-approval after a month, once they trust the checks.</p><p>Choose who receives approval requests: all location managers, or a named shift lead.</p>"
+      },
+      {
+        "title": "Set how open shifts are filled",
+        "text": "<p>In the same panel, choose how open shifts work: <strong>First to pick up</strong>, or <strong>Collect offers</strong>, where you choose from the people who offered. With offers, set a deadline after which the shift goes to the first offer automatically.</p><p>Optionally add a premium, such as +$2 an hour, to weekend or late shifts.</p>"
+      },
+      {
+        "title": "Tell your team how it works",
+        "text": "<p>Post a short note in the app (<strong>Messages → New announcement</strong>): how to offer a shift, how quickly you approve, and that a swap isn't final until it shows as approved. Then try one yourself with a test shift.</p>",
+        "image": "media:kitchen-prep.jpg",
+        "image_alt": "A cook preparing food at an open kitchen counter"
+      }
+    ],
+    "tips": "<h3>Troubleshooting</h3><ul><li><strong>Someone can't see an offered shift:</strong> they probably don't hold the role or are unavailable at that time. Check their profile.</li><li><strong>Too many requests to approve:</strong> turn on auto-approval for swaps that pass every check. You still get a daily summary.</li><li><strong>A swap broke a rule you care about:</strong> add that rule as a check. Checks apply to new requests from that moment.</li></ul>",
+    "related_features": [
+      "@features/shift-swaps",
+      "@features/availability"
+    ],
+    "related_guides": [
+      "@page/invite-your-team",
+      "@page/set-availability-and-time-off-rules"
+    ]
+  },
+  "seo": {
+    "title": "How to configure shift swaps and approvals in Relay",
+    "description": "Turn on swaps, choose the checks a swap must pass, decide who approves, and set how open shifts are offered and filled.",
+    "og_image": "media:mock-swap.png",
+    "og_image_alt": "A Relay swap request with automatic checks and an Approve swap button",
+    "twitter_card": "summary_large_image",
+    "schema_type": "HowTo",
+    "answer": "To configure shift swaps in Relay, open the location's Swaps and open shifts settings and turn on swaps. Choose the checks a swap must pass, such as hours, rest and availability, then decide whether managers approve every swap or only those that fail a check. Finally, choose whether open shifts go to the first taker or to offers.",
+    "howto": {
+      "name": "Configure shift swaps, open shifts and approvals",
+      "total_time": "PT20M",
+      "steps": [
+        {
+          "name": "Turn on swaps for the location",
+          "text": "Go to Settings → Locations, choose the location and open Swaps and open shifts. Turn on Allow swaps. Staff can now offer a shift to coworkers, or trade it for one of theirs.",
+          "image": null
+        },
+        {
+          "name": "Choose the checks",
+          "text": "Relay always checks that the person taking the shift holds its role. Choose which other checks apply:Weekly hours limit and overtimeMinimum rest between shifts (for example 10 hours)Availability of the person taking the shiftMinimum staffing for the shiftValid certificates for roles that need one",
+          "image": "media:mock-swap.png"
+        },
+        {
+          "name": "Decide who approves",
+          "text": "Under Approval, pick one: Manager approves every swap, Auto-approve swaps that pass every check, or No approval. Most teams start with the first and move to auto-approval after a month, once they trust the checks.Choose who receives approval requests: all location managers, or a named shift lead.",
+          "image": null
+        },
+        {
+          "name": "Set how open shifts are filled",
+          "text": "In the same panel, choose how open shifts work: First to pick up, or Collect offers, where you choose from the people who offered. With offers, set a deadline after which the shift goes to the first offer automatically.Optionally add a premium, such as +$2 an hour, to weekend or late shifts.",
+          "image": null
+        },
+        {
+          "name": "Tell your team how it works",
+          "text": "Post a short note in the app (Messages → New announcement): how to offer a shift, how quickly you approve, and that a swap isn't final until it shows as approved. Then try one yourself with a test shift.",
+          "image": "media:kitchen-prep.jpg"
+        }
+      ]
+    }
+  }
+}

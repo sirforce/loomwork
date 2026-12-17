@@ -1,0 +1,34 @@
+---
+import type { HeroView } from '@/lib/loomwork/content';
+import Button from './Button.astro';
+import Img from './Img.astro';
+interface Props {
+  hero: HeroView;
+}
+const { hero } = Astro.props;
+---
+<section class={`hero${hero.image ? ' hero--image' : ''}`}>
+  {hero.announcement && <p class="announcement">{hero.announcement}</p>}
+  <div class="container hero__inner">
+    <div class="hero__text">
+      {hero.eyebrow && <p class="eyebrow">{hero.eyebrow}</p>}
+      <h1>{hero.headline}</h1>
+      {hero.subheadline && <p class="lede">{hero.subheadline}</p>}
+      {
+        (hero.primary || hero.secondary) && (
+          <p class="actions">
+            {hero.primary && <Button link={hero.primary} />}
+            {hero.secondary && <Button link={hero.secondary} variant="secondary" />}
+          </p>
+        )
+      }
+    </div>
+    {
+      hero.image && (
+        <div class="hero__media">
+          <Img image={hero.image} eager sizes="(min-width: 1024px) 50vw, 100vw" />
+        </div>
+      )
+    }
+  </div>
+</section>

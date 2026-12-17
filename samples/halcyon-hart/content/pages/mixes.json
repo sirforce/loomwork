@@ -1,0 +1,47 @@
+{
+  "page_type": "landing-page",
+  "title": "Mixes",
+  "fields": {
+    "headline": "Mixes",
+    "subheadline": "Six short previews, from cocktail hour to last call. Press play and keep browsing: the player follows you from page to page.",
+    "hero_image": "media:cover-glass-hour.jpg",
+    "hero_image_alt": "Cover art for Glass Hour: violet rings rippling out over a dark night sky",
+    "sections": [
+      {
+        "type": "mix_list",
+        "fields": {
+          "heading": "All mixes",
+          "anchor": "all",
+          "mixes": [
+            "@mixes/glass-hour",
+            "@mixes/mirrorball-sunday",
+            "@mixes/low-tide",
+            "@mixes/harbour-lights",
+            "@mixes/neon-cassette",
+            "@mixes/afterglow"
+          ]
+        }
+      },
+      {
+        "type": "streaming_embeds",
+        "fields": {
+          "heading": "Also on Spotify and Mixcloud",
+          "anchor": "listen",
+          "intro": "Playlists for every theme night on Spotify, and full-length sets on Mixcloud.",
+          "spotify_url": "https://open.spotify.com/playlist/0000000000000000000000",
+          "spotify_profile_url": "https://open.spotify.com/playlist/0000000000000000000000",
+          "mixcloud_url": "https://www.mixcloud.com/halcyon-hart-example/sunset-session-example/",
+          "mixcloud_profile_url": "https://www.mixcloud.com/halcyon-hart-example/",
+          "note": "Placeholder IDs: Halcyon Hart is fictional, so these players are empty. On your own site, paste your playlist and show URLs into these fields."
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Mixes | Halcyon Hart",
+    "description": "Six short Halcyon Hart mixes: deep house, disco, downtempo, yacht rock, 80s and 90s, and melodic house, with a player that keeps playing.",
+    "og_image": "media:og-mixes.png",
+    "og_image_alt": "Halcyon Hart mixes",
+    "schema_type": "CollectionPage"
+  }
+}

@@ -1,0 +1,95 @@
+{
+  "page_type": "landing-page",
+  "title": "Write for us",
+  "fields": {
+    "headline": "We pay for stories only you could write",
+    "subheadline": "We commission long-form travel stories, photo essays and practical guides from writers and photographers who know a place well.",
+    "hero_image": "media:map-compass.jpg",
+    "hero_image_alt": "An old compass resting on a printed map",
+    "primary_cta_label": "Send a pitch",
+    "primary_cta_url": "mailto:pitches@wayfarerjournal.example",
+    "secondary_cta_label": "Read the FAQ",
+    "secondary_cta_url": "/faq",
+    "sections": [
+      {
+        "type": "rich_text",
+        "fields": {
+          "heading": "What we are looking for",
+          "body": "<p>Stories with a reason to exist. A route you walked, a market you returned to five times, a season most visitors skip. We like specific detail, useful logistics and honest caveats. We do not want listicles, round-ups of famous sights, or stories from trips someone else paid for.</p><ul><li><strong>Stories:</strong> 1,000 to 2,000 words, first person welcome, ending with practical notes.</li><li><strong>Photo essays:</strong> six to twelve images with captions and a short introduction.</li><li><strong>Practical guides:</strong> clear, tested advice on how to do something well.</li></ul>"
+        }
+      },
+      {
+        "type": "feature_grid",
+        "fields": {
+          "heading": "How to pitch",
+          "columns": "3",
+          "items": [
+            {
+              "icon": "media:icon-pen.svg",
+              "title": "Keep it short",
+              "text": "Under 300 words: the story in two sentences, why you, and when you travelled."
+            },
+            {
+              "icon": "media:icon-camera.svg",
+              "title": "Show your pictures",
+              "text": "Photographers: send a link to a small, edited selection, not a whole archive."
+            },
+            {
+              "icon": "media:icon-inbox.svg",
+              "title": "Expect an answer",
+              "text": "We reply to every pitch within three weeks, even when the answer is no."
+            }
+          ]
+        }
+      },
+      {
+        "type": "rich_text",
+        "fields": {
+          "heading": "Terms",
+          "body": "<p>We pay a flat fee per commissioned story and a separate fee per published photograph, agreed in writing before you start. We pay within 30 days of publication. You keep your copyright; we license first publication and archive rights. We do not ask you to write for exposure, and we never ask for free samples beyond your pitch.</p>"
+        }
+      },
+      {
+        "type": "faq_list",
+        "fields": {
+          "heading": "Questions from contributors",
+          "faqs": [
+            "@faqs/how-do-i-pitch-a-story",
+            "@faqs/how-much-do-you-pay",
+            "@faqs/can-i-submit-photographs",
+            "@faqs/do-you-accept-press-trips"
+          ]
+        }
+      },
+      {
+        "type": "cta_banner",
+        "fields": {
+          "heading": "Ready to pitch?",
+          "text": "Send your idea to pitches@wayfarerjournal.example.",
+          "button_label": "Email the editors",
+          "button_url": "mailto:pitches@wayfarerjournal.example",
+          "background": "accent"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Write for Wayfarer Journal",
+    "description": "How to pitch stories, photo essays and practical guides to Wayfarer Journal: what we want, what we pay and how we work with contributors.",
+    "og_image": "media:og-write-for-us.png",
+    "og_image_alt": "Write for Wayfarer Journal: we pay for stories only you could write",
+    "schema_type": "WebPage",
+    "focus_keyword": "write for a travel magazine",
+    "answer": "Wayfarer Journal commissions long-form travel stories, photo essays and practical guides. Send a pitch under 300 words to the editors explaining the story, why you are the right writer and when you travelled. Fees are agreed in writing before work starts, paid within 30 days of publication, and contributors keep their copyright.",
+    "faq": [
+      {
+        "question": "How do I pitch Wayfarer Journal?",
+        "answer": "Email a pitch of under 300 words to pitches@wayfarerjournal.example with the story in two sentences, why you are the person to write it, when you travelled, and two links to published work if you have them."
+      },
+      {
+        "question": "Does Wayfarer Journal pay contributors?",
+        "answer": "Yes. A flat fee per commissioned story and a separate fee per published photograph, agreed before you start and paid within 30 days of publication."
+      }
+    ]
+  }
+}

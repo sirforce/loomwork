@@ -1,0 +1,609 @@
+/*
+ * Site themes (spec 060). Loaded after globals.css. Nothing here applies without a theme: every rule is keyed on
+ * attributes the layout puts on <html> from `settings.site.theme` (src/lib/loomwork/theme.ts):
+ *
+ *   data-lw-theme              the --lw-* custom properties are set (in the page head) → map the stylesheet onto them
+ *   data-theme-header          inline | centered | masthead | minimal
+ *   data-theme-hero            split | full-bleed | editorial | statement
+ *   data-theme-cards           flat | bordered | elevated | overlay
+ *   data-theme-buttons         square | rounded | pill | outline
+ *   data-theme-radius|density  read through --lw-radius* and --lw-density
+ *
+ * The markup never changes. The demo bar and the SAMPLE SITE pill keep Loomwork's yellow whatever the theme.
+ */
+
+/* --- The stylesheet's variables follow the theme ------------------------------------------------------------- */
+html[data-lw-theme] {
+  --bg: var(--lw-bg);
+  --surface: var(--lw-surface);
+  --text: var(--lw-text);
+  --muted: var(--lw-muted);
+  --border: var(--lw-border);
+  --accent: var(--lw-primary);
+  --accent-text: var(--lw-on-primary);
+  --accent-soft: var(--lw-primary-soft);
+  --radius: var(--lw-radius);
+  --font: var(--lw-font-body, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif);
+  --font-heading: var(--lw-font-heading, var(--font));
+}
+
+:where(html[data-lw-theme]) a {
+  color: var(--lw-link);
+}
+
+html[data-lw-theme] :focus-visible {
+  outline-color: var(--lw-focus);
+}
+
+html[data-lw-theme] :is(h1, h2, h3, h4, .brand) {
+  font-weight: var(--lw-heading-weight);
+  letter-spacing: var(--lw-heading-tracking);
+}
+
+/* Primary-coloured text uses the link shade (the primary nudged to AA on the page); :where keeps it overridable */
+html[data-lw-theme] :where(.eyebrow, .button--secondary, .card__title a:hover, .link-button) {
+  color: var(--lw-link);
+}
+
+html[data-lw-theme] .site-nav a:is(:hover, [aria-current='page']) {
+  color: var(--lw-link);
+}
+
+html[data-lw-theme] :is(.lw-error, .lw-required, .shop-view .form-error) {
+  color: var(--lw-danger);
+}
+
+html[data-lw-theme] [aria-invalid='true'] {
+  border-color: var(--lw-danger);
+}
+
+html[data-lw-theme] :is(input, select, textarea) {
+  border-radius: var(--lw-radius-sm);
+}
+
+html[data-lw-theme] :is(.brand__logo, .lw-scale .lw-choice, .product__thumb, .product__thumb img, .cart-line__media img, .lw-alert, .demo-notice--block) {
+  border-radius: var(--lw-radius-sm);
+}
+
+/* The stylesheet's fixed corners follow the theme's radius */
+html[data-lw-theme] :is(.gallery img, .faq, .prose img, .prose pre, .repeater__item, .repeater__image) {
+  border-radius: var(--lw-radius);
+}
+
+/* Pills become the button shape (square themes get square chips and menu buttons) */
+html[data-lw-theme] :is(.nav-toggle, .chips a, .announcement, .product__choice) {
+  border-radius: var(--lw-radius-button);
+}
+
+/* Tags and badges in the theme's accent colour */
+html[data-lw-theme] :is(.tags li, .chips a):not([aria-current]) {
+  border-color: color-mix(in srgb, var(--lw-accent) 45%, var(--lw-border));
+}
+
+/* Loomwork's demo chrome stays Loomwork's: system font, fixed yellow */
+html[data-lw-theme] :is(.demo-banner, .sample-badge) {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  letter-spacing: normal;
+}
+
+/* The Loomwork panel after the footer stays Loomwork's too: its own fonts, colours and focus ring */
+html[data-lw-theme] .lw-demo-panel :is(h2, h3, p, a, span, li) {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  letter-spacing: normal;
+}
+html[data-lw-theme] .lw-demo-panel :is(.lw-demo-panel__title, .lw-demo-panel__name) {
+  color: #fff;
+}
+html[data-lw-theme] .lw-demo-panel .lw-demo-panel__subtitle {
+  letter-spacing: 0.08em;
+}
+html[data-lw-theme] .lw-demo-panel a:focus-visible {
+  outline: 3px solid #ffd60a;
+  outline-offset: 3px;
+}
+
+/* Motion sections stay dark, in the theme's dark palette (ink, paper and glow are set from it) */
+html[data-lw-theme] .lw-motion {
+  --lw-link: var(--lw-glow-link);
+  --lw-focus: var(--lw-glow);
+  --muted: var(--lw-paper-muted);
+  --border: var(--lw-ink-border);
+  --accent: var(--lw-glow);
+  --accent-text: var(--lw-on-glow);
+}
+
+html[data-lw-theme] .lw-motion .button--primary {
+  color: var(--lw-on-glow);
+}
+
+html[data-lw-theme] .lw-motion :is(.lede, .muted) {
+  color: var(--lw-paper-muted);
+}
+
+html[data-lw-theme] .lw-motion a:not(.button) {
+  color: var(--lw-glow-link);
+}
+
+/* --- Density ------------------------------------------------------------------------------------------------- */
+html[data-lw-theme] .section {
+  padding-block: calc(clamp(2.5rem, 6vw, 4.5rem) * var(--lw-density));
+}
+
+html[data-lw-theme] .hero {
+  padding-block: calc(clamp(2.5rem, 7vw, 5rem) * var(--lw-density));
+}
+
+html[data-lw-theme] :is(.cards, .features, .shop-grid) {
+  gap: calc(1.5rem * var(--lw-density));
+}
+
+html[data-lw-theme] .card__body {
+  padding: calc(1.1rem * var(--lw-density)) calc(1.25rem * var(--lw-density)) calc(1.25rem * var(--lw-density));
+}
+
+html[data-theme-density='spacious'] .section__header {
+  margin-bottom: 2.75rem;
+}
+
+html[data-theme-density='spacious'] body {
+  line-height: 1.75;
+}
+
+html[data-theme-density='compact'] body {
+  line-height: 1.55;
+}
+
+/* --- Buttons ------------------------------------------------------------------------------------------------- */
+html[data-lw-theme] :is(.button, .cart__checkout, .languages a, .shop-filter a, .lw-actions button) {
+  border-radius: var(--lw-radius-button);
+}
+
+html[data-lw-theme] .button--primary:hover {
+  background: var(--lw-primary-hover);
+  border-color: var(--lw-primary-hover);
+}
+
+html[data-theme-buttons='square'] .button {
+  letter-spacing: 0.04em;
+}
+
+html[data-theme-buttons='outline'] .button {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.85rem;
+  border-width: 1.5px;
+}
+
+html[data-theme-buttons='outline'] .button--primary {
+  background: transparent;
+  color: var(--lw-link);
+  border-color: currentColor;
+}
+
+html[data-theme-buttons='outline'] .button--primary:hover {
+  background: var(--lw-primary);
+  border-color: var(--lw-primary);
+  color: var(--lw-on-primary);
+}
+
+html[data-theme-buttons='outline'] .button--secondary {
+  border-color: var(--lw-border);
+  color: var(--lw-text);
+}
+
+/* --- Cards --------------------------------------------------------------------------------------------------- */
+html[data-theme-cards='flat'] .card {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  overflow: visible;
+}
+
+html[data-theme-cards='flat'] .card__image {
+  border-radius: var(--lw-radius);
+}
+
+html[data-theme-cards='flat'] .card__body {
+  padding: 0.9rem 0 0;
+}
+
+html[data-theme-cards='flat'] .card:not(:has(.card__image)) {
+  border-top: 2px solid var(--lw-text);
+}
+
+html[data-theme-cards='bordered'] :is(.card, .shop-card) {
+  box-shadow: none;
+  border: 1px solid var(--lw-border);
+  background: var(--lw-bg);
+}
+
+html[data-theme-cards='bordered'] .card:has(a:hover) {
+  border-color: var(--lw-text);
+}
+
+html[data-theme-cards='elevated'] :is(.card, .shop-card) {
+  border: 1px solid transparent;
+  background: var(--lw-surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 6%), 0 14px 32px -12px rgb(0 0 0 / 22%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-theme-cards='elevated'] .card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  html[data-theme-cards='elevated'] .card:has(a:hover) {
+    transform: translateY(-3px);
+    box-shadow: 0 2px 4px rgb(0 0 0 / 8%), 0 22px 40px -14px rgb(0 0 0 / 30%);
+  }
+}
+
+/* Overlay: the title and summary over the image, on a dark scrim (cards without an image stay bordered) */
+html[data-theme-cards='overlay'] .card {
+  box-shadow: none;
+  border: 1px solid var(--lw-border);
+  background: var(--lw-surface);
+}
+
+html[data-theme-cards='overlay'] .card:has(.card__image) {
+  position: relative;
+  display: grid;
+  border: 0;
+  background: var(--lw-ink);
+  isolation: isolate;
+}
+
+html[data-theme-cards='overlay'] .card:has(.card__image) > * {
+  grid-area: 1 / 1;
+}
+
+html[data-theme-cards='overlay'] .card:has(.card__image) > a {
+  display: block;
+}
+
+html[data-theme-cards='overlay'] .card .card__image {
+  height: 100%;
+  min-height: 19rem;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+}
+
+html[data-theme-cards='overlay'] .card:has(.card__image) .card__body {
+  align-self: end;
+  z-index: 1;
+  padding-top: 5rem;
+  background: linear-gradient(to top, rgb(0 0 0 / 88%), rgb(0 0 0 / 62%) 55%, transparent);
+  pointer-events: none;
+}
+
+html[data-theme-cards='overlay'] .card:has(.card__image) :is(.card__title, .card__title a, .card__summary, .card__meta) {
+  color: #ffffff;
+}
+
+html[data-theme-cards='overlay'] .card:has(.card__image) .card__summary {
+  color: rgb(255 255 255 / 86%);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+
+html[data-theme-cards='overlay'] .card:has(.card__image) .card__title a {
+  pointer-events: auto;
+}
+
+html[data-theme-cards='overlay'] .card:has(.card__image) .card__title a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+html[data-theme-cards='overlay'] .card:has(.card__image) .card__title a:focus-visible {
+  outline: 0;
+}
+
+html[data-theme-cards='overlay'] .card:has(.card__image):focus-within {
+  outline: 3px solid var(--lw-focus);
+  outline-offset: 3px;
+}
+
+/* --- Header (on the responsive header: one row when it fits, else the menu button; see lib/loomwork/nav.ts) -- */
+
+/* Centred and masthead: the wordmark in the middle; the menu on its own row below it, or behind the button (left)
+   with the cart on the right */
+html:is([data-theme-header='centered'], [data-theme-header='masthead']) .site-header__inner {
+  display: grid;
+  grid-template-columns: minmax(44px, 1fr) minmax(0, auto) minmax(44px, 1fr);
+  align-items: center;
+  column-gap: 1rem;
+}
+
+html:is([data-theme-header='centered'], [data-theme-header='masthead']) .brand {
+  grid-column: 2;
+  grid-row: 1;
+  margin-right: 0;
+  justify-content: center;
+  text-align: center;
+}
+
+html:is([data-theme-header='centered'], [data-theme-header='masthead']) .nav-toggle {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: start;
+}
+
+html:is([data-theme-header='centered'], [data-theme-header='masthead']) .cart-link {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+}
+
+html:is([data-theme-header='centered'], [data-theme-header='masthead']) .site-header:not([data-nav-open]) .site-nav {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  justify-content: center;
+}
+
+html[data-theme-header='centered'] .brand {
+  font-size: 1.4rem;
+}
+
+html[data-theme-header='centered'] .site-header:not([data-nav-open]) .site-nav {
+  border-top: 1px solid var(--lw-border);
+}
+
+html[data-theme-header='centered'] .site-nav ul {
+  gap: 0 1rem;
+}
+
+/* Masthead: a large wordmark between rules, magazine style, the menu in small capitals. Not sticky. */
+html[data-theme-header='masthead'] .site-header {
+  position: relative;
+  border-bottom: 3px double var(--lw-text);
+}
+
+html[data-theme-header='masthead'] .site-header__inner {
+  padding-top: 0.5rem;
+}
+
+html[data-theme-header='masthead'] .brand {
+  font-size: clamp(1.25rem, 4.5vw, 3.25rem);
+  letter-spacing: -0.02em;
+  padding-block: 0.25rem 0.5rem;
+}
+
+html[data-theme-header='masthead'] .site-header:not([data-nav-open]) .site-nav {
+  border-top: 1px solid var(--lw-text);
+}
+
+html[data-theme-header='masthead'] .site-header:not([data-nav-open]) .site-nav a {
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding-inline: 0.85rem;
+}
+
+/* Minimal: the wordmark and the menu button at every width; the menu opens as a list in large type */
+html[data-theme-header='minimal'] .site-header {
+  --nav-toggle-display: inline-flex;
+  --nav-menu-display: none;
+  border-bottom-color: transparent;
+}
+
+html[data-theme-header='minimal'] .brand {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+html[data-theme-header='minimal'] .nav-toggle {
+  border-color: var(--lw-text);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+html[data-theme-header='minimal'] .site-header[data-nav-open] .site-nav {
+  border-bottom-color: var(--lw-text);
+}
+
+html[data-theme-header='minimal'] .site-header[data-nav-open] .site-nav a {
+  font-family: var(--font-heading);
+  font-size: clamp(1.35rem, 3vw, 2rem);
+  font-weight: var(--lw-heading-weight);
+}
+
+/* Small phones: the centred wordmark gets smaller rather than crowding the buttons */
+@media (max-width: 40rem) {
+  html:is([data-theme-header='centered'], [data-theme-header='masthead']) .site-header__inner {
+    column-gap: 0.5rem;
+  }
+
+  html:is([data-theme-header='centered'], [data-theme-header='masthead']) .brand {
+    font-size: clamp(0.95rem, 4.2vw, 1.15rem);
+    gap: 0.5rem;
+    line-height: 1.15;
+  }
+
+  html:is([data-theme-header='centered'], [data-theme-header='masthead']) .brand__logo {
+    width: 32px;
+    height: 32px;
+  }
+}
+
+/* --- Hero ---------------------------------------------------------------------------------------------------- */
+
+/* Full bleed: the image fills the hero behind the text, under a scrim */
+html[data-theme-hero='full-bleed'] .hero--image {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: end;
+  min-height: clamp(26rem, 74vh, 46rem);
+  padding-block: clamp(3rem, 9vw, 6rem);
+  background: var(--lw-ink);
+  border-bottom: 0;
+  overflow: hidden;
+}
+
+html[data-theme-hero='full-bleed'] .hero--image .hero__inner {
+  grid-template-columns: minmax(0, 46rem);
+}
+
+html[data-theme-hero='full-bleed'] .hero--image .hero__media {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+html[data-theme-hero='full-bleed'] .hero--image .hero__media :is(a, picture) {
+  display: block;
+  height: 100%;
+}
+
+html[data-theme-hero='full-bleed'] .hero--image .hero__media img {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: 0;
+  object-fit: cover;
+}
+
+html[data-theme-hero='full-bleed'] .hero--image .hero__media::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to top, rgb(0 0 0 / 82%), rgb(0 0 0 / 45%) 55%, rgb(0 0 0 / 20%)),
+    linear-gradient(to right, rgb(0 0 0 / 45%), transparent 70%);
+}
+
+html[data-theme-hero='full-bleed'] .hero--image :is(.hero__text, .hero__text h1) {
+  color: #ffffff;
+}
+
+html[data-theme-hero='full-bleed'] .hero--image .hero__text h1 {
+  font-size: clamp(2.4rem, 6vw, 4.75rem);
+  line-height: 1.02;
+  text-shadow: 0 2px 24px rgb(0 0 0 / 35%);
+}
+
+html[data-theme-hero='full-bleed'] .hero--image :is(.lede, .eyebrow) {
+  color: rgb(255 255 255 / 88%);
+}
+
+html[data-theme-hero='full-bleed'] .hero--image .button--primary {
+  background: var(--lw-glow);
+  border-color: var(--lw-glow);
+  color: var(--lw-on-glow);
+}
+
+html[data-theme-hero='full-bleed'][data-theme-buttons='outline'] .hero--image .button--primary {
+  background: transparent;
+  border-color: #ffffff;
+  color: #ffffff;
+}
+
+html[data-theme-hero='full-bleed'][data-theme-buttons='outline'] .hero--image .button--primary:hover {
+  background: #ffffff;
+  color: #111111;
+}
+
+html[data-theme-hero='full-bleed'] .hero--image .button--secondary {
+  color: #ffffff;
+  border-color: #ffffff;
+}
+
+html[data-theme-hero='full-bleed'] .hero--image .announcement {
+  position: relative;
+  z-index: 1;
+  margin-top: 0;
+  background: rgb(255 255 255 / 14%);
+  color: #ffffff;
+}
+
+/* Editorial: large type, then a wide photograph under a rule */
+html[data-theme-hero='editorial'] .hero {
+  background: var(--lw-bg);
+  border-bottom: 0;
+}
+
+html[data-theme-hero='editorial'] .hero__inner,
+html[data-theme-hero='editorial'] .hero--image .hero__inner {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+}
+
+html[data-theme-hero='editorial'] .hero__text {
+  max-width: 54rem;
+}
+
+html[data-theme-hero='editorial'] .hero h1 {
+  font-size: clamp(2.5rem, 6.5vw, 5.25rem);
+  line-height: 1.04;
+}
+
+html[data-theme-hero='editorial'] .hero .eyebrow {
+  color: var(--lw-text);
+  border-top: 2px solid var(--lw-text);
+  padding-top: 0.75rem;
+  display: inline-block;
+}
+
+html[data-theme-hero='editorial'] .hero .lede {
+  font-size: clamp(1.15rem, 2vw, 1.4rem);
+  max-width: 42rem;
+}
+
+html[data-theme-hero='editorial'] .hero__media {
+  border-top: 1px solid var(--lw-border);
+  padding-top: 1.25rem;
+}
+
+html[data-theme-hero='editorial'] .hero__media img {
+  aspect-ratio: 21 / 9;
+}
+
+/* Statement: oversized type; the image a smaller companion */
+html[data-theme-hero='statement'] .hero {
+  background: var(--lw-bg);
+}
+
+html[data-theme-hero='statement'] .hero h1 {
+  font-size: clamp(2.5rem, 5.5vw + 0.5rem, 5.75rem);
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+html[data-theme-hero='statement'] .hero .lede {
+  font-size: clamp(1.15rem, 2vw, 1.35rem);
+  max-width: 38rem;
+}
+
+html[data-theme-hero='statement'] .hero--image .hero__inner {
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 0.8fr);
+  align-items: end;
+}
+
+html[data-theme-hero='statement'] .hero__media img {
+  aspect-ratio: 4 / 5;
+}
+
+@media (max-width: 800px) {
+  html[data-theme-hero='statement'] .hero--image .hero__inner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  html[data-theme-hero='statement'] .hero__media img {
+    aspect-ratio: 16 / 10;
+  }
+
+  html[data-theme-hero='editorial'] .hero__media img {
+    aspect-ratio: 4 / 3;
+  }
+}

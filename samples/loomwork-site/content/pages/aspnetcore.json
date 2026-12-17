@@ -1,0 +1,55 @@
+{
+  "page_type": "quick-start",
+  "title": "Start with ASP.NET Core",
+  "fields": {
+    "framework": "@frameworks/aspnetcore",
+    "headline": "Start with ASP.NET Core",
+    "summary": "From an empty folder to a ASP.NET Core site reading Loomwork content, then deployed, in about ten minutes.",
+    "time_minutes": 10,
+    "prerequisites": [
+      "Node.js 20 or later and pnpm",
+      "Docker, for the local Loomwork",
+      "The .NET 8 SDK or later"
+    ],
+    "steps": [
+      {
+        "title": "Scaffold the site",
+        "text": "<p>The scaffolder copies the ASP.NET Core starter into a new folder, makes it a standalone project and writes <code>.env</code> with fresh secrets. <code>--sample</code> picks the content it is set up for; any sample works with any starter.</p>",
+        "command": "npx create-loomwork-site my-site --framework aspnetcore --sample northlight-studio --yes",
+        "command_language": "bash"
+      },
+      {
+        "title": "Start Loomwork with the sample content",
+        "text": "<p>In a checkout of the Loomwork repository, <code>pnpm demo</code> starts the API and Admin UI in Docker, loads the sample set and writes the site's keys to <code>.env.demo</code>. The scaffolder copies them into your <code>.env</code> when it finds that file; otherwise copy <code>LOOMWORK_READ_TOKEN</code> and <code>LOOMWORK_PREVIEW_TOKEN</code> yourself.</p>",
+        "command": "git clone https://github.com/sirforce/loomwork.git\ncd loomwork && pnpm install\npnpm demo northlight-studio",
+        "command_language": "bash"
+      },
+      {
+        "title": "Run the site",
+        "text": "<p>Start the ASP.NET Core dev server and open <a href=\"http://localhost:4300\">http://localhost:4300</a>. Every page you see comes from the API: pages, posts, collections, navigation and the head tags.</p>",
+        "command": "cd my-site\ndotnet run --project src/Loomwork.Starter -f net11.0 --urls http://localhost:4300",
+        "command_language": "bash"
+      },
+      {
+        "title": "Edit content and watch it change",
+        "text": "<p>Open the Admin UI at <a href=\"http://localhost:3961\">http://localhost:3961</a> and sign in with the credentials <code>pnpm demo</code> printed. Change the home page headline, publish, and reload the site. In development the starter reads fresh content on every request.</p>",
+        "command_language": "text"
+      },
+      {
+        "title": "Make it yours",
+        "text": "<p>Change the styles, add page types and collections in the CMS, and generate types for them with <code>npx @loomwork/cli codegen</code>. The starter's <code>AGENTS.md</code> tells your coding agent how the project is laid out.</p>",
+        "command": "npx @loomwork/cli codegen",
+        "command_language": "bash"
+      }
+    ],
+    "deploy": "<p>The starter has a <code>Dockerfile</code> and a <code>railway.json</code>. Set <code>LOOMWORK_API_URL</code>, <code>LOOMWORK_READ_TOKEN</code> and <code>LOOMWORK_WEBHOOK_SECRET</code>, then add a webhook in Loomwork (<strong>Settings → Webhooks</strong>) pointing at <code>https://your-site/api/revalidate</code> with the same secret, so published changes show up straight away. The <a href=\"https://agency.loomwork.link\">agency.loomwork.link</a> demo is deployed exactly this way.</p>",
+    "demo": "@demos/agency"
+  },
+  "seo": {
+    "title": "Start with ASP.NET Core | Loomwork",
+    "description": "Scaffold a ASP.NET Core site on Loomwork, run it against the sample content, edit, see it change and deploy it, in about ten minutes.",
+    "og_image": "media:og-default.png",
+    "og_image_alt": "Start with ASP.NET Core: Loomwork",
+    "schema_type": "HowTo"
+  }
+}

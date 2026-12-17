@@ -1,0 +1,14 @@
+{
+  "name": "@loomwork/marketing-tools",
+  "private": true,
+  "version": "0.0.0",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "description": "Generates the Loomwork social and OG images (SVG source + PNG) from the brand tokens and mark.",
+  "scripts": {
+    "render": "node render-assets.mjs"
+  },
+  "dependencies": {
+    "sharp": "^0.34.5"
+  }
+}

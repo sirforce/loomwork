@@ -1,0 +1,175 @@
+{
+  "page_type": "home",
+  "status": "published",
+  "published_at": "2026-09-01T09:00:00.000Z",
+  "title": "Home",
+  "fields": {
+    "headline": "Brand and digital design for organizations with something to say",
+    "subheadline": "Northlight is a twelve-person design studio in Alder Bay. We help banks, museums, nonprofits, co-ops and software companies explain themselves clearly, in identities, websites, products and signs that hold up in daily use.",
+    "hero_image": "media:studio-desk-window.jpg",
+    "hero_image_alt": "A white desk by a window with a laptop, a desk lamp and a potted plant",
+    "eyebrow": "Independent design studio since 2015",
+    "primary_cta_label": "See our work",
+    "primary_cta_url": "/work",
+    "secondary_cta_label": "Start a project",
+    "secondary_cta_url": "/contact",
+    "sections": [
+      {
+        "type": "client_logos",
+        "fields": {
+          "heading": "Recent clients",
+          "logos": [
+            "media:client-logo-fenwick.png",
+            "media:client-logo-saltmarsh.png",
+            "media:client-logo-kestrel.png",
+            "media:client-logo-common-acre.png",
+            "media:client-logo-brightwater.png",
+            "media:client-logo-ostra.png",
+            "media:client-logo-alder-bay-transit.png",
+            "media:client-logo-quarrylane.png"
+          ],
+          "caption": "Eight of the 86 organizations we have worked with since 2015."
+        }
+      },
+      {
+        "type": "case_study_grid",
+        "fields": {
+          "heading": "Selected work",
+          "intro": "Four recent projects. Each case study covers the problem, how we worked and what changed, with the numbers.",
+          "case_studies": [
+            "@page/fenwick-mutual-rebrand",
+            "@page/alder-bay-transit-map",
+            "@page/brightwater-donation-flow",
+            "@page/quarrylane-design-system"
+          ],
+          "layout": "featured",
+          "cta_label": "All eight case studies",
+          "cta_url": "/work"
+        }
+      },
+      {
+        "type": "service_list",
+        "fields": {
+          "heading": "What we do",
+          "intro": "Six services, usually combined. Every engagement is priced as a fixed fee per phase.",
+          "services": [
+            "@services/brand-strategy",
+            "@services/visual-identity",
+            "@services/websites",
+            "@services/product-design",
+            "@services/design-systems",
+            "@services/packaging-and-wayfinding"
+          ],
+          "show_prices": true
+        }
+      },
+      {
+        "type": "stats",
+        "fields": {
+          "heading": "The studio in numbers",
+          "items": [
+            {
+              "value": "12",
+              "label": "people, all in-house"
+            },
+            {
+              "value": "86",
+              "label": "clients since 2015"
+            },
+            {
+              "value": "4 to 5",
+              "label": "projects at a time, never more"
+            },
+            {
+              "value": "68%",
+              "label": "of our work comes from returning clients and referrals"
+            }
+          ]
+        }
+      },
+      {
+        "type": "process_steps",
+        "fields": {
+          "heading": "How a project runs",
+          "intro": "The same four stages whether we are naming a company or drawing a transit map.",
+          "steps": [
+            {
+              "title": "Listen",
+              "duration": "Weeks 1 to 3",
+              "text": "Interviews with your leadership, staff and customers, an audit of what you already publish, and a look at the data you have. We read your support inbox before we read your brand book.",
+              "output": "Research summary and a list of what has to change"
+            },
+            {
+              "title": "Decide",
+              "duration": "Weeks 3 to 5",
+              "text": "A working session with the people who make the final call. We agree the problem, the audience and what success looks like, in writing, before any design starts.",
+              "output": "One-page brief signed off by your decision-makers"
+            },
+            {
+              "title": "Make",
+              "duration": "Weeks 5 onward",
+              "text": "Two or three directions applied to real materials, then one refined over two rounds. Digital work is built in the browser from week five and tested with real people every two weeks.",
+              "output": "Designs, prototypes and working code"
+            },
+            {
+              "title": "Hand over",
+              "duration": "Final 2 weeks",
+              "text": "Templates, guidelines, a content model and training, so your team can carry on without us. Every project ends with a review of the results three months after launch.",
+              "output": "Guidelines, templates, training and a 3-month review"
+            }
+          ]
+        }
+      },
+      {
+        "type": "testimonial_list",
+        "fields": {
+          "heading": "What clients say",
+          "testimonials": [
+            "@testimonials/delia-ashcombe",
+            "@testimonials/nell-prentiss",
+            "@testimonials/farah-iqbal"
+          ]
+        }
+      },
+      {
+        "type": "image_text",
+        "fields": {
+          "heading": "One long table, four days a week",
+          "body": "<p>We work from a converted rope factory on the Alder Bay waterfront, around one long table. Designers, strategists, writers and developers sit together on every project, so the person who drew the screen is next to the person building it.</p><p>The studio works a four-day week. We have done since 2021, and our projects still finish on time.</p>",
+          "image": "media:desk-notebook-pen.jpg",
+          "image_alt": "A spiral notebook and a pen on a wooden desk beside a closed laptop",
+          "image_position": "right",
+          "cta_label": "About the studio",
+          "cta_url": "/about"
+        }
+      },
+      {
+        "type": "latest_posts",
+        "fields": {
+          "heading": "From the journal",
+          "intro": "Notes on process, design and running a small studio.",
+          "limit": 3
+        }
+      },
+      {
+        "type": "cta_banner",
+        "fields": {
+          "heading": "Have a project in mind?",
+          "text": "Tell us what you are trying to change. We reply to every enquiry within two working days, and book new projects six to eight weeks ahead.",
+          "button_label": "Start a conversation",
+          "button_url": "/contact",
+          "background": "primary"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Northlight Studio: brand and digital design",
+    "description": "A twelve-person design studio in Alder Bay. Brand strategy, identity, websites, product design, design systems and wayfinding.",
+    "og_image": "media:og-home.png",
+    "og_image_alt": "Northlight Studio: brand and digital design for organizations with something to say",
+    "schema_type": "WebPage",
+    "answer": "Northlight Studio is a twelve-person brand and digital design studio in Alder Bay, founded in 2015. We do brand strategy and naming, visual identity, websites, product design, design systems, and packaging and wayfinding. Projects run four to twenty weeks, are priced as fixed fees per phase, and are staffed by the same named team from kickoff to launch.",
+    "focus_keyword": "design studio"
+  }
+}

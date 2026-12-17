@@ -1,0 +1,17 @@
+---
+import type { AuthorView } from '@/lib/loomwork/page-model';
+import Img from './Img.astro';
+interface Props {
+  author: AuthorView;
+  href?: string | null;
+}
+const { author, href } = Astro.props;
+---
+<aside class="author-card" aria-label="Author">
+  {author.image && <Img image={author.image} sizes="80px" class="avatar avatar--large" />}
+  <div>
+    <p class="author-card__name">{href ? <a href={href}>{author.name}</a> : author.name}</p>
+    {author.title && <p class="muted">{author.title}</p>}
+    {author.bio && <p>{author.bio}</p>}
+  </div>
+</aside>

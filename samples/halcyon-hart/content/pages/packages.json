@@ -1,0 +1,54 @@
+{
+  "page_type": "landing-page",
+  "title": "Packages",
+  "fields": {
+    "headline": "Packages and pricing",
+    "subheadline": "Three packages with clear starting prices, and add-ons for lighting, an MC, live sax, ceremony sound and extra hours.",
+    "hero_image": "media:package-wedding.jpg",
+    "hero_image_alt": "Illustration of string lights over a dance floor with two rings glowing in amber",
+    "primary_cta_label": "Build your estimate",
+    "primary_cta_url": "/booking",
+    "sections": [
+      {
+        "type": "pricing_packages",
+        "fields": {
+          "heading": "Packages",
+          "anchor": "packages",
+          "packages": [
+            "@packages/whole-day",
+            "@packages/brand-night",
+            "@packages/house-party"
+          ],
+          "add_ons": [
+            "@add-ons/lighting",
+            "@add-ons/mc",
+            "@add-ons/live-sax",
+            "@add-ons/ceremony",
+            "@add-ons/extra-hour"
+          ],
+          "note": "Prices include travel in Lumen County and sales tax. A 25 percent deposit holds your date.",
+          "cta_label": "Check your date and build an estimate",
+          "cta_url": "/booking"
+        }
+      },
+      {
+        "type": "faq_list",
+        "fields": {
+          "heading": "Booking questions",
+          "faqs": [
+            "@faqs/deposit",
+            "@faqs/how-far-ahead",
+            "@faqs/travel"
+          ]
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Packages and pricing | Halcyon Hart",
+    "description": "Halcyon Hart packages: weddings from $3,192, brand nights from $2,527 and house parties from $1,596, with lighting, MC and live sax add-ons.",
+    "og_image": "media:og-packages.png",
+    "og_image_alt": "Halcyon Hart packages",
+    "schema_type": "WebPage"
+  }
+}

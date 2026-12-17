@@ -1,0 +1,16 @@
+---
+/** /demo: where buy, book and sign-up buttons lead on demo sites. Not indexed. */
+import Base from '@/layouts/Base.astro';
+import SiteDoc from '@/components/SiteDoc.astro';
+import { demo, demoLinks, getIndex } from '@/lib/cms';
+import { DEMO_PATH } from '@/lib/loomwork/demo';
+import { demoDoc } from '@/lib/loomwork/privacy';
+import { siteChrome, siteSeo } from '@/lib/loomwork/site-pages';
+
+const index = await getIndex();
+---
+<Base seo={siteSeo(index, { title: 'This is a demo site', path: DEMO_PATH, demo, noindex: true })} chrome={siteChrome(index, DEMO_PATH, demo, demoLinks)}>
+  <SiteDoc doc={demoDoc(index.name)}>
+    <p><a class="button button--primary" href="/">Back to the home page</a></p>
+  </SiteDoc>
+</Base>

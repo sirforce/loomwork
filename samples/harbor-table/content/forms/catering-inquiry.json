@@ -1,0 +1,280 @@
+{
+  "name": "Catering and private events",
+  "description": "Inquiries for private dinners, weddings and catering, with an estimate and routing for large parties.",
+  "status": "published",
+  "definition": {
+    "version": 1,
+    "layout": "steps",
+    "fields": [
+      {
+        "key": "demo_notice",
+        "type": "statement",
+        "text": "This is a demo of Loomwork. Harbor Table is a fictional restaurant: the products and services here are not real, and nothing you send is ordered or booked. Messages go to the Loomwork team."
+      },
+      {
+        "key": "event_type",
+        "type": "single_choice",
+        "label": "What are you planning?",
+        "required": true,
+        "options": [
+          {
+            "value": "private_dinner",
+            "label": "Private dinner in the Chart Room",
+            "score": 10
+          },
+          {
+            "value": "wedding",
+            "label": "Wedding or rehearsal dinner",
+            "score": 20
+          },
+          {
+            "value": "corporate",
+            "label": "Company event",
+            "score": 15
+          },
+          {
+            "value": "catering",
+            "label": "Catering at your venue",
+            "score": 10
+          }
+        ]
+      },
+      {
+        "key": "event_date",
+        "type": "date",
+        "label": "Date",
+        "required": true,
+        "width": "half"
+      },
+      {
+        "key": "start_time",
+        "type": "time",
+        "label": "Start time",
+        "width": "half"
+      },
+      {
+        "key": "guests",
+        "type": "number",
+        "label": "Number of guests",
+        "required": true,
+        "validation": {
+          "min": 6,
+          "max": 300
+        },
+        "width": "half",
+        "score": "value"
+      },
+      {
+        "key": "per_person",
+        "type": "number",
+        "label": "Budget per guest (USD)",
+        "required": true,
+        "validation": {
+          "min": 25,
+          "max": 500
+        },
+        "width": "half",
+        "help": "Our set menus start at 65 per guest."
+      },
+      {
+        "key": "estimate",
+        "type": "calculation",
+        "label": "Estimated total (USD)",
+        "formula": "round({guests} * {per_person}, 0)",
+        "decimals": 0
+      },
+      {
+        "key": "dietary",
+        "type": "multi_choice",
+        "label": "Dietary needs in the group",
+        "options": [
+          {
+            "value": "vegetarian",
+            "label": "Vegetarian"
+          },
+          {
+            "value": "vegan",
+            "label": "Vegan"
+          },
+          {
+            "value": "gluten_free",
+            "label": "Gluten free"
+          },
+          {
+            "value": "shellfish",
+            "label": "Shellfish allergy"
+          }
+        ]
+      },
+      {
+        "key": "details",
+        "type": "long_text",
+        "label": "Tell us about the occasion"
+      },
+      {
+        "key": "name",
+        "type": "short_text",
+        "label": "Your name",
+        "required": true,
+        "width": "half"
+      },
+      {
+        "key": "email",
+        "type": "email",
+        "label": "Email",
+        "required": true,
+        "width": "half"
+      },
+      {
+        "key": "phone",
+        "type": "phone",
+        "label": "Phone",
+        "width": "half"
+      },
+      {
+        "key": "chef_notes",
+        "type": "long_text",
+        "label": "Kitchen notes",
+        "admin_only": true
+      }
+    ],
+    "steps": [
+      {
+        "id": "event",
+        "title": "Your event",
+        "fields": [
+          "demo_notice",
+          "event_type",
+          "event_date",
+          "start_time"
+        ]
+      },
+      {
+        "id": "guests",
+        "title": "Guests and budget",
+        "fields": [
+          "guests",
+          "per_person",
+          "estimate",
+          "dietary",
+          "details"
+        ]
+      },
+      {
+        "id": "contact",
+        "title": "How to reach you",
+        "fields": [
+          "name",
+          "email",
+          "phone",
+          "chef_notes"
+        ]
+      }
+    ],
+    "endings": [
+      {
+        "id": "large",
+        "title": "Thank you, {name}!",
+        "message": "For {guests} guests on {event_date} our events team would reply within a day with menus and room options. (Harbor Table is a demo: nothing is booked.)",
+        "when": {
+          "all": [
+            {
+              "field": "guests",
+              "op": "gte",
+              "value": 40
+            }
+          ]
+        }
+      },
+      {
+        "id": "thanks",
+        "title": "Thank you, {name}!",
+        "message": "We would reply within two days with a menu for {guests} guests. (Harbor Table is a demo: nothing is booked.)"
+      }
+    ]
+  },
+  "settings": {
+    "workflow": {
+      "statuses": [
+        "new",
+        "quoted",
+        "confirmed",
+        "done"
+      ],
+      "dispositions": [
+        "booked",
+        "declined",
+        "no_reply"
+      ]
+    },
+    "pipeline": {
+      "steps": [
+        {
+          "id": "route",
+          "name": "Large parties",
+          "type": "branch",
+          "config": {
+            "paths": [
+              {
+                "name": "40 guests or more",
+                "when": {
+                  "field": "guests",
+                  "op": "gte",
+                  "value": 40
+                },
+                "goto": "large"
+              }
+            ],
+            "otherwise": "small"
+          }
+        },
+        {
+          "id": "large",
+          "name": "Events team",
+          "type": "update",
+          "config": {
+            "tags_add": [
+              "large-party"
+            ],
+            "due_in_hours": 24
+          }
+        },
+        {
+          "id": "assign-large",
+          "name": "Assign to the events lead",
+          "type": "assign",
+          "config": {
+            "to": "events@harbortable.example"
+          },
+          "next": "notify"
+        },
+        {
+          "id": "small",
+          "name": "Front of house",
+          "type": "assign",
+          "config": {
+            "round_robin": [
+              "maren@harbortable.example",
+              "theo@harbortable.example"
+            ]
+          }
+        },
+        {
+          "id": "notify",
+          "name": "Notify",
+          "type": "notify",
+          "config": {
+            "to": [],
+            "subject": "Event inquiry: {event_type} for {guests} on {event_date} (about {estimate} USD)",
+            "body": "{all_fields}\n\nLead score: {score}"
+          }
+        }
+      ]
+    },
+    "spam": {
+      "min_seconds": 3
+    },
+    "save_and_continue": true,
+    "partial_entries": true
+  }
+}

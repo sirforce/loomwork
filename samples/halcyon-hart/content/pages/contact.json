@@ -1,0 +1,51 @@
+{
+  "page_type": "contact-page",
+  "title": "Contact",
+  "fields": {
+    "headline": "Say hello",
+    "intro": "For bookings use the booking form: it checks your date. For everything else, write here.",
+    "email": "hello@halcyonhart.example",
+    "phone": "+1 555 0137",
+    "address": "41 Kiln Street, Studio 3, Lumen Bay",
+    "hours": "Replies within 24 hours, Monday to Friday",
+    "form_heading": "Send a message",
+    "form_intro": "Press, collaborations and questions.",
+    "form_topics": [
+      "Press",
+      "Collaboration",
+      "Something else"
+    ],
+    "sections": [
+      {
+        "type": "social_links",
+        "fields": {
+          "heading": "Elsewhere",
+          "links": [
+            {
+              "platform": "instagram",
+              "label": "@halcyonhart on Instagram (example)",
+              "url": "https://instagram.example/halcyonhart"
+            },
+            {
+              "platform": "mixcloud",
+              "label": "Mixes on Mixcloud (example)",
+              "url": "https://mixcloud.example/halcyonhart"
+            },
+            {
+              "platform": "newsletter",
+              "label": "Join the newsletter",
+              "url": "/forms/newsletter"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Contact | Halcyon Hart",
+    "description": "Contact Halcyon Hart for press, collaborations and questions. For bookings, use the booking form: it checks your date first.",
+    "og_image": "media:og-contact.png",
+    "og_image_alt": "Contact Halcyon Hart",
+    "schema_type": "ContactPage"
+  }
+}

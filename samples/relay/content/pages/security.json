@@ -1,0 +1,78 @@
+{
+  "page_type": "landing-page",
+  "title": "Security",
+  "fields": {
+    "headline": "How we protect your team's data",
+    "subheadline": "Relay holds names, phone numbers, schedules, pay rates and hours worked. Here is how we keep that information safe, who can see it and what you control.",
+    "hero_image": "media:warehouse-floor.jpg",
+    "hero_image_alt": "A wide warehouse floor with rows of stacked containers",
+    "primary_cta_label": "Request our security pack",
+    "primary_cta_url": "/contact",
+    "secondary_cta_label": "Read the FAQ",
+    "secondary_cta_url": "/faq",
+    "sections": [
+      {
+        "type": "feature_grid",
+        "fields": {
+          "heading": "The short version",
+          "columns": "3",
+          "items": [
+            { "icon": "media:icon-lock.svg", "title": "Encrypted everywhere", "text": "TLS 1.2 or higher in transit, AES-256 at rest, including backups.", "link_url": "/security" },
+            { "icon": "media:icon-shield.svg", "title": "Audited every year", "text": "An independent auditor reviews our controls annually. The report is available under NDA.", "link_url": "/contact" },
+            { "icon": "media:icon-globe.svg", "title": "US or EU hosting", "text": "Data stays in the region you choose. EU residency is available on Enterprise.", "link_url": "/pricing" },
+            { "icon": "media:icon-users.svg", "title": "Least access", "text": "Roles limit who sees pay rates, timesheets and personal details.", "link_url": "/features/permissions-and-sso" },
+            { "icon": "media:icon-check.svg", "title": "Single sign-on", "text": "SAML on Business and Enterprise, SCIM provisioning on Enterprise.", "link_url": "/features/permissions-and-sso" },
+            { "icon": "media:icon-layers.svg", "title": "Hourly backups", "text": "Kept for 35 days and copied to a second region for recovery." }
+          ]
+        }
+      },
+      {
+        "type": "rich_text",
+        "fields": {
+          "heading": "Infrastructure",
+          "body": "<p>Relay runs on a major cloud provider in two regions in the United States, with an option for two regions in the European Union. Production systems sit in private networks; only a small on-call team can reach them, through single sign-on with hardware security keys, and every session is logged.</p><p>We test restores from backup every month and run a full disaster recovery exercise twice a year. Our recovery targets are four hours (time to restore) and one hour (maximum data loss).</p>"
+        }
+      },
+      {
+        "type": "rich_text",
+        "fields": {
+          "heading": "Your data, your control",
+          "body": "<ul><li><strong>Export:</strong> admins can export people, schedules, timesheets, time off and the audit log as CSV at any time.</li><li><strong>Deletion:</strong> when you close your account we keep data for 30 days, then delete it from production and backups within a further 60 days.</li><li><strong>Personal data:</strong> we only collect what scheduling needs. Staff can see and correct their own details in the app.</li><li><strong>Subprocessors:</strong> we publish the list of providers that process data on our behalf and give 30 days' notice of changes.</li><li><strong>Agreements:</strong> a standard data processing agreement is available on every paid plan; Enterprise customers can negotiate their own.</li></ul>"
+        }
+      },
+      {
+        "type": "rich_text",
+        "fields": {
+          "heading": "How we build and run Relay",
+          "body": "<p>Every change to Relay is reviewed by a second engineer and tested automatically before release. Dependencies are scanned daily. An outside firm tests the application and API every year, and we fix high-severity findings within 30 days.</p><p>Employees complete security training when they join and every year after. Access to customer data is granted per support ticket, expires automatically and is recorded.</p><p>Found a vulnerability? Email <a href=\"mailto:security@relayshifts.example\">security@relayshifts.example</a>. We reply within two working days and don't take action against good-faith research.</p>"
+        }
+      },
+      {
+        "type": "faq_list",
+        "fields": {
+          "heading": "Security questions",
+          "faqs": ["@faqs/where-is-my-data-stored", "@faqs/do-you-support-sso", "@faqs/can-we-export-our-data"]
+        }
+      },
+      {
+        "type": "cta_banner",
+        "fields": {
+          "heading": "Doing a vendor review?",
+          "text": "We'll send our security overview, audit report (under NDA), subprocessor list and a completed standard questionnaire.",
+          "button_label": "Request the security pack",
+          "button_url": "/contact",
+          "background": "dark"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Security and data protection | Relay",
+    "description": "How Relay protects your team's data: encryption, annual audits, US or EU hosting, single sign-on, hourly backups and your control over exports.",
+    "og_image": "media:og-security.png",
+    "og_image_alt": "Relay security: how we protect your team's data",
+    "twitter_card": "summary_large_image",
+    "schema_type": "WebPage",
+    "answer": "Relay encrypts data in transit and at rest, is independently audited every year and hosts data in the US or, on Enterprise, the EU. Roles limit who sees pay rates and personal details, Business and Enterprise support single sign-on, backups run hourly, and admins can export all their data at any time."
+  }
+}

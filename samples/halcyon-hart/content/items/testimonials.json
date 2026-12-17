@@ -1,0 +1,97 @@
+[
+  {
+    "id": "mara-and-tobi",
+    "fields": {
+      "quote": "Our grandparents were dancing to house music at midnight. Nobody believes us, but there are videos.",
+      "name": "Mara and Tobi",
+      "role": "Married at Wrenfield Barn",
+      "organisation": "",
+      "event_type": "wedding",
+      "slug": "mara-and-tobi",
+      "sort_order": 1
+    },
+    "seo": {
+      "title": "Mara and Tobi on Halcyon Hart",
+      "description": "“Our grandparents were dancing to house music at midnight. Nobody believes us, but there are videos.” Mara and Tobi, Married at Wrenfield.",
+      "og_image": "media:og-about.png",
+      "og_image_alt": "What people say about Halcyon Hart",
+      "schema_type": "Review"
+    }
+  },
+  {
+    "id": "ines-okafor",
+    "fields": {
+      "quote": "Three sets around a keynote, a reveal cued to the second, and the roof was dancing by nine. We have booked the next two launches.",
+      "name": "Ines Okafor",
+      "role": "Head of events",
+      "organisation": "Northfield Athletic (fictional)",
+      "event_type": "corporate",
+      "slug": "ines-okafor",
+      "sort_order": 2
+    },
+    "seo": {
+      "title": "Ines Okafor on Halcyon Hart",
+      "description": "“Three sets around a keynote, a reveal cued to the second, and the roof was dancing by nine. We have booked the next two launches.” Ines Okafor, Head of.",
+      "og_image": "media:og-about.png",
+      "og_image_alt": "What people say about Halcyon Hart",
+      "schema_type": "Review"
+    }
+  },
+  {
+    "id": "dev-calloway",
+    "fields": {
+      "quote": "Halcyon asked better questions about my dad than I did. The yacht rock hour was the best part of his birthday.",
+      "name": "Dev Calloway",
+      "role": "Hosted a 60th birthday",
+      "organisation": "",
+      "event_type": "private_party",
+      "slug": "dev-calloway",
+      "sort_order": 3
+    },
+    "seo": {
+      "title": "Dev Calloway on Halcyon Hart",
+      "description": "“Halcyon asked better questions about my dad than I did. The yacht rock hour was the best part of his birthday.” Dev Calloway, Hosted a 60th.",
+      "og_image": "media:og-about.png",
+      "og_image_alt": "What people say about Halcyon Hart",
+      "schema_type": "Review"
+    }
+  },
+  {
+    "id": "priya-santangelo",
+    "fields": {
+      "quote": "The easiest supplier I work with: on time, quiet during speeches, and the floor is full when I look up.",
+      "name": "Priya Santangelo",
+      "role": "Wedding planner",
+      "organisation": "Santangelo Weddings (fictional)",
+      "event_type": "wedding",
+      "slug": "priya-santangelo",
+      "sort_order": 4
+    },
+    "seo": {
+      "title": "Priya Santangelo on Halcyon Hart",
+      "description": "“The easiest supplier I work with: on time, quiet during speeches, and the floor is full when I look up.” Priya Santangelo, Wedding.",
+      "og_image": "media:og-about.png",
+      "og_image_alt": "What people say about Halcyon Hart",
+      "schema_type": "Review"
+    }
+  },
+  {
+    "id": "lantern-works",
+    "fields": {
+      "quote": "Our busiest Saturday of the year, every year Halcyon plays.",
+      "name": "Ruth Abernethy",
+      "role": "Programmer",
+      "organisation": "The Lantern Works (fictional)",
+      "event_type": "club_night",
+      "slug": "lantern-works",
+      "sort_order": 5
+    },
+    "seo": {
+      "title": "Ruth Abernethy on Halcyon Hart",
+      "description": "“Our busiest Saturday of the year, every year Halcyon plays.” Ruth Abernethy,.",
+      "og_image": "media:og-about.png",
+      "og_image_alt": "What people say about Halcyon Hart",
+      "schema_type": "Review"
+    }
+  }
+]

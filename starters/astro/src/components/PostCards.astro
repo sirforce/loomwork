@@ -1,0 +1,27 @@
+---
+import type { PostCard } from '@/lib/loomwork/page-model';
+import Img from './Img.astro';
+interface Props {
+  posts: PostCard[];
+}
+const { posts } = Astro.props;
+---
+<ul class="cards" role="list">
+  {
+    posts.map((p) => (
+      <li class="card">
+        {p.image && <Img image={p.image} sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" class="card__image" />}
+        <div class="card__body">
+          <h3 class="card__title">
+            <a href={p.href}>{p.title}</a>
+          </h3>
+          {p.summary && <p class="card__summary">{p.summary}</p>}
+          <p class="card__meta muted">
+            {p.iso && <time datetime={p.iso}>{p.date}</time>}
+            {p.author && <span> · {p.author}</span>}
+          </p>
+        </div>
+      </li>
+    ))
+  }
+</ul>

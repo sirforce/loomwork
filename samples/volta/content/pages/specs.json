@@ -1,0 +1,128 @@
+{
+  "page_type": "landing-page",
+  "title": "Specifications",
+  "fields": {
+    "eyebrow": "Specifications",
+    "headline": "Every number behind the Volta One",
+    "subheadline": "Motor, battery, frame, drivetrain, brakes and lights. Open a group for the full table.",
+    "hero_image": "media:colour-graphite.webp",
+    "hero_image_alt": "The Volta One in Graphite, side on",
+    "primary_cta_label": "Pre-order",
+    "primary_cta_url": "/pre-order",
+    "sections": [
+      {
+        "type": "counters",
+        "fields": {
+          "heading": "The numbers",
+          "items": [
+            {
+              "value": 120,
+              "suffix": "km",
+              "label": "Range in Eco",
+              "note": "Up to; 90 km in Tour"
+            },
+            {
+              "value": 32,
+              "suffix": "km/h",
+              "label": "Top assisted speed",
+              "note": "Class 3; 25 km/h setting"
+            },
+            {
+              "value": 21.4,
+              "decimals": 1,
+              "suffix": "kg",
+              "label": "Weight with battery",
+              "note": "Size M"
+            },
+            {
+              "value": 85,
+              "suffix": "Nm",
+              "label": "Motor torque",
+              "note": "Mid-drive with torque sensor"
+            }
+          ]
+        }
+      },
+      {
+        "type": "exploded_view",
+        "fields": {
+          "heading": "Six parts, one line",
+          "intro": "Scroll to take the Volta One apart. Each part was designed to come out in one move, so a workshop can service it in minutes.",
+          "canvas_width": 1400,
+          "canvas_height": 960,
+          "layers": [
+            {
+              "image": "media:explode-wheel-rear.webp",
+              "label": "Rear wheel",
+              "note": "Cast six-spoke wheel, 27.5 × 2.2 in puncture-resistant tyre",
+              "offset_x": -10.3,
+              "offset_y": 0,
+              "anchor_x": 25.1,
+              "anchor_y": 82.2
+            },
+            {
+              "image": "media:explode-frame.webp",
+              "label": "Frame",
+              "note": "Hydroformed aluminium in one continuous arc",
+              "offset_x": 0,
+              "offset_y": -9.4,
+              "anchor_x": 50.4,
+              "anchor_y": 40
+            },
+            {
+              "image": "media:explode-battery.webp",
+              "label": "Battery",
+              "note": "540 Wh, slides out with one turn of the key",
+              "offset_x": 6.4,
+              "offset_y": 9.4,
+              "anchor_x": 57.6,
+              "anchor_y": 48.7
+            },
+            {
+              "image": "media:explode-motor.webp",
+              "label": "Motor",
+              "note": "85 Nm mid-drive with a torque sensor",
+              "offset_x": 2.6,
+              "offset_y": 20,
+              "anchor_x": 44.6,
+              "anchor_y": 71.8
+            },
+            {
+              "image": "media:explode-drivetrain.webp",
+              "label": "Drivetrain",
+              "note": "Carbon belt and a sealed five-speed hub",
+              "offset_x": -7.7,
+              "offset_y": 12.5,
+              "anchor_x": 36.5,
+              "anchor_y": 71.6
+            },
+            {
+              "image": "media:explode-wheel-front.webp",
+              "label": "Front wheel",
+              "note": "180 mm hydraulic disc brakes, front and rear",
+              "offset_x": 10.3,
+              "offset_y": 0,
+              "anchor_x": 74.9,
+              "anchor_y": 82.2
+            }
+          ]
+        }
+      },
+      {
+        "type": "rich_text",
+        "fields": {
+          "heading": "At a glance",
+          "body": "<table><tbody><tr><th scope=\"row\">Motor</th><td>85 Nm mid-drive, torque sensor</td></tr><tr><th scope=\"row\">Battery</th><td>540 Wh, removable</td></tr><tr><th scope=\"row\">Range</th><td>Up to 120 km</td></tr><tr><th scope=\"row\">Drive</th><td>Carbon belt, 5-speed hub</td></tr><tr><th scope=\"row\">Brakes</th><td>Hydraulic disc, 180 mm</td></tr><tr><th scope=\"row\">Weight</th><td>21.4 kg (M, with battery)</td></tr></tbody></table><p>All figures are for a fictional bike, shown as a Loomwork demo.</p>"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Volta One specifications",
+    "description": "Full specifications of the Volta One e-bike: 85 Nm mid-drive, 540 Wh battery, up to 120 km range, belt drive, hydraulic brakes, 21.4 kg.",
+    "og_image": "media:og-specs.png",
+    "og_image_alt": "Specifications: every number behind the Volta One",
+    "twitter_card": "summary_large_image",
+    "schema_type": "WebPage"
+  }
+}

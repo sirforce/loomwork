@@ -1,0 +1,31 @@
+{
+  "name": "@loomwork/forms",
+  "version": "0.1.0",
+  "description": "Loomwork form engine: form definitions, conditional logic, validation, steps, scoring and endings. Shared by the API, the Admin UI and the sites.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "files": ["dist", "README.md"],
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsup src/index.ts --format esm,cjs --dts --clean",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "keywords": ["loomwork", "forms", "form-builder", "conditional-logic"],
+  "engines": { "node": ">=18" },
+  "devDependencies": {
+    "tsup": "^8.3.0",
+    "typescript": "^5.7.3",
+    "vitest": "^4.1.12"
+  }
+}

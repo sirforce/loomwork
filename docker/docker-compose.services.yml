@@ -1,0 +1,55 @@
+version: '3.8'
+
+# This file defines the application services (API and Worker)
+# Use with the main docker-compose.yml for infrastructure:
+# docker-compose -f docker-compose.yml -f docker-compose.services.yml up
+
+services:
+  api:
+    build:
+      context: ../api
+      dockerfile: Dockerfile
+    container_name: cms-api
+    restart: unless-stopped
+    ports:
+      - "${API_PORT:-3800}:3000"
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${CONTENT_DB_USER:-cms}:${CONTENT_DB_PASSWORD:-cms_dev_password}@postgres-content:5432/${CONTENT_DB_NAME:-cms_content}
+      REDIS_URL: redis://redis:6379
+      API_HOST: 0.0.0.0
+      API_PORT: 3000
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+    depends_on:
+      postgres-content:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  worker:
+    build:
+      context: ../api
+      dockerfile: Dockerfile
+    container_name: cms-worker
+    restart: unless-stopped
+    command: ["node", "dist/jobs/worker.js"]
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${CONTENT_DB_USER:-cms}:${CONTENT_DB_PASSWORD:-cms_dev_password}@postgres-content:5432/${CONTENT_DB_NAME:-cms_content}
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      postgres-content:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    deploy:
+      replicas: 2  # Scale workers independently
+
+networks:
+  default:
+    name: cms-network

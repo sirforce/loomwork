@@ -1,0 +1,47 @@
+---
+/**
+ * A CMS form (spec 053), rendered from its definition with the shared forms engine (src/lib/loomwork, the same code
+ * as the starters). In the browser the controller takes over: steps, logic, validation, Turnstile and the submit
+ * through this site's /api/forms/<key> route, so keys stay on the server. It refreshes the definition on load, so
+ * prerendered pages pick up changes made in the CMS. Until the script runs (or without JavaScript) the form posts
+ * to the same route, which redirects to `returnTo` with the result in a signed, short-lived cookie.
+ */
+import { formHtml } from '../lib/loomwork/form-html';
+import type { SiteForm } from '../lib/loomwork/forms';
+import type { FormFlash } from '../lib/loomwork/form-native';
+interface Props {
+  form: SiteForm;
+  submitLabel?: string;
+  idPrefix?: string;
+  /** The page that shows the result of a submit without JavaScript (default /forms/<key>/). */
+  returnTo?: string;
+  /** That result (read from its signed cookie by the page). */
+  flash?: FormFlash | null;
+}
+const { form, submitLabel, idPrefix, returnTo = `/forms/${form.key}/`, flash = null } = Astro.props;
+const opts = { idPrefix: idPrefix ?? `lw-${form.key}`, submitLabel, fileNote: 'File uploads are not available on this site.', returnTo, flash };
+---
+<lw-form class="cms-form" data-form={JSON.stringify(form)} data-options={JSON.stringify(opts)}>
+  <Fragment set:html={formHtml(form, opts)} />
+</lw-form>
+<script>
+  import { loadSiteConfig, track } from '../lib/loomwork/analytics-client';
+  import { mountForm } from '../lib/loomwork/form-dom';
+
+  class LoomworkForm extends HTMLElement {
+    cleanup?: () => void;
+    connectedCallback() {
+      const form = JSON.parse(this.dataset.form ?? 'null');
+      const opts = JSON.parse(this.dataset.options ?? '{}');
+      if (!form) return;
+      void loadSiteConfig().then((config) => {
+        if (!this.isConnected) return;
+        this.cleanup = mountForm(this, form, { ...opts, turnstileSiteKey: config?.turnstileSiteKey ?? null, track });
+      });
+    }
+    disconnectedCallback() {
+      this.cleanup?.();
+    }
+  }
+  if (!customElements.get('lw-form')) customElements.define('lw-form', LoomworkForm);
+</script>

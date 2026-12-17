@@ -1,0 +1,100 @@
+{
+  "page_type": "landing-page",
+  "title": "Our story",
+  "fields": {
+    "headline": "A fish-house kitchen on a working harbor",
+    "subheadline": "Harbor Table opened in 2016 in a bait shed on Wharf Row. Ten years on, we still buy most of our fish at the end of the pier.",
+    "hero_image": "media:fishing-boats.jpg",
+    "hero_image_alt": "Fishing boats tied up at a dock in evening light",
+    "primary_cta_label": "Meet the team",
+    "primary_cta_url": "/team",
+    "secondary_cta_label": "Our suppliers",
+    "secondary_cta_url": "/suppliers",
+    "sections": [
+      {
+        "type": "rich_text",
+        "fields": {
+          "heading": "How it started",
+          "body": "<p>Nadia Corvell grew up in Port Tamsin. Her grandfather rented the shed at 14 Wharf Row for bait and gear for most of his life. When she came home in 2015 after twelve years cooking in city kitchens, the shed was empty and the town was losing its last fish buyer.</p><p>She signed a lease, kept the beams and the big doors to the water, and opened with eight tables, a wood grill and a menu written on a chalkboard each afternoon. The first fish she bought came off the Margaret Rose, and it still does.</p>"
+        }
+      },
+      {
+        "type": "image_text",
+        "fields": {
+          "heading": "What we believe about food",
+          "body": "<p>Cook what is in season and close by, and cook it simply enough that you can taste where it came from. Pay the people who catch and grow it fairly, and tell you who they are.</p><p>That means the menu changes, sometimes by the hour. It means we run out of things. We think that is a fair trade for a halibut that was swimming yesterday morning.</p>",
+          "image": "media:plating-hands.jpg",
+          "image_alt": "Gloved hands garnishing plates on a kitchen pass",
+          "image_position": "right"
+        }
+      },
+      {
+        "type": "stats",
+        "fields": {
+          "heading": "Ten years on Wharf Row",
+          "items": [
+            {
+              "value": "8 → 22",
+              "label": "tables, 2016 to today"
+            },
+            {
+              "value": "31",
+              "label": "people on the team, 24 of them year-round"
+            },
+            {
+              "value": "85%",
+              "label": "of our fish bought within 2 km"
+            },
+            {
+              "value": "0",
+              "label": "freezers for fish"
+            }
+          ]
+        }
+      },
+      {
+        "type": "quote",
+        "fields": {
+          "quote": "I wanted a restaurant that the harbor would recognise as its own: where the fishermen eat on their night off, and the food tastes like this place.",
+          "attribution": "Nadia Corvell",
+          "role": "Chef and owner",
+          "image": "media:avatar-nadia-corvell.png"
+        }
+      },
+      {
+        "type": "gallery",
+        "fields": {
+          "heading": "The harbor",
+          "images": [
+            "media:lighthouse-dusk.jpg",
+            "media:harbor-sunset.jpg",
+            "media:lobster-traps-dock.jpg",
+            "media:oyster-farm.jpg"
+          ],
+          "images_alt": [
+            "A stone pier leading to a lighthouse against an orange dusk sky",
+            "A wooden boat moored in a calm harbor at sunset",
+            "Lobster traps, buoys and coiled rope stacked on a sunny wooden dock",
+            "Rows of oyster farm posts stretching across shallow open water"
+          ],
+          "caption": "Tamsin Harbor and the bay, where most of what we cook comes from."
+        }
+      },
+      {
+        "type": "rich_text",
+        "fields": {
+          "heading": "How we look after people",
+          "body": "<p>Everyone on the team is paid at least $24 an hour before tips, and full-time staff get health insurance and two paid weeks off in March when we close. A 4% kitchen wage fee on every check goes straight to the cooks and dishwashers, who do not share in tips.</p>"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Our story | Harbor Table, Port Tamsin",
+    "description": "How a bait shed on Wharf Row became Harbor Table in 2016, and why we still buy most of our fish at the end of the town pier.",
+    "og_image": "media:og-our-story.png",
+    "og_image_alt": "Harbor Table: a fish-house kitchen on a working harbor since 2016",
+    "schema_type": "AboutPage",
+    "answer": "Harbor Table was opened in 2016 by chef Nadia Corvell in a former bait shed at 14 Wharf Row in Port Tamsin, Maine. It started with eight tables and a wood grill. Today it has 22 tables and a team of 31, and still buys most of its fish from boats at the town pier."
+  }
+}

@@ -1,0 +1,416 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Archive, Download, Loader2, RotateCcw, Trash2, Upload } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { ImportReportView } from '@/components/transfer/import-report';
+import { NightlyBackups } from '@/components/transfer/nightly-backups';
+import {
+  backupDownloadUrl,
+  createBackup,
+  deleteBackup,
+  downloadPackage,
+  exportContent,
+  listBackups,
+  previewImport,
+  restoreBackup,
+  runImport,
+  type BackupSummary,
+  type ImportMode,
+  type ImportReport,
+  type LoomworkPackage,
+} from '@/lib/transfer-client';
+import { useTenant } from '@/lib/tenant-context';
+
+const EXPORT_KINDS = [
+  ['pages', 'Pages'],
+  ['posts', 'Blog posts'],
+  ['collection_items', 'Collection items'],
+  ['media', 'Media'],
+  ['page_types', 'Page types'],
+  ['collections', 'Collections'],
+  ['authors', 'Authors'],
+  ['categories', 'Categories'],
+  ['tags', 'Tags'],
+  ['redirects', 'Redirects'],
+] as const;
+
+const MODES: Array<{ value: ImportMode; label: string; help: string }> = [
+  { value: 'merge', label: 'Merge', help: 'Create what is missing and update what exists' },
+  { value: 'skip_existing', label: 'Add only', help: 'Create what is missing; leave existing content alone' },
+  { value: 'replace', label: 'Replace', help: "Delete this environment's content of the kinds in the package, then import" },
+];
+
+function formatBytes(n: number) {
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / 1024 / 1024).toFixed(1)} MB`;
+}
+
+function countsLine(c: Record<string, number>) {
+  return [
+    c.pages && `${c.pages} pages`,
+    c.posts && `${c.posts} posts`,
+    c.collection_items && `${c.collection_items} items`,
+    c.media && `${c.media} media`,
+  ]
+    .filter(Boolean)
+    .join(' · ') || 'Empty';
+}
+
+export default function BackupsPage() {
+  const { currentTenant, currentEnvironment } = useTenant();
+  const envName = currentEnvironment?.name ?? 'this environment';
+
+  const [backups, setBackups] = useState<BackupSummary[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  // Create backup
+  const [label, setLabel] = useState('');
+  const [withMedia, setWithMedia] = useState(true);
+
+  // Restore
+  const [restoreTarget, setRestoreTarget] = useState<BackupSummary | null>(null);
+  const [restorePreview, setRestorePreview] = useState<ImportReport | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<BackupSummary | null>(null);
+
+  // Export
+  const [exportKinds, setExportKinds] = useState<string[]>([]);
+  const [exportMedia, setExportMedia] = useState(true);
+
+  // Import
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [importPkg, setImportPkg] = useState<LoomworkPackage | null>(null);
+  const [importName, setImportName] = useState('');
+  const [importMode, setImportMode] = useState<ImportMode>('merge');
+  const [importReport, setImportReport] = useState<ImportReport | null>(null);
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    try {
+      setBackups(await listBackups());
+      setError(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to load backups');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    refresh();
+  }, [refresh, currentEnvironment?.id]);
+
+  async function guard(key: string, fn: () => Promise<void>) {
+    setBusy(key);
+    setError(null);
+    try {
+      await fn();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Something went wrong');
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-3xl font-bold">Backups &amp; transfer</h1>
+        <p className="text-muted-foreground">
+          Back up, restore, export and import the content of <strong>{envName}</strong>. Exports from any environment
+          (or any Loomwork installation) can be imported here.
+        </p>
+      </div>
+
+      {error && <p className="rounded-md border border-destructive/40 p-3 text-sm text-destructive">{error}</p>}
+
+      {/* ------------------------------------------------------------ Backups */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Archive className="h-5 w-5" /> Backups
+          </CardTitle>
+          <CardDescription>Snapshots of everything in this environment, stored with it.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="min-w-[220px] flex-1 space-y-1">
+              <Label htmlFor="backup-label">Label (optional)</Label>
+              <Input id="backup-label" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Before the spring launch" maxLength={200} />
+            </div>
+            <label className="flex h-11 items-center gap-2 text-sm">
+              <Checkbox checked={withMedia} onCheckedChange={(v) => setWithMedia(v === true)} />
+              Include media files
+            </label>
+            <Button
+              disabled={busy !== null}
+              onClick={() =>
+                guard('create', async () => {
+                  await createBackup({ ...(label && { label }), includeMedia: withMedia });
+                  setLabel('');
+                  await refresh();
+                })
+              }
+            >
+              {busy === 'create' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Archive className="mr-2 h-4 w-4" />}
+              Create backup
+            </Button>
+          </div>
+
+          {loading ? (
+            <p className="text-sm text-muted-foreground">Loading…</p>
+          ) : backups.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No backups yet.</p>
+          ) : (
+            <ul className="divide-y rounded-md border">
+              {backups.map((b) => (
+                <li key={b.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
+                  <div className="min-w-0">
+                    <p className="font-medium">{b.label || new Date(b.created_at).toLocaleString()}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {b.label && `${new Date(b.created_at).toLocaleString()} · `}
+                      {countsLine(b.counts)} · {formatBytes(b.size)}
+                      {b.includes_media ? ' · media included' : ''}
+                    </p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="outline" size="sm" asChild>
+                      <a href={backupDownloadUrl(b.id)} download>
+                        <Download className="mr-1 h-4 w-4" /> Download
+                      </a>
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={busy !== null}
+                      onClick={() =>
+                        guard(`preview-${b.id}`, async () => {
+                          setRestoreTarget(b);
+                          setRestorePreview(await restoreBackup(b.id, { dryRun: true }));
+                        })
+                      }
+                    >
+                      <RotateCcw className="mr-1 h-4 w-4" /> Restore
+                    </Button>
+                    <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setDeleteTarget(b)}>
+                      <Trash2 className="h-4 w-4" />
+                      <span className="sr-only">Delete backup</span>
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* ------------------------------------------------- Nightly backups (spec 058 §5) */}
+      {currentTenant && currentEnvironment && (
+        <NightlyBackups tenantId={currentTenant.id} environmentId={currentEnvironment.id} envName={envName} />
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* ------------------------------------------------------------ Export */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Download className="h-5 w-5" /> Export
+            </CardTitle>
+            <CardDescription>Download content as a package. Leave everything unticked to export it all.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-2 gap-2">
+              {EXPORT_KINDS.map(([kind, name]) => (
+                <label key={kind} className="flex items-center gap-2 text-sm">
+                  <Checkbox
+                    checked={exportKinds.includes(kind)}
+                    onCheckedChange={(v) =>
+                      setExportKinds((ks) => (v === true ? [...ks, kind] : ks.filter((k) => k !== kind)))
+                    }
+                  />
+                  {name}
+                </label>
+              ))}
+            </div>
+            <label className="flex items-center gap-2 text-sm">
+              <Checkbox checked={exportMedia} onCheckedChange={(v) => setExportMedia(v === true)} />
+              Include media files (needed to import into another installation)
+            </label>
+            <Button
+              disabled={busy !== null}
+              onClick={() =>
+                guard('export', async () => {
+                  downloadPackage(
+                    await exportContent({
+                      ...(exportKinds.length && { items: exportKinds }),
+                      includeMedia: exportMedia ? 'inline' : 'reference',
+                    })
+                  );
+                })
+              }
+            >
+              {busy === 'export' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
+              {exportKinds.length ? 'Export selection' : 'Export everything'}
+            </Button>
+            <p className="text-xs text-muted-foreground">
+              Single pages, posts and collection items can be exported from their editors.
+            </p>
+          </CardContent>
+        </Card>
+
+        {/* ------------------------------------------------------------ Import */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Upload className="h-5 w-5" /> Import
+            </CardTitle>
+            <CardDescription>Import a package: a backup, an export, a single item or a sample content pack.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <input
+              ref={fileInput}
+              type="file"
+              accept="application/json,.json"
+              className="hidden"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                setImportReport(null);
+                setError(null);
+                try {
+                  setImportPkg(JSON.parse(await file.text()));
+                  setImportName(file.name);
+                } catch {
+                  setImportPkg(null);
+                  setError(`${file.name} is not valid JSON`);
+                }
+                e.target.value = '';
+              }}
+            />
+            <Button variant="outline" onClick={() => fileInput.current?.click()}>
+              <Upload className="mr-2 h-4 w-4" /> {importPkg ? 'Choose another file' : 'Choose package file'}
+            </Button>
+            {importPkg && (
+              <>
+                <p className="text-sm">
+                  <strong>{importName}</strong>
+                  {importPkg.source?.name && <span className="text-muted-foreground"> · from {importPkg.source.name}</span>}
+                </p>
+                <RadioGroup value={importMode} onValueChange={(v) => { setImportMode(v as ImportMode); setImportReport(null); }}>
+                  {MODES.map((m) => (
+                    <label key={m.value} className="flex items-start gap-2 text-sm">
+                      <RadioGroupItem value={m.value} className="mt-0.5" />
+                      <span>
+                        <span className="font-medium">{m.label}</span>
+                        <span className="block text-xs text-muted-foreground">{m.help}</span>
+                      </span>
+                    </label>
+                  ))}
+                </RadioGroup>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    disabled={busy !== null}
+                    onClick={() => guard('preview', async () => setImportReport(await previewImport(importPkg, importMode)))}
+                  >
+                    {busy === 'preview' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Preview
+                  </Button>
+                  <Button
+                    disabled={busy !== null || !importReport?.dry_run}
+                    variant={importMode === 'replace' ? 'destructive' : 'default'}
+                    onClick={() =>
+                      guard('import', async () => {
+                        setImportReport(await runImport(importPkg, importMode));
+                        await refresh();
+                      })
+                    }
+                  >
+                    {busy === 'import' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Import into {envName}
+                  </Button>
+                </div>
+                {importReport && <ImportReportView report={importReport} />}
+              </>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* ------------------------------------------------------------ Dialogs */}
+      <AlertDialog open={restoreTarget !== null} onOpenChange={(open) => !open && (setRestoreTarget(null), setRestorePreview(null))}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Restore this backup?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {envName} will be returned to how it was at {restoreTarget && new Date(restoreTarget.created_at).toLocaleString()}.
+              Content created since then will be deleted.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {restorePreview && <ImportReportView report={restorePreview} />}
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() =>
+                restoreTarget &&
+                guard('restore', async () => {
+                  await restoreBackup(restoreTarget.id, {});
+                  setRestoreTarget(null);
+                  setRestorePreview(null);
+                })
+              }
+            >
+              Restore
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={deleteTarget !== null} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this backup?</AlertDialogTitle>
+            <AlertDialogDescription>
+              The backup is removed permanently. Your current content is not affected.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() =>
+                deleteTarget &&
+                guard('delete', async () => {
+                  await deleteBackup(deleteTarget.id);
+                  setDeleteTarget(null);
+                  await refresh();
+                })
+              }
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}

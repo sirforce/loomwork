@@ -1,0 +1,2626 @@
+{
+  "page_types": [
+    {
+      "slug": "home",
+      "name": "Home page",
+      "schema": {
+        "fields": [
+          {
+            "name": "Headline",
+            "key": "headline",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Subheadline",
+            "key": "subheadline",
+            "type": "long_text"
+          },
+          {
+            "name": "Hero image",
+            "key": "hero_image",
+            "type": "media"
+          },
+          {
+            "name": "Hero image alt text",
+            "key": "hero_image_alt",
+            "type": "short_text"
+          },
+          {
+            "name": "Primary button label",
+            "key": "primary_cta_label",
+            "type": "short_text"
+          },
+          {
+            "name": "Primary button URL",
+            "key": "primary_cta_url",
+            "type": "short_text"
+          },
+          {
+            "name": "Secondary button label",
+            "key": "secondary_cta_label",
+            "type": "short_text"
+          },
+          {
+            "name": "Secondary button URL",
+            "key": "secondary_cta_url",
+            "type": "short_text"
+          },
+          {
+            "name": "Announcement",
+            "key": "announcement",
+            "type": "short_text"
+          },
+          {
+            "name": "Sections",
+            "key": "sections",
+            "type": "component_picker",
+            "components": [
+              "rich_text",
+              "feature_grid",
+              "image_text",
+              "gallery",
+              "stats",
+              "quote",
+              "cta_banner",
+              "faq_list",
+              "menu_section_list",
+              "dish_highlight",
+              "event_list",
+              "chef_list",
+              "supplier_list",
+              "hours_table",
+              "reservation_widget"
+            ]
+          }
+        ],
+        "components": {
+          "rich_text": {
+            "name": "Rich text",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Body",
+                "key": "body",
+                "type": "wysiwyg",
+                "required": true
+              }
+            ]
+          },
+          "feature_grid": {
+            "name": "Feature grid",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Columns",
+                "key": "columns",
+                "type": "dropdown",
+                "options": [
+                  "2",
+                  "3",
+                  "4"
+                ],
+                "default": "3"
+              },
+              {
+                "name": "Items",
+                "key": "items",
+                "type": "repeater",
+                "fields": [
+                  {
+                    "name": "Icon",
+                    "key": "icon",
+                    "type": "media"
+                  },
+                  {
+                    "name": "Title",
+                    "key": "title",
+                    "type": "short_text",
+                    "required": true
+                  },
+                  {
+                    "name": "Text",
+                    "key": "text",
+                    "type": "long_text"
+                  },
+                  {
+                    "name": "Link URL",
+                    "key": "link_url",
+                    "type": "short_text"
+                  }
+                ]
+              }
+            ]
+          },
+          "image_text": {
+            "name": "Image and text",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Body",
+                "key": "body",
+                "type": "wysiwyg"
+              },
+              {
+                "name": "Image",
+                "key": "image",
+                "type": "media"
+              },
+              {
+                "name": "Image alt text",
+                "key": "image_alt",
+                "type": "short_text"
+              },
+              {
+                "name": "Image position",
+                "key": "image_position",
+                "type": "dropdown",
+                "options": [
+                  "left",
+                  "right"
+                ],
+                "default": "right"
+              },
+              {
+                "name": "Button label",
+                "key": "cta_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Button URL",
+                "key": "cta_url",
+                "type": "short_text"
+              }
+            ]
+          },
+          "gallery": {
+            "name": "Gallery",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Images",
+                "key": "images",
+                "type": "media",
+                "multiple": true
+              },
+              {
+                "name": "Images alt text",
+                "key": "images_alt",
+                "type": "short_text",
+                "multiple": true
+              },
+              {
+                "name": "Caption",
+                "key": "caption",
+                "type": "short_text"
+              }
+            ]
+          },
+          "stats": {
+            "name": "Stats",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Items",
+                "key": "items",
+                "type": "repeater",
+                "fields": [
+                  {
+                    "name": "Value",
+                    "key": "value",
+                    "type": "short_text",
+                    "required": true
+                  },
+                  {
+                    "name": "Label",
+                    "key": "label",
+                    "type": "short_text",
+                    "required": true
+                  }
+                ]
+              }
+            ]
+          },
+          "quote": {
+            "name": "Quote",
+            "fields": [
+              {
+                "name": "Quote",
+                "key": "quote",
+                "type": "long_text",
+                "required": true
+              },
+              {
+                "name": "Attribution",
+                "key": "attribution",
+                "type": "short_text"
+              },
+              {
+                "name": "Role",
+                "key": "role",
+                "type": "short_text"
+              },
+              {
+                "name": "Image",
+                "key": "image",
+                "type": "media"
+              }
+            ]
+          },
+          "cta_banner": {
+            "name": "Call to action",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text",
+                "required": true
+              },
+              {
+                "name": "Text",
+                "key": "text",
+                "type": "long_text"
+              },
+              {
+                "name": "Button label",
+                "key": "button_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Button URL",
+                "key": "button_url",
+                "type": "short_text"
+              },
+              {
+                "name": "Background",
+                "key": "background",
+                "type": "dropdown",
+                "options": [
+                  "primary",
+                  "accent",
+                  "dark",
+                  "light"
+                ],
+                "default": "primary"
+              }
+            ]
+          },
+          "faq_list": {
+            "name": "FAQ list",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Questions",
+                "key": "faqs",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "faqs",
+                "multiple": true
+              }
+            ]
+          },
+          "menu_section_list": {
+            "name": "Menu sections",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Sections",
+                "key": "sections",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "menu-sections",
+                "multiple": true
+              },
+              {
+                "name": "Show dishes",
+                "key": "show_dishes",
+                "type": "boolean",
+                "default": true
+              }
+            ]
+          },
+          "dish_highlight": {
+            "name": "Dish highlight",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Dishes",
+                "key": "dishes",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "dishes",
+                "multiple": true
+              },
+              {
+                "name": "Button label",
+                "key": "cta_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Button URL",
+                "key": "cta_url",
+                "type": "short_text"
+              }
+            ]
+          },
+          "event_list": {
+            "name": "Event list",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Events",
+                "key": "events",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "events",
+                "multiple": true
+              },
+              {
+                "name": "Include past events",
+                "key": "show_past",
+                "type": "boolean",
+                "default": false
+              },
+              {
+                "name": "Button label",
+                "key": "cta_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Button URL",
+                "key": "cta_url",
+                "type": "short_text"
+              }
+            ]
+          },
+          "chef_list": {
+            "name": "Chef list",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Chefs",
+                "key": "chefs",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "chefs",
+                "multiple": true
+              }
+            ]
+          },
+          "supplier_list": {
+            "name": "Supplier list",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Suppliers",
+                "key": "suppliers",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "suppliers",
+                "multiple": true
+              },
+              {
+                "name": "Show map",
+                "key": "show_map",
+                "type": "boolean",
+                "default": false
+              }
+            ]
+          },
+          "hours_table": {
+            "name": "Hours table",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Rows",
+                "key": "rows",
+                "type": "repeater",
+                "fields": [
+                  {
+                    "name": "Days",
+                    "key": "days",
+                    "type": "short_text",
+                    "required": true
+                  },
+                  {
+                    "name": "Hours",
+                    "key": "hours",
+                    "type": "short_text",
+                    "required": true
+                  },
+                  {
+                    "name": "Note",
+                    "key": "note",
+                    "type": "short_text"
+                  }
+                ]
+              },
+              {
+                "name": "Note",
+                "key": "note",
+                "type": "long_text"
+              }
+            ]
+          },
+          "reservation_widget": {
+            "name": "Reservation widget",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text",
+                "required": true
+              },
+              {
+                "name": "Text",
+                "key": "text",
+                "type": "long_text"
+              },
+              {
+                "name": "Booking URL",
+                "key": "booking_url",
+                "type": "short_text",
+                "required": true
+              },
+              {
+                "name": "Phone",
+                "key": "phone",
+                "type": "short_text"
+              },
+              {
+                "name": "Largest party bookable online",
+                "key": "party_size_max",
+                "type": "number",
+                "min": 1
+              },
+              {
+                "name": "Note",
+                "key": "note",
+                "type": "long_text"
+              }
+            ]
+          }
+        },
+        "seo": {
+          "url_pattern": "/",
+          "title_template": "{site_name}: {title}",
+          "schema_type": "WebPage",
+          "json_ld_map": {
+            "headline": "fields.headline",
+            "description": "fields.subheadline",
+            "image": "fields.hero_image"
+          },
+          "og_type": "website",
+          "sitemap": {
+            "include": true,
+            "changefreq": "weekly",
+            "priority": 1
+          },
+          "description_field": "fields.subheadline",
+          "image_field": "fields.hero_image"
+        }
+      }
+    },
+    {
+      "slug": "landing-page",
+      "name": "Landing page",
+      "schema": {
+        "fields": [
+          {
+            "name": "Headline",
+            "key": "headline",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Subheadline",
+            "key": "subheadline",
+            "type": "long_text"
+          },
+          {
+            "name": "Hero image",
+            "key": "hero_image",
+            "type": "media"
+          },
+          {
+            "name": "Hero image alt text",
+            "key": "hero_image_alt",
+            "type": "short_text"
+          },
+          {
+            "name": "Primary button label",
+            "key": "primary_cta_label",
+            "type": "short_text"
+          },
+          {
+            "name": "Primary button URL",
+            "key": "primary_cta_url",
+            "type": "short_text"
+          },
+          {
+            "name": "Secondary button label",
+            "key": "secondary_cta_label",
+            "type": "short_text"
+          },
+          {
+            "name": "Secondary button URL",
+            "key": "secondary_cta_url",
+            "type": "short_text"
+          },
+          {
+            "name": "Sections",
+            "key": "sections",
+            "type": "component_picker",
+            "components": [
+              "rich_text",
+              "feature_grid",
+              "image_text",
+              "gallery",
+              "stats",
+              "quote",
+              "cta_banner",
+              "faq_list",
+              "menu_section_list",
+              "dish_highlight",
+              "event_list",
+              "chef_list",
+              "supplier_list",
+              "hours_table",
+              "reservation_widget"
+            ]
+          }
+        ],
+        "components": {
+          "rich_text": {
+            "name": "Rich text",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Body",
+                "key": "body",
+                "type": "wysiwyg",
+                "required": true
+              }
+            ]
+          },
+          "feature_grid": {
+            "name": "Feature grid",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Columns",
+                "key": "columns",
+                "type": "dropdown",
+                "options": [
+                  "2",
+                  "3",
+                  "4"
+                ],
+                "default": "3"
+              },
+              {
+                "name": "Items",
+                "key": "items",
+                "type": "repeater",
+                "fields": [
+                  {
+                    "name": "Icon",
+                    "key": "icon",
+                    "type": "media"
+                  },
+                  {
+                    "name": "Title",
+                    "key": "title",
+                    "type": "short_text",
+                    "required": true
+                  },
+                  {
+                    "name": "Text",
+                    "key": "text",
+                    "type": "long_text"
+                  },
+                  {
+                    "name": "Link URL",
+                    "key": "link_url",
+                    "type": "short_text"
+                  }
+                ]
+              }
+            ]
+          },
+          "image_text": {
+            "name": "Image and text",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Body",
+                "key": "body",
+                "type": "wysiwyg"
+              },
+              {
+                "name": "Image",
+                "key": "image",
+                "type": "media"
+              },
+              {
+                "name": "Image alt text",
+                "key": "image_alt",
+                "type": "short_text"
+              },
+              {
+                "name": "Image position",
+                "key": "image_position",
+                "type": "dropdown",
+                "options": [
+                  "left",
+                  "right"
+                ],
+                "default": "right"
+              },
+              {
+                "name": "Button label",
+                "key": "cta_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Button URL",
+                "key": "cta_url",
+                "type": "short_text"
+              }
+            ]
+          },
+          "gallery": {
+            "name": "Gallery",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Images",
+                "key": "images",
+                "type": "media",
+                "multiple": true
+              },
+              {
+                "name": "Images alt text",
+                "key": "images_alt",
+                "type": "short_text",
+                "multiple": true
+              },
+              {
+                "name": "Caption",
+                "key": "caption",
+                "type": "short_text"
+              }
+            ]
+          },
+          "stats": {
+            "name": "Stats",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Items",
+                "key": "items",
+                "type": "repeater",
+                "fields": [
+                  {
+                    "name": "Value",
+                    "key": "value",
+                    "type": "short_text",
+                    "required": true
+                  },
+                  {
+                    "name": "Label",
+                    "key": "label",
+                    "type": "short_text",
+                    "required": true
+                  }
+                ]
+              }
+            ]
+          },
+          "quote": {
+            "name": "Quote",
+            "fields": [
+              {
+                "name": "Quote",
+                "key": "quote",
+                "type": "long_text",
+                "required": true
+              },
+              {
+                "name": "Attribution",
+                "key": "attribution",
+                "type": "short_text"
+              },
+              {
+                "name": "Role",
+                "key": "role",
+                "type": "short_text"
+              },
+              {
+                "name": "Image",
+                "key": "image",
+                "type": "media"
+              }
+            ]
+          },
+          "cta_banner": {
+            "name": "Call to action",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text",
+                "required": true
+              },
+              {
+                "name": "Text",
+                "key": "text",
+                "type": "long_text"
+              },
+              {
+                "name": "Button label",
+                "key": "button_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Button URL",
+                "key": "button_url",
+                "type": "short_text"
+              },
+              {
+                "name": "Background",
+                "key": "background",
+                "type": "dropdown",
+                "options": [
+                  "primary",
+                  "accent",
+                  "dark",
+                  "light"
+                ],
+                "default": "primary"
+              }
+            ]
+          },
+          "faq_list": {
+            "name": "FAQ list",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Questions",
+                "key": "faqs",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "faqs",
+                "multiple": true
+              }
+            ]
+          },
+          "menu_section_list": {
+            "name": "Menu sections",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Sections",
+                "key": "sections",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "menu-sections",
+                "multiple": true
+              },
+              {
+                "name": "Show dishes",
+                "key": "show_dishes",
+                "type": "boolean",
+                "default": true
+              }
+            ]
+          },
+          "dish_highlight": {
+            "name": "Dish highlight",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Dishes",
+                "key": "dishes",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "dishes",
+                "multiple": true
+              },
+              {
+                "name": "Button label",
+                "key": "cta_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Button URL",
+                "key": "cta_url",
+                "type": "short_text"
+              }
+            ]
+          },
+          "event_list": {
+            "name": "Event list",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Events",
+                "key": "events",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "events",
+                "multiple": true
+              },
+              {
+                "name": "Include past events",
+                "key": "show_past",
+                "type": "boolean",
+                "default": false
+              },
+              {
+                "name": "Button label",
+                "key": "cta_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Button URL",
+                "key": "cta_url",
+                "type": "short_text"
+              }
+            ]
+          },
+          "chef_list": {
+            "name": "Chef list",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Chefs",
+                "key": "chefs",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "chefs",
+                "multiple": true
+              }
+            ]
+          },
+          "supplier_list": {
+            "name": "Supplier list",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Suppliers",
+                "key": "suppliers",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "suppliers",
+                "multiple": true
+              },
+              {
+                "name": "Show map",
+                "key": "show_map",
+                "type": "boolean",
+                "default": false
+              }
+            ]
+          },
+          "hours_table": {
+            "name": "Hours table",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Rows",
+                "key": "rows",
+                "type": "repeater",
+                "fields": [
+                  {
+                    "name": "Days",
+                    "key": "days",
+                    "type": "short_text",
+                    "required": true
+                  },
+                  {
+                    "name": "Hours",
+                    "key": "hours",
+                    "type": "short_text",
+                    "required": true
+                  },
+                  {
+                    "name": "Note",
+                    "key": "note",
+                    "type": "short_text"
+                  }
+                ]
+              },
+              {
+                "name": "Note",
+                "key": "note",
+                "type": "long_text"
+              }
+            ]
+          },
+          "reservation_widget": {
+            "name": "Reservation widget",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text",
+                "required": true
+              },
+              {
+                "name": "Text",
+                "key": "text",
+                "type": "long_text"
+              },
+              {
+                "name": "Booking URL",
+                "key": "booking_url",
+                "type": "short_text",
+                "required": true
+              },
+              {
+                "name": "Phone",
+                "key": "phone",
+                "type": "short_text"
+              },
+              {
+                "name": "Largest party bookable online",
+                "key": "party_size_max",
+                "type": "number",
+                "min": 1
+              },
+              {
+                "name": "Note",
+                "key": "note",
+                "type": "long_text"
+              }
+            ]
+          }
+        },
+        "seo": {
+          "url_pattern": "/{slug}",
+          "title_template": "{title} | {site_name}",
+          "schema_type": "WebPage",
+          "json_ld_map": {
+            "headline": "fields.headline",
+            "description": "fields.subheadline",
+            "image": "fields.hero_image"
+          },
+          "og_type": "website",
+          "sitemap": {
+            "include": true,
+            "changefreq": "monthly",
+            "priority": 0.8
+          },
+          "description_field": "fields.subheadline",
+          "image_field": "fields.hero_image"
+        }
+      }
+    },
+    {
+      "slug": "contact-page",
+      "name": "Contact page",
+      "schema": {
+        "fields": [
+          {
+            "name": "Headline",
+            "key": "headline",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Intro",
+            "key": "intro",
+            "type": "long_text"
+          },
+          {
+            "name": "Email",
+            "key": "email",
+            "type": "short_text"
+          },
+          {
+            "name": "Phone",
+            "key": "phone",
+            "type": "short_text"
+          },
+          {
+            "name": "Address",
+            "key": "address",
+            "type": "long_text"
+          },
+          {
+            "name": "Directions link",
+            "key": "directions_url",
+            "type": "short_text"
+          },
+          {
+            "name": "Parking and transit",
+            "key": "getting_here",
+            "type": "long_text"
+          },
+          {
+            "name": "Opening hours",
+            "key": "hours",
+            "type": "long_text"
+          },
+          {
+            "name": "Map or location image",
+            "key": "map_image",
+            "type": "media"
+          },
+          {
+            "name": "Map image alt text",
+            "key": "map_image_alt",
+            "type": "short_text"
+          },
+          {
+            "name": "Form heading",
+            "key": "form_heading",
+            "type": "short_text"
+          },
+          {
+            "name": "Form intro",
+            "key": "form_intro",
+            "type": "long_text"
+          },
+          {
+            "name": "Form topics",
+            "key": "form_topics",
+            "type": "short_text",
+            "multiple": true
+          },
+          {
+            "name": "Sections",
+            "key": "sections",
+            "type": "component_picker",
+            "components": [
+              "rich_text",
+              "feature_grid",
+              "image_text",
+              "gallery",
+              "stats",
+              "quote",
+              "cta_banner",
+              "faq_list",
+              "menu_section_list",
+              "dish_highlight",
+              "event_list",
+              "chef_list",
+              "supplier_list",
+              "hours_table",
+              "reservation_widget"
+            ]
+          }
+        ],
+        "components": {
+          "rich_text": {
+            "name": "Rich text",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Body",
+                "key": "body",
+                "type": "wysiwyg",
+                "required": true
+              }
+            ]
+          },
+          "feature_grid": {
+            "name": "Feature grid",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Columns",
+                "key": "columns",
+                "type": "dropdown",
+                "options": [
+                  "2",
+                  "3",
+                  "4"
+                ],
+                "default": "3"
+              },
+              {
+                "name": "Items",
+                "key": "items",
+                "type": "repeater",
+                "fields": [
+                  {
+                    "name": "Icon",
+                    "key": "icon",
+                    "type": "media"
+                  },
+                  {
+                    "name": "Title",
+                    "key": "title",
+                    "type": "short_text",
+                    "required": true
+                  },
+                  {
+                    "name": "Text",
+                    "key": "text",
+                    "type": "long_text"
+                  },
+                  {
+                    "name": "Link URL",
+                    "key": "link_url",
+                    "type": "short_text"
+                  }
+                ]
+              }
+            ]
+          },
+          "image_text": {
+            "name": "Image and text",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Body",
+                "key": "body",
+                "type": "wysiwyg"
+              },
+              {
+                "name": "Image",
+                "key": "image",
+                "type": "media"
+              },
+              {
+                "name": "Image alt text",
+                "key": "image_alt",
+                "type": "short_text"
+              },
+              {
+                "name": "Image position",
+                "key": "image_position",
+                "type": "dropdown",
+                "options": [
+                  "left",
+                  "right"
+                ],
+                "default": "right"
+              },
+              {
+                "name": "Button label",
+                "key": "cta_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Button URL",
+                "key": "cta_url",
+                "type": "short_text"
+              }
+            ]
+          },
+          "gallery": {
+            "name": "Gallery",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Images",
+                "key": "images",
+                "type": "media",
+                "multiple": true
+              },
+              {
+                "name": "Images alt text",
+                "key": "images_alt",
+                "type": "short_text",
+                "multiple": true
+              },
+              {
+                "name": "Caption",
+                "key": "caption",
+                "type": "short_text"
+              }
+            ]
+          },
+          "stats": {
+            "name": "Stats",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Items",
+                "key": "items",
+                "type": "repeater",
+                "fields": [
+                  {
+                    "name": "Value",
+                    "key": "value",
+                    "type": "short_text",
+                    "required": true
+                  },
+                  {
+                    "name": "Label",
+                    "key": "label",
+                    "type": "short_text",
+                    "required": true
+                  }
+                ]
+              }
+            ]
+          },
+          "quote": {
+            "name": "Quote",
+            "fields": [
+              {
+                "name": "Quote",
+                "key": "quote",
+                "type": "long_text",
+                "required": true
+              },
+              {
+                "name": "Attribution",
+                "key": "attribution",
+                "type": "short_text"
+              },
+              {
+                "name": "Role",
+                "key": "role",
+                "type": "short_text"
+              },
+              {
+                "name": "Image",
+                "key": "image",
+                "type": "media"
+              }
+            ]
+          },
+          "cta_banner": {
+            "name": "Call to action",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text",
+                "required": true
+              },
+              {
+                "name": "Text",
+                "key": "text",
+                "type": "long_text"
+              },
+              {
+                "name": "Button label",
+                "key": "button_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Button URL",
+                "key": "button_url",
+                "type": "short_text"
+              },
+              {
+                "name": "Background",
+                "key": "background",
+                "type": "dropdown",
+                "options": [
+                  "primary",
+                  "accent",
+                  "dark",
+                  "light"
+                ],
+                "default": "primary"
+              }
+            ]
+          },
+          "faq_list": {
+            "name": "FAQ list",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Questions",
+                "key": "faqs",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "faqs",
+                "multiple": true
+              }
+            ]
+          },
+          "menu_section_list": {
+            "name": "Menu sections",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Sections",
+                "key": "sections",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "menu-sections",
+                "multiple": true
+              },
+              {
+                "name": "Show dishes",
+                "key": "show_dishes",
+                "type": "boolean",
+                "default": true
+              }
+            ]
+          },
+          "dish_highlight": {
+            "name": "Dish highlight",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Dishes",
+                "key": "dishes",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "dishes",
+                "multiple": true
+              },
+              {
+                "name": "Button label",
+                "key": "cta_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Button URL",
+                "key": "cta_url",
+                "type": "short_text"
+              }
+            ]
+          },
+          "event_list": {
+            "name": "Event list",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Events",
+                "key": "events",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "events",
+                "multiple": true
+              },
+              {
+                "name": "Include past events",
+                "key": "show_past",
+                "type": "boolean",
+                "default": false
+              },
+              {
+                "name": "Button label",
+                "key": "cta_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Button URL",
+                "key": "cta_url",
+                "type": "short_text"
+              }
+            ]
+          },
+          "chef_list": {
+            "name": "Chef list",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Chefs",
+                "key": "chefs",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "chefs",
+                "multiple": true
+              }
+            ]
+          },
+          "supplier_list": {
+            "name": "Supplier list",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Intro",
+                "key": "intro",
+                "type": "long_text"
+              },
+              {
+                "name": "Suppliers",
+                "key": "suppliers",
+                "type": "reference",
+                "reference_type": "collection",
+                "collection_key": "suppliers",
+                "multiple": true
+              },
+              {
+                "name": "Show map",
+                "key": "show_map",
+                "type": "boolean",
+                "default": false
+              }
+            ]
+          },
+          "hours_table": {
+            "name": "Hours table",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text"
+              },
+              {
+                "name": "Rows",
+                "key": "rows",
+                "type": "repeater",
+                "fields": [
+                  {
+                    "name": "Days",
+                    "key": "days",
+                    "type": "short_text",
+                    "required": true
+                  },
+                  {
+                    "name": "Hours",
+                    "key": "hours",
+                    "type": "short_text",
+                    "required": true
+                  },
+                  {
+                    "name": "Note",
+                    "key": "note",
+                    "type": "short_text"
+                  }
+                ]
+              },
+              {
+                "name": "Note",
+                "key": "note",
+                "type": "long_text"
+              }
+            ]
+          },
+          "reservation_widget": {
+            "name": "Reservation widget",
+            "fields": [
+              {
+                "name": "Heading",
+                "key": "heading",
+                "type": "short_text",
+                "required": true
+              },
+              {
+                "name": "Text",
+                "key": "text",
+                "type": "long_text"
+              },
+              {
+                "name": "Booking URL",
+                "key": "booking_url",
+                "type": "short_text",
+                "required": true
+              },
+              {
+                "name": "Phone",
+                "key": "phone",
+                "type": "short_text"
+              },
+              {
+                "name": "Largest party bookable online",
+                "key": "party_size_max",
+                "type": "number",
+                "min": 1
+              },
+              {
+                "name": "Note",
+                "key": "note",
+                "type": "long_text"
+              }
+            ]
+          }
+        },
+        "seo": {
+          "url_pattern": "/{slug}",
+          "title_template": "{title} | {site_name}",
+          "schema_type": "ContactPage",
+          "json_ld_map": {
+            "headline": "fields.headline",
+            "description": "fields.intro",
+            "email": "fields.email",
+            "telephone": "fields.phone"
+          },
+          "og_type": "website",
+          "sitemap": {
+            "include": true,
+            "changefreq": "monthly",
+            "priority": 0.6
+          },
+          "description_field": "fields.intro",
+          "image_field": "fields.map_image"
+        }
+      }
+    }
+  ],
+  "collections": [
+    {
+      "key": "menu-sections",
+      "name": "Menu sections",
+      "schema": {
+        "fields": [
+          {
+            "name": "Name",
+            "key": "name",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Slug",
+            "key": "slug",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Description",
+            "key": "description",
+            "type": "long_text"
+          },
+          {
+            "name": "Sort order",
+            "key": "sort_order",
+            "type": "number"
+          },
+          {
+            "name": "Served",
+            "key": "served",
+            "type": "dropdown",
+            "options": [
+              "dinner",
+              "brunch",
+              "all-day",
+              "bar"
+            ],
+            "required": true
+          },
+          {
+            "name": "When it is served",
+            "key": "hours_note",
+            "type": "short_text"
+          },
+          {
+            "name": "Image",
+            "key": "image",
+            "type": "media"
+          },
+          {
+            "name": "Image alt text",
+            "key": "image_alt",
+            "type": "short_text"
+          }
+        ],
+        "seo": {
+          "url_pattern": "/menu#{fields.slug}",
+          "title_template": "{fields.name} menu | {site_name}",
+          "schema_type": "MenuSection",
+          "json_ld_map": {
+            "name": "fields.name",
+            "description": "fields.description",
+            "image": "fields.image"
+          },
+          "og_type": "website",
+          "sitemap": {
+            "include": false
+          },
+          "description_field": "fields.description",
+          "image_field": "fields.image"
+        }
+      }
+    },
+    {
+      "key": "dishes",
+      "name": "Dishes",
+      "schema": {
+        "fields": [
+          {
+            "name": "Name",
+            "key": "name",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Slug",
+            "key": "slug",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Description",
+            "key": "description",
+            "type": "long_text",
+            "required": true
+          },
+          {
+            "name": "Price (USD)",
+            "key": "price",
+            "type": "number",
+            "required": true,
+            "min": 0
+          },
+          {
+            "name": "Menu section",
+            "key": "section",
+            "type": "reference",
+            "reference_type": "collection",
+            "collection_key": "menu-sections"
+          },
+          {
+            "name": "Sort order",
+            "key": "sort_order",
+            "type": "number"
+          },
+          {
+            "name": "Vegetarian",
+            "key": "vegetarian",
+            "type": "boolean",
+            "default": false
+          },
+          {
+            "name": "Vegan",
+            "key": "vegan",
+            "type": "boolean",
+            "default": false
+          },
+          {
+            "name": "Gluten-free",
+            "key": "gluten_free",
+            "type": "boolean",
+            "default": false
+          },
+          {
+            "name": "Dairy-free",
+            "key": "dairy_free",
+            "type": "boolean",
+            "default": false
+          },
+          {
+            "name": "Contains nuts",
+            "key": "contains_nuts",
+            "type": "boolean",
+            "default": false
+          },
+          {
+            "name": "Contains shellfish",
+            "key": "contains_shellfish",
+            "type": "boolean",
+            "default": false
+          },
+          {
+            "name": "Spice level",
+            "key": "spice_level",
+            "type": "dropdown",
+            "options": [
+              "none",
+              "mild",
+              "medium",
+              "hot"
+            ],
+            "default": "none"
+          },
+          {
+            "name": "Allergy note",
+            "key": "allergy_note",
+            "type": "long_text"
+          },
+          {
+            "name": "Seasonal",
+            "key": "seasonal",
+            "type": "boolean",
+            "default": false
+          },
+          {
+            "name": "Available from",
+            "key": "available_from",
+            "type": "date"
+          },
+          {
+            "name": "Available until",
+            "key": "available_until",
+            "type": "date"
+          },
+          {
+            "name": "Image",
+            "key": "image",
+            "type": "media"
+          },
+          {
+            "name": "Image alt text",
+            "key": "image_alt",
+            "type": "short_text"
+          },
+          {
+            "name": "Pairs with",
+            "key": "pairing",
+            "type": "short_text"
+          },
+          {
+            "name": "Chef",
+            "key": "chef",
+            "type": "reference",
+            "reference_type": "collection",
+            "collection_key": "chefs"
+          },
+          {
+            "name": "Suppliers",
+            "key": "suppliers",
+            "type": "reference",
+            "reference_type": "collection",
+            "collection_key": "suppliers",
+            "multiple": true
+          }
+        ],
+        "seo": {
+          "url_pattern": "/menu/{fields.slug}",
+          "title_template": "{fields.name} | {site_name}",
+          "schema_type": "MenuItem",
+          "json_ld_map": {
+            "name": "fields.name",
+            "description": "fields.description",
+            "image": "fields.image",
+            "offers.price": "fields.price",
+            "offers.priceCurrency": "USD"
+          },
+          "og_type": "website",
+          "sitemap": {
+            "include": true,
+            "changefreq": "monthly",
+            "priority": 0.5
+          },
+          "description_field": "fields.description",
+          "image_field": "fields.image"
+        }
+      }
+    },
+    {
+      "key": "events",
+      "name": "Events",
+      "schema": {
+        "fields": [
+          {
+            "name": "Name",
+            "key": "name",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Slug",
+            "key": "slug",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Summary",
+            "key": "summary",
+            "type": "long_text",
+            "required": true
+          },
+          {
+            "name": "Description",
+            "key": "description",
+            "type": "wysiwyg"
+          },
+          {
+            "name": "Starts",
+            "key": "start_date",
+            "type": "date",
+            "required": true
+          },
+          {
+            "name": "Ends",
+            "key": "end_date",
+            "type": "date"
+          },
+          {
+            "name": "Price per person",
+            "key": "price",
+            "type": "number",
+            "min": 0
+          },
+          {
+            "name": "Currency",
+            "key": "currency",
+            "type": "short_text",
+            "default": "USD"
+          },
+          {
+            "name": "Availability",
+            "key": "availability",
+            "type": "dropdown",
+            "options": [
+              "InStock",
+              "SoldOut",
+              "PreOrder",
+              "LimitedAvailability"
+            ],
+            "default": "InStock"
+          },
+          {
+            "name": "Capacity",
+            "key": "capacity",
+            "type": "number",
+            "min": 1
+          },
+          {
+            "name": "Status",
+            "key": "event_status",
+            "type": "dropdown",
+            "options": [
+              "EventScheduled",
+              "EventPostponed",
+              "EventCancelled",
+              "EventRescheduled"
+            ],
+            "default": "EventScheduled"
+          },
+          {
+            "name": "Attendance mode",
+            "key": "attendance_mode",
+            "type": "dropdown",
+            "options": [
+              "OfflineEventAttendanceMode",
+              "OnlineEventAttendanceMode",
+              "MixedEventAttendanceMode"
+            ],
+            "default": "OfflineEventAttendanceMode"
+          },
+          {
+            "name": "Location name",
+            "key": "location_name",
+            "type": "short_text"
+          },
+          {
+            "name": "Location address",
+            "key": "location_address",
+            "type": "short_text"
+          },
+          {
+            "name": "Booking URL",
+            "key": "booking_url",
+            "type": "short_text"
+          },
+          {
+            "name": "Image",
+            "key": "image",
+            "type": "media"
+          },
+          {
+            "name": "Image alt text",
+            "key": "image_alt",
+            "type": "short_text"
+          },
+          {
+            "name": "Gallery",
+            "key": "gallery",
+            "type": "media",
+            "multiple": true
+          },
+          {
+            "name": "Gallery alt text",
+            "key": "gallery_alt",
+            "type": "short_text",
+            "multiple": true
+          },
+          {
+            "name": "Host",
+            "key": "host",
+            "type": "reference",
+            "reference_type": "collection",
+            "collection_key": "chefs"
+          },
+          {
+            "name": "Featured dishes",
+            "key": "featured_dishes",
+            "type": "reference",
+            "reference_type": "collection",
+            "collection_key": "dishes",
+            "multiple": true
+          },
+          {
+            "name": "Featured",
+            "key": "featured",
+            "type": "boolean",
+            "default": false
+          }
+        ],
+        "seo": {
+          "url_pattern": "/events/{fields.slug}",
+          "title_template": "{fields.name} | {site_name}",
+          "schema_type": "Event",
+          "json_ld_map": {
+            "name": "fields.name",
+            "description": "fields.summary",
+            "image": "fields.image",
+            "startDate": "fields.start_date",
+            "endDate": "fields.end_date",
+            "eventStatus": "fields.event_status",
+            "eventAttendanceMode": "fields.attendance_mode",
+            "location.name": "fields.location_name",
+            "location.address": "fields.location_address",
+            "offers.price": "fields.price",
+            "offers.priceCurrency": "fields.currency",
+            "offers.availability": "fields.availability",
+            "offers.url": "fields.booking_url",
+            "maximumAttendeeCapacity": "fields.capacity"
+          },
+          "og_type": "website",
+          "sitemap": {
+            "include": true,
+            "changefreq": "weekly",
+            "priority": 0.7
+          },
+          "description_field": "fields.summary",
+          "image_field": "fields.image"
+        }
+      }
+    },
+    {
+      "key": "chefs",
+      "name": "Team",
+      "schema": {
+        "fields": [
+          {
+            "name": "Name",
+            "key": "name",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Slug",
+            "key": "slug",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Role",
+            "key": "role",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Bio",
+            "key": "bio",
+            "type": "long_text"
+          },
+          {
+            "name": "Specialty",
+            "key": "specialty",
+            "type": "short_text"
+          },
+          {
+            "name": "Portrait",
+            "key": "portrait",
+            "type": "media"
+          },
+          {
+            "name": "Portrait alt text",
+            "key": "portrait_alt",
+            "type": "short_text"
+          },
+          {
+            "name": "Years with us",
+            "key": "years_with_us",
+            "type": "number",
+            "min": 0
+          },
+          {
+            "name": "Favorite dish",
+            "key": "favorite_dish",
+            "type": "reference",
+            "reference_type": "collection",
+            "collection_key": "dishes"
+          },
+          {
+            "name": "Sort order",
+            "key": "sort_order",
+            "type": "number"
+          }
+        ],
+        "seo": {
+          "url_pattern": "/team#{fields.slug}",
+          "title_template": "{fields.name}, {fields.role} | {site_name}",
+          "schema_type": "Person",
+          "json_ld_map": {
+            "name": "fields.name",
+            "jobTitle": "fields.role",
+            "description": "fields.bio",
+            "image": "fields.portrait",
+            "knowsAbout": "fields.specialty"
+          },
+          "og_type": "profile",
+          "sitemap": {
+            "include": false
+          },
+          "description_field": "fields.bio",
+          "image_field": "fields.portrait"
+        }
+      }
+    },
+    {
+      "key": "suppliers",
+      "name": "Suppliers",
+      "schema": {
+        "fields": [
+          {
+            "name": "Name",
+            "key": "name",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Slug",
+            "key": "slug",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "What they supply",
+            "key": "supplies",
+            "type": "long_text",
+            "required": true
+          },
+          {
+            "name": "Story",
+            "key": "description",
+            "type": "wysiwyg"
+          },
+          {
+            "name": "Location",
+            "key": "location",
+            "type": "short_text"
+          },
+          {
+            "name": "Distance from the restaurant (km)",
+            "key": "distance_km",
+            "type": "number",
+            "min": 0
+          },
+          {
+            "name": "Working with us since",
+            "key": "since_year",
+            "type": "number"
+          },
+          {
+            "name": "Image",
+            "key": "image",
+            "type": "media"
+          },
+          {
+            "name": "Image alt text",
+            "key": "image_alt",
+            "type": "short_text"
+          },
+          {
+            "name": "Website",
+            "key": "website",
+            "type": "short_text"
+          }
+        ],
+        "seo": {
+          "url_pattern": "/suppliers#{fields.slug}",
+          "title_template": "{fields.name} | Suppliers | {site_name}",
+          "schema_type": "LocalBusiness",
+          "json_ld_map": {
+            "name": "fields.name",
+            "description": "fields.supplies",
+            "image": "fields.image",
+            "address.addressLocality": "fields.location",
+            "url": "fields.website"
+          },
+          "og_type": "website",
+          "sitemap": {
+            "include": false
+          },
+          "description_field": "fields.supplies",
+          "image_field": "fields.image"
+        }
+      }
+    },
+    {
+      "key": "faqs",
+      "name": "FAQs",
+      "schema": {
+        "fields": [
+          {
+            "name": "Question",
+            "key": "question",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Slug",
+            "key": "slug",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Answer",
+            "key": "answer",
+            "type": "wysiwyg",
+            "required": true
+          },
+          {
+            "name": "Topic",
+            "key": "topic",
+            "type": "dropdown",
+            "options": [
+              "general",
+              "reservations",
+              "dietary",
+              "private-dining",
+              "parking",
+              "gift-cards",
+              "kids"
+            ]
+          },
+          {
+            "name": "Sort order",
+            "key": "sort_order",
+            "type": "number"
+          }
+        ],
+        "seo": {
+          "url_pattern": "/faq#{fields.slug}",
+          "title_template": "{fields.question} | {site_name}",
+          "schema_type": "Question",
+          "json_ld_map": {
+            "name": "fields.question",
+            "acceptedAnswer.text": "fields.answer"
+          },
+          "og_type": "website",
+          "sitemap": {
+            "include": false
+          },
+          "description_field": "fields.answer"
+        }
+      }
+    },
+    {
+      "key": "product-categories",
+      "name": "Product categories",
+      "schema": {
+        "fields": [
+          {
+            "name": "Title",
+            "key": "title",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Slug",
+            "key": "slug",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Description",
+            "key": "description",
+            "type": "long_text"
+          },
+          {
+            "name": "Image",
+            "key": "image",
+            "type": "media"
+          }
+        ],
+        "seo": {
+          "url_pattern": "/shop/category/{fields.slug}",
+          "title_template": "{fields.title} | {site_name}",
+          "schema_type": "CollectionPage",
+          "json_ld_map": {
+            "name": "fields.title",
+            "description": "fields.description"
+          },
+          "og_type": "website",
+          "sitemap": {
+            "include": true,
+            "changefreq": "weekly",
+            "priority": 0.6
+          },
+          "description_field": "fields.description",
+          "image_field": "fields.image"
+        }
+      }
+    },
+    {
+      "key": "products",
+      "name": "Products",
+      "schema": {
+        "fields": [
+          {
+            "name": "Title",
+            "key": "title",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Slug",
+            "key": "slug",
+            "type": "short_text",
+            "required": true
+          },
+          {
+            "name": "Summary",
+            "key": "summary",
+            "type": "long_text"
+          },
+          {
+            "name": "Description",
+            "key": "description",
+            "type": "wysiwyg"
+          },
+          {
+            "name": "Images",
+            "key": "images",
+            "type": "media",
+            "multiple": true
+          },
+          {
+            "name": "Image alt text",
+            "key": "image_alt",
+            "type": "short_text"
+          },
+          {
+            "name": "Category",
+            "key": "category",
+            "type": "reference",
+            "reference_type": "collection",
+            "collection_key": "product-categories"
+          },
+          {
+            "name": "Related products",
+            "key": "related",
+            "type": "reference",
+            "reference_type": "collection",
+            "collection_key": "products",
+            "multiple": true
+          },
+          {
+            "name": "Status",
+            "key": "status",
+            "type": "dropdown",
+            "options": [
+              "active",
+              "archived"
+            ],
+            "default": "active"
+          },
+          {
+            "name": "Variants",
+            "key": "variants",
+            "type": "repeater",
+            "fields": [
+              {
+                "name": "SKU",
+                "key": "sku",
+                "type": "short_text",
+                "required": true
+              },
+              {
+                "name": "Title",
+                "key": "title",
+                "type": "short_text"
+              },
+              {
+                "name": "Options",
+                "key": "options",
+                "type": "repeater",
+                "fields": [
+                  {
+                    "name": "Option",
+                    "key": "name",
+                    "type": "short_text",
+                    "required": true
+                  },
+                  {
+                    "name": "Value",
+                    "key": "value",
+                    "type": "short_text",
+                    "required": true
+                  }
+                ]
+              },
+              {
+                "name": "Price",
+                "key": "price",
+                "type": "number",
+                "required": true,
+                "min": 0,
+                "format": "money"
+              },
+              {
+                "name": "Compare-at price",
+                "key": "compare_at_price",
+                "type": "number",
+                "min": 0,
+                "format": "money"
+              },
+              {
+                "name": "Currency (ISO 4217, e.g. USD)",
+                "key": "currency",
+                "type": "short_text",
+                "required": true
+              },
+              {
+                "name": "Stock (blank for untracked)",
+                "key": "stock",
+                "type": "number",
+                "min": 0
+              },
+              {
+                "name": "Weight (g)",
+                "key": "weight_grams",
+                "type": "number",
+                "min": 0
+              },
+              {
+                "name": "Image",
+                "key": "image",
+                "type": "media"
+              },
+              {
+                "name": "Shopify variant id",
+                "key": "shopify_variant_id",
+                "type": "short_text"
+              }
+            ]
+          }
+        ],
+        "seo": {
+          "url_pattern": "/shop/{fields.slug}",
+          "title_template": "{fields.title} | {site_name}",
+          "schema_type": "Product",
+          "json_ld_map": {
+            "name": "fields.title",
+            "description": "fields.summary",
+            "image": "fields.images"
+          },
+          "og_type": "product",
+          "sitemap": {
+            "include": true,
+            "changefreq": "weekly",
+            "priority": 0.8
+          },
+          "description_field": "fields.summary",
+          "image_field": "fields.images"
+        }
+      }
+    }
+  ]
+}

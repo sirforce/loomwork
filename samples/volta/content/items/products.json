@@ -1,0 +1,417 @@
+[
+  {
+    "id": "volta-one-deposit",
+    "fields": {
+      "title": "Volta One pre-order deposit",
+      "slug": "volta-one-deposit",
+      "summary": "Reserve a Volta One in your colour and frame size with a 150 USD deposit, refundable until your bike ships. Demo checkout only.",
+      "description": "<p>The deposit reserves a Volta One (planned price 3,290 USD) in the colour and frame size you choose. It comes off the price when the bike ships and is fully refundable until then.</p><p>Volta is a fictional company and this is a Loomwork demo: the checkout runs in test mode, nothing is charged and no bike will ship.</p>",
+      "images": [
+        "media:colour-ember.webp",
+        "media:colour-graphite.webp",
+        "media:colour-glacier.webp",
+        "media:colour-moss.webp"
+      ],
+      "image_alt": "The Volta One electric bike, side on",
+      "category": "@product-categories/pre-order",
+      "related": [
+        "@products/commuter-pannier",
+        "@products/folding-u-lock"
+      ],
+      "status": "active",
+      "variants": [
+        {
+          "sku": "VOLTA-ONE-EMB-S",
+          "title": "Ember / Small (160–172 cm)",
+          "options": [
+            {
+              "name": "Colour",
+              "value": "Ember"
+            },
+            {
+              "name": "Frame size",
+              "value": "Small (160–172 cm)"
+            }
+          ],
+          "price": 15000,
+          "currency": "USD",
+          "stock": null,
+          "image": "media:colour-ember.webp"
+        },
+        {
+          "sku": "VOLTA-ONE-EMB-M",
+          "title": "Ember / Medium (170–184 cm)",
+          "options": [
+            {
+              "name": "Colour",
+              "value": "Ember"
+            },
+            {
+              "name": "Frame size",
+              "value": "Medium (170–184 cm)"
+            }
+          ],
+          "price": 15000,
+          "currency": "USD",
+          "stock": null,
+          "image": "media:colour-ember.webp"
+        },
+        {
+          "sku": "VOLTA-ONE-EMB-L",
+          "title": "Ember / Large (182–196 cm)",
+          "options": [
+            {
+              "name": "Colour",
+              "value": "Ember"
+            },
+            {
+              "name": "Frame size",
+              "value": "Large (182–196 cm)"
+            }
+          ],
+          "price": 15000,
+          "currency": "USD",
+          "stock": null,
+          "image": "media:colour-ember.webp"
+        },
+        {
+          "sku": "VOLTA-ONE-GRA-S",
+          "title": "Graphite / Small (160–172 cm)",
+          "options": [
+            {
+              "name": "Colour",
+              "value": "Graphite"
+            },
+            {
+              "name": "Frame size",
+              "value": "Small (160–172 cm)"
+            }
+          ],
+          "price": 15000,
+          "currency": "USD",
+          "stock": null,
+          "image": "media:colour-graphite.webp"
+        },
+        {
+          "sku": "VOLTA-ONE-GRA-M",
+          "title": "Graphite / Medium (170–184 cm)",
+          "options": [
+            {
+              "name": "Colour",
+              "value": "Graphite"
+            },
+            {
+              "name": "Frame size",
+              "value": "Medium (170–184 cm)"
+            }
+          ],
+          "price": 15000,
+          "currency": "USD",
+          "stock": null,
+          "image": "media:colour-graphite.webp"
+        },
+        {
+          "sku": "VOLTA-ONE-GRA-L",
+          "title": "Graphite / Large (182–196 cm)",
+          "options": [
+            {
+              "name": "Colour",
+              "value": "Graphite"
+            },
+            {
+              "name": "Frame size",
+              "value": "Large (182–196 cm)"
+            }
+          ],
+          "price": 15000,
+          "currency": "USD",
+          "stock": null,
+          "image": "media:colour-graphite.webp"
+        },
+        {
+          "sku": "VOLTA-ONE-GLA-S",
+          "title": "Glacier / Small (160–172 cm)",
+          "options": [
+            {
+              "name": "Colour",
+              "value": "Glacier"
+            },
+            {
+              "name": "Frame size",
+              "value": "Small (160–172 cm)"
+            }
+          ],
+          "price": 15000,
+          "currency": "USD",
+          "stock": null,
+          "image": "media:colour-glacier.webp"
+        },
+        {
+          "sku": "VOLTA-ONE-GLA-M",
+          "title": "Glacier / Medium (170–184 cm)",
+          "options": [
+            {
+              "name": "Colour",
+              "value": "Glacier"
+            },
+            {
+              "name": "Frame size",
+              "value": "Medium (170–184 cm)"
+            }
+          ],
+          "price": 15000,
+          "currency": "USD",
+          "stock": null,
+          "image": "media:colour-glacier.webp"
+        },
+        {
+          "sku": "VOLTA-ONE-GLA-L",
+          "title": "Glacier / Large (182–196 cm)",
+          "options": [
+            {
+              "name": "Colour",
+              "value": "Glacier"
+            },
+            {
+              "name": "Frame size",
+              "value": "Large (182–196 cm)"
+            }
+          ],
+          "price": 15000,
+          "currency": "USD",
+          "stock": null,
+          "image": "media:colour-glacier.webp"
+        },
+        {
+          "sku": "VOLTA-ONE-MOS-S",
+          "title": "Moss / Small (160–172 cm)",
+          "options": [
+            {
+              "name": "Colour",
+              "value": "Moss"
+            },
+            {
+              "name": "Frame size",
+              "value": "Small (160–172 cm)"
+            }
+          ],
+          "price": 15000,
+          "currency": "USD",
+          "stock": null,
+          "image": "media:colour-moss.webp"
+        },
+        {
+          "sku": "VOLTA-ONE-MOS-M",
+          "title": "Moss / Medium (170–184 cm)",
+          "options": [
+            {
+              "name": "Colour",
+              "value": "Moss"
+            },
+            {
+              "name": "Frame size",
+              "value": "Medium (170–184 cm)"
+            }
+          ],
+          "price": 15000,
+          "currency": "USD",
+          "stock": null,
+          "image": "media:colour-moss.webp"
+        },
+        {
+          "sku": "VOLTA-ONE-MOS-L",
+          "title": "Moss / Large (182–196 cm)",
+          "options": [
+            {
+              "name": "Colour",
+              "value": "Moss"
+            },
+            {
+              "name": "Frame size",
+              "value": "Large (182–196 cm)"
+            }
+          ],
+          "price": 15000,
+          "currency": "USD",
+          "stock": null,
+          "image": "media:colour-moss.webp"
+        }
+      ]
+    },
+    "seo": {
+      "title": "Volta One pre-order deposit",
+      "description": "Reserve a Volta One in your colour and frame size with a 150 USD deposit, refundable until your bike ships. Demo checkout only.",
+      "og_image": "media:colour-ember.webp",
+      "og_image_alt": "The Volta One electric bike, side on",
+      "twitter_card": "summary_large_image",
+      "schema_type": "Product"
+    }
+  },
+  {
+    "id": "commuter-pannier",
+    "fields": {
+      "title": "Commuter pannier",
+      "slug": "commuter-pannier",
+      "summary": "A 22 litre roll-top pannier with a reflective stripe that clips to the Volta rear rack in one move.",
+      "description": "<p>Waterproof, 22 litres, with a laptop sleeve and a reflective stripe on both sides. The clip fits the Volta rear rack and most standard racks.</p>",
+      "images": [
+        "media:acc-pannier.png"
+      ],
+      "image_alt": "A charcoal commuter pannier with a roll-top flap and a reflective stripe",
+      "category": "@product-categories/accessories",
+      "related": [
+        "@products/rear-rack"
+      ],
+      "status": "active",
+      "variants": [
+        {
+          "sku": "VOLTA-PAN-CHR",
+          "title": "Charcoal",
+          "options": [
+            {
+              "name": "Colour",
+              "value": "Charcoal"
+            }
+          ],
+          "price": 8900,
+          "currency": "USD",
+          "stock": 40,
+          "image": "media:acc-pannier.png"
+        },
+        {
+          "sku": "VOLTA-PAN-EMB",
+          "title": "Charcoal with Ember stripe",
+          "options": [
+            {
+              "name": "Colour",
+              "value": "Charcoal with Ember stripe"
+            }
+          ],
+          "price": 8900,
+          "currency": "USD",
+          "stock": 25,
+          "image": "media:acc-pannier.png"
+        }
+      ]
+    },
+    "seo": {
+      "title": "Commuter pannier | Volta",
+      "description": "A 22 litre roll-top pannier with a reflective stripe that clips to the Volta rear rack in one move.",
+      "og_image": "media:acc-pannier.png",
+      "og_image_alt": "A charcoal commuter pannier with a roll-top flap and a reflective stripe",
+      "twitter_card": "summary_large_image",
+      "schema_type": "Product"
+    }
+  },
+  {
+    "id": "folding-u-lock",
+    "fields": {
+      "title": "U-lock with frame mount",
+      "slug": "folding-u-lock",
+      "summary": "A hardened steel U-lock with a mount that bolts to the Volta One down tube.",
+      "description": "<p>A 16 mm hardened steel shackle and a double-locking crossbar, with a mount that bolts to the bottle bosses under the down tube.</p>",
+      "images": [
+        "media:acc-lock.png"
+      ],
+      "image_alt": "A steel U-lock with a charcoal crossbar",
+      "category": "@product-categories/accessories",
+      "related": [
+        "@products/commuter-pannier"
+      ],
+      "status": "active",
+      "variants": [
+        {
+          "sku": "VOLTA-LOCK-U16",
+          "title": "Standard",
+          "options": [],
+          "price": 6900,
+          "currency": "USD",
+          "stock": 60,
+          "image": "media:acc-lock.png"
+        }
+      ]
+    },
+    "seo": {
+      "title": "U-lock with frame mount | Volta",
+      "description": "A hardened steel U-lock with a mount that bolts to the Volta One down tube.",
+      "og_image": "media:acc-lock.png",
+      "og_image_alt": "A steel U-lock with a charcoal crossbar",
+      "twitter_card": "summary_large_image",
+      "schema_type": "Product"
+    }
+  },
+  {
+    "id": "fast-charger",
+    "fields": {
+      "title": "Spare fast charger",
+      "slug": "fast-charger",
+      "summary": "A second 4 A charger for the office: 0 to 80 % in two and a half hours.",
+      "description": "<p>The same 4 A charger that comes with the bike, for a second place to charge. It charges the battery on or off the bike.</p>",
+      "images": [
+        "media:acc-charger.png"
+      ],
+      "image_alt": "A compact fast charger with its cable and plug",
+      "category": "@product-categories/accessories",
+      "related": [
+        "@products/volta-one-deposit"
+      ],
+      "status": "active",
+      "variants": [
+        {
+          "sku": "VOLTA-CHG-4A",
+          "title": "US plug",
+          "options": [],
+          "price": 11900,
+          "currency": "USD",
+          "stock": 30,
+          "image": "media:acc-charger.png"
+        }
+      ]
+    },
+    "seo": {
+      "title": "Spare fast charger | Volta",
+      "description": "A second 4 A charger for the office: 0 to 80 % in two and a half hours.",
+      "og_image": "media:acc-charger.png",
+      "og_image_alt": "A compact fast charger with its cable and plug",
+      "twitter_card": "summary_large_image",
+      "schema_type": "Product"
+    }
+  },
+  {
+    "id": "rear-rack",
+    "fields": {
+      "title": "Rear rack",
+      "slug": "rear-rack",
+      "summary": "A tubular aluminium rack rated for 25 kg, with mounts for panniers and a child seat adapter.",
+      "description": "<p>Tubular 6061 aluminium in satin black, rated for 25 kg. It bolts to the seat stays and the rear dropout and has a rail for the Volta pannier.</p>",
+      "images": [
+        "media:acc-rack.png"
+      ],
+      "image_alt": "A tubular rear rack with mounting points",
+      "category": "@product-categories/accessories",
+      "related": [
+        "@products/commuter-pannier"
+      ],
+      "status": "active",
+      "variants": [
+        {
+          "sku": "VOLTA-RACK-25",
+          "title": "Satin black",
+          "options": [],
+          "price": 5900,
+          "currency": "USD",
+          "stock": 50,
+          "image": "media:acc-rack.png"
+        }
+      ]
+    },
+    "seo": {
+      "title": "Rear rack | Volta",
+      "description": "A tubular aluminium rack rated for 25 kg, with mounts for panniers and a child seat adapter.",
+      "og_image": "media:acc-rack.png",
+      "og_image_alt": "A tubular rear rack with mounting points",
+      "twitter_card": "summary_large_image",
+      "schema_type": "Product"
+    }
+  }
+]

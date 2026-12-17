@@ -1,0 +1,116 @@
+{
+  "name": "Halcyon Hart",
+  "wordmark": "Halcyon Hart",
+  "tagline": "Dance floors that people talk about on Monday",
+  "og_subtitle": "An open-format event DJ for weddings, brand nights and parties in Lumen Bay",
+  "domain": "halcyonhart.example",
+  "mark": "halcyon",
+  "font": "sans",
+  "colors": {
+    "primary": "#7C5CFF",
+    "accent": "#FFB648",
+    "background": "#0F0C24",
+    "ink": "#F5F0FF"
+  },
+  "og_cards": [
+    {
+      "file": "og-home.png",
+      "kicker": "Halcyon Hart",
+      "title": "Dance floors that people talk about on Monday",
+      "subtitle": "Open-format DJ for weddings, brand nights and parties in Lumen Bay"
+    },
+    {
+      "file": "og-mixes.png",
+      "kicker": "Mixes",
+      "title": "Six short mixes, from cocktail hour to last call",
+      "subtitle": "Deep house, disco, yacht rock, 80s and 90s, downtempo"
+    },
+    {
+      "file": "og-events.png",
+      "kicker": "Events",
+      "title": "Public nights and open dates",
+      "subtitle": "Theme nights around Lumen Bay, and which Saturdays are still free"
+    },
+    {
+      "file": "og-packages.png",
+      "kicker": "Packages",
+      "title": "Weddings, brand nights and house parties",
+      "subtitle": "Clear \"from\" prices, and add-ons like lighting, an MC and live sax"
+    },
+    {
+      "file": "og-work.png",
+      "kicker": "Recent work",
+      "title": "A barn wedding, a rooftop launch, a yacht club and a warehouse",
+      "subtitle": "Short films from four very different nights"
+    },
+    {
+      "file": "og-press.png",
+      "kicker": "Press kit",
+      "title": "Bio, photos and tech rider",
+      "subtitle": "Everything promoters and planners ask for, in one download"
+    },
+    {
+      "file": "og-booking.png",
+      "kicker": "Book a date",
+      "title": "Check your date, pick a package, get an estimate",
+      "subtitle": "Replies within 24 hours"
+    },
+    {
+      "file": "og-about.png",
+      "kicker": "About",
+      "title": "Reading the room since the first wedding in 2014",
+      "subtitle": "How Halcyon Hart plans a night, and what couples and planners say"
+    },
+    {
+      "file": "og-faq.png",
+      "kicker": "FAQ",
+      "title": "Questions planners and couples ask",
+      "subtitle": "Requests, timings, equipment, travel, deposits"
+    },
+    {
+      "file": "og-contact.png",
+      "kicker": "Contact",
+      "title": "Say hello",
+      "subtitle": "Questions, press and collaborations"
+    },
+    {
+      "file": "og-theme-nights.png",
+      "kicker": "Theme nights",
+      "title": "Yacht rock, disco, 80s and 90s, house",
+      "subtitle": "Four sets with a story, each with a sample mix"
+    },
+    {
+      "file": "og-journal.png",
+      "kicker": "Journal",
+      "title": "Notes from the booth",
+      "subtitle": "Planning music for weddings and events, from the DJ"
+    }
+  ],
+  "avatars": [
+    {
+      "file": "avatar-halcyon-hart.png",
+      "initials": "HH",
+      "alt": "Halcyon Hart monogram"
+    }
+  ],
+  "icons": [
+    {
+      "file": "icon-heart.svg",
+      "glyph": "heart",
+      "alt": "Heart icon",
+      "color": "#7C5CFF"
+    },
+    {
+      "file": "icon-calendar.svg",
+      "glyph": "calendar",
+      "alt": "Calendar icon",
+      "color": "#7C5CFF"
+    },
+    {
+      "file": "icon-sparkle.svg",
+      "glyph": "sparkle",
+      "alt": "Sparkle icon",
+      "color": "#7C5CFF"
+    }
+  ]
+}

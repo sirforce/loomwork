@@ -1,0 +1,223 @@
+[
+  {
+    "id": "date-2027-01-16",
+    "fields": {
+      "slug": "date-2027-01-16",
+      "date": "2027-01-16",
+      "status": "booked",
+      "label": "Wedding, Wrenfield Barn",
+      "note": "Booked. Halcyon Hart is not available on this date."
+    },
+    "seo": {
+      "title": "2027-01-16: booked | Halcyon Hart",
+      "description": "Halcyon Hart availability on 2027-01-16: Wedding, Wrenfield Barn. Check other dates on the events page or in the booking form.",
+      "og_image": "media:og-events.png",
+      "og_image_alt": "Halcyon Hart events and open dates",
+      "schema_type": "Thing"
+    }
+  },
+  {
+    "id": "date-2027-01-23",
+    "fields": {
+      "slug": "date-2027-01-23",
+      "date": "2027-01-23",
+      "status": "gig",
+      "label": "Winter Glasshouse Session",
+      "note": "A public event: not available for private bookings."
+    },
+    "seo": {
+      "title": "2027-01-23: gig | Halcyon Hart",
+      "description": "Halcyon Hart availability on 2027-01-23: Winter Glasshouse Session. Check other dates on the events page or in the booking form.",
+      "og_image": "media:og-events.png",
+      "og_image_alt": "Halcyon Hart events and open dates",
+      "schema_type": "Thing"
+    }
+  },
+  {
+    "id": "date-2027-02-14",
+    "fields": {
+      "slug": "date-2027-02-14",
+      "date": "2027-02-14",
+      "status": "gig",
+      "label": "Yacht Rock Brunch",
+      "note": "A public event: not available for private bookings."
+    },
+    "seo": {
+      "title": "2027-02-14: gig | Halcyon Hart",
+      "description": "Halcyon Hart availability on 2027-02-14: Yacht Rock Brunch. Check other dates on the events page or in the booking form.",
+      "og_image": "media:og-events.png",
+      "og_image_alt": "Halcyon Hart events and open dates",
+      "schema_type": "Thing"
+    }
+  },
+  {
+    "id": "date-2027-02-20",
+    "fields": {
+      "slug": "date-2027-02-20",
+      "date": "2027-02-20",
+      "status": "booked",
+      "label": "Company party",
+      "note": "Booked. Halcyon Hart is not available on this date."
+    },
+    "seo": {
+      "title": "2027-02-20: booked | Halcyon Hart",
+      "description": "Halcyon Hart availability on 2027-02-20: Company party. Check other dates on the events page or in the booking form.",
+      "og_image": "media:og-events.png",
+      "og_image_alt": "Halcyon Hart events and open dates",
+      "schema_type": "Thing"
+    }
+  },
+  {
+    "id": "date-2027-03-06",
+    "fields": {
+      "slug": "date-2027-03-06",
+      "date": "2027-03-06",
+      "status": "gig",
+      "label": "Mirrorball Saturday",
+      "note": "A public event: not available for private bookings."
+    },
+    "seo": {
+      "title": "2027-03-06: gig | Halcyon Hart",
+      "description": "Halcyon Hart availability on 2027-03-06: Mirrorball Saturday. Check other dates on the events page or in the booking form.",
+      "og_image": "media:og-events.png",
+      "og_image_alt": "Halcyon Hart events and open dates",
+      "schema_type": "Thing"
+    }
+  },
+  {
+    "id": "date-2027-03-13",
+    "fields": {
+      "slug": "date-2027-03-13",
+      "date": "2027-03-13",
+      "status": "hold",
+      "label": "On hold for a wedding",
+      "note": "On hold for 7 days. Ask to go on the waitlist."
+    },
+    "seo": {
+      "title": "2027-03-13: hold | Halcyon Hart",
+      "description": "Halcyon Hart availability on 2027-03-13: On hold for a wedding. Check other dates on the events page or in the booking form.",
+      "og_image": "media:og-events.png",
+      "og_image_alt": "Halcyon Hart events and open dates",
+      "schema_type": "Thing"
+    }
+  },
+  {
+    "id": "date-2027-04-10",
+    "fields": {
+      "slug": "date-2027-04-10",
+      "date": "2027-04-10",
+      "status": "gig",
+      "label": "Neon Cassette",
+      "note": "A public event: not available for private bookings."
+    },
+    "seo": {
+      "title": "2027-04-10: gig | Halcyon Hart",
+      "description": "Halcyon Hart availability on 2027-04-10: Neon Cassette. Check other dates on the events page or in the booking form.",
+      "og_image": "media:og-events.png",
+      "og_image_alt": "Halcyon Hart events and open dates",
+      "schema_type": "Thing"
+    }
+  },
+  {
+    "id": "date-2027-05-08",
+    "fields": {
+      "slug": "date-2027-05-08",
+      "date": "2027-05-08",
+      "status": "booked",
+      "label": "Wedding",
+      "note": "Booked. Halcyon Hart is not available on this date."
+    },
+    "seo": {
+      "title": "2027-05-08: booked | Halcyon Hart",
+      "description": "Halcyon Hart availability on 2027-05-08: Wedding. Check other dates on the events page or in the booking form.",
+      "og_image": "media:og-events.png",
+      "og_image_alt": "Halcyon Hart events and open dates",
+      "schema_type": "Thing"
+    }
+  },
+  {
+    "id": "date-2027-05-22",
+    "fields": {
+      "slug": "date-2027-05-22",
+      "date": "2027-05-22",
+      "status": "gig",
+      "label": "House on the Lawn",
+      "note": "A public event: not available for private bookings."
+    },
+    "seo": {
+      "title": "2027-05-22: gig | Halcyon Hart",
+      "description": "Halcyon Hart availability on 2027-05-22: House on the Lawn. Check other dates on the events page or in the booking form.",
+      "og_image": "media:og-events.png",
+      "og_image_alt": "Halcyon Hart events and open dates",
+      "schema_type": "Thing"
+    }
+  },
+  {
+    "id": "date-2027-05-29",
+    "fields": {
+      "slug": "date-2027-05-29",
+      "date": "2027-05-29",
+      "status": "booked",
+      "label": "Wedding",
+      "note": "Booked. Halcyon Hart is not available on this date."
+    },
+    "seo": {
+      "title": "2027-05-29: booked | Halcyon Hart",
+      "description": "Halcyon Hart availability on 2027-05-29: Wedding. Check other dates on the events page or in the booking form.",
+      "og_image": "media:og-events.png",
+      "og_image_alt": "Halcyon Hart events and open dates",
+      "schema_type": "Thing"
+    }
+  },
+  {
+    "id": "date-2027-06-12",
+    "fields": {
+      "slug": "date-2027-06-12",
+      "date": "2027-06-12",
+      "status": "booked",
+      "label": "Wedding",
+      "note": "Booked. Halcyon Hart is not available on this date."
+    },
+    "seo": {
+      "title": "2027-06-12: booked | Halcyon Hart",
+      "description": "Halcyon Hart availability on 2027-06-12: Wedding. Check other dates on the events page or in the booking form.",
+      "og_image": "media:og-events.png",
+      "og_image_alt": "Halcyon Hart events and open dates",
+      "schema_type": "Thing"
+    }
+  },
+  {
+    "id": "date-2027-06-19",
+    "fields": {
+      "slug": "date-2027-06-19",
+      "date": "2027-06-19",
+      "status": "hold",
+      "label": "On hold for a wedding",
+      "note": "On hold for 7 days. Ask to go on the waitlist."
+    },
+    "seo": {
+      "title": "2027-06-19: hold | Halcyon Hart",
+      "description": "Halcyon Hart availability on 2027-06-19: On hold for a wedding. Check other dates on the events page or in the booking form.",
+      "og_image": "media:og-events.png",
+      "og_image_alt": "Halcyon Hart events and open dates",
+      "schema_type": "Thing"
+    }
+  },
+  {
+    "id": "date-2027-07-03",
+    "fields": {
+      "slug": "date-2027-07-03",
+      "date": "2027-07-03",
+      "status": "booked",
+      "label": "Private party",
+      "note": "Booked. Halcyon Hart is not available on this date."
+    },
+    "seo": {
+      "title": "2027-07-03: booked | Halcyon Hart",
+      "description": "Halcyon Hart availability on 2027-07-03: Private party. Check other dates on the events page or in the booking form.",
+      "og_image": "media:og-events.png",
+      "og_image_alt": "Halcyon Hart events and open dates",
+      "schema_type": "Thing"
+    }
+  }
+]

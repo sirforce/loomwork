@@ -1,0 +1,81 @@
+---
+/**
+ * The live demos from the CMS: screenshot (a local capture under public/images/screenshots/demos/<slug>/ when there
+ * is one, else the CMS image, else a placeholder), the framework, the sample business, the features it shows, and
+ * links to the live site (in a new tab), its quick start, its source and its sample package.
+ *
+ * On the demos page (`detailed`) the screenshot enlarges in the lightbox (the card's title and "Open" button go to
+ * the demo); in the compact cards elsewhere it is a second link to the demo.
+ */
+import Picture from './Picture.astro';
+import Button from './Button.astro';
+import { demoShot } from '../lib/demos';
+import { hasSample } from '../lib/samples';
+import type { DemoView } from '../lib/cms/model';
+interface Props {
+  demos: DemoView[];
+  detailed?: boolean;
+}
+const { demos, detailed = false } = Astro.props;
+---
+<ul class:list={['grid', detailed ? 'grid-2' : 'grid-3', 'cards', 'demo-cards']} data-lightbox-group={detailed ? '' : undefined}>
+  {
+    demos.map((d) => {
+      const shot = demoShot(d);
+      return (
+        <li class="card demo" id={detailed ? d.slug : undefined}>
+          {shot && detailed ? (
+            <Picture pic={shot} class="shot" lightbox caption={`${d.name}${d.framework ? ` (${d.framework.name})` : ''}, ${d.host}`} />
+          ) : shot ? (
+            <a href={d.url} target="_blank" rel="noopener" class="shot" data-track="cta_demos" data-track-props={JSON.stringify({ demo: d.slug })} tabindex="-1" aria-hidden="true">
+              <Picture pic={shot} />
+            </a>
+          ) : (
+            <div class="shot shot-placeholder" aria-hidden="true">
+              <span>{d.name}</span>
+              <small>{d.host}</small>
+            </div>
+          )}
+          <p class="demo-meta">
+            {d.framework && <span class="badge badge-ok">{d.framework.name}</span>} <span class="host">{d.host}</span>
+          </p>
+          <h3>
+            <a href={d.url} target="_blank" rel="noopener" data-track="cta_demos" data-track-props={JSON.stringify({ demo: d.slug })}>
+              {d.name}
+              <span class="visually-hidden"> (opens in a new tab)</span>
+            </a>
+          </h3>
+          <p>{d.summary}</p>
+          {detailed && d.featuresShown.length > 0 && (
+            <ul class="ticks">
+              {d.featuresShown.map((x) => (
+                <li>{x}</li>
+              ))}
+            </ul>
+          )}
+          {detailed && (
+            <div class="ctas">
+              <Button href={d.url} newTab>Open the demo</Button>
+              {d.framework && (
+                <Button href={d.framework.href} variant="secondary">
+                  Start with {d.framework.name}
+                </Button>
+              )}
+              {d.sourceUrl && (
+                <Button href={d.sourceUrl} variant="secondary">
+                  Source
+                </Button>
+              )}
+              {d.sampleSet && hasSample(d.sampleSet) && (
+                <Button href={`/samples/${d.sampleSet}.loomwork.json`} variant="secondary">
+                  Sample content
+                </Button>
+              )}
+            </div>
+          )}
+          {detailed && <p class="small muted">{d.name} is a fictional business. Nothing on the demo can be bought or booked.</p>}
+        </li>
+      );
+    })
+  }
+</ul>

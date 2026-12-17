@@ -1,0 +1,48 @@
+{
+  "name": "Northlight Studio",
+  "wordmark": "Northlight",
+  "tagline": "Brand and digital design for organizations with something to say",
+  "og_subtitle": "A twelve-person design studio in Alder Bay",
+  "domain": "northlight.example",
+  "mark": "northstar",
+  "font": "sans",
+  "colors": { "primary": "#17233F", "accent": "#FF7A45", "background": "#F6F3EC", "ink": "#111827" },
+  "og_cards": [
+    { "file": "og-home.png", "kicker": "Northlight Studio", "title": "Brand and digital design for organizations with something to say", "subtitle": "Strategy, identity, websites, products and design systems" },
+    { "file": "og-work.png", "kicker": "Selected work", "title": "Eight projects, from a bank rebrand to a transit map", "subtitle": "Case studies with the problem, the process and the results" },
+    { "file": "og-services.png", "kicker": "Services", "title": "Six services, fixed scopes, prices by phase", "subtitle": "Strategy, identity, websites, product design, design systems, packaging" },
+    { "file": "og-about.png", "kicker": "About the studio", "title": "Twelve people around one long table", "subtitle": "Designers, strategists, writers and developers in Alder Bay" },
+    { "file": "og-careers.png", "kicker": "Careers", "title": "Do the best work of your career on a four-day week", "subtitle": "Open roles at Northlight Studio" },
+    { "file": "og-journal.png", "kicker": "Journal", "title": "Notes on process, design and running a small studio", "subtitle": "Essays and case notes from the Northlight team" },
+    { "file": "og-faq.png", "kicker": "FAQ", "title": "How we work, what it costs and how long it takes", "subtitle": "Answers to the questions new clients ask first" },
+    { "file": "og-contact.png", "kicker": "Contact", "title": "Tell us what you are working on", "subtitle": "New business, press and careers" },
+    { "file": "og-work-fenwick-mutual.png", "kicker": "Case study: Fenwick Mutual", "title": "Rebranding a 112-year-old regional bank without losing its regulars", "subtitle": "Strategy, identity, website" },
+    { "file": "og-work-saltmarsh-museum.png", "kicker": "Case study: Saltmarsh Museum", "title": "Wayfinding and a website for a museum people kept getting lost in", "subtitle": "Wayfinding, website, content design" },
+    { "file": "og-work-kestrel-trail-app.png", "kicker": "Case study: Kestrel Outfitters", "title": "A trail app that works with one bar of signal", "subtitle": "Product design, identity refresh" },
+    { "file": "og-work-common-acre.png", "kicker": "Case study: Common Acre Co-op", "title": "A packaging system for 340 own-label products", "subtitle": "Packaging, identity, print" },
+    { "file": "og-work-brightwater.png", "kicker": "Case study: Brightwater Literacy Project", "title": "A donation flow that halved drop-off", "subtitle": "Product design, content design, research" },
+    { "file": "og-work-ostra-clayworks.png", "kicker": "Case study: Ostra Clayworks", "title": "An online shop as calm as the studio it sells for", "subtitle": "Identity, e-commerce, photography direction" },
+    { "file": "og-work-alder-bay-transit.png", "kicker": "Case study: Alder Bay Transit", "title": "Redrawing a city's transit map around frequency", "subtitle": "Information design, signage, print" },
+    { "file": "og-work-quarrylane.png", "kicker": "Case study: Quarrylane Analytics", "title": "A design system four product teams actually adopted", "subtitle": "Design systems, product design, documentation" }
+  ],
+  "avatars": [
+    { "file": "avatar-ada-rennick.png", "initials": "AR", "alt": "Monogram avatar for Ada Rennick" },
+    { "file": "avatar-jonah-feld.png", "initials": "JF", "alt": "Monogram avatar for Jonah Feld" },
+    { "file": "avatar-priya-sandoval.png", "initials": "PS", "alt": "Monogram avatar for Priya Sandoval" },
+    { "file": "avatar-sunniva-hale.png", "initials": "SH", "alt": "Monogram avatar for Sunniva Hale" },
+    { "file": "avatar-wes-okafor.png", "initials": "WO", "alt": "Monogram avatar for Wes Okafor" },
+    { "file": "avatar-hana-morrow.png", "initials": "HM", "alt": "Monogram avatar for Hana Morrow" },
+    { "file": "avatar-leo-brandt.png", "initials": "LB", "alt": "Monogram avatar for Leo Brandt" },
+    { "file": "avatar-dmitri-vale.png", "initials": "DV", "alt": "Monogram avatar for Dmitri Vale" },
+    { "file": "avatar-rosa-ibarra.png", "initials": "RI", "alt": "Monogram avatar for Rosa Ibarra" },
+    { "file": "avatar-kit-navarro.png", "initials": "KN", "alt": "Monogram avatar for Kit Navarro" }
+  ],
+  "icons": [
+    { "file": "icon-strategy.svg", "glyph": "compass", "alt": "Compass icon for brand strategy" },
+    { "file": "icon-identity.svg", "glyph": "pen", "alt": "Pen icon for visual identity" },
+    { "file": "icon-websites.svg", "glyph": "globe", "alt": "Globe icon for websites" },
+    { "file": "icon-product.svg", "glyph": "phone", "alt": "Phone icon for product design" },
+    { "file": "icon-systems.svg", "glyph": "grid", "alt": "Grid icon for design systems" },
+    { "file": "icon-packaging.svg", "glyph": "layers", "alt": "Stacked layers icon for packaging and print" }
+  ]
+}

@@ -1,0 +1,153 @@
+{
+  "page_type": "landing-page",
+  "status": "published",
+  "published_at": "2026-09-01T09:00:00.000Z",
+  "title": "Services",
+  "fields": {
+    "headline": "Six services, fixed scopes, prices by phase",
+    "subheadline": "Most projects combine two or three of these. Every one is priced as a fixed fee per phase, so you know the full cost before we start and can stop after any phase.",
+    "hero_image": "media:logo-sketchbook.jpg",
+    "hero_image_alt": "An open sketchbook filled with pencil logo sketches next to a keyboard, in black and white",
+    "primary_cta_label": "Ask for a proposal",
+    "primary_cta_url": "/contact",
+    "sections": [
+      {
+        "type": "service_list",
+        "fields": {
+          "heading": "What we do",
+          "services": [
+            "@services/brand-strategy",
+            "@services/visual-identity",
+            "@services/websites",
+            "@services/product-design",
+            "@services/design-systems",
+            "@services/packaging-and-wayfinding"
+          ],
+          "show_prices": true
+        }
+      },
+      {
+        "type": "process_steps",
+        "fields": {
+          "heading": "How every project runs",
+          "intro": "Four stages. The length of each depends on the service, but the order never changes.",
+          "steps": [
+            {
+              "title": "Listen",
+              "duration": "Weeks 1 to 3",
+              "text": "Interviews with your leadership, staff and customers, an audit of what you already publish, and a look at the data you have. We read your support inbox before we read your brand book.",
+              "output": "Research summary and a list of what has to change"
+            },
+            {
+              "title": "Decide",
+              "duration": "Weeks 3 to 5",
+              "text": "A working session with the people who make the final call. We agree the problem, the audience and what success looks like, in writing, before any design starts.",
+              "output": "One-page brief signed off by your decision-makers"
+            },
+            {
+              "title": "Make",
+              "duration": "Weeks 5 onward",
+              "text": "Two or three directions applied to real materials, then one refined over two rounds. Digital work is built in the browser from week five and tested with real people every two weeks.",
+              "output": "Designs, prototypes and working code"
+            },
+            {
+              "title": "Hand over",
+              "duration": "Final 2 weeks",
+              "text": "Templates, guidelines, a content model and training, so your team can carry on without us. Every project ends with a review of the results three months after launch.",
+              "output": "Guidelines, templates, training and a 3-month review"
+            }
+          ]
+        }
+      },
+      {
+        "type": "rich_text",
+        "fields": {
+          "heading": "What is included in every engagement",
+          "body": "<ul><li>A named team who stay on the project from kickoff to launch</li><li>A weekly check-in with written notes the same day</li><li>Research with your real customers or visitors, not only your staff</li><li>Accessibility checks against WCAG 2.2 AA on everything digital</li><li>Editable source files and templates, owned by you</li><li>A results review three months after launch</li></ul>"
+        }
+      },
+      {
+        "type": "stats",
+        "fields": {
+          "heading": "Typical engagements",
+          "items": [
+            {
+              "value": "4 to 20",
+              "label": "weeks per engagement"
+            },
+            {
+              "value": "$18k",
+              "label": "smallest standalone phase"
+            },
+            {
+              "value": "$60k to $220k",
+              "label": "most combined projects"
+            },
+            {
+              "value": "3 months",
+              "label": "support after every launch"
+            }
+          ]
+        }
+      },
+      {
+        "type": "faq_list",
+        "fields": {
+          "heading": "Questions about pricing and timing",
+          "faqs": [
+            "@faqs/how-do-you-price-projects",
+            "@faqs/what-is-your-minimum-budget",
+            "@faqs/how-long-does-a-rebrand-take",
+            "@faqs/how-soon-can-you-start",
+            "@faqs/who-will-we-work-with",
+            "@faqs/do-you-work-with-in-house-teams"
+          ]
+        }
+      },
+      {
+        "type": "cta_banner",
+        "fields": {
+          "heading": "Not sure which service you need?",
+          "text": "Describe the problem and we will tell you how we would approach it, even if the answer is that you don’t need us.",
+          "button_label": "Start a conversation",
+          "button_url": "/contact",
+          "background": "accent"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Services and pricing | Northlight Studio",
+    "description": "Brand strategy, visual identity, websites, product design, design systems, and packaging and wayfinding. Fixed fees per phase, from $18,000.",
+    "og_image": "media:og-services.png",
+    "og_image_alt": "Northlight Studio services share image",
+    "schema_type": "WebPage",
+    "answer": "Northlight offers six services: brand strategy and naming (from $18,000), visual identity (from $45,000), websites (from $60,000), product and app design (from $80,000), design systems (from $55,000), and packaging, print and wayfinding (from $30,000). Each is a fixed fee per phase, runs four to twenty weeks, and is staffed by one named team.",
+    "faq": [
+      {
+        "question": "How do you price projects?",
+        "answer": "As a fixed fee per phase: strategy, design, build and so on. You know the full cost before we start, and you can stop after any phase with everything we made so far. If the scope changes we write a short change note with the cost before doing the extra work. We don’t bill by the hour for client projects."
+      },
+      {
+        "question": "What is the smallest project you take on?",
+        "answer": "Our smallest standalone engagement is a brand strategy phase, from $18,000. Most of our projects fall between $60,000 and $220,000 because they combine two or three services. If your budget is smaller, ask anyway: we may know a good independent designer to recommend."
+      },
+      {
+        "question": "How long does a full rebrand take?",
+        "answer": "Strategy, identity and a new website together usually take five to seven months. Strategy runs five to seven weeks, identity eight to twelve, and the website ten to sixteen, with some overlap. Physical rollout, such as signage, takes longer and depends on your suppliers."
+      },
+      {
+        "question": "How soon can you start?",
+        "answer": "We usually book new projects six to eight weeks ahead, because we run only four or five engagements at a time. Short strategy phases can sometimes start sooner. Tell us your deadline on the first call and we will be straight about whether we can meet it."
+      },
+      {
+        "question": "Who will we actually work with?",
+        "answer": "The people named in the proposal, from kickoff to launch. Every project has a lead designer, a strategist or content designer, a producer and, for digital work, a developer. Our creative director attends kickoff and every major presentation. We don’t hand work to people you haven’t met."
+      },
+      {
+        "question": "Do you work with in-house design and engineering teams?",
+        "answer": "Yes, and we prefer it. On product and design system work we join your standups, use your tracker and pair with your designers and engineers. The goal is that your team can carry the work on without us, so we plan the handover from the first week."
+      }
+    ]
+  }
+}

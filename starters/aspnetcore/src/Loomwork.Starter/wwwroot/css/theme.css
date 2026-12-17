@@ -1,0 +1,675 @@
+/*
+ * Site themes (spec 060). Loaded after site.css, and only when the site has a theme. Every rule is keyed on attributes
+ * the layout puts on <html> from `settings.site.theme` (Theming/SiteTheme.cs):
+ *
+ *   data-lw-theme              the --lw-* custom properties are set (/theme.css) → map site.css onto them
+ *   data-theme-header          inline | centered | masthead | minimal
+ *   data-theme-hero            split | full-bleed | editorial | statement
+ *   data-theme-cards           flat | bordered | elevated | overlay
+ *   data-theme-buttons         square | rounded | pill | outline
+ *   data-theme-radius|density  read through --lw-radius* and --lw-density
+ *
+ * The markup never changes. The demo bar and the SAMPLE SITE pill keep Loomwork's yellow whatever the theme.
+ */
+
+/* --- site.css's variables follow the theme ------------------------------------------------------------------- */
+html[data-lw-theme] {
+  --bg: var(--lw-bg);
+  --surface: var(--lw-surface);
+  --surface-2: var(--lw-surface-2);
+  --text: var(--lw-text);
+  --muted: var(--lw-muted);
+  --border: var(--lw-border);
+  --accent: var(--lw-primary);
+  --accent-contrast: var(--lw-on-primary);
+  --accent-soft: var(--lw-primary-soft);
+  --focus: var(--lw-focus);
+  --radius: var(--lw-radius);
+  --shadow: none;
+  --section: calc(clamp(2.5rem, 6vw, 4.5rem) * var(--lw-density));
+  --font: var(--lw-font-body, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif);
+  --font-display: var(--lw-font-heading, var(--font));
+}
+
+/* Links in the theme's link colour (the primary nudged to AA on the page background) */
+:where(html[data-lw-theme]) a {
+  color: var(--lw-link);
+}
+
+html[data-lw-theme] :is(.site-nav a[aria-current='page'], .card:hover .card__title a, .faq__item[open] summary, .link-button,
+  .button--secondary, .stat dd, .lw-form__req) {
+  color: var(--lw-link);
+}
+
+html[data-lw-theme] :focus-visible {
+  outline-color: var(--lw-focus);
+}
+
+html[data-lw-theme] :is(h1, h2, h3, h4, .brand, .footer__name) {
+  font-family: var(--font-display);
+  font-weight: var(--lw-heading-weight);
+  letter-spacing: var(--lw-heading-tracking);
+}
+
+/* The accent colour marks small details: kickers, quote rules, the current filter's underline */
+html[data-lw-theme] .card__kicker {
+  color: var(--lw-text) !important;
+}
+
+html[data-lw-theme] .card__kicker::before {
+  content: '';
+  display: inline-block;
+  width: 0.55em;
+  height: 0.55em;
+  margin-right: 0.45em;
+  background: var(--lw-accent);
+  vertical-align: 0.05em;
+}
+
+html[data-lw-theme] :is(.prose blockquote, .quote blockquote) {
+  border-left-color: var(--lw-accent);
+}
+
+html[data-lw-theme] :is(.chips a, .chips li:not(:has(a))):not([aria-current]) {
+  border-color: color-mix(in srgb, var(--lw-accent) 45%, var(--lw-border));
+}
+
+html[data-lw-theme] .badge {
+  background: var(--lw-accent);
+  color: var(--lw-on-accent);
+}
+
+/* Errors in the theme's danger colour (AA on its background), whatever the device scheme */
+html[data-lw-theme] :is(.lw-form__error, .shop-view .form-error) {
+  color: var(--lw-danger);
+}
+
+html[data-lw-theme] :is(.lw-form__field--invalid input, .lw-form__field--invalid select, .lw-form__field--invalid textarea, .lw-form__errors, [aria-invalid='true']) {
+  border-color: var(--lw-danger);
+}
+
+/* Icons stay legible on a dark theme: a light tile behind them in the dark scheme only */
+html[data-lw-theme] .feature__icon {
+  background: none;
+  padding: 0;
+}
+
+html[data-lw-theme][data-theme-mode='dark'] .feature__icon,
+html[data-lw-theme][data-scheme='dark'] .feature__icon {
+  background: var(--lw-paper);
+  border-radius: var(--lw-radius-sm);
+  padding: 6px;
+}
+
+@media (prefers-color-scheme: dark) {
+  html[data-lw-theme][data-theme-mode='auto']:not([data-scheme='light']) .feature__icon {
+    background: var(--lw-paper);
+    border-radius: var(--lw-radius-sm);
+    padding: 6px;
+  }
+}
+
+/* The dark call-to-action band uses the theme's dark palette */
+html[data-lw-theme] .section--cta_banner.section--dark .cta {
+  background: var(--lw-ink);
+  color: var(--lw-paper);
+}
+
+html[data-lw-theme] .section--cta_banner.section--dark .cta .button--primary {
+  background: var(--lw-glow);
+  color: var(--lw-on-glow);
+  border-color: var(--lw-glow);
+}
+
+html[data-lw-theme] .cta .button--primary {
+  color: var(--lw-primary);
+}
+
+/* Corners follow the theme's radius */
+html[data-lw-theme] :is(input, select, textarea, .contact__form input, .contact__form select, .contact__form textarea,
+  .lw-form input, .lw-form select, .lw-form textarea, .site-nav a, .lang a, .cart-link, .skip-link, .facts > div,
+  .gallery-grid img, .product__thumb, .product__thumb img, .cart-line__media img, .lw-form__note, .product__buy input[type='number'],
+  .cart-line__qty input, .brand__logo) {
+  border-radius: var(--lw-radius-sm);
+}
+
+html[data-lw-theme] .cta {
+  border-radius: var(--lw-radius-lg);
+}
+
+html[data-lw-theme] :is(.chips a, .chips li:not(:has(a)), .badge, .demo-note, .shop-filter a, .product__choice, .nav-toggle) {
+  border-radius: var(--lw-radius-button);
+}
+
+/* Loomwork's demo chrome stays Loomwork's: system font, fixed yellow */
+html[data-lw-theme] :is(.demo-bar, .sample-badge) {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  letter-spacing: normal;
+}
+
+/* The Loomwork panel after the footer stays Loomwork's too: its own fonts, colours and focus ring */
+html[data-lw-theme] .lw-demo-panel :is(h2, h3, p, a, span, li) {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  letter-spacing: normal;
+}
+html[data-lw-theme] .lw-demo-panel :is(.lw-demo-panel__title, .lw-demo-panel__name) {
+  color: #fff;
+}
+html[data-lw-theme] .lw-demo-panel .lw-demo-panel__subtitle {
+  letter-spacing: 0.08em;
+}
+html[data-lw-theme] .lw-demo-panel a:focus-visible {
+  outline: 3px solid #ffd60a;
+  outline-offset: 3px;
+}
+
+html[data-lw-theme] .demo-bar strong {
+  letter-spacing: 0.08em;
+}
+
+/* --- Density ------------------------------------------------------------------------------------------------- */
+html[data-lw-theme] .hero {
+  padding-block: calc(clamp(2.5rem, 7vw, 5rem) * var(--lw-density));
+}
+
+html[data-lw-theme] :is(.feature-grid, .card-grid, .shop-grid) {
+  gap: calc(1.25rem * var(--lw-density));
+}
+
+html[data-lw-theme] :is(.feature, .author-card, .contact__form) {
+  padding: calc(1.5rem * var(--lw-density));
+}
+
+html[data-lw-theme] .card__body {
+  padding: calc(1.1rem * var(--lw-density)) calc(1.25rem * var(--lw-density)) calc(1.25rem * var(--lw-density));
+}
+
+html[data-theme-density='spacious'] .section__intro {
+  margin-bottom: 2.5rem;
+}
+
+html[data-theme-density='spacious'] body {
+  line-height: 1.75;
+}
+
+html[data-theme-density='compact'] body {
+  line-height: 1.55;
+}
+
+/* --- Buttons ------------------------------------------------------------------------------------------------- */
+html[data-lw-theme] :is(.button, .lw-form button, .contact__form button) {
+  border-radius: var(--lw-radius-button);
+}
+
+html[data-lw-theme] .button:hover {
+  filter: none;
+}
+
+html[data-lw-theme] .button--primary:hover {
+  background: var(--lw-primary-hover);
+  border-color: var(--lw-primary-hover);
+}
+
+html[data-lw-theme] .button--secondary:hover {
+  background: var(--lw-primary-soft);
+}
+
+html[data-theme-buttons='square'] .button {
+  letter-spacing: 0.04em;
+  font-weight: 700;
+}
+
+html[data-theme-buttons='rounded'] .button {
+  padding-inline: 1.1rem;
+}
+
+html[data-theme-buttons='pill'] .button {
+  padding-inline: 1.4rem;
+}
+
+html[data-theme-buttons='outline'] .button {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.85rem;
+  border-width: 1.5px;
+}
+
+html[data-theme-buttons='outline'] .button--primary {
+  background: transparent;
+  color: var(--lw-link);
+  border-color: currentColor;
+}
+
+html[data-theme-buttons='outline'] .button--primary:hover {
+  background: var(--lw-primary);
+  border-color: var(--lw-primary);
+  color: var(--lw-on-primary);
+}
+
+html[data-theme-buttons='outline'] .button--secondary {
+  border-color: var(--lw-border);
+  color: var(--lw-text);
+}
+
+html[data-theme-buttons='outline'] .cta .button--primary {
+  color: inherit;
+}
+
+/* --- Cards (post and item cards; feature tiles and stats follow along) ---------------------------------------- */
+html[data-theme-cards='flat'] :is(.card, .feature, .stat) {
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  overflow: visible;
+}
+
+html[data-theme-cards='flat'] .card__image {
+  border-radius: var(--lw-radius);
+}
+
+html[data-theme-cards='flat'] .card__body {
+  padding: 0.9rem 0 0;
+}
+
+html[data-theme-cards='flat'] :is(.card:not(:has(.card__image)), .feature, .stat) {
+  border-top: 2px solid var(--lw-text);
+  border-radius: 0;
+  padding-inline: 0;
+}
+
+html[data-theme-cards='bordered'] :is(.card, .feature, .stat, .shop-card) {
+  box-shadow: none;
+  border: 1px solid var(--lw-border);
+  background: var(--lw-bg);
+}
+
+html[data-theme-cards='bordered'] .card:has(a:hover) {
+  border-color: var(--lw-text);
+  box-shadow: inset 0 0 0 1px var(--lw-text);
+}
+
+html[data-theme-cards='elevated'] :is(.card, .feature, .stat) {
+  border: 1px solid transparent;
+  background: var(--lw-surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 6%), 0 14px 32px -12px rgb(0 0 0 / 22%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-theme-cards='elevated'] .card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  html[data-theme-cards='elevated'] .card:has(a:hover) {
+    transform: translateY(-3px);
+    box-shadow: 0 2px 4px rgb(0 0 0 / 8%), 0 22px 40px -14px rgb(0 0 0 / 30%);
+  }
+}
+
+/* Overlay: the title and summary over the image, on a dark scrim (cards without an image stay bordered) */
+html[data-theme-cards='overlay'] :is(.card, .feature, .stat) {
+  box-shadow: none;
+  border: 1px solid var(--lw-border);
+  background: var(--lw-surface);
+}
+
+html[data-theme-cards='overlay'] .card:has(.card__image) {
+  display: grid;
+  border: 0;
+  background: var(--lw-ink);
+  isolation: isolate;
+}
+
+html[data-theme-cards='overlay'] .card:has(.card__image) > * {
+  grid-area: 1 / 1;
+}
+
+html[data-theme-cards='overlay'] .card .card__image {
+  height: 100%;
+  min-height: 19rem;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+}
+
+html[data-theme-cards='overlay'] .card:has(.card__image) .card__body {
+  align-self: end;
+  z-index: 1;
+  padding-top: 5rem;
+  background: linear-gradient(to top, rgb(0 0 0 / 88%), rgb(0 0 0 / 62%) 55%, transparent);
+}
+
+html[data-theme-cards='overlay'] .card:has(.card__image) :is(.card__title, .card__title a, .card__meta, .card__kicker) {
+  color: #ffffff !important;
+}
+
+html[data-theme-cards='overlay'] .card:has(.card__image) .card__body p {
+  color: rgb(255 255 255 / 86%);
+}
+
+html[data-theme-cards='overlay'] .card:has(.card__image) .card__title a:focus-visible {
+  outline: 0;
+}
+
+html[data-theme-cards='overlay'] .card:has(.card__image):focus-within {
+  outline: 3px solid var(--lw-focus);
+  outline-offset: 3px;
+}
+
+/* --- Header (on the responsive header: one row when it fits, else the menu button) ---------------------------- */
+
+/* Centred: wordmark in the middle, the links on their own row below; the menu button on the right when compact */
+html[data-theme-header='centered'] .header-inner,
+html[data-theme-header='masthead'] .header-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  column-gap: 1rem;
+}
+
+html:is([data-theme-header='centered'], [data-theme-header='masthead']) .brand {
+  grid-column: 2;
+  grid-row: 1;
+  justify-content: center;
+  margin-right: 0;
+  text-align: center;
+}
+
+html:is([data-theme-header='centered'], [data-theme-header='masthead']) .nav-toggle {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+}
+
+html:is([data-theme-header='centered'], [data-theme-header='masthead']) .header-actions {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: start;
+}
+
+html:is([data-theme-header='centered'], [data-theme-header='masthead']) .site-header:not([data-nav-open]) .site-nav {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  justify-content: center;
+}
+
+html:is([data-theme-header='centered'], [data-theme-header='masthead']) .site-header:not([data-nav-open]) .site-nav ul {
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+html[data-theme-header='centered'] .brand {
+  font-size: 1.4rem;
+}
+
+html[data-theme-header='centered'] .site-header:not([data-nav-open]) .site-nav {
+  border-top: 1px solid var(--lw-border);
+}
+
+/* Masthead: a large wordmark between rules, magazine style; the menu in small capitals below. Not sticky. */
+html[data-theme-header='masthead'] .site-header {
+  position: relative;
+  border-bottom: 3px double var(--lw-text);
+}
+
+html[data-theme-header='masthead'] .header-inner {
+  padding-block: 0.75rem 0;
+}
+
+html[data-theme-header='masthead'] .brand {
+  font-size: clamp(1.6rem, 4.5vw, 3.25rem);
+  letter-spacing: -0.02em;
+  padding-block: 0.25rem 0.5rem;
+}
+
+html[data-theme-header='masthead'] .site-header:not([data-nav-open]) .site-nav {
+  border-top: 1px solid var(--lw-text);
+}
+
+html[data-theme-header='masthead'] .site-nav a {
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+/* Minimal: the wordmark and the menu button at every width; the menu opens as a large list */
+html[data-theme-header='minimal'] .site-header {
+  --nav-toggle-display: inline-flex;
+  --nav-menu-display: none;
+  background: var(--lw-bg);
+  border-bottom-color: transparent;
+}
+
+html[data-theme-header='minimal'] .brand {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+html[data-theme-header='minimal'] .nav-toggle {
+  border-color: var(--lw-text);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+html[data-theme-header='minimal'] .site-header[data-nav-open] .site-nav {
+  background: var(--lw-bg);
+  border-bottom: 1px solid var(--lw-text);
+  box-shadow: none;
+  padding-block: 1rem 1.5rem;
+}
+
+html[data-theme-header='minimal'] .site-header[data-nav-open] .site-nav a {
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 3vw, 2rem);
+  font-weight: var(--lw-heading-weight);
+  padding-block: 0.35rem;
+}
+
+/* Phones: centred and masthead headers keep the wordmark in the middle without crowding the cart or the menu */
+@media (max-width: 640px) {
+  html:is([data-theme-header='centered'], [data-theme-header='masthead']) .header-inner {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  html:is([data-theme-header='centered'], [data-theme-header='masthead']) .brand {
+    font-size: 1.15rem;
+    white-space: normal;
+    line-height: 1.15;
+    min-width: 0;
+  }
+
+  html:is([data-theme-header='centered'], [data-theme-header='masthead']) .brand__logo {
+    height: 32px;
+  }
+}
+
+/* --- Hero (`.hero` with an image; `.hero--plain` has none) ---------------------------------------------------- */
+
+/* Full bleed: the image fills the hero behind the text, under a scrim */
+html[data-theme-hero='full-bleed'] .hero:not(.hero--plain) {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: end;
+  min-height: clamp(26rem, 74vh, 46rem);
+  padding-block: clamp(3rem, 9vw, 6rem);
+  background: var(--lw-ink);
+  overflow: hidden;
+}
+
+html[data-theme-hero='full-bleed'] .hero:not(.hero--plain) .hero__inner {
+  grid-template-columns: minmax(0, 46rem);
+}
+
+html[data-theme-hero='full-bleed'] .hero:not(.hero--plain) .hero__media {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+html[data-theme-hero='full-bleed'] .hero:not(.hero--plain) .hero__media > a {
+  height: 100%;
+}
+
+html[data-theme-hero='full-bleed'] .hero:not(.hero--plain) .hero__image {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: 0;
+  box-shadow: none;
+  object-fit: cover;
+}
+
+html[data-theme-hero='full-bleed'] .hero:not(.hero--plain) .hero__media::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to top, rgb(0 0 0 / 82%), rgb(0 0 0 / 45%) 55%, rgb(0 0 0 / 20%)),
+    linear-gradient(to right, rgb(0 0 0 / 45%), transparent 70%);
+}
+
+html[data-theme-hero='full-bleed'] .hero:not(.hero--plain) :is(.hero__text, .hero__text h1) {
+  color: #ffffff;
+}
+
+html[data-theme-hero='full-bleed'] .hero:not(.hero--plain) h1 {
+  font-size: clamp(2.4rem, 6vw, 4.75rem);
+  line-height: 1.02;
+  text-shadow: 0 2px 24px rgb(0 0 0 / 35%);
+}
+
+html[data-theme-hero='full-bleed'] .hero:not(.hero--plain) .hero__lead {
+  color: rgb(255 255 255 / 88%);
+}
+
+html[data-theme-hero='full-bleed'] .hero:not(.hero--plain) .button--primary {
+  background: var(--lw-glow);
+  border-color: var(--lw-glow);
+  color: var(--lw-on-glow);
+}
+
+html[data-theme-hero='full-bleed'] .hero:not(.hero--plain) .button--secondary {
+  color: #ffffff;
+  border-color: #ffffff;
+  background: transparent;
+}
+
+/* Editorial: large type, then a wide photograph under a rule */
+html[data-theme-hero='editorial'] .hero {
+  background: var(--lw-bg);
+}
+
+html[data-theme-hero='editorial'] .hero .hero__inner {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+}
+
+html[data-theme-hero='editorial'] .hero__text {
+  max-width: 54rem;
+}
+
+html[data-theme-hero='editorial'] .hero h1 {
+  font-size: clamp(2.5rem, 6.5vw, 5.25rem);
+  line-height: 1.04;
+}
+
+html[data-theme-hero='editorial'] .hero__text::before {
+  content: '';
+  display: block;
+  width: 4rem;
+  margin-bottom: 1.25rem;
+  border-top: 3px solid var(--lw-accent);
+}
+
+html[data-theme-hero='editorial'] .hero__lead {
+  font-size: clamp(1.15rem, 2vw, 1.4rem);
+  max-width: 42rem;
+}
+
+html[data-theme-hero='editorial'] .hero__media {
+  border-top: 1px solid var(--lw-border);
+  padding-top: 1.25rem;
+}
+
+html[data-theme-hero='editorial'] .hero__image {
+  aspect-ratio: 21 / 9;
+  box-shadow: none;
+}
+
+/* Statement: oversized type; the image a smaller companion */
+html[data-theme-hero='statement'] .hero {
+  background: var(--lw-bg);
+}
+
+html[data-theme-hero='statement'] .hero h1 {
+  font-size: clamp(2.5rem, 5.5vw + 0.5rem, 5.75rem);
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+html[data-theme-hero='statement'] .hero__text::before {
+  content: '';
+  display: block;
+  width: 2.75rem;
+  height: 0.5rem;
+  margin-bottom: 1.5rem;
+  background: var(--lw-accent);
+}
+
+html[data-theme-hero='statement'] .hero__lead {
+  font-size: clamp(1.15rem, 2vw, 1.35rem);
+  max-width: 38rem;
+}
+
+@media (min-width: 900px) {
+  html[data-theme-hero='statement'] .hero:not(.hero--plain) .hero__inner {
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 0.8fr);
+    align-items: end;
+  }
+}
+
+html[data-theme-hero='statement'] .hero__image {
+  aspect-ratio: 4 / 5;
+  box-shadow: none;
+}
+
+@media (max-width: 899px) {
+  html[data-theme-hero='statement'] .hero__image {
+    aspect-ratio: 16 / 10;
+  }
+
+  html[data-theme-hero='editorial'] .hero__image {
+    aspect-ratio: 4 / 3;
+  }
+}
+
+/* Grids never grow past the container when the spacious scale pads their tiles */
+@media (min-width: 900px) {
+  html[data-lw-theme] .feature-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html[data-lw-theme] .feature-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  html[data-lw-theme] .feature-grid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+html[data-lw-theme] :is(.feature, .card__body, .stat) {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+/* Small phones: the spaced-out capitals of the minimal wordmark stay on one line next to the menu and the cart */
+@media (max-width: 30rem) {
+  html[data-theme-header='minimal'] .brand {
+    font-size: 0.875rem;
+    letter-spacing: 0.03em;
+  }
+}
+
+@media (max-width: 23rem) {
+  html[data-theme-header='minimal'] .brand {
+    font-size: 0.8rem;
+    letter-spacing: 0.02em;
+  }
+}

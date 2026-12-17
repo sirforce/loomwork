@@ -1,0 +1,165 @@
+{
+  "page_type": "home",
+  "title": "Home",
+  "fields": {
+    "headline": "Slow, honest travel writing from the places worth the journey",
+    "subheadline": "Long-form stories, practical destination guides and day-by-day itineraries from writers who pay their own way and tell you what they actually found.",
+    "hero_image": "media:lofoten-fjord.jpg",
+    "hero_image_alt": "Jagged mountains reflected in the still water of a Lofoten fjord",
+    "primary_cta_label": "Read the latest stories",
+    "primary_cta_url": "/stories",
+    "secondary_cta_label": "Get the newsletter",
+    "secondary_cta_url": "/newsletter",
+    "sections": [
+      {
+        "type": "destination_grid",
+        "fields": {
+          "heading": "Where we keep going back",
+          "intro": "Fourteen places our writers know well, with seasons, costs, transport and what to skip.",
+          "destinations": [
+            "@destinations/lofoten-islands",
+            "@destinations/kyoto",
+            "@destinations/marrakech-high-atlas",
+            "@destinations/torres-del-paine",
+            "@destinations/dolomites",
+            "@destinations/svalbard"
+          ],
+          "columns": "3",
+          "cta_label": "All destinations",
+          "cta_url": "/destinations"
+        }
+      },
+      {
+        "type": "itinerary_list",
+        "fields": {
+          "heading": "Itineraries we have walked, driven and ridden",
+          "intro": "Day-by-day routes with honest distances, where to sleep and what to do when the weather turns.",
+          "itineraries": [
+            "@page/lofoten-by-road-and-ferry",
+            "@page/dolomites-alta-via-1",
+            "@page/patagonia-w-trek"
+          ],
+          "layout": "cards",
+          "cta_label": "All itineraries",
+          "cta_url": "/itineraries"
+        }
+      },
+      {
+        "type": "image_text",
+        "fields": {
+          "heading": "We pay our own way",
+          "body": "<p>Wayfarer Journal is funded by readers. We take no press trips, free rooms or sponsored stories, and we have no affiliate links. That means we can tell you when a famous viewpoint is a car park, when a quiet village is the better choice, and when to go somewhere in the rain.</p><p>Every itinerary is a route one of us has travelled. Every guide is checked at least once a year.</p>",
+          "image": "media:lofoten-boats.jpg",
+          "image_alt": "Weathered wooden fishing boats on a quay below a cloud-capped mountain",
+          "image_position": "left",
+          "cta_label": "How we work",
+          "cta_url": "/about"
+        }
+      },
+      {
+        "type": "gallery",
+        "fields": {
+          "heading": "From the photo desk",
+          "images": [
+            "media:namib-dead-tree.jpg",
+            "media:kyoto-bamboo.jpg",
+            "media:patagonia-lake.jpg",
+            "media:oaxaca-market-aisle.jpg",
+            "media:fiordland-dawn.jpg",
+            "media:svalbard-aurora.jpg"
+          ],
+          "images_alt": [
+            "Twisted dead tree trunk standing on a stony plain below distant red dunes",
+            "Tall green bamboo stalks rising from a leaf-strewn forest floor",
+            "Turquoise glacial lake below a snow-capped peak and forested slopes",
+            "Narrow covered market aisle hung with colourful woven textiles and goods",
+            "Pink dawn sky reflected in a fiord between dark, cloud-wrapped cliffs",
+            "Green northern lights arching over a snowy valley on a starry night"
+          ],
+          "caption": "Recent frames from the Namib, Kyoto, Patagonia, Oaxaca, Fiordland and Svalbard."
+        }
+      },
+      {
+        "type": "stats",
+        "fields": {
+          "heading": "Wayfarer Journal in numbers",
+          "items": [
+            {
+              "value": "2016",
+              "label": "Founded"
+            },
+            {
+              "value": "14",
+              "label": "Destination guides"
+            },
+            {
+              "value": "0",
+              "label": "Press trips accepted"
+            },
+            {
+              "value": "2 weeks",
+              "label": "Between newsletters"
+            }
+          ]
+        }
+      },
+      {
+        "type": "map",
+        "fields": {
+          "heading": "Our destinations on the map",
+          "intro": "From 78 degrees north in Svalbard to the southern tip of Patagonia.",
+          "latitude": 20,
+          "longitude": 20,
+          "zoom": 2,
+          "destinations": [
+            "@destinations/lofoten-islands",
+            "@destinations/dolomites",
+            "@destinations/porto",
+            "@destinations/isle-of-skye",
+            "@destinations/kyoto",
+            "@destinations/hoi-an",
+            "@destinations/luang-prabang",
+            "@destinations/marrakech-high-atlas",
+            "@destinations/namib-desert",
+            "@destinations/torres-del-paine",
+            "@destinations/oaxaca",
+            "@destinations/fiordland",
+            "@destinations/tasmania",
+            "@destinations/svalbard"
+          ],
+          "fallback_image": "media:map-destinations.png",
+          "fallback_image_alt": "Diagram of the fourteen Wayfarer Journal destinations plotted by latitude and longitude"
+        }
+      },
+      {
+        "type": "quote",
+        "fields": {
+          "quote": "The best travel advice we ever got was to leave an hour earlier than you think, and stay a day longer than you planned.",
+          "attribution": "Tova Lindqvist",
+          "role": "Founding editor",
+          "image": "media:avatar-tova-lindqvist.png"
+        }
+      },
+      {
+        "type": "cta_banner",
+        "fields": {
+          "heading": "One good story, every other Thursday",
+          "text": "The Wayfarer Dispatch is free, ad-free and short enough to read with your coffee.",
+          "button_label": "Subscribe free",
+          "button_url": "/newsletter",
+          "background": "primary"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Wayfarer Journal: slow, honest travel writing",
+    "description": "An independent, reader-funded travel magazine: long-form stories, destination guides and tested day-by-day itineraries. No press trips.",
+    "og_image": "media:og-home.png",
+    "og_image_alt": "Wayfarer Journal: slow, honest travel writing from the places worth the journey",
+    "twitter_card": "summary_large_image",
+    "focus_keyword": "independent travel magazine",
+    "schema_type": "WebSite",
+    "answer": "Wayfarer Journal is an independent, reader-funded travel magazine founded in 2016. It publishes long-form travel stories and photo essays, practical destination guides covering seasons, costs and transport, and day-by-day itineraries its writers have travelled themselves. It accepts no press trips, sponsored stories or affiliate links."
+  }
+}

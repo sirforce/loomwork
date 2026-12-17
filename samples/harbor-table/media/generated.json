@@ -1,0 +1,257 @@
+[
+  {
+    "file": "logo.svg",
+    "kind": "logo",
+    "alt": "Harbor Table logo"
+  },
+  {
+    "file": "mark.svg",
+    "kind": "logo",
+    "alt": "Harbor Table mark"
+  },
+  {
+    "file": "logo.png",
+    "kind": "logo",
+    "alt": "Harbor Table logo"
+  },
+  {
+    "file": "og-default.png",
+    "kind": "og",
+    "alt": "Harbor Table: Seafood from the pier, vegetables from up the road"
+  },
+  {
+    "file": "og-home.png",
+    "kind": "og",
+    "alt": "Harbor Table: Seafood from the pier, vegetables from up the road"
+  },
+  {
+    "file": "og-menu.png",
+    "kind": "og",
+    "alt": "The menu: Raw bar, small plates, mains and pie"
+  },
+  {
+    "file": "og-reservations.png",
+    "kind": "og",
+    "alt": "Reservations: Book a table on the waterfront"
+  },
+  {
+    "file": "og-events.png",
+    "kind": "og",
+    "alt": "Events: Dinners, classes and the summer clambake"
+  },
+  {
+    "file": "og-private-dining.png",
+    "kind": "og",
+    "alt": "Private dining: The Net Loft seats 24 over the water"
+  },
+  {
+    "file": "og-our-story.png",
+    "kind": "og",
+    "alt": "Our story: A fish-house kitchen on a working harbor since 2016"
+  },
+  {
+    "file": "og-team.png",
+    "kind": "og",
+    "alt": "The team: The people in the kitchen and on the floor"
+  },
+  {
+    "file": "og-suppliers.png",
+    "kind": "og",
+    "alt": "Suppliers: Who catches it, who grows it"
+  },
+  {
+    "file": "og-gift-cards.png",
+    "kind": "og",
+    "alt": "Gift cards: Give someone dinner by the water"
+  },
+  {
+    "file": "og-faq.png",
+    "kind": "og",
+    "alt": "FAQ: Questions we get asked a lot"
+  },
+  {
+    "file": "og-contact.png",
+    "kind": "og",
+    "alt": "Find us: 14 Wharf Row, Port Tamsin, Maine"
+  },
+  {
+    "file": "og-clambake.png",
+    "kind": "og",
+    "alt": "Event · June 19, 2027: Summer solstice clambake on the wharf"
+  },
+  {
+    "file": "og-new-years-eve.png",
+    "kind": "og",
+    "alt": "Event · December 31, 2026: New Year's Eve: six courses by the water"
+  },
+  {
+    "file": "og-oyster-festival.png",
+    "kind": "og",
+    "alt": "Event · May 1, 2027: Oysters and cider on the wharf"
+  },
+  {
+    "file": "avatar-nadia-corvell.png",
+    "kind": "avatar",
+    "alt": "Monogram avatar for Nadia Corvell"
+  },
+  {
+    "file": "avatar-wren-haldane.png",
+    "kind": "avatar",
+    "alt": "Monogram avatar for Wren Haldane"
+  },
+  {
+    "file": "avatar-dev-ashcombe.png",
+    "kind": "avatar",
+    "alt": "Monogram avatar for Dev Ashcombe"
+  },
+  {
+    "file": "avatar-tomas-abreu.png",
+    "kind": "avatar",
+    "alt": "Monogram avatar for Tomas Abreu"
+  },
+  {
+    "file": "avatar-kiri-matsuda.png",
+    "kind": "avatar",
+    "alt": "Monogram avatar for Kiri Matsuda"
+  },
+  {
+    "file": "avatar-owen-pell.png",
+    "kind": "avatar",
+    "alt": "Monogram avatar for Owen Pell"
+  },
+  {
+    "file": "icon-leaf.svg",
+    "kind": "icon",
+    "alt": "Leaf icon: vegetarian or vegan"
+  },
+  {
+    "file": "icon-wheat.svg",
+    "kind": "icon",
+    "alt": "Wheat icon: gluten information"
+  },
+  {
+    "file": "icon-fish.svg",
+    "kind": "icon",
+    "alt": "Fish icon: seafood and shellfish"
+  },
+  {
+    "file": "icon-shield.svg",
+    "kind": "icon",
+    "alt": "Shield icon: allergies"
+  },
+  {
+    "file": "icon-clock.svg",
+    "kind": "icon",
+    "alt": "Clock icon: hours"
+  },
+  {
+    "file": "icon-pin.svg",
+    "kind": "icon",
+    "alt": "Map pin icon: location"
+  },
+  {
+    "file": "icon-users.svg",
+    "kind": "icon",
+    "alt": "People icon: groups and private dining"
+  },
+  {
+    "file": "icon-ticket.svg",
+    "kind": "icon",
+    "alt": "Ticket icon: events and gift cards"
+  },
+  {
+    "file": "icon-heart.svg",
+    "kind": "icon",
+    "alt": "Heart icon: made with care"
+  },
+  {
+    "file": "icon-calendar.svg",
+    "kind": "icon",
+    "alt": "Calendar icon: booking ahead"
+  },
+  {
+    "file": "map-port-tamsin.png",
+    "kind": "graphic",
+    "alt": "Illustrated map of Port Tamsin harbor showing Harbor Table at 14 Wharf Row beside the town pier, with the town parking lot to the west"
+  },
+  {
+    "file": "menu-card.png",
+    "kind": "graphic",
+    "alt": "Printable Harbor Table winter dinner menu card listing raw bar, small plates, mains and desserts with prices and dietary marks"
+  },
+  {
+    "file": "menu-raw-bar.png",
+    "kind": "graphic",
+    "alt": "Harbor Table Raw bar menu card listing Gannet Ledge oysters, Day-boat scallop crudo, Harbor platter and more, with prices"
+  },
+  {
+    "file": "menu-small-plates.png",
+    "kind": "graphic",
+    "alt": "Harbor Table Small plates menu card listing House sourdough, Roasted squash soup, Steamed littlenecks and more, with prices"
+  },
+  {
+    "file": "menu-mains.png",
+    "kind": "graphic",
+    "alt": "Harbor Table Mains menu card listing Seared halibut, Seared sea scallops, Ghee-poached lobster and more, with prices"
+  },
+  {
+    "file": "menu-desserts.png",
+    "kind": "graphic",
+    "alt": "Harbor Table Desserts menu card listing Lemon meringue pie, Dark chocolate cake, Wild blueberry tart and more, with prices"
+  },
+  {
+    "file": "menu-brunch.png",
+    "kind": "graphic",
+    "alt": "Harbor Table Sunday brunch menu card listing Asparagus and a fried egg, Crab cake benedict, Smoked fish hash and more, with prices"
+  },
+  {
+    "file": "menu-bar.png",
+    "kind": "graphic",
+    "alt": "Harbor Table Bar menu card listing Fog Bell, Low Tide (zero proof) and more, with prices"
+  },
+  {
+    "file": "poster-fall-harvest-supper-2026.png",
+    "kind": "graphic",
+    "alt": "Poster for Fall harvest supper with Hollis Brook Farm: Saturday, September 26, 2026, 6:00 PM – 9:30 PM, $95 per person (sold out)"
+  },
+  {
+    "file": "poster-oyster-shucking-class-november-2026.png",
+    "kind": "graphic",
+    "alt": "Poster for Oyster shucking class: Saturday, November 14, 2026, 2:00 PM – 4:00 PM, $65 per person (sold out)"
+  },
+  {
+    "file": "poster-new-years-eve-2026.png",
+    "kind": "graphic",
+    "alt": "Poster for New Year's Eve tasting menu: Thursday, December 31, 2026, 7:00 PM – 12:30 AM, $165 per person (sold out)"
+  },
+  {
+    "file": "poster-scallop-season-dinner-2027.png",
+    "kind": "graphic",
+    "alt": "Poster for Scallop season dinner: Saturday, January 23, 2027, 6:30 PM – 9:30 PM, $110 per person"
+  },
+  {
+    "file": "poster-sourdough-class-2027.png",
+    "kind": "graphic",
+    "alt": "Poster for Sourdough at home, with Owen Pell: Saturday, February 13, 2027, 9:00 AM – 1:00 PM, $85 per person"
+  },
+  {
+    "file": "poster-cool-climate-wine-dinner-2027.png",
+    "kind": "graphic",
+    "alt": "Poster for Cool-climate whites: a wine dinner: Thursday, March 18, 2027, 6:30 PM – 9:30 PM, $125 per person"
+  },
+  {
+    "file": "poster-oyster-and-cider-day-2027.png",
+    "kind": "graphic",
+    "alt": "Poster for Oysters and cider on the wharf: Saturday, May 1, 2027, 12:00 PM – 5:00 PM, $45 per person"
+  },
+  {
+    "file": "poster-first-asparagus-supper-2027.png",
+    "kind": "graphic",
+    "alt": "Poster for First asparagus supper: Thursday, May 20, 2027, 6:30 PM – 9:00 PM, $95 per person"
+  },
+  {
+    "file": "poster-solstice-clambake-2027.png",
+    "kind": "graphic",
+    "alt": "Poster for Summer solstice clambake: Saturday, June 19, 2027, 5:00 PM – 9:30 PM, $95 per person"
+  }
+]

@@ -1,0 +1,48 @@
+{
+  "name": "Loomwork website",
+  "description": "The content of www.loomwork.link, Loomwork's own marketing site: home page sections, features, frameworks and quick starts, live demos, pricing and licensing, community, roadmap, blog posts, FAQ and calls to action. Load it to see how the site is modeled, or as a template for a product site.",
+  "fictional": false,
+  "source": { "name": "Loomwork website (loomwork.link)", "slug": "loomwork-site" },
+  "default_published_at": "2026-12-16T09:00:00.000Z",
+  "site": {
+    "name": "Loomwork",
+    "base_url": "https://www.loomwork.link",
+    "default_locale": "en",
+    "locales": ["en"],
+    "title_separator": " | ",
+    "default_og_image": "media:og-default.png",
+    "organization": {
+      "type": "Organization",
+      "name": "Loomwork",
+      "logo": "media:logo.png",
+      "url": "https://www.loomwork.link",
+      "email": "info@loomwork.link",
+      "same_as": ["https://github.com/sirforce/loomwork"]
+    },
+    "noindex": false,
+    "ai_crawlers": { "GPTBot": "allow", "ClaudeBot": "allow", "PerplexityBot": "allow", "Google-Extended": "allow", "CCBot": "allow" },
+    "llms": {
+      "summary": "Loomwork is an open-source, self-hosted headless CMS (AGPL-3.0, with MIT clients and starters). One installation serves many tenants, each with Development, Staging and Production environments. Content is delivered over a REST API with SEO and JSON-LD resolved for every item, and starters exist for Next.js, Astro, Nuxt, SvelteKit and ASP.NET Core.",
+      "include_types": ["pages", "posts", "features", "frameworks", "demos", "faqs"]
+    },
+    "posts": { "url_pattern": "/blog/{slug}/" },
+    "theme": {
+      "mode": "auto",
+      "colors": { "background": "#F6F4EF", "surface": "#FFFFFF", "text": "#15172B", "muted": "#555A6E", "primary": "#3B4CCA", "on_primary": "#FFFFFF", "accent": "#E8A33D", "border": "#E4E1D8" },
+      "dark": { "background": "#14162B", "surface": "#1C1F3A", "text": "#F4F4F8", "muted": "#B4B8CC", "primary": "#8A97FF", "on_primary": "#14162B", "accent": "#F2B654", "border": "#2C3050" },
+      "fonts": { "heading": "space-grotesk", "body": "inter" },
+      "radius": "soft",
+      "header": "inline",
+      "hero": "split",
+      "cards": "elevated",
+      "buttons": "rounded",
+      "density": "comfortable"
+    }
+  },
+  "redirects": [
+    { "from": "/getting-started", "to": "/docs/quick-start/", "status": 301 },
+    { "from": "/start", "to": "/starters/", "status": 302 },
+    { "from": "/demo", "to": "/demos/", "status": 301 },
+    { "from": "/license", "to": "/pricing/", "status": 301 }
+  ]
+}

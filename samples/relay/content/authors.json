@@ -1,0 +1,32 @@
+[
+  {
+    "slug": "noor-castellan",
+    "first_name": "Noor",
+    "last_name": "Castellan",
+    "email": "noor@relayshifts.example",
+    "title": "Co-founder and CEO",
+    "bio": "Noor ran the floor at a 24-hour grocery store for six years and built the first version of Relay to stop rewriting the schedule on a whiteboard every Thursday. She writes about the business of shift work and where Relay is heading.",
+    "profile_image": "media:avatar-noor-castellan.png",
+    "social": { "twitter": "https://social.example/@noorcastellan", "linkedin": "https://work.example/in/noorcastellan" }
+  },
+  {
+    "slug": "theo-marchetti",
+    "first_name": "Theo",
+    "last_name": "Marchetti",
+    "email": "theo@relayshifts.example",
+    "title": "Head of product",
+    "bio": "Theo leads product and design at Relay. Before that he built rostering tools for a regional hospital network. He writes the release notes and the occasional long post about why a feature works the way it does.",
+    "profile_image": "media:avatar-theo-marchetti.png",
+    "social": { "twitter": "https://social.example/@theomarchetti", "linkedin": "https://work.example/in/theomarchetti" }
+  },
+  {
+    "slug": "wren-adeyemi",
+    "first_name": "Wren",
+    "last_name": "Adeyemi",
+    "email": "wren@relayshifts.example",
+    "title": "Customer success lead",
+    "bio": "Wren has helped more than 400 teams move their schedules into Relay, from two-chair clinics to warehouses with three shifts a day. They write our customer stories and most of our scheduling tips.",
+    "profile_image": "media:avatar-wren-adeyemi.png",
+    "social": { "linkedin": "https://work.example/in/wrenadeyemi" }
+  }
+]

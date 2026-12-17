@@ -1,0 +1,1121 @@
+// This is the Prisma schema for the CMS Content database.
+// Learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["fullTextSearch"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// =============================================================================
+// Organizations and Auth
+// =============================================================================
+
+model Organization {
+  id                    String   @id @default(cuid())
+  name                  String
+  slug                  String   @unique
+  externalId            String?  @unique // Admin UI environment id (spec 049)
+  settings              Json     @default("{}") // Locales, default locale, etc.
+  collectionItemCounter Int      @default(0) // Counter for numeric IDs
+  auditRetention        String   @default("forever") // Spec 056: 30d, 60d, 90d, 180d, 365d, 730d or forever
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  // Relations
+  users               User[]
+  apiTokens           ApiToken[]
+  pageTypes           PageType[]
+  pages               Page[]
+  collections         Collection[]
+  collectionItems     CollectionItem[]
+  posts               Post[]
+  authors             Author[]
+  categories          Category[]
+  tags                Tag[]
+  media               Media[]
+  webhooks            Webhook[]
+  contentSchedules    ContentSchedule[]
+  contentBackups      ContentBackup[]
+  workflowDefinitions WorkflowDefinition[]
+  workflowInstances   WorkflowInstance[]
+  previewLinks        PreviewLink[]
+  bulkOperations      BulkOperation[]
+  redirects           Redirect[]
+  formSubmissions     FormSubmission[]
+  forms               Form[]
+  orders              Order[]
+  commerceCredentials CommerceCredential[]
+
+  @@index([slug])
+}
+
+model User {
+  id             String    @id @default(cuid())
+  email          String    @unique
+  password       String // Hashed password
+  name           String
+  firstName      String?
+  lastName       String?
+  role           UserRole  @default(EDITOR)
+  isActive       Boolean   @default(true)
+  organizationId String
+  lastLoginAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  organization          Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  workflowAssignments   WorkflowInstance[]
+  workflowActions       WorkflowHistory[]
+  createdPreviewLinks   PreviewLink[]      @relation("CreatedPreviewLinks")
+  previewViews          PreviewView[]      @relation("PreviewViews")
+  createdBulkOperations BulkOperation[]    @relation("CreatedBulkOperations")
+
+  @@index([organizationId])
+  @@index([email])
+}
+
+enum UserRole {
+  OWNER
+  ADMIN
+  EDITOR
+  VIEWER
+}
+
+model ApiToken {
+  id             String    @id @default(cuid())
+  name           String
+  token          String    @unique // Hashed
+  tokenPrefix    String // First 8 chars for identification
+  type           TokenType
+  organizationId String
+  lastUsedAt     DateTime?
+  expiresAt      DateTime?
+  createdAt      DateTime  @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([token])
+  @@index([organizationId])
+}
+
+enum TokenType {
+  READ // Public content delivery
+  WRITE // Admin operations
+}
+
+// =============================================================================
+// Pages
+// =============================================================================
+
+model PageType {
+  id             String   @id @default(cuid())
+  name           String
+  slug           String
+  schema         Json // Field definitions
+  organizationId String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  pages        Page[]
+
+  @@unique([slug, organizationId])
+  @@index([organizationId])
+}
+
+model Page {
+  id             String        @id @default(cuid())
+  slug           String
+  pageTypeId     String? // Null for Single Pages
+  status         ContentStatus @default(DRAFT)
+  publishedAt    DateTime?
+  organizationId String
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  deletedAt      DateTime? // Soft delete
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  pageType     PageType?     @relation(fields: [pageTypeId], references: [id], onDelete: SetNull)
+  versions     PageVersion[]
+
+  @@unique([slug, organizationId])
+  @@index([organizationId, pageTypeId])
+  @@index([status])
+  @@index([deletedAt])
+}
+
+model PageVersion {
+  id            String        @id @default(cuid())
+  pageId        String
+  locale        String        @default("en")
+  versionNumber Int           @default(1)
+  status        VersionStatus @default(DRAFT)
+  title         String
+  fields        Json // Dynamic field content
+  seo           Json? // Search, sharing and answer-engine metadata (spec 039)
+  changeSummary String? // Description of changes
+  changedFields String[] // List of fields that changed
+  isDraft       Boolean       @default(true)
+  createdAt     DateTime      @default(now())
+
+  page Page @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  @@unique([pageId, locale, versionNumber])
+  @@index([pageId, locale, isDraft])
+  @@index([pageId, locale, versionNumber])
+}
+
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+  SCHEDULED
+}
+
+enum VersionStatus {
+  DRAFT // Saved but not published
+  PUBLISHED // Was the published version
+  RESTORED // Created via restore operation
+  SUPERSEDED // Previously published, replaced by newer version
+}
+
+// =============================================================================
+// Collections
+// =============================================================================
+
+model Collection {
+  id             String   @id @default(cuid())
+  name           String
+  key            String // API key for retrieval
+  schema         Json // Field definitions
+  organizationId String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  items        CollectionItem[]
+
+  @@unique([key, organizationId])
+  @@index([organizationId])
+}
+
+model CollectionItem {
+  id             String        @id @default(cuid())
+  numericId      Int // Sequential ID per organization for API compatibility
+  collectionId   String
+  status         ContentStatus @default(DRAFT)
+  publishedAt    DateTime?
+  organizationId String
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  deletedAt      DateTime?
+
+  collection   Collection              @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  organization Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  versions     CollectionItemVersion[]
+
+  @@unique([organizationId, numericId])
+  @@index([collectionId, status])
+  @@index([organizationId])
+  @@index([deletedAt])
+}
+
+model CollectionItemVersion {
+  id               String        @id @default(cuid())
+  collectionItemId String
+  locale           String        @default("en")
+  versionNumber    Int           @default(1)
+  status           VersionStatus @default(DRAFT)
+  fields           Json // Dynamic field content
+  seo              Json? // Search, sharing and answer-engine metadata (spec 039)
+  changeSummary    String? // Description of changes
+  changedFields    String[] // List of fields that changed
+  isDraft          Boolean       @default(true)
+  createdAt        DateTime      @default(now())
+
+  collectionItem CollectionItem @relation(fields: [collectionItemId], references: [id], onDelete: Cascade)
+
+  @@unique([collectionItemId, locale, versionNumber])
+  @@index([collectionItemId, locale, isDraft])
+  @@index([collectionItemId, locale, versionNumber])
+}
+
+// =============================================================================
+// Blog Posts
+// =============================================================================
+
+model Post {
+  id             String        @id @default(cuid())
+  slug           String
+  status         ContentStatus @default(DRAFT)
+  publishedAt    DateTime?
+  authorId       String
+  organizationId String
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  deletedAt      DateTime?
+
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  author       Author         @relation(fields: [authorId], references: [id])
+  versions     PostVersion[]
+  categories   PostCategory[]
+  tags         PostTag[]
+
+  @@unique([slug, organizationId])
+  @@index([organizationId, status, publishedAt])
+  @@index([authorId])
+  @@index([deletedAt])
+}
+
+model PostVersion {
+  id               String        @id @default(cuid())
+  postId           String
+  locale           String        @default("en")
+  versionNumber    Int           @default(1)
+  status           VersionStatus @default(DRAFT)
+  title            String
+  body             String        @default("") // HTML content
+  summary          String?
+  featuredImage    String? // Media URL
+  featuredImageAlt String? // Image alt text
+  seoTitle         String?
+  seoDescription   String?
+  seo              Json? // Search, sharing and answer-engine metadata (spec 039)
+  changeSummary    String? // Description of changes
+  changedFields    String[] // List of fields that changed
+  isDraft          Boolean       @default(true)
+  createdAt        DateTime      @default(now())
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, locale, versionNumber])
+  @@index([postId, locale, isDraft])
+  @@index([postId, locale, versionNumber])
+}
+
+model Author {
+  id             String   @id @default(cuid())
+  slug           String
+  firstName      String
+  lastName       String
+  email          String?
+  bio            String?
+  profileImage   String?
+  title          String? // Job title
+  linkedin       String?
+  twitter        String?
+  facebook       String?
+  instagram      String?
+  pinterest      String?
+  organizationId String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  posts        Post[]
+
+  @@unique([slug, organizationId])
+  @@index([organizationId])
+}
+
+model Category {
+  id             String   @id @default(cuid())
+  name           String
+  slug           String
+  organizationId String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  posts        PostCategory[]
+
+  @@unique([slug, organizationId])
+  @@index([organizationId])
+}
+
+model Tag {
+  id             String   @id @default(cuid())
+  name           String
+  slug           String
+  organizationId String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  posts        PostTag[]
+
+  @@unique([slug, organizationId])
+  @@index([organizationId])
+}
+
+model PostCategory {
+  postId     String
+  categoryId String
+
+  post     Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([postId, categoryId])
+}
+
+model PostTag {
+  postId String
+  tagId  String
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  tag  Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([postId, tagId])
+}
+
+// =============================================================================
+// Redirects (spec 039)
+// =============================================================================
+
+model Redirect {
+  id             String   @id @default(cuid())
+  organizationId String
+  from           String // Path, or pattern with a * wildcard
+  to             String // Path or absolute URL; may use * for the wildcard match
+  status         Int      @default(301) // 301 | 302 | 307 | 308 | 410
+  isActive       Boolean  @default(true)
+  hits           Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, from])
+  @@index([organizationId, isActive])
+}
+
+// =============================================================================
+// Media
+// =============================================================================
+
+model Media {
+  id                 String    @id @default(cuid())
+  filename           String
+  mimeType           String
+  size               Int // Bytes
+  url                String // R2 public URL
+  storageKey         String // R2 object key for storage operations
+  width              Int? // For images
+  height             Int? // For images
+  duration           Float? // For videos (seconds)
+  metadata           Json? // Additional metadata
+  /// Spec 063: credit line ("Loomwork (loomwork.link)", "Photo: Ada Example (CC0 1.0)"), for ImageObject creditText
+  credit             String?
+  /// Spec 063: who made it (a person or an organization)
+  creator            String?
+  creatorUrl         String?
+  /// Spec 063: licence name ("CC0 1.0") and its URL (ImageObject license)
+  license            String?
+  licenseUrl         String?
+  /// Spec 063: where to get the image or a licence for it (ImageObject acquireLicensePage)
+  acquireLicensePage String?
+  organizationId     String
+  createdAt          DateTime  @default(now())
+  deletedAt          DateTime?
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+  @@index([storageKey])
+  @@index([deletedAt])
+}
+
+// =============================================================================
+// Webhooks
+// =============================================================================
+
+model Webhook {
+  id             String         @id @default(cuid())
+  name           String
+  url            String
+  events         WebhookEvent[]
+  secret         String? // For signature verification
+  isActive       Boolean        @default(true)
+  /// Form events (spec 053): include respondents' answers in payloads (personal data; off by default)
+  includeAnswers Boolean        @default(false)
+  organizationId String
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  deliveries   WebhookDelivery[]
+
+  @@index([organizationId, isActive])
+}
+
+model WebhookDelivery {
+  id          String    @id @default(cuid())
+  webhookId   String
+  event       String
+  payload     Json
+  statusCode  Int?
+  response    String?
+  attempts    Int       @default(0)
+  deliveredAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  webhook Webhook @relation(fields: [webhookId], references: [id], onDelete: Cascade)
+
+  @@index([webhookId, createdAt])
+}
+
+enum WebhookEvent {
+  PAGE_PUBLISHED
+  PAGE_DRAFT
+  PAGE_UNPUBLISHED
+  PAGE_DELETED
+  PAGE_ALL
+  POST_PUBLISHED
+  POST_DRAFT
+  POST_DELETED
+  POST_ALL
+  COLLECTION_ITEM_PUBLISHED
+  COLLECTION_ITEM_DRAFT
+  COLLECTION_ITEM_UNPUBLISHED
+  COLLECTION_ITEM_DELETED
+  COLLECTION_ITEM_ALL
+  MEDIA_VIDEO_UPLOADED
+  CONTENT_SCHEDULED
+  CONTENT_SCHEDULE_EXECUTED
+  CONTENT_SCHEDULE_CANCELLED
+  WORKFLOW_STARTED
+  WORKFLOW_STAGE_CHANGED
+  WORKFLOW_APPROVED
+  WORKFLOW_REJECTED
+  WORKFLOW_CANCELLED
+  FORM_SUBMISSION_CREATED
+  FORM_SUBMISSION_UPDATED
+  FORM_SUBMISSION_STATUS_CHANGED
+  FORM_SUBMISSION_DISPOSITION_SET
+  FORM_SUBMISSION_ASSIGNED
+  FORM_SUBMISSION_REVIEW_REQUESTED
+  FORM_SUBMISSION_APPROVED
+  FORM_SUBMISSION_REJECTED
+  FORM_SUBMISSION_NOTE_ADDED
+  FORM_PIPELINE_STEP_FAILED
+  FORM_PUBLISHED
+  FORM_CLOSED
+  FORM_ALL
+  ORDER_CREATED
+  ORDER_PAID
+  ORDER_FAILED
+  ORDER_REFUNDED
+  ORDER_CANCELED
+  ORDER_FULFILLED
+  ORDER_ALL
+}
+
+// =============================================================================
+// Content Scheduling
+// =============================================================================
+
+model ContentSchedule {
+  id             String @id @default(cuid())
+  organizationId String
+
+  // Content reference (polymorphic)
+  contentType ContentType
+  contentId   String
+
+  // Schedule type
+  scheduleType ScheduleType
+
+  // One-time scheduling
+  publishAt   DateTime? // When to publish
+  unpublishAt DateTime? // When to unpublish (optional)
+
+  // Recurring window
+  recurringRule Json? // Recurring rule specification
+  windowStart   String? // Time of day (HH:MM)
+  windowEnd     String? // Time of day (HH:MM)
+  timezone      String  @default("UTC") // IANA timezone
+
+  // State
+  status          ScheduleStatus @default(PENDING)
+  lastExecutedAt  DateTime?
+  nextExecutionAt DateTime?
+  executionCount  Int            @default(0)
+
+  // Metadata
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([contentType, contentId, organizationId])
+  @@index([organizationId])
+  @@index([nextExecutionAt])
+  @@index([status])
+}
+
+enum ContentType {
+  PAGE
+  POST
+  COLLECTION_ITEM
+}
+
+enum ScheduleType {
+  ONE_TIME // Single publish/unpublish
+  RECURRING // Repeating window
+  EMBARGO // Hidden until date
+}
+
+enum ScheduleStatus {
+  PENDING // Waiting for first execution
+  ACTIVE // Currently in publish window
+  INACTIVE // Outside publish window (recurring)
+  COMPLETED // One-time schedule finished
+  CANCELLED // Manually cancelled
+}
+
+// =============================================================================
+// Content Workflow
+// =============================================================================
+
+model WorkflowDefinition {
+  id             String @id @default(cuid())
+  organizationId String
+
+  name        String
+  description String?
+
+  // Which content this applies to
+  contentTypes ContentType[]
+  isDefault    Boolean       @default(false)
+
+  // Stage configuration
+  stages Json // WorkflowStage[]
+
+  // Status
+  isActive Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  instances    WorkflowInstance[]
+
+  @@unique([organizationId, name])
+  @@index([organizationId, isActive])
+}
+
+model WorkflowInstance {
+  id             String @id @default(cuid())
+  organizationId String
+
+  // Content reference
+  contentType ContentType
+  contentId   String
+
+  // Workflow reference
+  workflowId String
+
+  // Current state
+  currentStageId String
+  status         WorkflowStatus
+
+  // Assignment
+  assignedToId   String? // Current assignee
+  assignedToRole UserRole? // Or role-based assignment
+
+  // Timestamps
+  startedAt   DateTime  @default(now())
+  completedAt DateTime?
+
+  // Relations
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  workflow     WorkflowDefinition @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  assignedTo   User?              @relation(fields: [assignedToId], references: [id])
+  history      WorkflowHistory[]
+
+  @@unique([contentType, contentId, organizationId])
+  @@index([organizationId])
+  @@index([status])
+  @@index([assignedToId])
+  @@index([currentStageId])
+}
+
+model WorkflowHistory {
+  id         String @id @default(cuid())
+  instanceId String
+
+  // Transition details
+  fromStageId String?
+  toStageId   String
+  action      WorkflowAction
+
+  // Actor
+  actorId String
+
+  // Optional details
+  comment String?
+
+  createdAt DateTime @default(now())
+
+  instance WorkflowInstance @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+  actor    User             @relation(fields: [actorId], references: [id])
+
+  @@index([instanceId])
+  @@index([createdAt])
+}
+
+enum WorkflowStatus {
+  IN_PROGRESS // Moving through stages
+  APPROVED // Reached final approval
+  REJECTED // Rejected at some stage
+  CANCELLED // Manually cancelled
+}
+
+enum WorkflowAction {
+  SUBMIT // Submit for review
+  APPROVE // Approve and advance
+  REJECT // Reject entirely
+  REQUEST_CHANGES // Send back for revision
+  SKIP // Skip stage (if allowed)
+  REASSIGN // Assign to different user
+  CANCEL // Cancel workflow
+}
+
+// =============================================================================
+// Preview URLs
+// =============================================================================
+
+model PreviewLink {
+  id             String @id @default(cuid())
+  organizationId String
+
+  // Content reference
+  contentType ContentType
+  contentId   String
+
+  // Version (optional - null means current draft)
+  versionNumber Int?
+
+  // Access control
+  accessType    PreviewAccessType
+  allowedEmails String[] // For EMAIL_ALLOWLIST type
+  password      String? // Optional password protection (hashed)
+
+  // Link details
+  token     String    @unique // Secure random token
+  expiresAt DateTime? // Optional expiration
+
+  // Workflow integration
+  workflowStageId String? // If tied to a workflow stage
+
+  // Usage tracking
+  viewCount    Int       @default(0)
+  lastViewedAt DateTime?
+
+  // Metadata
+  title       String? // Custom title for the link
+  message     String? // Message shown to viewers
+  createdById String
+  createdAt   DateTime @default(now())
+
+  // Relations
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy    User          @relation("CreatedPreviewLinks", fields: [createdById], references: [id])
+  views        PreviewView[]
+
+  @@index([token])
+  @@index([organizationId])
+  @@index([contentType, contentId])
+  @@index([expiresAt])
+}
+
+model PreviewView {
+  id            String @id @default(cuid())
+  previewLinkId String
+
+  // Viewer info
+  viewerEmail  String? // If gated/authenticated
+  viewerUserId String? // If authenticated user
+  viewerIp     String? // For analytics
+
+  // Feedback
+  feedback        PreviewFeedback?
+  feedbackComment String?
+
+  viewedAt DateTime @default(now())
+
+  previewLink PreviewLink @relation(fields: [previewLinkId], references: [id], onDelete: Cascade)
+  viewerUser  User?       @relation("PreviewViews", fields: [viewerUserId], references: [id])
+
+  @@index([previewLinkId])
+  @@index([viewerEmail])
+}
+
+model PreviewVerificationCode {
+  id            String    @id @default(cuid())
+  previewLinkId String
+  email         String
+  code          String // 6-digit code
+  expiresAt     DateTime
+  usedAt        DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([previewLinkId, email])
+  @@index([expiresAt])
+}
+
+enum PreviewAccessType {
+  PUBLIC // Anyone with link
+  LOGIN_REQUIRED // Must be authenticated tenant member
+  EMAIL_ALLOWLIST // Specific emails only
+}
+
+enum PreviewFeedback {
+  APPROVED // Looks good
+  CHANGES_REQUESTED // Needs work
+  NEUTRAL // No opinion
+}
+
+// =============================================================================
+// Bulk Operations
+// =============================================================================
+
+model BulkOperation {
+  id             String @id @default(cuid())
+  organizationId String
+
+  // Operation details
+  operation   BulkOperationType
+  contentType ContentType
+  contentIds  String[] // Items to process
+  parameters  Json? // Operation-specific params
+
+  // Progress tracking
+  status         BulkOperationStatus @default(PENDING)
+  totalItems     Int
+  processedItems Int                 @default(0)
+  successCount   Int                 @default(0)
+  failureCount   Int                 @default(0)
+
+  // Results
+  results      Json? // Per-item results
+  errorMessage String? // Overall error if failed
+
+  // Timing
+  createdById String
+  createdAt   DateTime  @default(now())
+  startedAt   DateTime?
+  completedAt DateTime?
+
+  // Relations
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy    User         @relation("CreatedBulkOperations", fields: [createdById], references: [id])
+
+  @@index([organizationId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+enum BulkOperationType {
+  PUBLISH
+  UNPUBLISH
+  DELETE
+  HARD_DELETE
+  UPDATE_FIELDS
+  ADD_TAGS
+  REMOVE_TAGS
+  ADD_CATEGORIES
+  CHANGE_AUTHOR
+  EXPORT
+  DUPLICATE
+  MOVE_LOCALE
+  WORKFLOW_SUBMIT
+}
+
+enum BulkOperationStatus {
+  PENDING // Queued
+  IN_PROGRESS // Processing
+  COMPLETED // All items processed
+  FAILED // Operation failed
+  CANCELLED // User cancelled
+  PARTIALLY_COMPLETED // Some items failed
+}
+
+// Spec 050: stored content backups (gzipped Loomwork packages). Kept in the
+// database, not object storage, because media containers are publicly readable.
+model ContentBackup {
+  id             String   @id @default(cuid())
+  organizationId String
+  label          String?
+  includesMedia  Boolean  @default(false)
+  size           Int // Bytes, uncompressed package
+  counts         Json
+  data           Bytes // gzip(JSON package)
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+}
+
+/// Builder forms (spec 053): the draft definition and settings; publishing snapshots a FormVersion.
+model Form {
+  id               String    @id @default(cuid())
+  organizationId   String
+  key              String
+  name             String
+  description      String?
+  status           String    @default("draft") // draft | published | closed
+  definition       Json      @default("{\"version\":1,\"fields\":[]}")
+  settings         Json      @default("{}")
+  publishedVersion Int?
+  responseCount    Int       @default(0)
+  lastResponseAt   DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @default(now()) @updatedAt
+
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  versions     FormVersion[]
+  submissions  FormSubmission[]
+  stats        FormStat[]
+  drafts       FormDraft[]
+
+  @@unique([organizationId, key])
+}
+
+/// A published snapshot of a form's definition (spec 053). Submissions record the version they answered.
+model FormVersion {
+  id          String   @id @default(cuid())
+  formId      String
+  version     Int
+  definition  Json
+  publishedAt DateTime @default(now())
+
+  form Form @relation(fields: [formId], references: [id], onDelete: Cascade)
+
+  @@unique([formId, version])
+}
+
+/// Contact and other form submissions from sites (spec 052), with the builder's answers and workflow (spec 053).
+/// The sender's IP is not stored.
+model FormSubmission {
+  id             String    @id @default(cuid())
+  organizationId String
+  form           String
+  name           String?
+  email          String?
+  message        String    @default("")
+  fields         Json      @default("{}")
+  pageUrl        String?
+  userAgent      String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @default(now()) @updatedAt
+  notifiedAt     DateTime?
+  notifyError    String?
+  // Spec 053: builder forms
+  formId         String?
+  version        Int?
+  answers        Json      @default("{}")
+  score          Float?
+  hidden         Json      @default("{}")
+  meta           Json      @default("{}")
+  ending         String?
+  // Spec 053: workflow
+  status         String    @default("new")
+  disposition    String?
+  assignee       String?
+  tags           String[]  @default([])
+  dueAt          DateTime?
+  spam           Boolean   @default(false)
+  spamReason     String?
+  starred        Boolean   @default(false)
+  read           Boolean   @default(false)
+  partial        Boolean   @default(false)
+  pipeline       Json      @default("{}")
+
+  organization Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  formRef      Form?                 @relation(fields: [formId], references: [id], onDelete: Cascade)
+  events       FormSubmissionEvent[]
+  drafts       FormDraft[]
+
+  @@index([organizationId, form, createdAt])
+  @@index([formId, createdAt])
+}
+
+/// The timeline and audit trail of a submission (spec 053).
+model FormSubmissionEvent {
+  id           String   @id @default(cuid())
+  submissionId String
+  type         String
+  actor        String
+  data         Json     @default("{}")
+  createdAt    DateTime @default(now())
+
+  submission FormSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+
+  @@index([submissionId, createdAt])
+}
+
+/// Daily funnel counters per form (spec 053). Nothing personal is stored.
+model FormStat {
+  id          String   @id @default(cuid())
+  formId      String
+  day         DateTime @db.Date
+  views       Int      @default(0)
+  starts      Int      @default(0)
+  submissions Int      @default(0)
+
+  form Form @relation(fields: [formId], references: [id], onDelete: Cascade)
+
+  @@unique([formId, day])
+}
+
+/// Save and continue (spec 053): partial answers behind a resume token (stored hashed), valid for 30 days.
+model FormDraft {
+  id           String   @id @default(cuid())
+  formId       String
+  tokenHash    String   @unique
+  answers      Json     @default("{}")
+  hidden       Json     @default("{}")
+  step         String?
+  submissionId String?
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @default(now()) @updatedAt
+
+  form       Form            @relation(fields: [formId], references: [id], onDelete: Cascade)
+  submission FormSubmission? @relation(fields: [submissionId], references: [id], onDelete: SetNull)
+
+  @@index([formId, expiresAt])
+}
+
+/// Audit trail of the API (spec 056): who did what, where and when. Never holds content values or secrets.
+/// No foreign key on organizationId: denials can come before an organization is known, and entries outlive nothing.
+model AuditEvent {
+  id             String   @id @default(cuid())
+  organizationId String?
+  timestamp      DateTime @default(now())
+
+  // Actor: api_key, user, system or mcp
+  actorType  String
+  actorId    String? // API key id
+  actorLabel String? // Key prefix or user email
+
+  // Action
+  action  String // e.g. content.page.updated
+  outcome String @default("success") // success, denied or failure
+
+  // Resource
+  resourceType String?
+  resourceId   String?
+  resourceName String?
+
+  // Request
+  method    String?
+  path      String?
+  status    Int?
+  requestId String?
+  ip        String?
+  userAgent String?
+
+  // Changed field names, version numbers, counts: never values
+  metadata Json @default("{}")
+
+  @@index([organizationId, timestamp])
+  @@index([organizationId, action])
+  @@index([organizationId, resourceType, resourceId])
+  @@index([timestamp])
+}
+
+// =============================================================================
+// Commerce (spec 057): orders, provider credentials and provider webhook idempotency.
+// Never exported, backed up or restored with content.
+// =============================================================================
+
+/// An order placed through a provider's hosted checkout. Money is integer minor units.
+model Order {
+  id                String    @id @default(cuid())
+  organizationId    String
+  /// SHA-256 of the unguessable order token given to the site (the token itself is never stored)
+  tokenHash         String    @unique
+  provider          String // stripe | paypal | shopify | amazon_pay
+  providerRef       String? // Stripe session, PayPal order, Shopify order or Amazon Pay checkout session id
+  providerData      Json      @default("{}") // Non-secret provider ids (payment intent, capture, charge)
+  status            String    @default("pending") // pending | paid | failed | canceled | refunded
+  fulfillmentStatus String    @default("unfulfilled") // unfulfilled | fulfilled | returned
+  currency          String
+  subtotal          Int
+  tax               Int       @default(0)
+  shipping          Int       @default(0)
+  total             Int
+  email             String?
+  name              String?
+  shippingAddress   Json?
+  /// [{ sku, title, variant_title, product_slug, quantity, unit_price, total }]
+  lines             Json
+  notes             String?
+  testMode          Boolean   @default(true)
+  successUrl        String?
+  cancelUrl         String?
+  paidAt            DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @default(now()) @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  events       OrderEvent[]
+
+  @@index([organizationId, createdAt])
+  @@index([organizationId, status])
+  @@index([provider, providerRef])
+}
+
+/// An order's timeline.
+model OrderEvent {
+  id        String   @id @default(cuid())
+  orderId   String
+  type      String
+  actor     String
+  data      Json     @default("{}")
+  createdAt DateTime @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, createdAt])
+}
+
+/// A payment provider's settings for one environment. Secret values are sealed with AES-256-GCM
+/// (COMMERCE_SECRET_KEY) and never returned; `hints` keeps only the last 4 characters of each.
+model CommerceCredential {
+  id             String   @id @default(cuid())
+  organizationId String
+  provider       String // stripe | paypal | shopify | amazon_pay
+  enabled        Boolean  @default(false)
+  mode           String   @default("test") // test | live
+  sealed         String? // sealed JSON object of credential values
+  hints          Json     @default("{}") // field -> last 4 characters
+  lastTest       Json? // { ok, message, at } of the last connection test (no secrets)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @default(now()) @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, provider])
+}
+
+/// Provider webhook events already handled (idempotency on the provider's event id).
+model CommerceWebhookEvent {
+  id             String   @id @default(cuid())
+  organizationId String
+  provider       String
+  eventId        String
+  type           String
+  orderId        String?
+  createdAt      DateTime @default(now())
+
+  @@unique([organizationId, provider, eventId])
+  @@index([createdAt])
+}

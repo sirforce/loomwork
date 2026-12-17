@@ -1,0 +1,914 @@
+[
+  {
+    "id": "lofoten-islands",
+    "fields": {
+      "name": "Lofoten Islands",
+      "slug": "lofoten-islands",
+      "country": "Norway",
+      "region": "europe",
+      "summary": "A chain of granite islands above the Arctic Circle, where fishing villages sit under sheer peaks and the light does strange, wonderful things in every season.",
+      "description": "<p>Lofoten looks like someone pushed a mountain range into the sea and left only the tops showing. The peaks rise straight out of the water, the villages cling to whatever flat ground is left, and the road threads between them on causeways and low bridges. It is one of the most photographed corners of Norway, and it earns it.</p>\n<p>The islands have fed northern Europe for a thousand years. From late winter into spring, cod come to spawn in the waters off the coast, and the wooden racks you see in every village fill with fish drying in the wind. The smell is part of the place. So are the rorbuer, the red fishermen’s cabins on stilts, many of which now house visitors.</p>\n<h2>When to go</h2>\n<p>Summer brings the midnight sun, open trails and the busiest roads. Book early and expect queues at the famous viewpoints. Winter is darker, colder and quieter, with a few hours of soft light around midday and a fair chance of northern lights on clear nights. The shoulder months are a gamble on weather, but the gamble often pays.</p>\n<h2>What to know</h2>\n<p>Norway is expensive, and Lofoten more so in summer. Self-catering saves a lot. Weather changes fast: carry layers and a waterproof even on a blue-sky morning. Many popular hikes are short but steep, and some are badly eroded; stick to built steps and marked paths. Wild camping is legal under the right to roam, but leave no trace and avoid the crowded beaches in July.</p>",
+      "best_season": "June to August for hiking and midnight sun; late February to March for snow, low light and northern lights",
+      "ideal_length_days": 7,
+      "latitude": 68.15,
+      "longitude": 13.75,
+      "hero_image": "media:lofoten-reine.jpg",
+      "hero_image_alt": "Red and white fishing cabins at the water’s edge below steep granite peaks in Lofoten",
+      "gallery": [
+        "media:lofoten-reine.jpg",
+        "media:lofoten-boats.jpg",
+        "media:lofoten-fjord.jpg",
+        "media:map-lofoten-islands.png"
+      ],
+      "gallery_alt": [
+        "Red and white fishing cabins along a calm bay beneath jagged peaks at Reine",
+        "Weathered wooden fishing boats hauled up on a boatyard below a cloud-capped peak",
+        "Rugged Lofoten mountains mirrored in the still, deep blue water of a fjord",
+        "Map card locating the Lofoten Islands off northern Norway, with best time to go and ideal stay"
+      ],
+      "highlights": [
+        "Red fishing cabins on stilts in Reine and Hamnøy",
+        "Short, steep summit hikes with sea views",
+        "Drying racks of stockfish in late winter and spring",
+        "White-sand beaches on the outer coast",
+        "Midnight sun from late May to mid-July"
+      ],
+      "getting_there": "Fly to Leknes or Svolvær via Bodø, or take the car ferry from Bodø to Moskenes, a crossing of roughly three to four hours that can be rough in winter. A coastal ship also calls at Stamsund and Svolvær. The E10 road links the main islands by bridge and tunnel, so a hire car gives you the most freedom; local buses run but are sparse outside summer.",
+      "budget": "high",
+      "featured": true,
+      "related": [
+        "@destinations/svalbard",
+        "@destinations/isle-of-skye",
+        "@destinations/fiordland"
+      ]
+    },
+    "seo": {
+      "title": "Lofoten Islands, Norway: travel guide",
+      "description": "When to go, how to get there and how to get around Lofoten’s fishing villages, beaches and steep summit hikes above the Arctic Circle.",
+      "og_image": "media:lofoten-reine.jpg",
+      "og_image_alt": "Red and white fishing cabins at the water’s edge below steep granite peaks in Lofoten",
+      "twitter_card": "summary_large_image",
+      "focus_keyword": "lofoten islands",
+      "schema_type": "TouristDestination",
+      "answer": "The Lofoten Islands are a mountainous archipelago in northern Norway, above the Arctic Circle. Go in June to August for hiking and the midnight sun, or late February to March for snow and northern lights. Reach them by air via Bodø or by car ferry to Moskenes, and allow at least five to seven days.",
+      "faq": [
+        {
+          "question": "When is the best time to visit the Lofoten Islands?",
+          "answer": "June to August for hiking, long days and the midnight sun; late February to March for snowy peaks, low golden light and a good chance of northern lights. December and January are very dark."
+        },
+        {
+          "question": "Do I need a car in Lofoten?",
+          "answer": "A car is the easiest way to move between villages and trailheads. Buses run along the E10 but are infrequent outside summer, and cycling is lovely but tunnels and wind make it hard work."
+        }
+      ]
+    }
+  },
+  {
+    "id": "dolomites",
+    "fields": {
+      "name": "The Dolomites",
+      "slug": "dolomites",
+      "country": "Italy",
+      "region": "europe",
+      "summary": "Pale limestone towers above flower meadows in Italy’s far north, crossed by some of the best-run hut-to-hut walking in the Alps.",
+      "description": "<p>The Dolomites are made of old coral reef, pushed up and carved into towers, walls and spires that turn pink and orange at sunset. The rock is pale, the meadows are very green, and the contrast makes even a short walk feel like a set piece.</p>\n<p>What makes the range special for walkers is the infrastructure. A dense web of marked paths links staffed mountain huts, called rifugi, where you can eat a hot dinner, sleep in a bunk room and walk on the next morning with a light pack. The long-distance Alta Via routes string these huts together over a week or more, but you can also base yourself in one valley and do day walks.</p>\n<h2>When to go</h2>\n<p>Most huts open from late June to around the third week of September. July brings flowers and afternoon thunderstorms; August brings Italian holidays and full huts; September is clearer, calmer and quieter. Book huts months ahead for July and August.</p>\n<h2>What to know</h2>\n<p>The famous viewpoints are very busy in high summer: start early, or walk the same ground in September. Storms build quickly after midday, so plan long crossings for the morning. Some routes include exposed sections with fixed cables (via ferrata); these need proper kit and experience. Bring cash, as not every hut takes cards, and a sleeping-bag liner, which most huts require.</p>",
+      "best_season": "Late June to mid-September for hiking, when mountain huts are open; January to March for skiing",
+      "ideal_length_days": 8,
+      "latitude": 46.54,
+      "longitude": 12.1,
+      "hero_image": "media:dolomites-tre-cime.jpg",
+      "hero_image_alt": "The three limestone towers of the Tre Cime di Lavaredo above a scree slope",
+      "gallery": [
+        "media:dolomites-tre-cime.jpg",
+        "media:dolomites-trail.jpg",
+        "media:dolomites-lakes.jpg",
+        "media:dolomites-meadow.jpg",
+        "media:map-dolomites.png"
+      ],
+      "gallery_alt": [
+        "The three rock towers of the Tre Cime di Lavaredo above green slopes and scree",
+        "Gravel hiking trail curving toward the Tre Cime di Lavaredo under a blue sky",
+        "Two green alpine lakes in a grassy basin ringed by pale limestone cliffs",
+        "Yellow and pink wildflowers in tall meadow grass before a jagged Dolomite ridge",
+        "Map card locating the Dolomites in northern Italy, with best time to go and ideal stay"
+      ],
+      "highlights": [
+        "The circuit around the Tre Cime di Lavaredo",
+        "Hut-to-hut routes such as the Alta Via 1",
+        "Wildflower meadows in early July",
+        "First World War tunnels and trenches on the high ridges",
+        "Ladin, Italian and German spoken in the same valley"
+      ],
+      "getting_there": "The nearest airports are Venice, Verona, Innsbruck and Bolzano. From Venice, buses run to Cortina d’Ampezzo in summer; trains reach Bolzano, Brunico and Dobbiaco, with local buses up the valleys. A car helps for flexibility, but summer traffic and parking on the high passes are a real headache, and several roads now restrict private cars at peak times.",
+      "budget": "moderate",
+      "featured": true,
+      "related": [
+        "@destinations/lofoten-islands",
+        "@destinations/isle-of-skye",
+        "@destinations/torres-del-paine"
+      ]
+    },
+    "seo": {
+      "title": "The Dolomites, Italy: hiking and travel guide",
+      "description": "How to plan a trip to the Dolomites: when the huts open, which bases to choose, how to beat the crowds and how to get there without a car.",
+      "og_image": "media:dolomites-tre-cime.jpg",
+      "og_image_alt": "The three limestone towers of the Tre Cime di Lavaredo above a scree slope",
+      "twitter_card": "summary_large_image",
+      "focus_keyword": "dolomites",
+      "schema_type": "TouristDestination",
+      "answer": "The Dolomites are a limestone mountain range in northeast Italy known for dramatic towers, flower meadows and hut-to-hut hiking. Visit from late June to mid-September, when the mountain huts are open; book huts early for July and August. Fly into Venice, Verona or Innsbruck and continue by train, bus or car.",
+      "faq": [
+        {
+          "question": "When is the best time to visit the Dolomites?",
+          "answer": "For walking, late June to mid-September when the huts are open. Early July has the best flowers; September is calmer, clearer and less crowded. Winter, from about December to March, is ski season."
+        },
+        {
+          "question": "Do I need to book mountain huts in advance?",
+          "answer": "Yes, for July and August, often months ahead. Huts on the classic routes fill up quickly. In September you have more flexibility, but booking is still wise."
+        }
+      ]
+    }
+  },
+  {
+    "id": "porto",
+    "fields": {
+      "name": "Porto",
+      "slug": "porto",
+      "country": "Portugal",
+      "region": "europe",
+      "summary": "A steep, tiled, slightly ragged river city that rewards walking, eating and taking the long way round.",
+      "description": "<p>Porto is built on a granite slope above the Douro, a few kilometres from the Atlantic. Its old centre tumbles down to the river in a stack of narrow houses, many faced with glazed tiles, and the whole thing looks best from the other bank at the end of the day.</p>\n<p>It is a working city first. Laundry hangs from balconies in the Ribeira, trams grind up the hills, and the best lunches are at counters where office workers eat standing up. Across the river in Vila Nova de Gaia, the old port lodges still age wine shipped down from the Douro valley, once on flat-bottomed boats called rabelos.</p>\n<h2>When to go</h2>\n<p>Spring and early autumn are ideal: warm, bright and less crowded. Midsummer brings the São João festival in June and busy streets. Winter is mild but often rainy, which suits the city’s cafés and tiled interiors more than you would expect.</p>\n<h2>What to know</h2>\n<p>Wear shoes with grip. Prices are lower than in many western European cities, but the riverfront is priced for visitors; walk a few streets uphill for better food. Give yourself one slow day for the Douro valley, where terraced vineyards line the river for miles.</p>",
+      "best_season": "April to June and September to October; winters are mild but wet",
+      "ideal_length_days": 4,
+      "latitude": 41.15,
+      "longitude": -8.61,
+      "hero_image": "media:porto-ribeira.jpg",
+      "hero_image_alt": "Tall pastel houses stacked up the hillside above the Douro river in Porto",
+      "gallery": [
+        "media:porto-ribeira.jpg",
+        "media:porto-bridge.jpg",
+        "media:porto-rabelo.jpg",
+        "media:map-porto.png"
+      ],
+      "gallery_alt": [
+        "Colourful tiled houses stacked up the Ribeira hillside above the Douro River",
+        "Yellow metro train crossing the iron arch of the Dom Luís I bridge over the Douro",
+        "Wooden rabelo boat strung with flags on the Douro below Porto's old town at dusk",
+        "Map card locating Porto on Portugal's northern coast, with best time to go and ideal stay"
+      ],
+      "highlights": [
+        "Walking across the upper deck of the iron bridge over the Douro",
+        "Tile-covered churches and railway halls",
+        "Port lodges in Vila Nova de Gaia",
+        "A day trip up the Douro valley by train",
+        "Grilled sardines and bifanas from neighbourhood counters"
+      ],
+      "getting_there": "Porto’s airport is linked to the city by metro. Trains from Lisbon take around three hours. In town, walk and use the metro and buses; the hills are steep, the cobbles slippery when wet, and a car is more trouble than help.",
+      "budget": "moderate",
+      "featured": false,
+      "related": [
+        "@destinations/marrakech-high-atlas",
+        "@destinations/dolomites",
+        "@destinations/oaxaca"
+      ]
+    },
+    "seo": {
+      "title": "Porto, Portugal: city guide",
+      "description": "Where to walk, what to eat and when to go in Porto, plus how to plan a day up the Douro valley from the city.",
+      "og_image": "media:porto-ribeira.jpg",
+      "og_image_alt": "Tall pastel houses stacked up the hillside above the Douro river in Porto",
+      "twitter_card": "summary_large_image",
+      "focus_keyword": "porto",
+      "schema_type": "TouristDestination",
+      "answer": "Porto is Portugal’s second city, built on steep granite slopes above the Douro river near the Atlantic. It is known for tiled facades, port wine lodges in Vila Nova de Gaia and excellent everyday food. Visit in spring or early autumn, allow three to four days, and get around on foot and by metro.",
+      "faq": [
+        {
+          "question": "When is the best time to visit Porto?",
+          "answer": "April to June and September to October are warm and bright without peak crowds. June has the São João festival. Winters are mild but often wet."
+        },
+        {
+          "question": "How many days do I need in Porto?",
+          "answer": "Three days covers the old town, the riverfront and the port lodges at an unhurried pace. Add a fourth for a day trip into the Douro valley."
+        }
+      ]
+    }
+  },
+  {
+    "id": "isle-of-skye",
+    "fields": {
+      "name": "Isle of Skye",
+      "slug": "isle-of-skye",
+      "country": "United Kingdom (Scotland)",
+      "region": "europe",
+      "summary": "The largest island of the Inner Hebrides: black gabbro ridges, landslip pinnacles and weather that changes the view every ten minutes.",
+      "description": "<p>Skye is not large, but it is varied. In the south, the Cuillin rise in sharp, dark ridges that serious climbers come for. In the north, the Trotternish peninsula is a long escarpment that has slumped and slipped into pinnacles and hollows. Between them are lochs, crofts, sea cliffs and a lot of sheep.</p>\n<p>The island is popular, and the honeypot sites are busy from Easter to October. Car parks fill by mid-morning, and the roads are mostly single-track, which slows everything down. The answer is to start early, walk further than the first viewpoint, and spend some time on the quieter peninsulas in the west.</p>\n<h2>When to go</h2>\n<p>May and June have long days and fewer midges. September is often settled and quieter. July and August are busiest and bring biting midges on still, damp days. Winter is wild and beautiful but many places close.</p>\n<h2>What to know</h2>\n<p>Book accommodation well ahead in summer; the island has fewer beds than visitors. Use passing places on single-track roads to let others by, and never park in them. Carry waterproofs, midge repellent and a map: mist comes down fast on the higher ground.</p>",
+      "best_season": "May, June and September; midges peak in July and August",
+      "ideal_length_days": 5,
+      "latitude": 57.4,
+      "longitude": -6.2,
+      "hero_image": "media:skye-storr.jpg",
+      "hero_image_alt": "A tall rock pinnacle rising from green slopes above lochs on the Isle of Skye",
+      "gallery": [
+        "media:skye-storr.jpg",
+        "media:skye-fairy-pools.jpg",
+        "media:skye-cuillin.jpg",
+        "media:map-isle-of-skye.png"
+      ],
+      "gallery_alt": [
+        "The Old Man of Storr rock pinnacle above green slopes and lochs on Skye",
+        "Small waterfalls tumbling into a rocky stream beneath the dark Cuillin peaks",
+        "Footpath crossing green moorland toward the dark, jagged ridge of the Cuillin",
+        "Map card locating the Isle of Skye off western Scotland, with best time to go and ideal stay"
+      ],
+      "highlights": [
+        "The Trotternish ridge and its landslip pinnacles",
+        "Clear pools below the Black Cuillin",
+        "Sea cliffs and lighthouses on the west coast",
+        "Single-track roads and passing places",
+        "Long June evenings that barely get dark"
+      ],
+      "getting_there": "Skye is joined to the mainland by a road bridge at Kyle of Lochalsh. Trains run from Inverness to Kyle, and a summer car ferry crosses from Mallaig to Armadale. Buses link the main villages, but a car or bike makes the island much easier to explore.",
+      "budget": "moderate",
+      "featured": false,
+      "related": [
+        "@destinations/lofoten-islands",
+        "@destinations/dolomites",
+        "@destinations/tasmania"
+      ]
+    },
+    "seo": {
+      "title": "Isle of Skye, Scotland: travel guide",
+      "description": "When to visit Skye, how to get there and how to dodge the crowds and midges at the island’s ridges, pinnacles and sea cliffs.",
+      "og_image": "media:skye-storr.jpg",
+      "og_image_alt": "A tall rock pinnacle rising from green slopes above lochs on the Isle of Skye",
+      "twitter_card": "summary_large_image",
+      "focus_keyword": "isle of skye",
+      "schema_type": "TouristDestination",
+      "answer": "The Isle of Skye is the largest island in Scotland’s Inner Hebrides, linked to the mainland by bridge. It is known for the Cuillin ridges, the Trotternish pinnacles and dramatic coastal walks. Visit in May, June or September to avoid peak midges and crowds, and book accommodation early.",
+      "faq": [
+        {
+          "question": "When is the best time to visit the Isle of Skye?",
+          "answer": "May, June and September. Days are long, the weather is often better than in high summer, and there are fewer midges and crowds than in July and August."
+        },
+        {
+          "question": "Can I visit Skye without a car?",
+          "answer": "Yes, but plan around bus times. Trains reach Kyle of Lochalsh and buses link the main villages; for remote trailheads, consider a bike or a local taxi."
+        }
+      ]
+    }
+  },
+  {
+    "id": "kyoto",
+    "fields": {
+      "name": "Kyoto",
+      "slug": "kyoto",
+      "country": "Japan",
+      "region": "asia",
+      "summary": "Japan’s old capital, with more than a thousand temples, quiet back lanes and a food culture built around the seasons.",
+      "description": "<p>Kyoto was Japan’s imperial capital for over a thousand years, and it was largely spared the bombing of the Second World War. The result is a city where temples, shrines and wooden townhouses sit among ordinary modern streets, and where the grand sights are matched by small ones: a moss garden, a family-run tofu shop, a canal under cherry trees.</p>\n<p>It is also one of the most visited cities in Asia. The famous sights can be shoulder-to-shoulder from mid-morning, and some neighbourhoods have started limiting access to protect residents. The trick is timing. Many shrines are open at dawn, and an hour on the Inari mountain paths at seven is a different experience from the same walk at eleven.</p>\n<h2>When to go</h2>\n<p>Blossom season (late March to early April) and autumn colour (mid to late November) are spectacular and very busy. Early summer is humid with a rainy season in June; midwinter is cold, clear and quiet.</p>\n<h2>What to know</h2>\n<p>Stay near a subway or train line to save time on slow buses. Carry some cash, follow local etiquette in residential lanes, and don’t photograph people without asking. Book popular gardens and tea ceremonies in advance during peak seasons.</p>",
+      "best_season": "Late March to early April for cherry blossom; November for autumn colour; both are crowded",
+      "ideal_length_days": 4,
+      "latitude": 35.01,
+      "longitude": 135.77,
+      "hero_image": "media:kyoto-torii.jpg",
+      "hero_image_alt": "A tunnel of vermilion torii gates along a stone path in Kyoto",
+      "gallery": [
+        "media:kyoto-torii.jpg",
+        "media:kyoto-bamboo.jpg",
+        "media:kyoto-golden-pavilion.jpg",
+        "media:map-kyoto.png"
+      ],
+      "gallery_alt": [
+        "Stone path through a tunnel of inscribed vermilion torii gates",
+        "Tall green bamboo stalks rising from a leaf-strewn forest floor",
+        "The gold-leafed Kinkaku-ji pavilion reflected in a pond framed by pines",
+        "Map card locating Kyoto in central Japan, with best time to go and ideal stay"
+      ],
+      "highlights": [
+        "The torii-lined paths up Mount Inari at dawn",
+        "Bamboo groves and river views in Arashiyama",
+        "Zen gardens best seen at opening time",
+        "Covered food markets and pickle shops",
+        "Easy day trips by train to Nara and Ōsaka"
+      ],
+      "getting_there": "Kyoto is on the main Shinkansen line, a little over two hours from Tokyo and fifteen minutes from Shin-Ōsaka. From Kansai International Airport, a direct express train takes about 75 minutes. In the city, buses and two subway lines cover most sights; renting a bicycle is often faster.",
+      "budget": "moderate",
+      "featured": true,
+      "related": [
+        "@destinations/hoi-an",
+        "@destinations/luang-prabang",
+        "@destinations/porto"
+      ]
+    },
+    "seo": {
+      "title": "Kyoto, Japan: travel guide",
+      "description": "How to see Kyoto’s temples, gardens and markets without the crowds: when to go, where to stay and how to get around.",
+      "og_image": "media:kyoto-torii.jpg",
+      "og_image_alt": "A tunnel of vermilion torii gates along a stone path in Kyoto",
+      "twitter_card": "summary_large_image",
+      "focus_keyword": "kyoto",
+      "schema_type": "TouristDestination",
+      "answer": "Kyoto is Japan’s former imperial capital, known for its temples, shrines, gardens and seasonal food. It is about two hours from Tokyo by Shinkansen. Visit in late March to early April for cherry blossom or November for autumn colour, start sightseeing at dawn to avoid crowds, and allow at least three or four days.",
+      "faq": [
+        {
+          "question": "When is the best time to visit Kyoto?",
+          "answer": "Late March to early April for cherry blossom and mid to late November for autumn leaves, though both are crowded. Late autumn and winter weekdays are the quietest."
+        },
+        {
+          "question": "How do I avoid crowds in Kyoto?",
+          "answer": "Start at opening time or dawn, visit big sights on weekdays, and spend afternoons in quieter neighbourhoods and smaller temples. Many shrines, including Fushimi Inari, are open around the clock."
+        }
+      ]
+    }
+  },
+  {
+    "id": "hoi-an",
+    "fields": {
+      "name": "Hoi An",
+      "slug": "hoi-an",
+      "country": "Vietnam",
+      "region": "asia",
+      "summary": "A former trading port on the Thu Bồn river, with a lantern-lit old town, rice fields a short bike ride away and beaches beyond.",
+      "description": "<p>For a few centuries Hoi An was one of the busiest ports in Southeast Asia, where Chinese, Japanese and European traders waited out the monsoon. When the river silted up, trade moved to Da Nang and the town was left largely as it was. Its yellow merchant houses, assembly halls and covered bridge are now a UNESCO World Heritage Site.</p>\n<p>The old town is beautiful and very busy, especially in the evening when lanterns are lit and boats carry candles on the river. Mornings are calmer. Rent a bicycle, ride out past the rice paddies and vegetable gardens, and you are in the countryside within fifteen minutes.</p>\n<h2>When to go</h2>\n<p>February to April is the sweet spot. May to August is hot and humid. The rainy season peaks in October and November, when the river regularly floods the old town.</p>\n<h2>What to know</h2>\n<p>An entry ticket is required for the old town and covers a set number of heritage sites. Tailoring is a local industry; allow several days and fittings if you want something made. Bargain politely at the market and carry small notes.</p>",
+      "best_season": "February to April, when it is warm and dry; October and November bring heavy rain and frequent flooding",
+      "ideal_length_days": 3,
+      "latitude": 15.88,
+      "longitude": 108.33,
+      "hero_image": "media:hoi-an-lanterns.jpg",
+      "hero_image_alt": "A single silk lantern glowing over the river at night, with blurred lights behind",
+      "gallery": [
+        "media:hoi-an-lanterns.jpg",
+        "media:hoi-an-bridge.jpg",
+        "media:hoi-an-gateway.jpg",
+        "media:hoi-an-basket-boats.jpg",
+        "media:map-hoi-an.png"
+      ],
+      "gallery_alt": [
+        "Glowing orange silk lantern against blurred riverside lights at night",
+        "Old pink covered bridge with a tiled roof spanning a narrow canal",
+        "Ornate yellow gateway with three arches and mosaic dragons on the roofline",
+        "Round woven basket boats on a sandy beach beneath a leaning coconut palm",
+        "Map card locating Hoi An on Vietnam's central coast, with best time to go and ideal stay"
+      ],
+      "highlights": [
+        "The covered bridge built by the town’s Japanese merchants",
+        "Chinese assembly halls with carved gateways",
+        "Cycling out through rice paddies to the coast",
+        "Round basket boats in the coconut palms of the estuary",
+        "Cao lầu noodles and bánh mì from market stalls"
+      ],
+      "getting_there": "Fly to Da Nang, about 45 minutes away by road. Trains on the north–south line also stop at Da Nang. Hoi An’s old town is mostly pedestrian at set hours; walk or cycle, and use taxis or ride-hailing for the beach.",
+      "budget": "budget",
+      "featured": false,
+      "related": [
+        "@destinations/luang-prabang",
+        "@destinations/kyoto",
+        "@destinations/oaxaca"
+      ]
+    },
+    "seo": {
+      "title": "Hoi An, Vietnam: travel guide",
+      "description": "How to enjoy Hoi An’s lantern-lit old town without the crush, when to avoid the floods, and how to cycle out to the paddies and the sea.",
+      "og_image": "media:hoi-an-lanterns.jpg",
+      "og_image_alt": "A single silk lantern glowing over the river at night, with blurred lights behind",
+      "twitter_card": "summary_large_image",
+      "focus_keyword": "hoi an",
+      "schema_type": "TouristDestination",
+      "answer": "Hoi An is a historic trading port in central Vietnam, about 45 minutes from Da Nang. Its old town of merchant houses, assembly halls and a covered bridge is a UNESCO World Heritage Site. Visit from February to April for dry, warm weather, explore early in the morning, and cycle out to the rice fields and beaches.",
+      "faq": [
+        {
+          "question": "When is the best time to visit Hoi An?",
+          "answer": "February to April, when it is warm and mostly dry. Avoid October and November if you can, as heavy rain often floods the old town."
+        }
+      ]
+    }
+  },
+  {
+    "id": "luang-prabang",
+    "fields": {
+      "name": "Luang Prabang",
+      "slug": "luang-prabang",
+      "country": "Laos",
+      "region": "asia",
+      "summary": "A small royal town on a peninsula where the Nam Khan meets the Mekong, full of gilded temples, colonial villas and early mornings.",
+      "description": "<p>Luang Prabang sits on a narrow tongue of land between two rivers, with forested hills all around. It was the royal capital of the Lao kingdom, and its mix of temples, wooden houses and French colonial buildings earned it UNESCO status in 1995. It is small enough to cross on foot in twenty minutes and pleasant enough that most people stay longer than they planned.</p>\n<p>The day starts early. Before sunrise, monks walk the main street to collect sticky rice from kneeling residents. It is a religious ritual, not a show; watch quietly from across the road, do not use flash, and only take part if you do it properly and respectfully.</p>\n<h2>When to go</h2>\n<p>November to February is dry and comfortable, with cool mornings. March to May is hot, and smoke from agricultural burning can haze the valleys. The rainy season, roughly June to October, is green and quieter, with heavy afternoon showers.</p>\n<h2>What to know</h2>\n<p>Dress modestly in temples, with shoulders and knees covered. Many places close early; the night market runs most evenings. Kuang Si is about 30 kilometres away; go early to swim before the tour groups arrive.</p>",
+      "best_season": "November to February, when it is dry and cool; March and April are hot and often smoky from field burning",
+      "ideal_length_days": 4,
+      "latitude": 19.89,
+      "longitude": 102.14,
+      "hero_image": "media:luang-prabang-stupa.jpg",
+      "hero_image_alt": "A rounded whitewashed stupa in a temple courtyard in Luang Prabang",
+      "gallery": [
+        "media:luang-prabang-stupa.jpg",
+        "media:luang-prabang-kuang-si.jpg",
+        "media:mekong-village.jpg",
+        "media:map-luang-prabang.png"
+      ],
+      "gallery_alt": [
+        "Weathered white dome stupa with gold finials among sugar palms",
+        "Tiered waterfall cascading over limestone into turquoise pools in the forest",
+        "Black-and-white view of a hillside village above a wide riverbank in mist",
+        "Map card locating Luang Prabang in northern Laos, with best time to go and ideal stay"
+      ],
+      "highlights": [
+        "The morning alms round along the main street",
+        "More than thirty temples in a walkable town",
+        "The terraced turquoise pools of Kuang Si",
+        "Sunset from Mount Phousi",
+        "The two-day slow boat down the Mekong"
+      ],
+      "getting_there": "Luang Prabang has an international airport, and a fast railway now links it with Vientiane and the Chinese border. The slow boat from Huay Xai, on the Thai border, takes two days with an overnight stop in Pakbeng. In town, walk or rent a bicycle.",
+      "budget": "budget",
+      "featured": false,
+      "related": [
+        "@destinations/hoi-an",
+        "@destinations/kyoto",
+        "@destinations/marrakech-high-atlas"
+      ]
+    },
+    "seo": {
+      "title": "Luang Prabang, Laos: travel guide",
+      "description": "When to visit Luang Prabang, how to get there by boat, rail or air, and how to watch the morning alms round with respect.",
+      "og_image": "media:luang-prabang-stupa.jpg",
+      "og_image_alt": "A rounded whitewashed stupa in a temple courtyard in Luang Prabang",
+      "twitter_card": "summary_large_image",
+      "focus_keyword": "luang prabang",
+      "schema_type": "TouristDestination",
+      "answer": "Luang Prabang is a former royal capital in northern Laos, set where the Nam Khan river meets the Mekong. Its temples and colonial buildings form a UNESCO World Heritage town. Visit from November to February for dry, cool weather, arrive by air, rail or the two-day Mekong slow boat, and allow three or four days.",
+      "faq": [
+        {
+          "question": "When is the best time to visit Luang Prabang?",
+          "answer": "November to February, when the weather is dry and mornings are cool. March and April are hot and can be hazy with smoke."
+        },
+        {
+          "question": "How should I watch the alms giving ceremony?",
+          "answer": "Quietly, from a distance, without flash or blocking the monks’ path. Only take part if you buy rice locally, dress modestly and follow the residents’ lead."
+        }
+      ]
+    }
+  },
+  {
+    "id": "marrakech-high-atlas",
+    "fields": {
+      "name": "Marrakech and the High Atlas",
+      "slug": "marrakech-high-atlas",
+      "country": "Morocco",
+      "region": "africa",
+      "summary": "A red-walled medina full of noise and craft, an hour from Berber villages and the highest peaks in North Africa.",
+      "description": "<p>Marrakech is intense. The medina is a maze of lanes where donkeys, mopeds and shoppers share the same metre of space, and the main square fills each evening with food stalls, musicians and storytellers. It is easy to love and easy to be worn out by, which is why the mountains on the horizon matter.</p>\n<p>On a clear day, the snow on the High Atlas is visible from the city walls. An hour and a half south, the village of Imlil sits at the head of a valley of walnut trees and terraced fields, and is the usual starting point for walks to Berber villages and the two-day ascent of Jebel Toubkal, at 4,167 metres the highest peak in North Africa.</p>\n<h2>When to go</h2>\n<p>Spring and autumn are best for both city and mountains. Summer in Marrakech is regularly above 40°C; the mountains are cooler but hazy. In winter the city is mild and sunny, while the high passes can close with snow.</p>\n<h2>What to know</h2>\n<p>Haggling is normal in the souks; decide what you will pay before you ask. Dress modestly away from hotel pools. A licensed local guide is required for the Toubkal ascent, and worth having for the medina on your first day. Carry dirhams in small notes; cards are not widely taken in the villages.</p>",
+      "best_season": "March to May and September to November; summer is very hot in the city, and winter brings snow to the mountains",
+      "ideal_length_days": 7,
+      "latitude": 31.63,
+      "longitude": -7.99,
+      "hero_image": "media:atlas-valley.jpg",
+      "hero_image_alt": "Bare folded ridges of the High Atlas above a winding road",
+      "gallery": [
+        "media:marrakech-gate.jpg",
+        "media:marrakech-spices.jpg",
+        "media:morocco-mint-tea.jpg",
+        "media:atlas-toubkal.jpg",
+        "media:atlas-imlil.jpg",
+        "media:map-marrakech-high-atlas.png"
+      ],
+      "gallery_alt": [
+        "Horse-drawn carriage passing a carved stone gate in Marrakech's red city walls",
+        "Cone-shaped spice displays above sacks of minerals and bark at a market stall",
+        "Silver teapots and glasses of mint tea on engraved metal trays",
+        "Rust-red High Atlas summits streaked with snow under a wide blue sky",
+        "Rooftop terrace with sofas and chairs facing snow-capped mountains above bare trees",
+        "Map card locating the High Atlas in central Morocco, with best time to go and ideal stay"
+      ],
+      "highlights": [
+        "The souks and craft workshops of the medina",
+        "Jemaa el-Fnaa square after dark",
+        "Village-to-village walks from Imlil",
+        "The Tizi n’Tichka pass and the kasbahs beyond",
+        "Mint tea poured from a height"
+      ],
+      "getting_there": "Marrakech Menara airport has flights from much of Europe; trains run north to Casablanca, Rabat and Fes. Imlil is about 90 minutes by road from the city by shared or private taxi. For the passes and the south, hire a car or a driver; mountain roads are good but slow and winding.",
+      "budget": "moderate",
+      "featured": true,
+      "related": [
+        "@destinations/namib-desert",
+        "@destinations/porto",
+        "@destinations/dolomites"
+      ]
+    },
+    "seo": {
+      "title": "Marrakech and the High Atlas: travel guide",
+      "description": "How to pair Marrakech’s souks with walks in the High Atlas: when to go, getting to Imlil, guides for Toubkal and what to pack.",
+      "og_image": "media:atlas-valley.jpg",
+      "og_image_alt": "Bare folded ridges of the High Atlas above a winding road",
+      "twitter_card": "summary_large_image",
+      "focus_keyword": "marrakech and the high atlas",
+      "schema_type": "TouristDestination",
+      "answer": "Marrakech is a historic medina city in central Morocco, about 90 minutes from the High Atlas mountain village of Imlil. Combine the souks and food stalls of the city with village walks or a guided climb of Jebel Toubkal. Visit in spring or autumn, and allow at least a week to include the mountains.",
+      "faq": [
+        {
+          "question": "When is the best time to visit Marrakech and the High Atlas?",
+          "answer": "March to May and September to November. Summer is very hot in the city, and in winter snow can close high passes and make mountain walking harder."
+        },
+        {
+          "question": "Do I need a guide to climb Toubkal?",
+          "answer": "Yes. Walkers on the Toubkal ascent are required to go with a licensed mountain guide, arranged in Imlil or in advance."
+        }
+      ]
+    }
+  },
+  {
+    "id": "namib-desert",
+    "fields": {
+      "name": "The Namib Desert",
+      "slug": "namib-desert",
+      "country": "Namibia",
+      "region": "africa",
+      "summary": "One of the oldest deserts on earth, where red dunes rise above white clay pans studded with dead camel-thorn trees.",
+      "description": "<p>The Namib runs along Namibia’s Atlantic coast, and at Sossusvlei it puts on its most famous show. The dunes here are among the tallest in the world, coloured deep orange by iron oxide, and they shift shape with the wind. Between them lie pans of cracked white clay, where rivers once flowed and now rarely reach.</p>\n<p>The best-known pan, Deadvlei, is a field of camel-thorn trees that died centuries ago and never rotted, because it is too dry. Their black silhouettes against the red dunes are worth the early start.</p>\n<h2>When to go</h2>\n<p>The dry winter months, May to September, bring warm days and cold nights. Summer temperatures can be dangerous by midday. Whenever you go, start at first light: the park gate opens around sunrise, and the light and temperature are best in the first hours.</p>\n<h2>What to know</h2>\n<p>Carry far more water than you think you need, plus a hat and closed shoes; the sand gets hot enough to burn. Distances are long and fuel stations few, so fill up whenever you can. Gravel roads cause many accidents: keep speeds down and watch for wildlife.</p>",
+      "best_season": "May to September for cool, clear days; summer (December to February) is very hot",
+      "ideal_length_days": 4,
+      "latitude": -24.73,
+      "longitude": 15.34,
+      "hero_image": "media:namib-dunes-trees.jpg",
+      "hero_image_alt": "A green acacia and a dead tree on a pan below red dunes in the Namib",
+      "gallery": [
+        "media:namib-dunes-trees.jpg",
+        "media:namib-dead-tree.jpg",
+        "media:namib-dune-range.jpg",
+        "media:namib-red-dune.jpg",
+        "media:namib-roots.jpg",
+        "media:map-namib-desert.png"
+      ],
+      "gallery_alt": [
+        "A green acacia and a bare tree on a sandy pan before orange dunes",
+        "Twisted dead tree trunk standing on a stony plain below distant red dunes",
+        "Range of orange sand dunes behind a flat sandy plain dotted with tufts of grass",
+        "Safari vehicle parked at the foot of a towering red dune with golden grass",
+        "Close-up of gnarled, sun-bleached tree roots spreading over pink sand",
+        "Map card locating the Namib Desert on Namibia's coast, with best time to go and ideal stay"
+      ],
+      "highlights": [
+        "Climbing a red dune at sunrise",
+        "The white pan and dead trees of Deadvlei",
+        "Sesriem Canyon in the midday heat",
+        "Night skies with almost no light pollution",
+        "Oryx, ostriches and springbok on the gravel plains"
+      ],
+      "getting_there": "Fly to Windhoek and drive south-west, about five to six hours on paved and gravel roads, to Sesriem, the gateway to Sossusvlei. A high-clearance vehicle is recommended; the last stretch to the pans needs four-wheel drive or the park shuttle.",
+      "budget": "high",
+      "featured": false,
+      "related": [
+        "@destinations/marrakech-high-atlas",
+        "@destinations/torres-del-paine",
+        "@destinations/tasmania"
+      ]
+    },
+    "seo": {
+      "title": "The Namib Desert, Namibia: Sossusvlei guide",
+      "description": "Planning a trip to Sossusvlei and Deadvlei: when to go, how to drive there, sunrise timing at the park gate and what to carry.",
+      "og_image": "media:namib-dunes-trees.jpg",
+      "og_image_alt": "A green acacia and a dead tree on a pan below red dunes in the Namib",
+      "twitter_card": "summary_large_image",
+      "focus_keyword": "namib desert",
+      "schema_type": "TouristDestination",
+      "answer": "The Namib is a coastal desert in Namibia, famous for the red dunes and white clay pans of Sossusvlei and Deadvlei. Visit from May to September for cooler days, base yourself near Sesriem, and enter the park at sunrise for the best light and temperatures. Allow two or three nights and carry plenty of water.",
+      "faq": [
+        {
+          "question": "When is the best time to visit Sossusvlei?",
+          "answer": "May to September, when days are warm rather than scorching. In any season, enter the park at sunrise and be off the dunes before the midday heat."
+        },
+        {
+          "question": "Do I need a 4x4 for Sossusvlei?",
+          "answer": "The main park road is paved, but the final few kilometres to the pans are deep sand and need four-wheel drive. Without one, use the shuttle from the 2x4 car park."
+        }
+      ]
+    }
+  },
+  {
+    "id": "torres-del-paine",
+    "fields": {
+      "name": "Torres del Paine",
+      "slug": "torres-del-paine",
+      "country": "Chile",
+      "region": "south-america",
+      "summary": "Granite towers, glacier lakes and relentless wind at the southern end of the Andes, crossed by Patagonia’s most famous trek.",
+      "description": "<p>Torres del Paine national park protects a compact massif of granite and dark sedimentary rock that rises out of the Patagonian steppe. Its three pale towers, the Torres, give the park its name; the horned peaks of the Cuernos and the ice fields to the west supply the drama.</p>\n<p>Most visitors walk the W, a four-to-five-day route that takes in the three great valleys, or the longer circuit around the whole massif. Campsites and refuges along the way must be booked in advance, and the park has a fixed set of entry points and rules on where you can sleep and cook.</p>\n<h2>When to go</h2>\n<p>The season runs roughly from October to April, peaking from December to February. Summer days are long, but the wind is at its strongest then, often enough to knock you off balance. Autumn, in March and April, brings colour to the lenga forests and fewer people.</p>\n<h2>What to know</h2>\n<p>Book campsites or refuges months ahead for summer. Pack for four seasons in a day: waterproofs, warm layers, sunglasses and high-factor sunscreen. Fires are strictly forbidden after several devastating wildfires. Stick to marked trails and carry cash for small purchases.</p>",
+      "best_season": "November to March, the southern summer; shoulder months are quieter but colder",
+      "ideal_length_days": 6,
+      "latitude": -50.94,
+      "longitude": -73,
+      "hero_image": "media:patagonia-reflection.jpg",
+      "hero_image_alt": "The granite horns of the Paine massif reflected in a still lake at dawn",
+      "gallery": [
+        "media:patagonia-reflection.jpg",
+        "media:patagonia-torres.jpg",
+        "media:patagonia-lake.jpg",
+        "media:patagonia-glacier.jpg",
+        "media:map-torres-del-paine.png"
+      ],
+      "gallery_alt": [
+        "Snow-capped Paine massif mirrored in a still lake at first light",
+        "Granite spires and snowy peaks above red flowering shrubs in the foreground",
+        "Turquoise glacial lake below a snow-capped peak and forested slopes",
+        "Jagged wall of blue glacier ice rising from grey water before dark mountains",
+        "Map card locating Torres del Paine in southern Chile, with best time to go and ideal stay"
+      ],
+      "highlights": [
+        "Sunrise at the base of the three granite towers",
+        "The Valle del Francés and its hanging glaciers",
+        "Icebergs calving from Glacier Grey",
+        "Milky turquoise lakes below the Cuernos",
+        "Guanacos and, with luck, a puma track"
+      ],
+      "getting_there": "Fly to Punta Arenas or Puerto Natales, then take a bus of around two hours to the park entrances. Inside the park, a catamaran crosses Lago Pehoé to the western end of the W trek. El Calafate in Argentina is a long day by bus with a border crossing.",
+      "budget": "high",
+      "featured": true,
+      "related": [
+        "@destinations/fiordland",
+        "@destinations/dolomites",
+        "@destinations/namib-desert"
+      ]
+    },
+    "seo": {
+      "title": "Torres del Paine, Chile: travel and trekking guide",
+      "description": "How to plan Torres del Paine and the W trek: when to go, booking campsites and refuges, getting there from Puerto Natales and the wind.",
+      "og_image": "media:patagonia-reflection.jpg",
+      "og_image_alt": "The granite horns of the Paine massif reflected in a still lake at dawn",
+      "twitter_card": "summary_large_image",
+      "focus_keyword": "torres del paine",
+      "schema_type": "TouristDestination",
+      "answer": "Torres del Paine is a national park in Chilean Patagonia, known for its granite towers, glaciers and the multi-day W trek. Go between November and March, book campsites or refuges months ahead, and expect strong wind and fast-changing weather. Reach the park by bus from Puerto Natales.",
+      "faq": [
+        {
+          "question": "When is the best time to visit Torres del Paine?",
+          "answer": "November to March for long days and open facilities. December to February is busiest and windiest; March and April are quieter, with autumn colour."
+        },
+        {
+          "question": "Do I need to book the W trek in advance?",
+          "answer": "Yes. Overnight stays in the park must be at booked campsites or refuges, and summer dates sell out months ahead."
+        }
+      ]
+    }
+  },
+  {
+    "id": "oaxaca",
+    "fields": {
+      "name": "Oaxaca",
+      "slug": "oaxaca",
+      "country": "Mexico",
+      "region": "north-america",
+      "summary": "A colonial city in a high valley in southern Mexico, famous for its markets, moles, mezcal and Day of the Dead.",
+      "description": "<p>Oaxaca city sits at about 1,500 metres in a broad valley ringed by mountains. Its centre is a grid of low, brightly painted buildings and green-stone churches, and its markets are among the best in Mexico. The state is one of the most culturally diverse in the country, with many Indigenous languages spoken and craft traditions that vary from village to village.</p>\n<p>Food is the reason many people come. Mole in several colours, tlayudas crisped over charcoal, chapulines (toasted grasshoppers) with lime and chilli, chocolate ground with cinnamon for drinking: the markets are where to learn it all, ideally on an empty stomach.</p>\n<h2>When to go</h2>\n<p>The dry season, roughly October to April, is sunny and warm by day and cool at night. Day of the Dead, at the turn of October and November, is moving and crowded; book months ahead. July brings the Guelaguetza festival.</p>\n<h2>What to know</h2>\n<p>The altitude means cool evenings, so pack a layer. Bring small notes and coins for markets. Ask before photographing people, and treat altars and cemeteries during Day of the Dead as the family occasions they are.</p>",
+      "best_season": "October to April; late October to early November for Day of the Dead, which is busy",
+      "ideal_length_days": 5,
+      "latitude": 17.06,
+      "longitude": -96.73,
+      "hero_image": "media:oaxaca-altar.jpg",
+      "hero_image_alt": "A Day of the Dead altar piled with marigolds, fruit and sugar skulls",
+      "gallery": [
+        "media:oaxaca-altar.jpg",
+        "media:oaxaca-market-aisle.jpg",
+        "media:oaxaca-meat-market.jpg",
+        "media:oaxaca-street.jpg",
+        "media:oaxaca-valley.jpg",
+        "media:map-oaxaca.png"
+      ],
+      "gallery_alt": [
+        "Day of the Dead altar with skeleton figures, marigolds, bread and fruit",
+        "Narrow covered market aisle hung with colourful woven textiles and goods",
+        "Sausages and thin cuts of meat hanging above trays at a butcher's stall",
+        "Stone colonial church and pastel buildings on a sunny cobbled street",
+        "Wide view over a sprawling city in a valley ringed by mountains",
+        "Map card locating Oaxaca in southern Mexico, with best time to go and ideal stay"
+      ],
+      "highlights": [
+        "Breakfast at a market comedor",
+        "Seven moles, and the arguments about which is best",
+        "Zapotec ruins at Monte Albán above the city",
+        "Weaving and pottery villages in the valleys",
+        "Altars, marigolds and night-time cemeteries at Day of the Dead"
+      ],
+      "getting_there": "Oaxaca has an airport with flights from Mexico City and some US cities. First-class buses from Mexico City take around six to seven hours. The centre is walkable; colectivos (shared taxis) and buses serve the valley villages.",
+      "budget": "budget",
+      "featured": false,
+      "related": [
+        "@destinations/hoi-an",
+        "@destinations/porto",
+        "@destinations/torres-del-paine"
+      ]
+    },
+    "seo": {
+      "title": "Oaxaca, Mexico: city and food guide",
+      "description": "When to visit Oaxaca, how to eat your way through its markets, and how to spend Day of the Dead respectfully in the city and valleys.",
+      "og_image": "media:oaxaca-altar.jpg",
+      "og_image_alt": "A Day of the Dead altar piled with marigolds, fruit and sugar skulls",
+      "twitter_card": "summary_large_image",
+      "focus_keyword": "oaxaca",
+      "schema_type": "TouristDestination",
+      "answer": "Oaxaca is a colonial city in a high valley in southern Mexico, known for its markets, mole, mezcal, crafts and Day of the Dead celebrations. Visit in the dry season from October to April, book early for late October and early November, and allow four or five days to include the valley villages and Monte Albán.",
+      "faq": [
+        {
+          "question": "When is the best time to visit Oaxaca?",
+          "answer": "October to April, the dry season. Day of the Dead in late October and early November is unforgettable but busy, so book well ahead."
+        },
+        {
+          "question": "Is the food in Oaxaca markets safe to eat?",
+          "answer": "Busy stalls with high turnover are usually the best bet. Choose food cooked to order, drink bottled or filtered water, and ease into chillies and raw salsas."
+        }
+      ]
+    }
+  },
+  {
+    "id": "fiordland",
+    "fields": {
+      "name": "Fiordland",
+      "slug": "fiordland",
+      "country": "New Zealand",
+      "region": "oceania",
+      "summary": "The wet, wild south-west corner of New Zealand’s South Island: sheer fiords, temperate rainforest and waterfalls that appear with the rain.",
+      "description": "<p>Fiordland National Park covers a huge, mostly roadless area of mountains carved by glaciers and then drowned by the sea. The fiords (the park keeps the Scandinavian spelling) cut deep into the coast, with walls that rise more than a thousand metres from the water.</p>\n<p>It is one of the wettest places in the country. Milford Sound gets several metres of rain a year, and on a wet day hundreds of temporary waterfalls stream down the cliffs. Many regulars prefer it that way. A clear day shows you the shapes; a wet one shows you the power.</p>\n<h2>When to go</h2>\n<p>Summer, December to March, has long days and open Great Walks, which must be booked months ahead. Winter is quieter and often clearer, but the Milford Road may need chains and can close.</p>\n<h2>What to know</h2>\n<p>Sandflies are relentless; bring repellent and cover up. Fill the tank in Te Anau, as there is no fuel on the Milford Road. Mobile coverage is patchy. Cruises are busiest in the middle of the day, so take the first or last boat.</p>",
+      "best_season": "December to March for long days; it rains all year, and that is part of the point",
+      "ideal_length_days": 4,
+      "latitude": -44.67,
+      "longitude": 167.93,
+      "hero_image": "media:fiordland-mitre-peak.jpg",
+      "hero_image_alt": "A steep forested peak rising from the dark water of Milford Sound",
+      "gallery": [
+        "media:fiordland-mitre-peak.jpg",
+        "media:fiordland-dawn.jpg",
+        "media:fiordland-waterfall.jpg",
+        "media:map-fiordland.png"
+      ],
+      "gallery_alt": [
+        "Mitre Peak rising above a band of low cloud on the dark water of a fiord",
+        "Pink dawn sky reflected in a fiord between dark, cloud-wrapped cliffs",
+        "Powerful waterfall plunging down a forested cliff into a fiord in mist",
+        "Map card locating Fiordland in New Zealand's far southwest, with best time to go and ideal stay"
+      ],
+      "highlights": [
+        "A dawn cruise on Milford Sound",
+        "The drive through the Eglinton Valley to the Homer Tunnel",
+        "Key Summit and the start of the Routeburn",
+        "Doubtful Sound’s long, quiet arms",
+        "Great Walks such as the Kepler and Milford tracks"
+      ],
+      "getting_there": "Te Anau is the base, about two hours by road from Queenstown. Milford Sound is a further two hours or so on a road that is beautiful, narrow and sometimes closed by avalanche risk in winter. Doubtful Sound is reached by boat across Lake Manapouri and a bus over Wilmot Pass.",
+      "budget": "high",
+      "featured": false,
+      "related": [
+        "@destinations/tasmania",
+        "@destinations/torres-del-paine",
+        "@destinations/lofoten-islands"
+      ]
+    },
+    "seo": {
+      "title": "Fiordland, New Zealand: travel guide",
+      "description": "Planning Fiordland and Milford Sound: when to go, the Milford Road, Great Walks bookings, sandflies and why rain is not bad news.",
+      "og_image": "media:fiordland-mitre-peak.jpg",
+      "og_image_alt": "A steep forested peak rising from the dark water of Milford Sound",
+      "twitter_card": "summary_large_image",
+      "focus_keyword": "fiordland",
+      "schema_type": "TouristDestination",
+      "answer": "Fiordland is a vast national park in the south-west of New Zealand’s South Island, home to Milford and Doubtful Sounds. Base yourself in Te Anau, visit from December to March for long days, book Great Walks months ahead, and take an early boat on the fiords. Rain is frequent and makes the waterfalls spectacular.",
+      "faq": [
+        {
+          "question": "When is the best time to visit Fiordland?",
+          "answer": "December to March for long days and the hiking season. It rains year-round, which brings out the waterfalls. Winter is quieter, but the Milford Road can require chains or close."
+        },
+        {
+          "question": "Milford Sound or Doubtful Sound?",
+          "answer": "Milford is easier to reach and more dramatic in a short visit. Doubtful is larger, quieter and takes a full day, with a lake crossing and a mountain pass on the way."
+        }
+      ]
+    }
+  },
+  {
+    "id": "tasmania",
+    "fields": {
+      "name": "Tasmania",
+      "slug": "tasmania",
+      "country": "Australia",
+      "region": "oceania",
+      "summary": "Australia’s island state: alpine wilderness, white-sand bays and some of the cleanest air in the world, a short flight from the mainland.",
+      "description": "<p>Almost half of Tasmania is protected land, and a large part of that is the Tasmanian Wilderness World Heritage Area. In the north-west, Cradle Mountain rises above glacial lakes and buttongrass plains; in the east, the Freycinet Peninsula’s pink granite meets turquoise water.</p>\n<p>The island rewards slow travel. Roads wind, weather shifts fast on the high country, and the best moments often come at dusk, when wildlife emerges along the edges of the bush. Drive carefully after dark: roadkill is a sad and constant sight.</p>\n<h2>When to go</h2>\n<p>Summer, December to March, is the main season for walking and beaches. Autumn brings the turning of the native deciduous beech, fagus, on the high plateau, usually in late April. Winter is cold and snowy in the highlands.</p>\n<h2>What to know</h2>\n<p>The Overland Track must be booked in season and walked north to south. A parks pass covers entry to the national parks. Pack for all weathers even in summer, especially at Cradle Mountain, where snow can fall in any month.</p>",
+      "best_season": "December to March for walking and beaches; autumn (April) for colour on the high plateau",
+      "ideal_length_days": 10,
+      "latitude": -42,
+      "longitude": 146.6,
+      "hero_image": "media:tasmania-cradle.jpg",
+      "hero_image_alt": "The jagged dolerite crown of Cradle Mountain above a green valley",
+      "gallery": [
+        "media:tasmania-cradle.jpg",
+        "media:tasmania-dove-lake.jpg",
+        "media:tasmania-wineglass.jpg",
+        "media:map-tasmania.png"
+      ],
+      "gallery_alt": [
+        "Jagged dolerite ridge of Cradle Mountain above forested slopes under cloud",
+        "Cradle Mountain's craggy peaks rising behind the blue water of Dove Lake",
+        "White crescent beach and turquoise bay of Wineglass Bay below forested hills",
+        "Map card locating Tasmania south of mainland Australia, with best time to go and ideal stay"
+      ],
+      "highlights": [
+        "Dove Lake below Cradle Mountain",
+        "The six-day Overland Track",
+        "Wineglass Bay from the lookout on the Freycinet Peninsula",
+        "Wombats, pademelons and echidnas at dusk",
+        "Hobart’s waterfront and Saturday market"
+      ],
+      "getting_there": "Fly to Hobart or Launceston from mainland cities, or take the overnight car ferry across Bass Strait from Victoria. Public transport between parks is limited, so most people hire a car. Distances look short on the map but roads are winding.",
+      "budget": "moderate",
+      "featured": false,
+      "related": [
+        "@destinations/fiordland",
+        "@destinations/isle-of-skye",
+        "@destinations/namib-desert"
+      ]
+    },
+    "seo": {
+      "title": "Tasmania, Australia: travel guide",
+      "description": "How to plan Tasmania: Cradle Mountain, the Overland Track and Wineglass Bay, plus when to go, getting there and driving the island.",
+      "og_image": "media:tasmania-cradle.jpg",
+      "og_image_alt": "The jagged dolerite crown of Cradle Mountain above a green valley",
+      "twitter_card": "summary_large_image",
+      "focus_keyword": "tasmania",
+      "schema_type": "TouristDestination",
+      "answer": "Tasmania is Australia’s island state, known for the alpine wilderness around Cradle Mountain, the Overland Track and the beaches of the Freycinet Peninsula. Visit from December to March for walking, fly into Hobart or Launceston, hire a car, and allow at least a week to avoid rushing the winding roads.",
+      "faq": [
+        {
+          "question": "When is the best time to visit Tasmania?",
+          "answer": "December to March for hiking and beaches. Late April is lovely for autumn colour in the highlands. Highland weather can turn wintry in any month."
+        },
+        {
+          "question": "How many days do I need in Tasmania?",
+          "answer": "Seven to ten days lets you combine Hobart, Cradle Mountain and the east coast without rushing. Add six days if you plan to walk the Overland Track."
+        }
+      ]
+    }
+  },
+  {
+    "id": "svalbard",
+    "fields": {
+      "name": "Svalbard",
+      "slug": "svalbard",
+      "country": "Norway",
+      "region": "polar",
+      "summary": "An Arctic archipelago halfway between mainland Norway and the North Pole, where reindeer wander through town and polar bears rule everything beyond it.",
+      "description": "<p>Svalbard is about as far north as most people can travel on a scheduled flight. Longyearbyen, the main settlement, has a few thousand residents, a university centre, a supermarket and a handful of cafés. Beyond the last houses is wilderness: glaciers, frozen fjords and mountains with flat, layered tops.</p>\n<p>The light defines the year. From late October to mid-February the sun stays below the horizon, and for weeks there is not even twilight at midday. Then the blue light returns, and by spring the snow is bright from morning to night. In summer the sun does not set at all.</p>\n<h2>When to go</h2>\n<p>March to May is the classic season for snow trips in daylight. Summer is for boats, birds and walking on bare tundra. The polar night suits aurora watchers and anyone curious about life in the dark.</p>\n<h2>What to know</h2>\n<p>Polar bears live throughout the archipelago. Do not leave the settled area without a guide or a properly equipped, trained group. It is cold: bring serious layers, mitts and a face covering, and take advice on frostbite. Respect wildlife distances and local rules on where you may travel.</p>",
+      "best_season": "March to May for snow and returning light; June to August for boat trips and midnight sun; November to January for polar night",
+      "ideal_length_days": 5,
+      "latitude": 78.22,
+      "longitude": 15.65,
+      "hero_image": "media:svalbard-snow.jpg",
+      "hero_image_alt": "Snow-covered flat-topped mountains under a heavy Arctic sky",
+      "gallery": [
+        "media:svalbard-snow.jpg",
+        "media:svalbard-reindeer.jpg",
+        "media:svalbard-aurora.jpg",
+        "media:svalbard-sky.jpg",
+        "media:map-svalbard.png"
+      ],
+      "gallery_alt": [
+        "Snow-covered valley and mountain under a dark sky with a lone marker post",
+        "Three pale Svalbard reindeer walking toward the camera on brown tundra",
+        "Green northern lights arching over a snowy valley on a starry night",
+        "Dark storm clouds and shafts of light over snowy mountains across the sea",
+        "Map card locating Svalbard in the Arctic Ocean, with best time to go and ideal stay"
+      ],
+      "highlights": [
+        "Polar night with aurora at midday",
+        "The return of the sun in late winter",
+        "Dog-sledding and snowmobile trips with a guide",
+        "Svalbard reindeer grazing in Longyearbyen",
+        "Glacier fronts and seabird cliffs by boat in summer"
+      ],
+      "getting_there": "Fly to Longyearbyen from Oslo or Tromsø. There are no roads between settlements; travel beyond town is by boat in summer and snowmobile or dog sled in winter, always with a guide or proper training and equipment.",
+      "budget": "high",
+      "featured": true,
+      "related": [
+        "@destinations/lofoten-islands",
+        "@destinations/fiordland",
+        "@destinations/isle-of-skye"
+      ]
+    },
+    "seo": {
+      "title": "Svalbard, Norway: Arctic travel guide",
+      "description": "When to visit Svalbard for polar night, returning light or midnight sun, how to get to Longyearbyen and why you go beyond town with a guide.",
+      "og_image": "media:svalbard-snow.jpg",
+      "og_image_alt": "Snow-covered flat-topped mountains under a heavy Arctic sky",
+      "twitter_card": "summary_large_image",
+      "focus_keyword": "svalbard",
+      "schema_type": "TouristDestination",
+      "answer": "Svalbard is a Norwegian Arctic archipelago reached by flights to Longyearbyen from Oslo or Tromsø. Visit from March to May for snow and returning daylight, June to August for boat trips and midnight sun, or the dark months for polar night. Because of polar bears, never leave town without a guide.",
+      "faq": [
+        {
+          "question": "When is the best time to visit Svalbard?",
+          "answer": "March to May for snow activities in daylight, June to August for boat trips and the midnight sun, and November to January if you want the full polar night and the aurora."
+        },
+        {
+          "question": "Can I go hiking alone in Svalbard?",
+          "answer": "Not outside the settlement unless you have training, a deterrent and the right equipment for polar bear safety. Almost every visitor joins a guided trip."
+        }
+      ]
+    }
+  }
+]

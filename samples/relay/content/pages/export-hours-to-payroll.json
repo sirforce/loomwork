@@ -1,0 +1,95 @@
+{
+  "page_type": "guide",
+  "published_at": "2026-09-01T09:00:00.000Z",
+  "title": "Export hours to payroll",
+  "fields": {
+    "headline": "Export approved hours to payroll",
+    "summary": "Map Relay's hours to your payroll provider's import format once, approve timesheets for the pay period and export them in one file.",
+    "audience": "admins",
+    "difficulty": "intermediate",
+    "time_minutes": 40,
+    "hero_image": "media:mock-timesheets.png",
+    "hero_image_alt": "Relay timesheets with scheduled and worked hours and an Export to payroll button",
+    "prerequisites": [
+      "Business plan or above",
+      "Clock-in turned on for your locations",
+      "A sample import file or column list from your payroll provider",
+      "Payroll employee IDs for each person"
+    ],
+    "steps": [
+      {
+        "title": "Set your pay period",
+        "text": "<p>Go to <strong>Settings → Payroll</strong> and choose your pay period (weekly, every two weeks, twice a month or monthly) and the date it starts. Choose when overtime applies: after 40 hours a week, after a number of hours a day, or both.</p>"
+      },
+      {
+        "title": "Add payroll employee IDs",
+        "text": "<p>Under <strong>People</strong>, add each person's payroll employee ID, or import a spreadsheet with names and IDs. Relay uses these in the export instead of its own IDs, so your payroll provider can match the rows.</p>"
+      },
+      {
+        "title": "Map columns and earning codes",
+        "text": "<p>Open <strong>Timesheets → Export settings</strong>. Start from one of the common layouts, or build your own: add, order and rename columns to match your provider's sample file, and choose the date format. Then map each type of hours (regular, overtime, holiday, paid time off) to your provider's earning codes.</p>",
+        "image": "media:mock-timesheets.png",
+        "image_alt": "The payroll export panel with format and earning code settings"
+      },
+      {
+        "title": "Review and approve timesheets",
+        "text": "<p>At the end of the pay period, open <strong>Timesheets</strong> and filter by <strong>Needs review</strong>. Relay flags late clock-outs, missed breaks and hours well over the schedule. Fix or confirm each one, then select the rest and choose <strong>Approve</strong>.</p>"
+      },
+      {
+        "title": "Export and upload",
+        "text": "<p>Choose <strong>Export to payroll</strong>, pick the pay period and locations, and download the file. Upload it to your payroll provider as you would any import. The first time, compare a few people's totals against the timesheets before you run payroll.</p>",
+        "image": "media:notebook-coffee.jpg",
+        "image_alt": "An open notebook and a cup of coffee on a desk"
+      }
+    ],
+    "tips": "<h3>Troubleshooting</h3><ul><li><strong>Your provider rejects the file:</strong> compare the header row with their sample file. Column names usually need to match exactly, including capitals.</li><li><strong>Someone is missing from the export:</strong> their timesheets aren't approved yet, or they don't have a payroll employee ID.</li><li><strong>Overtime looks wrong for overnight shifts:</strong> check the pay week start day under Settings → Payroll. Relay splits overnight shifts at midnight.</li></ul>",
+    "related_features": [
+      "@features/timesheets",
+      "@features/labor-costs"
+    ],
+    "related_guides": [
+      "@page/set-availability-and-time-off-rules",
+      "@page/set-up-your-first-schedule"
+    ]
+  },
+  "seo": {
+    "title": "How to export hours from Relay to payroll",
+    "description": "Set your pay period, add payroll IDs, map columns and earning codes once, then approve timesheets and export them in one file.",
+    "og_image": "media:mock-timesheets.png",
+    "og_image_alt": "Relay timesheets with scheduled and worked hours and an Export to payroll button",
+    "twitter_card": "summary_large_image",
+    "schema_type": "HowTo",
+    "answer": "To export hours from Relay to payroll, set your pay period and overtime rules, add payroll employee IDs, and map columns and earning codes to your provider's import format under Timesheets export settings. Each pay period, review flagged timesheets, approve the rest, and choose Export to payroll to download a file ready to upload.",
+    "howto": {
+      "name": "Export approved hours to payroll",
+      "total_time": "PT40M",
+      "steps": [
+        {
+          "name": "Set your pay period",
+          "text": "Go to Settings → Payroll and choose your pay period (weekly, every two weeks, twice a month or monthly) and the date it starts. Choose when overtime applies: after 40 hours a week, after a number of hours a day, or both.",
+          "image": null
+        },
+        {
+          "name": "Add payroll employee IDs",
+          "text": "Under People, add each person's payroll employee ID, or import a spreadsheet with names and IDs. Relay uses these in the export instead of its own IDs, so your payroll provider can match the rows.",
+          "image": null
+        },
+        {
+          "name": "Map columns and earning codes",
+          "text": "Open Timesheets → Export settings. Start from one of the common layouts, or build your own: add, order and rename columns to match your provider's sample file, and choose the date format. Then map each type of hours (regular, overtime, holiday, paid time off) to your provider's earning codes.",
+          "image": "media:mock-timesheets.png"
+        },
+        {
+          "name": "Review and approve timesheets",
+          "text": "At the end of the pay period, open Timesheets and filter by Needs review. Relay flags late clock-outs, missed breaks and hours well over the schedule. Fix or confirm each one, then select the rest and choose Approve.",
+          "image": null
+        },
+        {
+          "name": "Export and upload",
+          "text": "Choose Export to payroll, pick the pay period and locations, and download the file. Upload it to your payroll provider as you would any import. The first time, compare a few people's totals against the timesheets before you run payroll.",
+          "image": "media:notebook-coffee.jpg"
+        }
+      ]
+    }
+  }
+}

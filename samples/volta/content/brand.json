@@ -1,0 +1,126 @@
+{
+  "name": "Volta Cycleworks",
+  "wordmark": "Volta",
+  "tagline": "Volta One: the electric bike drawn in one line",
+  "og_subtitle": "A fictional e-bike launch, built to show scroll and motion on a Loomwork site",
+  "domain": "voltacycles.example",
+  "mark": "volt",
+  "font": "sans",
+  "colors": {
+    "primary": "#ff6a2b",
+    "accent": "#7fe3ff",
+    "background": "#0e1117",
+    "ink": "#f3f4f6"
+  },
+  "og_cards": [
+    {
+      "file": "og-home.png",
+      "kicker": "Volta One",
+      "title": "The electric bike drawn in one line",
+      "subtitle": "85 Nm mid-drive, 120 km range, 21 kg. Pre-orders open."
+    },
+    {
+      "file": "og-design.png",
+      "kicker": "The design story",
+      "title": "From a napkin sketch to a frame you can ride",
+      "subtitle": "Three years, eleven prototypes and one continuous line"
+    },
+    {
+      "file": "og-specs.png",
+      "kicker": "Specifications",
+      "title": "Every number behind the Volta One",
+      "subtitle": "Motor, battery, frame, drivetrain, brakes and lights"
+    },
+    {
+      "file": "og-gallery.png",
+      "kicker": "Gallery",
+      "title": "The Volta One from every side",
+      "subtitle": "Renders, details and four colourways"
+    },
+    {
+      "file": "og-pre-order.png",
+      "kicker": "Pre-order",
+      "title": "Reserve a Volta One with a refundable deposit",
+      "subtitle": "Choose a colour and a frame size. Refundable until it ships."
+    },
+    {
+      "file": "og-test-rides.png",
+      "kicker": "Test rides",
+      "title": "Ride it before you decide",
+      "subtitle": "Thirty minutes with a guide in Port Linden, Ashvale or Northmere"
+    },
+    {
+      "file": "og-newsletter.png",
+      "kicker": "Newsletter",
+      "title": "Launch news, once a month",
+      "subtitle": "Production updates, ride stories and test-ride dates"
+    },
+    {
+      "file": "og-contact.png",
+      "kicker": "Contact",
+      "title": "Talk to the Volta team",
+      "subtitle": "Pre-orders, test rides, press and partnerships"
+    },
+    {
+      "file": "og-faq.png",
+      "kicker": "FAQ",
+      "title": "Questions about the Volta One, answered",
+      "subtitle": "Deposits, delivery, range, sizing, servicing and warranty"
+    },
+    {
+      "file": "og-colours.png",
+      "kicker": "Colourways",
+      "title": "Ember, Graphite, Glacier and Moss",
+      "subtitle": "Four powder-coat finishes, one frame"
+    }
+  ],
+  "avatars": [
+    {
+      "file": "avatar-ines-varga.png",
+      "initials": "IV",
+      "alt": "Monogram avatar for Ines Varga"
+    },
+    {
+      "file": "avatar-teo-lindqvist.png",
+      "initials": "TL",
+      "alt": "Monogram avatar for Teo Lindqvist"
+    },
+    {
+      "file": "avatar-amara-osei.png",
+      "initials": "AO",
+      "alt": "Monogram avatar for Amara Osei"
+    }
+  ],
+  "icons": [
+    {
+      "file": "icon-bolt.svg",
+      "glyph": "sparkle",
+      "alt": "Spark icon"
+    },
+    {
+      "file": "icon-shield.svg",
+      "glyph": "shield",
+      "alt": "Shield icon"
+    },
+    {
+      "file": "icon-pin.svg",
+      "glyph": "pin",
+      "alt": "Map pin icon"
+    },
+    {
+      "file": "icon-calendar.svg",
+      "glyph": "calendar",
+      "alt": "Calendar icon"
+    },
+    {
+      "file": "icon-lock.svg",
+      "glyph": "lock",
+      "alt": "Padlock icon"
+    },
+    {
+      "file": "icon-layers.svg",
+      "glyph": "layers",
+      "alt": "Stacked layers icon"
+    }
+  ]
+}

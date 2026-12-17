@@ -1,0 +1,90 @@
+{
+  "page_type": "landing-page",
+  "title": "Built with Loomwork",
+  "fields": {
+    "eyebrow": "Built with Loomwork",
+    "headline": "This website runs on Loomwork",
+    "subheadline": "Every page, post, menu and form you see on loomwork.link is managed in Loomwork, built from the same starter code we publish, and checked by the same tests. It is the first proof that the platform works.",
+    "sections": [
+      {
+        "type": "stats",
+        "fields": {
+          "heading": "What this site is made of",
+          "items": [
+            { "value": "16", "label": "pages managed as content, this one included" },
+            { "value": "34", "label": "collection items: features, frameworks, demos and FAQs" },
+            { "value": "3", "label": "blog posts with authors, tags and an RSS feed" },
+            { "value": "2", "label": "CMS forms: contact and newsletter" }
+          ]
+        }
+      },
+      {
+        "type": "rich_text",
+        "fields": {
+          "heading": "Dogfooding, not a mock-up",
+          "body": "<p>The marketing site is a Loomwork tenant like any other. Its content lives in the CMS: the home page sections, the feature list, the framework guides, the demo gallery, the FAQs, the blog, the navigation, the SEO settings and the brand theme. Nothing on these pages is hard-coded copy.</p><p>The site itself is an Astro app built on the same shared core as the <a href=\"/start/astro/\">Astro starter</a>: the same page model, section renderers, forms, lightbox, theme engine and SEO head. When a starter gets a fix, this site gets it too, and the other way round. Several fixes in the starters were found here first.</p><p>The same goes for the seven demo sites. Each is its own tenant on the same CMS, running a different starter: Next.js, Astro, Nuxt, SvelteKit and ASP.NET Core.</p>"
+        }
+      },
+      {
+        "type": "feature_grid",
+        "fields": {
+          "heading": "Loomwork features this site uses",
+          "columns": "3",
+          "items": [
+            { "title": "Pages and sections", "text": "Landing pages assembled from reusable sections (cards, steps, code samples, stats, call-outs), edited in the Admin UI.", "link_url": "/features/" },
+            { "title": "Collections", "text": "Features, frameworks, demos and FAQs are collections, listed and cross-referenced wherever a page needs them.", "link_url": "/features/" },
+            { "title": "Blog", "text": "Posts with authors, categories, tags, previous and next links, and an RSS feed.", "link_url": "/blog/" },
+            { "title": "Forms", "text": "The contact form and the newsletter signup are CMS forms with validation, spam protection and delivery to the Loomwork team.", "link_url": "/contact/" },
+            { "title": "SEO and AI discovery", "text": "Titles, descriptions, Open Graph, JSON-LD, the sitemap, robots.txt and llms.txt all come from the CMS settings.", "link_url": "/features/" },
+            { "title": "Theme and navigation", "text": "The brand theme (colours, fonts, light and dark) and the menus are site settings, not code.", "link_url": "/features/" },
+            { "title": "Media", "text": "Every illustration has light and dark variants and opens in the lightbox, with alt text kept in the content.", "link_url": "/features/" },
+            { "title": "Privacy-first analytics", "text": "Cookieless analytics through the same consent-aware adapter the starters ship.", "link_url": "/privacy/" },
+            { "title": "Audit log", "text": "Every change to this site's content is recorded: who changed what and when, never the values.", "link_url": "/features/" }
+          ]
+        }
+      },
+      {
+        "type": "steps",
+        "fields": {
+          "heading": "How a change reaches this page",
+          "intro": "The same path as on any Loomwork site.",
+          "items": [
+            { "title": "An editor changes the content", "text": "In the Admin UI, as the demo visitor can see for themselves." },
+            { "title": "Loomwork saves and records it", "text": "The API stores the new version and writes an audit event." },
+            { "title": "The site is told", "text": "A signed webhook asks this site to refresh the pages that changed." },
+            { "title": "Visitors see it", "text": "The next request renders the new content. No rebuild and no deploy needed." }
+          ]
+        }
+      },
+      {
+        "type": "link_cards",
+        "fields": {
+          "heading": "See it for yourself",
+          "items": [
+            { "title": "The source of this site", "text": "The website folder in the Loomwork repository: the Astro app, its tests and its build.", "url": "https://github.com/sirforce/loomwork/tree/main/website", "label": "website/ on GitHub" },
+            { "title": "This site's content", "text": "The sample package with every page, post and setting on loomwork.link is on the samples page, ready to import into your own Loomwork.", "url": "/samples/", "label": "Get the sample packages" },
+            { "title": "The demo sites", "text": "Seven fictional businesses on five frameworks, all running on the same CMS.", "url": "/demos/", "label": "Browse the demos" },
+            { "title": "The CMS behind them", "text": "Sign in to the Admin UI as the read-only demo visitor and look around.", "url": "/demos/", "label": "Try the Admin UI" }
+          ]
+        }
+      },
+      {
+        "type": "cta_banner",
+        "fields": {
+          "heading": "Build yours the same way",
+          "text": "Pick a starter, point it at Loomwork and ship. This site is the proof that it holds up.",
+          "button_label": "Choose a starter",
+          "button_url": "/starters/",
+          "background": "primary"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Built with Loomwork: this site runs on it",
+    "description": "loomwork.link is managed in Loomwork and built from the starter code we publish: how it uses pages, collections, the blog, forms, SEO, theme and media.",
+    "og_image": "media:og-default.png",
+    "og_image_alt": "Built with Loomwork",
+    "schema_type": "WebPage"
+  }
+}

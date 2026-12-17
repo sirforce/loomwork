@@ -1,0 +1,102 @@
+{
+  "page_type": "landing-page",
+  "title": "Shop coffee",
+  "fields": {
+    "headline": "Coffee, roasted to order",
+    "subheadline": "Single origins from eight countries, three house blends and a decaf worth drinking. Everything is roasted the week you order and ships within 48 hours.",
+    "hero_image": "media:beans-closeup.jpg",
+    "hero_image_alt": "Close-up of freshly roasted coffee beans",
+    "primary_cta_label": "Subscribe and save 10%",
+    "primary_cta_url": "/subscriptions",
+    "secondary_cta_label": "Which coffee is for me?",
+    "secondary_cta_url": "/faq",
+    "sections": [
+      {
+        "type": "product_highlight",
+        "fields": {
+          "heading": "House blends",
+          "intro": "Built to be consistent all year and easy in any brewer.",
+          "products": [
+            "@products/daybreak-blend",
+            "@products/foundry-espresso",
+            "@products/winter-hearth-blend"
+          ]
+        }
+      },
+      {
+        "type": "product_highlight",
+        "fields": {
+          "heading": "Single origins",
+          "intro": "Coffees from one farm, mill or cooperative. They change with the harvest.",
+          "products": [
+            "@products/guji-highlands",
+            "@products/huila-los-arrayanes",
+            "@products/nyeri-kiamuthi",
+            "@products/huehuetenango-flor-de-cumbre",
+            "@products/tarrazu-quebrada-alta",
+            "@products/cerrado-boa-vista",
+            "@products/kerinci-lembah-hijau"
+          ]
+        }
+      },
+      {
+        "type": "product_highlight",
+        "fields": {
+          "heading": "Limited and decaf",
+          "intro": "A small auction lot while it lasts, and a sugarcane decaf we are proud of.",
+          "products": [
+            "@products/boquete-gesha",
+            "@products/lantern-decaf"
+          ]
+        }
+      },
+      {
+        "type": "feature_grid",
+        "fields": {
+          "heading": "Every order",
+          "columns": "3",
+          "items": [
+            {
+              "icon": "media:icon-flame.svg",
+              "title": "Roasted this week",
+              "text": "The roast date is on every bag. We ship within 48 hours of roasting."
+            },
+            {
+              "icon": "media:icon-check.svg",
+              "title": "Free shipping over $40",
+              "text": "Orders under $40 ship for $6. Two-day shipping is $14."
+            },
+            {
+              "icon": "media:icon-pin.svg",
+              "title": "Local pickup",
+              "text": "Collect from any of our three cafés in Cedar Falls, usually the day after roasting.",
+              "link_url": "/cafes"
+            }
+          ]
+        }
+      },
+      {
+        "type": "guide_list",
+        "fields": {
+          "heading": "Not sure how to brew it?",
+          "guides": [
+            "@page/pour-over",
+            "@page/french-press",
+            "@page/espresso-at-home",
+            "@page/batch-brewer"
+          ]
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Shop specialty coffee, roasted to order | Ember & Oak",
+    "description": "Buy single-origin coffee, house blends and decaf, roasted to order in Cedar Falls. Free US shipping over $40, local pickup at our cafés.",
+    "og_image": "media:og-shop.png",
+    "og_image_alt": "Ember & Oak shop: single origins, house blends and a proper decaf",
+    "twitter_card": "summary_large_image",
+    "focus_keyword": "buy specialty coffee online",
+    "schema_type": "CollectionPage",
+    "answer": "The Ember & Oak shop sells twelve coffees: seven single origins from Ethiopia, Colombia, Kenya, Guatemala, Costa Rica, Brazil and Sumatra, three house blends, a limited Panama Gesha and a sugarcane decaf. Bags are roasted to order and ship within 48 hours, free in the US over $40."
+  }
+}

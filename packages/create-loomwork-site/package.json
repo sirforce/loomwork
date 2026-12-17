@@ -1,0 +1,45 @@
+{
+  "name": "create-loomwork-site",
+  "version": "0.1.0",
+  "description": "Scaffold a website on the Loomwork headless CMS from a starter kit (Next.js, Astro, Nuxt, SvelteKit or ASP.NET Core).",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "create-loomwork-site": "./dist/cli.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "templates",
+    "README.md"
+  ],
+  "scripts": {
+    "build:js": "tsup src/index.ts src/cli.ts --format esm --dts --clean",
+    "build": "pnpm run build:js && node scripts/bundle-templates.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "keywords": [
+    "loomwork",
+    "headless-cms",
+    "create",
+    "starter",
+    "scaffold"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsup": "^8.3.0",
+    "typescript": "^5.7.3",
+    "vitest": "^4.1.12"
+  }
+}

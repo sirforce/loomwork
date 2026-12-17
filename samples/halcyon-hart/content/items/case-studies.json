@@ -1,0 +1,106 @@
+[
+  {
+    "id": "wrenfield-barn-wedding",
+    "fields": {
+      "title": "A barn wedding at Wrenfield",
+      "slug": "wrenfield-barn-wedding",
+      "event_type": "wedding",
+      "venue_type": "Restored barn",
+      "venue_name": "Wrenfield Barn",
+      "summary": "String lights, a ceremony in the orchard and a dance floor that filled before dessert.",
+      "story": "<p>Mara and Tobi wanted their grandparents and their university friends on the same floor. We started dinner with Low Tide, played the first dance live-edited to fit their choreography, and moved from Motown to 90s house by eleven.</p><p>The barn has no power at the orchard, so the ceremony ran on the battery system with a lapel microphone for the officiant.</p>",
+      "image": "media:work-wrenfield-barn-wedding.jpg",
+      "image_alt": "Still from the short film of a barn wedding at Wrenfield",
+      "video_mp4": "media:work-wrenfield-barn-wedding.mp4",
+      "video_duration": 8,
+      "guests": 140,
+      "event_date": "2026-09-19",
+      "sort_order": 1
+    },
+    "seo": {
+      "title": "A barn wedding at Wrenfield | Halcyon Hart",
+      "description": "A barn wedding at Wrenfield: String lights, a ceremony in the orchard and a dance floor that filled before.",
+      "og_image": "media:work-wrenfield-barn-wedding.jpg",
+      "og_image_alt": "Still from the short film of a barn wedding at Wrenfield",
+      "schema_type": "CreativeWork"
+    }
+  },
+  {
+    "id": "ninth-pier-launch",
+    "fields": {
+      "title": "A rooftop launch on Ninth Pier",
+      "slug": "ninth-pier-launch",
+      "event_type": "corporate",
+      "venue_type": "Rooftop terrace",
+      "venue_name": "Ninth Pier Rooftop",
+      "summary": "A product launch for a fictional sneaker brand: arrivals, a keynote, a reveal and a party.",
+      "story": "<p>The brief was a soundtrack that matched the brand’s new colours. We built three short sets around the keynote, cued a reveal sting to the second, and turned the roof into a party at nine.</p><p>The venue has a strict 11 pm limit, so the last song was planned and the lights came up on time.</p>",
+      "image": "media:work-ninth-pier-launch.jpg",
+      "image_alt": "Still from the short film of a rooftop launch on Ninth Pier",
+      "video_mp4": "media:work-ninth-pier-launch.mp4",
+      "video_duration": 8,
+      "guests": 260,
+      "event_date": "2026-08-07",
+      "sort_order": 2
+    },
+    "seo": {
+      "title": "A rooftop launch on Ninth Pier | Halcyon Hart",
+      "description": "A rooftop launch on Ninth Pier: A product launch for a fictional sneaker brand: arrivals, a keynote, a reveal and a.",
+      "og_image": "media:work-ninth-pier-launch.jpg",
+      "og_image_alt": "Still from the short film of a rooftop launch on Ninth Pier",
+      "schema_type": "CreativeWork"
+    }
+  },
+  {
+    "id": "halyard-yacht-club",
+    "fields": {
+      "title": "Sunset at the Halyard Yacht Club",
+      "slug": "halyard-yacht-club",
+      "event_type": "private_party",
+      "venue_type": "Yacht club terrace",
+      "venue_name": "Halyard Yacht Club",
+      "summary": "A 60th birthday on the terrace: yacht rock at sunset, disco after dark.",
+      "story": "<p>The birthday guest asked for “everything from the year I learned to sail.” We researched the year, added the obvious favourites and saved the sax solos for the live saxophonist at sunset.</p>",
+      "image": "media:work-halyard-yacht-club.jpg",
+      "image_alt": "Still from the short film of sunset at the Halyard Yacht Club",
+      "video_mp4": "media:work-halyard-yacht-club.mp4",
+      "video_duration": 8,
+      "guests": 90,
+      "event_date": "2026-07-11",
+      "sort_order": 3
+    },
+    "seo": {
+      "title": "Sunset at the Halyard Yacht Club | Halcyon Hart",
+      "description": "Sunset at the Halyard Yacht Club: A 60th birthday on the terrace: yacht rock at sunset, disco after.",
+      "og_image": "media:work-halyard-yacht-club.jpg",
+      "og_image_alt": "Still from the short film of sunset at the Halyard Yacht Club",
+      "schema_type": "CreativeWork"
+    }
+  },
+  {
+    "id": "kiln-warehouse-night",
+    "fields": {
+      "title": "A warehouse night at Kiln Street",
+      "slug": "kiln-warehouse-night",
+      "event_type": "club_night",
+      "venue_type": "Warehouse",
+      "venue_name": "Kiln Warehouse",
+      "summary": "Lasers, haze and five hours of house for a sold-out public night.",
+      "story": "<p>Our biggest public night of the year. A slow start with deep house, a peak at one with the lasers on, and a long, warm finish for the people who stayed.</p>",
+      "image": "media:work-kiln-warehouse-night.jpg",
+      "image_alt": "Still from the short film of a warehouse night at Kiln Street",
+      "video_mp4": "media:work-kiln-warehouse-night.mp4",
+      "video_duration": 8,
+      "guests": 420,
+      "event_date": "2026-10-24",
+      "sort_order": 4
+    },
+    "seo": {
+      "title": "A warehouse night at Kiln Street | Halcyon Hart",
+      "description": "A warehouse night at Kiln Street: Lasers, haze and five hours of house for a sold-out public.",
+      "og_image": "media:work-kiln-warehouse-night.jpg",
+      "og_image_alt": "Still from the short film of a warehouse night at Kiln Street",
+      "schema_type": "CreativeWork"
+    }
+  }
+]

@@ -1,0 +1,54 @@
+{
+  "page_type": "quick-start",
+  "title": "Start with SvelteKit",
+  "fields": {
+    "framework": "@frameworks/sveltekit",
+    "headline": "Start with SvelteKit",
+    "summary": "From an empty folder to a SvelteKit site reading Loomwork content, then deployed, in about ten minutes.",
+    "time_minutes": 10,
+    "prerequisites": [
+      "Node.js 20 or later and pnpm",
+      "Docker, for the local Loomwork"
+    ],
+    "steps": [
+      {
+        "title": "Scaffold the site",
+        "text": "<p>The scaffolder copies the SvelteKit starter into a new folder, makes it a standalone project and writes <code>.env</code> with fresh secrets. <code>--sample</code> picks the content it is set up for; any sample works with any starter.</p>",
+        "command": "npx create-loomwork-site my-site --framework sveltekit --sample relay --yes",
+        "command_language": "bash"
+      },
+      {
+        "title": "Start Loomwork with the sample content",
+        "text": "<p>In a checkout of the Loomwork repository, <code>pnpm demo</code> starts the API and Admin UI in Docker, loads the sample set and writes the site's keys to <code>.env.demo</code>. The scaffolder copies them into your <code>.env</code> when it finds that file; otherwise copy <code>LOOMWORK_READ_TOKEN</code> and <code>LOOMWORK_PREVIEW_TOKEN</code> yourself.</p>",
+        "command": "git clone https://github.com/sirforce/loomwork.git\ncd loomwork && pnpm install\npnpm demo relay",
+        "command_language": "bash"
+      },
+      {
+        "title": "Run the site",
+        "text": "<p>Start the SvelteKit dev server and open <a href=\"http://localhost:4201\">http://localhost:4201</a>. Every page you see comes from the API: pages, posts, collections, navigation and the head tags.</p>",
+        "command": "cd my-site\npnpm install\npnpm dev",
+        "command_language": "bash"
+      },
+      {
+        "title": "Edit content and watch it change",
+        "text": "<p>Open the Admin UI at <a href=\"http://localhost:3961\">http://localhost:3961</a> and sign in with the credentials <code>pnpm demo</code> printed. Change the home page headline, publish, and reload the site. In development the starter reads fresh content on every request.</p>",
+        "command_language": "text"
+      },
+      {
+        "title": "Make it yours",
+        "text": "<p>Change the styles, add page types and collections in the CMS, and generate types for them with <code>npx @loomwork/cli codegen</code>. The starter's <code>AGENTS.md</code> tells your coding agent how the project is laid out.</p>",
+        "command": "npx @loomwork/cli codegen",
+        "command_language": "bash"
+      }
+    ],
+    "deploy": "<p>The starter has a <code>Dockerfile</code> and a <code>railway.json</code>. Set <code>LOOMWORK_API_URL</code>, <code>LOOMWORK_READ_TOKEN</code> and <code>LOOMWORK_WEBHOOK_SECRET</code>, then add a webhook in Loomwork (<strong>Settings → Webhooks</strong>) pointing at <code>https://your-site/api/revalidate</code> with the same secret, so published changes show up straight away. The <a href=\"https://saas.loomwork.link\">saas.loomwork.link</a> demo is deployed exactly this way.</p>",
+    "demo": "@demos/saas"
+  },
+  "seo": {
+    "title": "Start with SvelteKit | Loomwork",
+    "description": "Scaffold a SvelteKit site on Loomwork, run it against the sample content, edit, see it change and deploy it, in about ten minutes.",
+    "og_image": "media:og-default.png",
+    "og_image_alt": "Start with SvelteKit: Loomwork",
+    "schema_type": "HowTo"
+  }
+}

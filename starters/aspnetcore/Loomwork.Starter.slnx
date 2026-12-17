@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Loomwork.Starter/Loomwork.Starter.csproj" />
+    <Project Path="../../packages/dotnet/src/Loomwork.Client/Loomwork.Client.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Loomwork.Starter.Tests/Loomwork.Starter.Tests.csproj" />
+  </Folder>
+</Solution>

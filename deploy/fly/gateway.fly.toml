@@ -1,0 +1,27 @@
+# Loomwork delivery API gateway on Fly.io (public): Caddy from deploy/gateway,
+# forwards to the private API and returns 404 for /v2/internal/* and /metrics.
+#
+#   fly deploy deploy/gateway --config deploy/fly/gateway.fly.toml --dockerfile deploy/gateway/Dockerfile
+app = "loomwork-gateway"
+primary_region = "iad"
+
+[env]
+  PORT = "8080"
+  API_UPSTREAM = "http://loomwork-api.internal:3800"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    interval = "15s"
+    method = "GET"
+    timeout = "5s"
+    path = "/_gateway/health"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

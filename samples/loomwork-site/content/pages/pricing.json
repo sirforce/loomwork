@@ -1,0 +1,57 @@
+{
+  "page_type": "landing-page",
+  "title": "Pricing",
+  "fields": {
+    "eyebrow": "Pricing",
+    "headline": "Free and open source. Host it yourself.",
+    "subheadline": "Every feature, for every tenant, environment and user, at no cost. You run it on your infrastructure, under the AGPL-3.0. A commercial license is there if you need different terms.",
+    "sections": [
+      {
+        "type": "plan",
+        "fields": {
+          "name": "Loomwork",
+          "price": "$0",
+          "per": "forever · AGPL-3.0",
+          "points": "Unlimited tenants, environments, users and locales\nEvery content type, field type and API\nAdmin UI with roles, branding and audit log\nForms, webhooks, export, backup and restore\nTypeScript and .NET clients, five starters\nRun on any Docker host or cloud",
+          "primary_label": "Get started",
+          "primary_url": "/docs/quick-start/",
+          "links": [
+            {
+              "label": "How licensing works",
+              "url": "https://github.com/sirforce/loomwork/blob/main/LICENSING.md"
+            },
+            {
+              "label": "Commercial license",
+              "url": "https://github.com/sirforce/loomwork/blob/main/COMMERCIAL.md"
+            }
+          ]
+        }
+      },
+      {
+        "type": "faq_list",
+        "fields": {
+          "heading": "Questions",
+          "faqs": [
+            "@faqs/paid-version",
+            "@faqs/running-cost",
+            "@faqs/client-work",
+            "@faqs/commercial-license",
+            "@faqs/hosted-version",
+            "@faqs/support",
+            "@faqs/sample-content"
+          ]
+        }
+      }
+    ],
+    "hero_image": "media:feature-open-source-light.webp",
+    "hero_image_dark": "media:feature-open-source-dark.webp",
+    "hero_image_alt": "Illustration: the Loomwork source tree with its AGPL-3.0 server and MIT clients and starters"
+  },
+  "seo": {
+    "title": "Pricing | Loomwork",
+    "description": "Loomwork is free and open source under the AGPL-3.0, with MIT clients and starters. Host it yourself, anywhere. Commercial licenses are available.",
+    "og_image": "media:og-default.png",
+    "og_image_alt": "Pricing: Loomwork",
+    "schema_type": "WebPage"
+  }
+}

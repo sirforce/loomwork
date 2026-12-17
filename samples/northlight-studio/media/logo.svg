@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="100" viewBox="0 0 400 100" role="img" aria-label="Northlight Studio">
+  <title>Northlight Studio</title>
+  <g transform="translate(6 6)"><g transform="scale(0.88)">
+    <rect x="2" y="2" width="96" height="96" rx="18" fill="#17233F"/>
+    <path d="M66 14l4 16 16 4-16 4-4 16-4-16-16-4 16-4z" fill="#FF7A45"/>
+    <path d="M14 86c8-24 26-38 48-40" fill="none" stroke="#F6F3EC" stroke-width="5" stroke-linecap="round"/>
+    <path d="M14 86c14-14 30-20 52-18" fill="none" stroke="#F6F3EC" stroke-width="3" stroke-linecap="round" opacity="0.55"/></g></g>
+  <text x="112" y="64" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="46" font-weight="700" letter-spacing="-0.5" fill="#111827">Northlight</text>
+</svg>

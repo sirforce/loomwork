@@ -1,0 +1,152 @@
+[
+  {
+    "id": "glass-hour",
+    "fields": {
+      "title": "Glass Hour",
+      "slug": "glass-hour",
+      "summary": "Warm, rolling deep house for the hour after dinner when the first people stand up.",
+      "genre": "deep-house",
+      "bpm": 122,
+      "duration_seconds": 56,
+      "audio": "media:mix-glass-hour.m4a",
+      "cover_image": "media:cover-glass-hour.jpg",
+      "cover_image_alt": "Cover art for Glass Hour: violet rings rippling out over a dark night sky",
+      "waveform": "15,70,95,94,95,94,95,94,94,94,94,94,94,92,91,90,88,91,91,95,99,95,97,98,96,95,96,96,97,95,97,96,95,92,95,94,92,92,85,96,98,96,95,96,97,98,96,97,97,96,35,24,28,30,27,26,25,26,29,24,28,29,28,24,23,24,28,93,100,99,98,94,94,94,92,89,88,87,95,97,97,98,97,96,95,100,99,99,96,95,96,94,92,92,91,91,88,88,98,98,96,96,100,99,99,96,96,97,96,94,95,93,95,92,89,76,61,48,32,14",
+      "recorded_at": "2026-10-04",
+      "mood": "For the moment the tables empty",
+      "sort_order": 1
+    },
+    "seo": {
+      "title": "Glass Hour (mix) | Halcyon Hart",
+      "description": "Glass Hour: Warm, rolling deep house for the hour after dinner when the first people stand up.",
+      "og_image": "media:cover-glass-hour.jpg",
+      "og_image_alt": "Cover art for Glass Hour: violet rings rippling out over a dark night sky",
+      "schema_type": "MusicRecording"
+    }
+  },
+  {
+    "id": "mirrorball-sunday",
+    "fields": {
+      "title": "Mirrorball Sunday",
+      "slug": "mirrorball-sunday",
+      "summary": "Strings, octave bass lines and a melody you can hum: disco for wedding receptions and day parties.",
+      "genre": "disco",
+      "bpm": 118,
+      "duration_seconds": 56,
+      "audio": "media:mix-mirrorball-sunday.m4a",
+      "cover_image": "media:cover-mirrorball-sunday.jpg",
+      "cover_image_alt": "Cover art for Mirrorball Sunday: a pink mirror ball throwing light across a purple field",
+      "waveform": "16,75,99,99,99,99,99,97,95,92,86,83,97,99,99,99,98,98,98,97,95,93,89,83,94,100,99,99,99,99,97,96,95,93,87,84,90,99,99,100,99,99,99,98,96,94,89,85,86,99,99,98,18,12,9,14,12,10,10,11,8,13,11,9,12,11,9,10,13,85,91,86,82,100,100,100,100,99,99,98,97,95,91,87,81,97,99,99,99,99,99,99,97,96,93,87,84,94,100,99,99,98,98,98,97,95,93,88,85,92,100,100,100,99,98,80,60,41,23,9",
+      "recorded_at": "2026-09-13",
+      "mood": "Disco for daylight",
+      "sort_order": 2
+    },
+    "seo": {
+      "title": "Mirrorball Sunday (mix) | Halcyon Hart",
+      "description": "Mirrorball Sunday: Strings, octave bass lines and a melody you can hum: disco for wedding receptions and day parties.",
+      "og_image": "media:cover-mirrorball-sunday.jpg",
+      "og_image_alt": "Cover art for Mirrorball Sunday: a pink mirror ball throwing light across a purple field",
+      "schema_type": "MusicRecording"
+    }
+  },
+  {
+    "id": "low-tide",
+    "fields": {
+      "title": "Low Tide",
+      "slug": "low-tide",
+      "summary": "Electric piano, soft drums and long chords for cocktail hour, gallery openings and the first hour of a dinner.",
+      "genre": "downtempo",
+      "bpm": 92,
+      "duration_seconds": 60,
+      "audio": "media:mix-low-tide.m4a",
+      "cover_image": "media:cover-low-tide.jpg",
+      "cover_image_alt": "Cover art for Low Tide: calm cyan waves under a pale moon",
+      "waveform": "7,12,22,19,19,19,13,19,15,18,93,36,28,97,44,89,45,18,100,38,70,71,22,97,40,24,95,19,89,47,24,95,31,61,82,41,93,37,21,100,37,85,51,22,98,39,45,87,19,94,38,20,95,28,81,64,38,95,32,24,100,35,92,40,21,99,38,75,62,19,96,34,17,96,25,90,53,34,96,29,72,75,32,94,33,25,99,37,87,43,20,97,32,59,79,24,94,48,30,96,26,88,56,30,96,29,50,89,35,92,33,19,97,30,79,56,16,47,14,4",
+      "recorded_at": "2026-08-22",
+      "mood": "Cocktail hour, unhurried",
+      "sort_order": 3
+    },
+    "seo": {
+      "title": "Low Tide (mix) | Halcyon Hart",
+      "description": "Low Tide: Electric piano, soft drums and long chords for cocktail hour, gallery openings and the first hour of a dinner.",
+      "og_image": "media:cover-low-tide.jpg",
+      "og_image_alt": "Cover art for Low Tide: calm cyan waves under a pale moon",
+      "schema_type": "MusicRecording"
+    }
+  },
+  {
+    "id": "harbour-lights",
+    "fields": {
+      "title": "Harbour Lights",
+      "slug": "harbour-lights",
+      "summary": "Smooth chords, walking bass and a sunset melody: the yacht rock night in a minute.",
+      "genre": "yacht-rock",
+      "bpm": 100,
+      "duration_seconds": 52,
+      "audio": "media:mix-harbour-lights.m4a",
+      "cover_image": "media:cover-harbour-lights.jpg",
+      "cover_image_alt": "Cover art for Harbour Lights: an amber sun setting behind sails on a violet sea",
+      "waveform": "15,24,81,59,31,94,38,28,97,31,26,98,27,73,71,29,90,43,31,96,38,28,97,30,57,83,32,89,49,32,96,36,26,98,28,23,100,30,82,58,33,94,43,30,96,32,26,97,33,72,70,32,92,44,28,97,31,24,100,31,58,81,33,88,52,33,25,26,27,24,30,25,26,28,27,28,24,95,37,25,98,35,25,97,33,73,71,34,91,42,30,96,35,27,97,32,57,85,26,89,48,27,97,39,26,97,32,28,98,35,81,58,31,93,39,22,59,14,7,13",
+      "recorded_at": "2026-07-19",
+      "mood": "Smooth sailing, sunset to late",
+      "sort_order": 4
+    },
+    "seo": {
+      "title": "Harbour Lights (mix) | Halcyon Hart",
+      "description": "Harbour Lights: Smooth chords, walking bass and a sunset melody: the yacht rock night in a minute.",
+      "og_image": "media:cover-harbour-lights.jpg",
+      "og_image_alt": "Cover art for Harbour Lights: an amber sun setting behind sails on a violet sea",
+      "schema_type": "MusicRecording"
+    }
+  },
+  {
+    "id": "neon-cassette",
+    "fields": {
+      "title": "Neon Cassette",
+      "slug": "neon-cassette",
+      "summary": "Gated snares, bright arpeggios and big chords for the 80s and 90s night and every reunion.",
+      "genre": "eighties-nineties",
+      "bpm": 112,
+      "duration_seconds": 52,
+      "audio": "media:mix-neon-cassette.m4a",
+      "cover_image": "media:cover-neon-cassette.jpg",
+      "cover_image_alt": "Cover art for Neon Cassette: a neon grid running to a magenta horizon",
+      "waveform": "15,75,94,88,66,85,95,94,89,72,77,96,95,92,79,68,97,96,94,83,60,99,97,98,89,64,92,96,99,90,72,84,97,99,93,80,75,98,99,93,84,66,97,100,95,87,63,93,100,95,91,72,83,100,97,94,79,74,100,19,16,18,21,18,18,16,17,20,20,96,98,89,67,90,98,98,92,76,79,96,98,93,83,72,96,98,93,87,62,97,99,95,90,67,90,100,96,93,75,79,99,96,95,81,70,98,96,97,84,62,100,97,97,88,60,80,61,41,20,7",
+      "recorded_at": "2026-06-27",
+      "mood": "For everyone who owned a mixtape",
+      "sort_order": 5
+    },
+    "seo": {
+      "title": "Neon Cassette (mix) | Halcyon Hart",
+      "description": "Neon Cassette: Gated snares, bright arpeggios and big chords for the 80s and 90s night and every reunion.",
+      "og_image": "media:cover-neon-cassette.jpg",
+      "og_image_alt": "Cover art for Neon Cassette: a neon grid running to a magenta horizon",
+      "schema_type": "MusicRecording"
+    }
+  },
+  {
+    "id": "afterglow",
+    "fields": {
+      "title": "Afterglow",
+      "slug": "afterglow",
+      "summary": "Melodic house that builds slowly: the last forty minutes of a wedding, when everyone left is dancing.",
+      "genre": "melodic-house",
+      "bpm": 120,
+      "duration_seconds": 56,
+      "audio": "media:mix-afterglow.m4a",
+      "cover_image": "media:cover-afterglow.jpg",
+      "cover_image_alt": "Cover art for Afterglow: soft amber light blooming through violet haze",
+      "waveform": "8,20,24,28,23,18,20,24,19,21,21,25,21,23,25,27,26,97,97,98,98,97,97,98,96,94,92,91,87,84,98,100,99,99,98,97,97,97,96,96,95,93,90,87,83,98,98,97,99,99,99,97,97,97,95,95,92,91,88,84,97,98,98,98,97,99,99,99,34,22,25,25,26,20,19,22,23,97,98,98,98,96,98,98,97,95,92,90,88,84,97,99,98,99,97,97,98,98,95,97,97,93,90,88,85,97,98,97,98,98,98,96,97,97,94,75,58,41,27,13",
+      "recorded_at": "2026-05-30",
+      "mood": "The last forty minutes",
+      "sort_order": 6
+    },
+    "seo": {
+      "title": "Afterglow (mix) | Halcyon Hart",
+      "description": "Afterglow: Melodic house that builds slowly: the last forty minutes of a wedding, when everyone left is dancing.",
+      "og_image": "media:cover-afterglow.jpg",
+      "og_image_alt": "Cover art for Afterglow: soft amber light blooming through violet haze",
+      "schema_type": "MusicRecording"
+    }
+  }
+]

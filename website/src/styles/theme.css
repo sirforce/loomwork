@@ -1,0 +1,412 @@
+/*
+ * Site themes on www (spec 060). Loaded after global.css. Every rule is keyed on attributes Base.astro puts on
+ * <html> from the CMS theme (src/lib/site-theme.ts; the Loomwork brand theme when the CMS has none):
+ *
+ *   data-lw-theme              the --lw-* custom properties are set in the head → map global.css onto them
+ *   data-theme                 light | dark: the toggle (the theme stylesheet is keyed on it)
+ *   data-theme-header          inline | centered | masthead | minimal
+ *   data-theme-hero            split | full-bleed | editorial | statement
+ *   data-theme-cards           flat | bordered | elevated | overlay
+ *   data-theme-buttons         square | rounded | pill | outline
+ *   data-theme-radius|density  read through --lw-radius* and --lw-density
+ *
+ * The markup never changes. The brand theme renders as global.css always did; the header variants sit on top of
+ * the responsive header (Header.astro measures whether the menu fits; these only move things around).
+ */
+
+/* --- global.css follows the theme ---------------------------------------------------------------------------- */
+html:root[data-lw-theme] {
+  --bg: var(--lw-bg);
+  --bg-raised: var(--lw-surface);
+  --bg-sunken: color-mix(in srgb, var(--lw-bg) 96%, #000);
+  --text: var(--lw-text);
+  --text-muted: var(--lw-muted);
+  --link: var(--lw-link);
+  --accent: var(--lw-accent);
+  --border: var(--lw-border);
+  --primary: var(--lw-primary);
+  --primary-text: var(--lw-on-primary);
+  --code-bg: var(--lw-surface);
+  --callout-bg: color-mix(in srgb, var(--lw-primary) 8%, var(--lw-surface));
+  --radius: var(--lw-radius);
+  --font-display: var(--lw-font-heading, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif);
+  --font-body: var(--lw-font-body, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif);
+}
+
+html:root[data-lw-theme][data-theme='dark'] {
+  --bg-sunken: color-mix(in srgb, var(--lw-bg) 80%, #000);
+  --code-bg: color-mix(in srgb, var(--lw-bg) 85%, #000);
+}
+
+html[data-lw-theme] :is(h1, h2, h3, h4, .wordmark) {
+  letter-spacing: var(--lw-heading-tracking);
+}
+
+/* --lw-heading-weight is 700, or 400 for display faces with one weight (no faux bold) */
+html[data-lw-theme] :is(h1, h2, .wordmark, .amount, .stats dd, .step-n) {
+  font-weight: var(--lw-heading-weight);
+}
+
+html[data-lw-theme] :is(h3, h4) {
+  font-weight: min(600, var(--lw-heading-weight));
+}
+
+html[data-lw-theme] :focus-visible {
+  outline-color: var(--lw-focus);
+}
+
+html[data-lw-theme] :is(.lw-error, .lw-required) {
+  color: var(--lw-danger);
+}
+
+html[data-lw-theme] [aria-invalid='true'],
+html[data-lw-theme] .lw-alert {
+  border-color: var(--lw-danger);
+}
+
+html[data-lw-theme] :is(input, select, textarea, :not(pre) > code, .copy-btn, .skip-link) {
+  border-radius: var(--lw-radius-sm);
+}
+
+html[data-lw-theme] :is(input[type='checkbox'], input[type='radio']) {
+  accent-color: var(--lw-primary);
+}
+
+/* Brand colours that were fixed now come from the palette */
+html[data-lw-theme] .btn-accent {
+  background: var(--lw-accent);
+  color: var(--lw-on-accent);
+}
+
+html[data-lw-theme] .hero::before {
+  background:
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--lw-primary) 6%, transparent) 0 2px, transparent 2px 56px),
+    repeating-linear-gradient(0deg, color-mix(in srgb, var(--lw-accent) 7%, transparent) 0 2px, transparent 2px 56px);
+}
+
+html[data-lw-theme] .shot-placeholder {
+  background:
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--lw-primary) 18%, transparent) 0 10px, transparent 10px 40px),
+    var(--bg-sunken);
+}
+
+/* Always-dark bands use the theme's dark palette (ink, paper) */
+html[data-lw-theme] .cta-banner.cta-dark {
+  background: var(--lw-ink);
+  color: var(--lw-paper);
+}
+
+html[data-lw-theme] .cta-banner.cta-dark .lead {
+  color: var(--lw-paper-muted);
+}
+
+/* --- Density ------------------------------------------------------------------------------------------------- */
+html[data-lw-theme] .section {
+  padding-top: calc(clamp(3rem, 8vw, 5.5rem) * var(--lw-density));
+  padding-bottom: calc(clamp(3rem, 8vw, 5.5rem) * var(--lw-density));
+}
+
+html[data-lw-theme] .hero {
+  padding-top: calc(clamp(2.5rem, 7vw, 5rem) * var(--lw-density));
+  padding-bottom: calc(clamp(3rem, 7vw, 5rem) * var(--lw-density));
+}
+
+html[data-lw-theme] :is(.grid, .steps) {
+  gap: calc(1.25rem * var(--lw-density));
+}
+
+html[data-lw-theme] .card:not(.plan) {
+  padding: calc(1.4rem * var(--lw-density));
+}
+
+html[data-theme-density='spacious'] body {
+  line-height: 1.75;
+}
+
+html[data-theme-density='compact'] body {
+  line-height: 1.55;
+}
+
+/* --- Buttons ------------------------------------------------------------------------------------------------- */
+html[data-lw-theme] :is(.btn, .button, .gh, .nav-toggle, .theme-toggle, .jump a) {
+  border-radius: var(--lw-radius-button);
+}
+
+html[data-lw-theme] :is(.btn-primary, .button--primary):hover {
+  filter: none;
+  background: var(--lw-primary-hover);
+}
+
+html[data-theme-buttons='square'] :is(.btn, .button) {
+  letter-spacing: 0.04em;
+}
+
+html[data-theme-buttons='outline'] :is(.btn, .button) {
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 0.85rem;
+  border-width: 1.5px;
+}
+
+html[data-theme-buttons='outline'] :is(.btn-primary, .button--primary) {
+  background: transparent;
+  color: var(--lw-link);
+  border-color: currentColor;
+}
+
+html[data-theme-buttons='outline'] :is(.btn-primary, .button--primary):hover {
+  background: var(--lw-primary);
+  border-color: var(--lw-primary);
+  color: var(--lw-on-primary);
+}
+
+html[data-theme-buttons='outline'] :is(.btn-secondary, .button--secondary) {
+  background: transparent;
+  border-color: var(--lw-border);
+  color: var(--lw-text);
+}
+
+/* --- Cards --------------------------------------------------------------------------------------------------- */
+html[data-lw-theme][data-theme-cards='flat'] .card:not(.plan) {
+  background: transparent;
+  border: 0;
+  border-top: 2px solid var(--lw-text);
+  border-radius: 0;
+  box-shadow: none;
+  padding-inline: 0;
+}
+
+html[data-lw-theme][data-theme-cards='flat'] .card:not(.plan):has(> .card-art, > .shot, > .step-art, > a > .card-art) {
+  border-top: 0;
+  padding-top: 0;
+}
+
+html[data-theme-cards='flat'] :is(.card-art, .step-art, .demo .shot) {
+  margin: 0 0 0.75rem;
+}
+
+html[data-theme-cards='bordered'] .card {
+  box-shadow: none;
+  border: 1px solid var(--lw-border);
+}
+
+html[data-theme-cards='bordered'] .card:has(a:hover) {
+  border-color: var(--lw-text);
+}
+
+/* Elevated: the brand look, a soft lift on the card's border */
+html[data-theme-cards='elevated'] .card {
+  box-shadow: 0 1px 2px rgb(0 0 0 / 4%), 0 10px 28px -14px rgb(0 0 0 / 18%);
+}
+
+html[data-theme-cards='elevated'][data-theme='dark'] .card {
+  box-shadow: 0 1px 2px rgb(0 0 0 / 25%), 0 12px 30px -14px rgb(0 0 0 / 55%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-theme-cards='elevated'] .card:has(h3 a:hover, .ctas a:hover) {
+    transform: translateY(-2px);
+  }
+}
+
+/* Overlay: inverted cards in the theme's dark palette, the picture edge to edge on top */
+html[data-theme-cards='overlay'] .card {
+  --text: var(--lw-paper);
+  --text-muted: var(--lw-paper-muted);
+  --link: var(--lw-glow-link);
+  --border: var(--lw-ink-border);
+  --primary: var(--lw-glow);
+  --primary-text: var(--lw-on-glow);
+  --bg-raised: var(--lw-ink-2);
+  --bg-sunken: var(--lw-ink);
+  --accent: var(--lw-accent);
+  background: var(--lw-ink-2);
+  color: var(--lw-paper);
+  border: 1px solid var(--lw-ink-border);
+  overflow: hidden;
+}
+
+html[data-theme-cards='overlay'] .card :is(.card-art, .step-art, .demo .shot) {
+  margin: calc(-1.4rem * var(--lw-density)) calc(-1.4rem * var(--lw-density)) 0.75rem;
+}
+
+html[data-theme-cards='overlay'] .card :is(.card-art, .step-art, .demo .shot) img {
+  border-radius: 0;
+}
+
+/* --- Header -------------------------------------------------------------------------------------------------- */
+
+/* Centred: the wordmark in the middle, the menu on its own row below; GitHub and the toggle stay right */
+html:is([data-theme-header='centered'], [data-theme-header='masthead']) .bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  column-gap: 0.75rem;
+}
+
+html:is([data-theme-header='centered'], [data-theme-header='masthead']) .bar > .logo {
+  grid-column: 2;
+  grid-row: 1;
+  margin: 0;
+  justify-self: center;
+}
+
+html:is([data-theme-header='centered'], [data-theme-header='masthead']) .nav-toggle {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: start;
+}
+
+html:is([data-theme-header='centered'], [data-theme-header='masthead']) .actions {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+}
+
+html:is([data-theme-header='centered'], [data-theme-header='masthead']) .site-header:not([data-nav-open]) .site-nav {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  justify-content: center;
+  border-top: 1px solid var(--border);
+  padding-block: 0.25rem;
+}
+
+/* Masthead: a large wordmark, the menu in small capitals between rules; not sticky */
+html[data-theme-header='masthead'] .site-header {
+  position: relative;
+  border-bottom: 3px double var(--lw-text);
+}
+
+html[data-theme-header='masthead'] .bar > .logo {
+  padding-block: 0.5rem;
+}
+
+html[data-theme-header='masthead'] .bar .wordmark {
+  font-size: clamp(1.5rem, 4vw, 2.6rem);
+}
+
+html[data-theme-header='masthead'] .site-header:not([data-nav-open]) .site-nav {
+  border-top-color: var(--lw-text);
+}
+
+html[data-theme-header='masthead'] .site-header:not([data-nav-open]) .site-nav a {
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+/* Minimal: the wordmark and the menu button at every width, no rule under the header */
+html[data-theme-header='minimal'] .site-header.site-header[data-lw-nav] {
+  --nav-toggle-display: inline-flex;
+  --nav-menu-display: none;
+  border-bottom-color: transparent;
+}
+
+html[data-theme-header='minimal'] .wordmark {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 1.1rem;
+}
+
+html[data-theme-header='minimal'] .site-header[data-nav-open] .site-nav a {
+  font-family: var(--font-display);
+  font-size: clamp(1.3rem, 3vw, 1.8rem);
+}
+
+@media (max-width: 47.99rem) {
+  html:is([data-theme-header='centered'], [data-theme-header='masthead']) .bar .wordmark {
+    font-size: 1.2rem;
+  }
+}
+
+/* --- Hero ---------------------------------------------------------------------------------------------------- */
+
+/* Full bleed: an edge-to-edge band in the theme's dark palette, large type */
+html[data-theme-hero='full-bleed'] .hero {
+  --text: var(--lw-paper);
+  --text-muted: var(--lw-paper-muted);
+  --link: var(--lw-glow-link);
+  --border: var(--lw-ink-border);
+  --primary: var(--lw-glow);
+  --primary-text: var(--lw-on-glow);
+  --bg-raised: var(--lw-ink-2);
+  --bg-sunken: var(--lw-ink);
+  background: var(--lw-ink);
+  color: var(--lw-paper);
+  min-height: clamp(24rem, 62vh, 40rem);
+  display: grid;
+  align-items: center;
+}
+
+html[data-theme-hero='full-bleed'] .hero::before {
+  background:
+    radial-gradient(circle at 85% 20%, color-mix(in srgb, var(--lw-glow) 28%, transparent), transparent 55%),
+    radial-gradient(circle at 10% 90%, color-mix(in srgb, var(--lw-accent) 18%, transparent), transparent 50%);
+  mask-image: none;
+}
+
+html[data-theme-hero='full-bleed'] .hero h1 {
+  font-size: clamp(2.4rem, 6vw, 4.5rem);
+  line-height: 1.04;
+}
+
+/* Editorial: one column, large type over a rule, the illustration wide underneath */
+html[data-theme-hero='editorial'] .hero::before {
+  display: none;
+}
+
+html[data-theme-hero='editorial'] .hero-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+}
+
+html[data-theme-hero='editorial'] .hero h1 {
+  font-size: clamp(2.4rem, 6vw, 4.75rem);
+  line-height: 1.04;
+  max-width: 54rem;
+}
+
+html[data-theme-hero='editorial'] .hero .eyebrow {
+  color: var(--lw-text);
+  border-top: 2px solid var(--lw-text);
+  padding-top: 0.75rem;
+  display: inline-flex;
+}
+
+html[data-theme-hero='editorial'] .hero .eyebrow::before {
+  display: none;
+}
+
+html[data-theme-hero='editorial'] .hero .lead {
+  font-size: clamp(1.15rem, 2vw, 1.4rem);
+}
+
+html[data-theme-hero='editorial'] .hero-art {
+  border-top: 1px solid var(--lw-border);
+  padding-top: 1.5rem;
+  max-width: 60rem;
+}
+
+/* Statement: oversized type; the illustration a smaller companion */
+html[data-theme-hero='statement'] .hero h1 {
+  font-size: clamp(2.5rem, 8vw, 6.25rem);
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+  overflow-wrap: break-word;
+}
+
+html[data-theme-hero='statement'] .hero .lead {
+  font-size: clamp(1.15rem, 2vw, 1.35rem);
+}
+
+@media (min-width: 1024px) {
+  html[data-theme-hero='statement'] .hero-grid {
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 0.8fr);
+    align-items: end;
+  }
+}
+
+/* The features page's jump links follow the hero directly: keep them off the band */
+html[data-theme-hero='full-bleed'] .hero + .jump {
+  margin-top: 1.5rem;
+}

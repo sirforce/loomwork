@@ -1,0 +1,112 @@
+[
+  {
+    "id": "gannet-ledge-oysters",
+    "fields": {
+      "name": "Gannet Ledge Oyster Co.",
+      "slug": "gannet-ledge-oysters",
+      "supplies": "Gannet Ledge oysters, grown in floating bags in the cold, fast water off the ledge. Briny up front with a sweet, mineral finish. Delivered three times a week.",
+      "description": "<p>Marisol and Ben Avery started with 20,000 seed oysters and a borrowed skiff in 2014. They now tend about 400,000 oysters on a four-acre lease at the mouth of Tamsin Bay.</p><p>Their oysters take two and a half to three years to reach market size. Ben tumbles them every few weeks, which chips the growing edge and gives a deep cup. We buy every oyster on our raw bar from them, and they deliver to the back door in the same truck they use for the gear.</p>",
+      "location": "Tamsin Bay, Port Tamsin, ME",
+      "distance_km": 3,
+      "since_year": 2017,
+      "image": "media:oyster-farm.jpg",
+      "image_alt": "Rows of oyster farm lines and posts across a shallow bay",
+      "website": "https://gannetledge.example"
+    },
+    "seo": {
+      "title": "Gannet Ledge Oyster Co. | Harbor Table suppliers",
+      "description": "Every oyster on our raw bar comes from Gannet Ledge, a four-acre farm three kilometers away at the mouth of Tamsin Bay.",
+      "og_image": "media:oyster-farm.jpg",
+      "og_image_alt": "Rows of oyster farm lines and posts across a shallow bay",
+      "schema_type": "LocalBusiness"
+    }
+  },
+  {
+    "id": "margaret-rose",
+    "fields": {
+      "name": "F/V Margaret Rose",
+      "slug": "margaret-rose",
+      "supplies": "Day-boat hake, pollock, halibut and haddock from a 42-foot gillnetter, plus dayboat sea scallops from December to March. Landed at the pier a few hundred meters from our kitchen.",
+      "description": "<p>Captain Lou Ellery and his daughter Jess fish the Margaret Rose out of Port Tamsin, the same way Lou's father did. They go out before dawn and are usually back by early afternoon.</p><p>We were their first restaurant customer and we still buy most of their catch on the days they land. Nadia meets the boat, picks fish by hand and pays the dock price plus a little, because a fish handled this well is worth it. Whatever they bring in decides the fish on that night's menu.</p>",
+      "location": "Town pier, Port Tamsin, ME",
+      "distance_km": 0.2,
+      "since_year": 2016,
+      "image": "media:fishing-boats.jpg",
+      "image_alt": "Fishing boats tied up at a dock in evening light",
+      "website": "https://margaretrose.example"
+    },
+    "seo": {
+      "title": "F/V Margaret Rose, day-boat fish | Harbor Table",
+      "description": "The Ellery family fishes the Margaret Rose out of Port Tamsin. Their hake, halibut and winter scallops land 200 meters from our kitchen.",
+      "og_image": "media:fishing-boats.jpg",
+      "og_image_alt": "Fishing boats tied up at a dock in evening light",
+      "schema_type": "LocalBusiness"
+    }
+  },
+  {
+    "id": "hollis-brook-farm",
+    "fields": {
+      "name": "Hollis Brook Farm",
+      "slug": "hollis-brook-farm",
+      "supplies": "Salad greens, chicories, heirloom tomatoes, peppers, squash and storage roots. Two deliveries a week in season, one in winter from their root cellar.",
+      "description": "<p>Hollis Brook is a twelve-acre vegetable farm run by June Hollis and Raf Okoro. They grow about sixty crops and sell most of them through a farm stand and two restaurants.</p><p>Each winter we sit down with them to plan the next year: how many tomato plants, which chicories, how much squash to cure for the cellar. We commit to buying set amounts before they plant, which lets them take a risk on something new. That is how the striped green-and-red tomatoes ended up on our summer menu.</p>",
+      "location": "Alder Falls, ME",
+      "distance_km": 18,
+      "since_year": 2016,
+      "image": "media:harvest-greens.jpg",
+      "image_alt": "Hands cutting leafy greens in a farm field",
+      "website": "https://hollisbrook.example"
+    },
+    "seo": {
+      "title": "Hollis Brook Farm, vegetables | Harbor Table suppliers",
+      "description": "June Hollis and Raf Okoro grow greens, tomatoes and squash for us at Hollis Brook Farm, 18 km inland in Alder Falls.",
+      "og_image": "media:harvest-greens.jpg",
+      "og_image_alt": "Hands cutting leafy greens in a farm field",
+      "schema_type": "LocalBusiness"
+    }
+  },
+  {
+    "id": "saltmeadow-growers",
+    "fields": {
+      "name": "Saltmeadow Growers",
+      "slug": "saltmeadow-growers",
+      "supplies": "Asparagus, spring onions, garlic, beets, carrots and herbs from a market garden on the edge of a salt marsh. Also our eggs, from their flock of 200 hens.",
+      "description": "<p>Saltmeadow is a two-acre market garden worked mostly by hand. Priya Dunmore started it on her family's hayfield and now farms it with two seasonal helpers.</p><p>Her asparagus bed is fifteen years old and comes up in early May, usually the first green thing on our spring menu. She also keeps a flock of laying hens, so the eggs on our brunch menu come from the same farm as the asparagus they are served with.</p>",
+      "location": "Cove Road, Wescott, ME",
+      "distance_km": 26,
+      "since_year": 2019,
+      "image": "media:harvest-turnips.jpg",
+      "image_alt": "A heap of freshly harvested turnips from the market garden",
+      "website": "https://saltmeadow.example"
+    },
+    "seo": {
+      "title": "Saltmeadow Growers, asparagus and eggs | Harbor Table",
+      "description": "Priya Dunmore grows our asparagus, alliums and roots at Saltmeadow, a hand-worked market garden by a salt marsh 26 km away.",
+      "og_image": "media:market-vegetables.jpg",
+      "og_image_alt": "Garlic, spring onions, beets and carrots in wooden market crates",
+      "schema_type": "LocalBusiness"
+    }
+  },
+  {
+    "id": "pell-point-lobster",
+    "fields": {
+      "name": "Pell Point Lobster Co-op",
+      "slug": "pell-point-lobster",
+      "supplies": "Hard-shell and new-shell lobster, Jonah crab and, in summer, soft-shell steamer clams dug by co-op members on the flats at low tide.",
+      "description": "<p>The Pell Point co-op is owned by its eighteen lobstering families. They share a wharf, a bait shed and a buying station at the end of Pell Point Road.</p><p>We buy lobster and Jonah crab from the co-op year round, and steamers in summer when the flats are open. Their members have taught our cooks more about lobster than any book: how to tell a new-shell lobster by the feel of its claw, and why a July lobster cooks faster than a November one.</p>",
+      "location": "Pell Point, Port Tamsin, ME",
+      "distance_km": 1.5,
+      "since_year": 2018,
+      "image": "media:lobster-traps-dock.jpg",
+      "image_alt": "Lobster traps and barrels stacked on a wooden dock by the water",
+      "website": "https://pellpoint.example"
+    },
+    "seo": {
+      "title": "Pell Point Lobster Co-op | Harbor Table suppliers",
+      "description": "Lobster, Jonah crab and summer steamers from the Pell Point co-op, owned by eighteen lobstering families a short walk from us.",
+      "og_image": "media:lobster-traps-dock.jpg",
+      "og_image_alt": "Lobster traps and barrels stacked on a wooden dock by the water",
+      "schema_type": "LocalBusiness"
+    }
+  }
+]

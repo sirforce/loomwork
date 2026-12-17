@@ -1,0 +1,20 @@
+@model (Loomwork.Starter.Pages.SiteModel Page, Loomwork.Client.Post Post, bool Eager)
+@{
+    var (owner, post, eager) = Model;
+    var ctx = owner.Ctx;
+}
+<article class="card">
+    @if (post.FeaturedImage is { } img)
+    {
+        @Html.Raw(Img.Tag(img, post.FeaturedImageAlt ?? "", ctx, "card__image", 800, 500, eager: eager && ctx.TakeEager(), sizes: "(min-width: 768px) 33vw, 100vw"))
+    }
+    <div class="card__body">
+        @if (post.Categories.Count > 0) { <p class="card__kicker">@post.Categories[0].Name</p> }
+        <h3 class="card__title"><a href="@owner.PostPath(post.Slug)">@post.Title</a></h3>
+        @if (post.Summary is { } s) { <p>@s</p> }
+        <p class="card__meta">
+            @if (post.Author is { } a) { <span>@a.FirstName @a.LastName</span><span aria-hidden="true"> · </span> }
+            <time datetime="@post.Published?.ToString("o")">@owner.FormatDate(post.Published)</time>
+        </p>
+    </div>
+</article>

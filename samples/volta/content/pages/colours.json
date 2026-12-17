@@ -1,0 +1,38 @@
+{
+  "page_type": "landing-page",
+  "title": "Colourways",
+  "fields": {
+    "headline": "Ember, Graphite, Glacier and Moss",
+    "subheadline": "Four powder-coat finishes on the same frame, each with its own accent stripe.",
+    "hero_image": "media:hero-bike-graphite.webp",
+    "hero_image_alt": "The Volta One electric bike in Graphite, seen from the front three-quarters",
+    "primary_cta_label": "Pre-order",
+    "primary_cta_url": "/pre-order",
+    "sections": [
+      {
+        "type": "colour_switcher",
+        "fields": {
+          "heading": "Pick your colour",
+          "intro": "Four powder-coat finishes on the same frame. Choose one and pre-order it in your size.",
+          "product": "@products/volta-one-deposit",
+          "colourways": [
+            "@colourways/ember",
+            "@colourways/graphite",
+            "@colourways/glacier",
+            "@colourways/moss"
+          ],
+          "option_name": "Colour",
+          "cta_label": "Pre-order in this colour"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Volta One colourways",
+    "description": "The Volta One comes in four powder-coat colourways: Ember, Graphite, Glacier and Moss, each with its own accent stripe.",
+    "og_image": "media:og-colours.png",
+    "og_image_alt": "Colourways: Ember, Graphite, Glacier and Moss",
+    "twitter_card": "summary_large_image",
+    "schema_type": "WebPage"
+  }
+}

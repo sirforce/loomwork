@@ -1,0 +1,17 @@
+---
+/** /changelog/: CHANGELOG.md from the repository, rendered at build time (spec 055 §5). */
+import { getCollection, render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import { PAGES } from '../lib/pages';
+
+export const prerender = true;
+const p = PAGES.changelog;
+const [entry] = await getCollection('changelog');
+if (!entry) throw new Error('CHANGELOG.md not found: the changelog collection reads it from the repository root');
+const { Content } = await render(entry);
+---
+<Base title={p.title} description={p.description} trail={[{ name: 'Changelog', path: p.path }]}>
+  <article class="container section prose changelog" data-pagefind-body>
+    <Content />
+  </article>
+</Base>

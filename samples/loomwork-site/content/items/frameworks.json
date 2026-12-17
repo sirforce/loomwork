@@ -1,0 +1,122 @@
+[
+  {
+    "id": "nextjs",
+    "fields": {
+      "name": "Next.js",
+      "slug": "nextjs",
+      "tagline": "React with the App Router: static generation, incremental revalidation and draft mode.",
+      "rendering": "App Router, static generation with incremental revalidation",
+      "hosts": "Vercel, Netlify, Railway, Docker",
+      "client": "TypeScript client",
+      "port": 4100,
+      "dev_command": "pnpm dev",
+      "image": "media:framework-next-js-light.webp",
+      "image_dark": "media:framework-next-js-dark.webp",
+      "image_alt": "Next.js logo mark with the Loomwork weave",
+      "sort_order": 10
+    },
+    "seo": {
+      "title": "Start with Next.js | Loomwork",
+      "description": "React with the App Router: static generation, incremental revalidation and draft mode. A Loomwork starter, MIT licensed.",
+      "og_image": "media:framework-next-js-light.webp",
+      "og_image_alt": "Next.js logo mark with the Loomwork weave",
+      "schema_type": "SoftwareSourceCode"
+    }
+  },
+  {
+    "id": "astro",
+    "fields": {
+      "name": "Astro",
+      "slug": "astro",
+      "tagline": "Content-first sites: prerendered pages, or the Node adapter for on-demand rendering.",
+      "rendering": "Static by default, optional Node server with revalidation",
+      "hosts": "Netlify, Cloudflare Pages, Railway, Docker",
+      "client": "TypeScript client",
+      "port": 4101,
+      "dev_command": "pnpm dev",
+      "image": "media:framework-astro-light.webp",
+      "image_dark": "media:framework-astro-dark.webp",
+      "image_alt": "Astro logo mark with the Loomwork weave",
+      "sort_order": 20
+    },
+    "seo": {
+      "title": "Start with Astro | Loomwork",
+      "description": "Content-first sites: prerendered pages, or the Node adapter for on-demand rendering. A Loomwork starter, MIT licensed.",
+      "og_image": "media:framework-astro-light.webp",
+      "og_image_alt": "Astro logo mark with the Loomwork weave",
+      "schema_type": "SoftwareSourceCode"
+    }
+  },
+  {
+    "id": "nuxt",
+    "fields": {
+      "name": "Nuxt",
+      "slug": "nuxt",
+      "tagline": "Vue with server rendering, preview and an in-memory content cache.",
+      "rendering": "Server rendering with preview",
+      "hosts": "Netlify, Vercel, Railway, Docker",
+      "client": "TypeScript client",
+      "port": 4200,
+      "dev_command": "pnpm dev",
+      "image": "media:framework-nuxt-light.webp",
+      "image_dark": "media:framework-nuxt-dark.webp",
+      "image_alt": "Nuxt logo mark with the Loomwork weave",
+      "sort_order": 30
+    },
+    "seo": {
+      "title": "Start with Nuxt | Loomwork",
+      "description": "Vue with server rendering, preview and an in-memory content cache. A Loomwork starter, MIT licensed.",
+      "og_image": "media:framework-nuxt-light.webp",
+      "og_image_alt": "Nuxt logo mark with the Loomwork weave",
+      "schema_type": "SoftwareSourceCode"
+    }
+  },
+  {
+    "id": "sveltekit",
+    "fields": {
+      "name": "SvelteKit",
+      "slug": "sveltekit",
+      "tagline": "Svelte with adapter-node, server rendering and draft preview.",
+      "rendering": "Server rendering with adapter-node",
+      "hosts": "Vercel, Netlify, Railway, Docker",
+      "client": "TypeScript client",
+      "port": 4201,
+      "dev_command": "pnpm dev",
+      "image": "media:framework-sveltekit-light.webp",
+      "image_dark": "media:framework-sveltekit-dark.webp",
+      "image_alt": "SvelteKit logo mark with the Loomwork weave",
+      "sort_order": 40
+    },
+    "seo": {
+      "title": "Start with SvelteKit | Loomwork",
+      "description": "Svelte with adapter-node, server rendering and draft preview. A Loomwork starter, MIT licensed.",
+      "og_image": "media:framework-sveltekit-light.webp",
+      "og_image_alt": "SvelteKit logo mark with the Loomwork weave",
+      "schema_type": "SoftwareSourceCode"
+    }
+  },
+  {
+    "id": "aspnetcore",
+    "fields": {
+      "name": "ASP.NET Core",
+      "slug": "aspnetcore",
+      "tagline": "Razor Pages on .NET 8 and 11, with the Loomwork.Client package and output caching.",
+      "rendering": "Razor Pages, server rendering with output caching",
+      "hosts": "Azure App Service, Azure Container Apps, Railway, Docker",
+      "client": ".NET client",
+      "port": 4300,
+      "dev_command": "dotnet run --project src/Loomwork.Starter -f net11.0 --urls http://localhost:4300",
+      "image": "media:framework-asp-net-core-light.webp",
+      "image_dark": "media:framework-asp-net-core-dark.webp",
+      "image_alt": "ASP.NET Core logo mark with the Loomwork weave",
+      "sort_order": 50
+    },
+    "seo": {
+      "title": "Start with ASP.NET Core | Loomwork",
+      "description": "Razor Pages on .NET 8 and 11, with the Loomwork.Client package and output caching. A Loomwork starter, MIT licensed.",
+      "og_image": "media:framework-asp-net-core-light.webp",
+      "og_image_alt": "ASP.NET Core logo mark with the Loomwork weave",
+      "schema_type": "SoftwareSourceCode"
+    }
+  }
+]

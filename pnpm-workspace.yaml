@@ -1,0 +1,7 @@
+packages:
+  - 'api'
+  - 'admin'
+  - 'packages/*'
+  - 'website'
+  - 'starters/*'
+  - 'e2e/showcase'

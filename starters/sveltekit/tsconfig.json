@@ -1,0 +1,13 @@
+{
+  "extends": "$app/tsconfig",
+  "compilerOptions": {
+    "strict": true,
+    "sourceMap": true,
+    "paths": {
+      "#lib": ["./src/lib"],
+      "#lib/*": ["./src/lib/*"]
+    }
+  },
+  "include": ["src", "tests", "*.ts"],
+  "exclude": ["build", ".svelte-kit/output", "node_modules"]
+}

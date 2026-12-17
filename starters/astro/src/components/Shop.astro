@@ -1,0 +1,38 @@
+---
+/**
+ * Commerce (spec 057). The markup comes from the shared core (`commerce-html.ts`), rendered on the server; the
+ * shared browser controller (`commerce-dom.ts`) then runs the variant picker, the cart (localStorage, quoted through
+ * /api/commerce/quote) and checkout. `kind` picks the controller.
+ */
+import type { ShopKind } from '@/lib/shop-route';
+interface Props {
+  html: string;
+  kind: ShopKind;
+  demo?: boolean;
+}
+const { html, kind, demo = false } = Astro.props;
+---
+<lw-shop class="container shop-view" data-kind={kind} data-demo={demo ? 'true' : 'false'} set:html={html} />
+
+<script>
+  import { track } from '@/lib/loomwork/analytics-client';
+  import { mountCart, mountCartBadges, mountProduct, mountThanks } from '@/lib/loomwork/commerce-dom';
+
+  class LoomworkShop extends HTMLElement {
+    cleanup?: () => void;
+    connectedCallback() {
+      const opts = { track };
+      const kind = this.dataset.kind;
+      if (kind === 'product') this.cleanup = mountProduct(this, opts);
+      else if (kind === 'cart') {
+        const el = this.querySelector<HTMLElement>('[data-lw-cart]') ?? this;
+        this.cleanup = mountCart(el, { ...opts, demo: (el.dataset.demo ?? this.dataset.demo) === 'true' });
+      } else if (kind === 'thanks') this.cleanup = mountThanks(this.querySelector<HTMLElement>('[data-lw-thanks]') ?? this, opts);
+      else this.cleanup = mountCartBadges(this);
+    }
+    disconnectedCallback() {
+      this.cleanup?.();
+    }
+  }
+  if (!customElements.get('lw-shop')) customElements.define('lw-shop', LoomworkShop);
+</script>

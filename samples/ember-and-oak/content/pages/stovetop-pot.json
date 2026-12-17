@@ -1,0 +1,122 @@
+{
+  "page_type": "brew-guide",
+  "title": "Stovetop pot",
+  "fields": {
+    "summary": "A stovetop pot makes a strong, syrupy coffee that sits between filter and espresso. Most bitter stovetop coffee comes from too much heat for too long. Start with hot water, use medium-low heat and pull it off the moment it starts to gurgle.",
+    "hero_image": "media:moka-gas-stove.jpg",
+    "hero_image_alt": "A stovetop coffee pot heating on a gas burner",
+    "method": "stovetop",
+    "difficulty": "easy",
+    "total_minutes": 6,
+    "servings": 2,
+    "coffee_grams": 17,
+    "water_grams": 170,
+    "water_temp_c": 95,
+    "grind": "fine",
+    "equipment": [
+      {
+        "item": "Stovetop pot",
+        "note": "These amounts are for a 3-cup pot; scale for other sizes"
+      },
+      {
+        "item": "Burr grinder"
+      },
+      {
+        "item": "Kettle"
+      },
+      {
+        "item": "Tea towel",
+        "note": "For holding the hot base"
+      },
+      {
+        "item": "Scale"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Heat the water first",
+        "text": "Boil the kettle. Pour hot water into the base up to just below the safety valve, about 170 g in a 3-cup pot. Starting hot means the coffee spends less time on the heat.",
+        "seconds": 60
+      },
+      {
+        "title": "Fill the basket",
+        "text": "Grind about 17 g of coffee fine, a little coarser than espresso. Fill the basket to the rim and level it with a finger. Do not tamp.",
+        "seconds": 30
+      },
+      {
+        "title": "Assemble carefully",
+        "text": "Fit the basket into the base, then screw on the top using a tea towel; the base will be hot. Make sure the seal is tight.",
+        "seconds": 20
+      },
+      {
+        "title": "Brew on medium-low heat",
+        "text": "Put the pot on medium-low heat with the lid open. After a minute or two, coffee will start to flow, dark and slow at first.",
+        "image": "media:stovetop-pot-beans.jpg",
+        "seconds": 150,
+        "image_alt": "Dark coffee beans roasting in a blackened metal pot over a fire"
+      },
+      {
+        "title": "Take it off early",
+        "text": "When the stream turns pale honey-coloured and starts to sputter, take the pot off the heat straight away.",
+        "seconds": 10
+      },
+      {
+        "title": "Cool the base and serve",
+        "text": "Run the base under cold water for a few seconds to stop extraction. Stir the coffee in the top chamber and serve straight away, or dilute it with hot water or milk.",
+        "seconds": 20
+      }
+    ],
+    "tips": "<p>Never fill the water above the safety valve. Clean the pot with hot water only after each use and replace the rubber gasket once a year.</p><p>For a gentler cup, use a medium-dark coffee like Winter Hearth rather than a light roast; light roasts can taste sharp at this strength.</p>",
+    "recommended_coffees": [
+      "@products/cerrado-boa-vista",
+      "@products/kerinci-lembah-hijau",
+      "@products/winter-hearth-blend",
+      "@products/foundry-espresso"
+    ],
+    "related_guides": [
+      "@page/espresso-at-home",
+      "@page/french-press"
+    ]
+  },
+  "seo": {
+    "title": "Stovetop pot coffee without the bitterness | Ember & Oak",
+    "description": "Stovetop pot coffee that is strong but not bitter: start with hot water, use a fine grind and medium-low heat, and stop at the first sputter.",
+    "og_image": "media:moka-gas-stove.jpg",
+    "og_image_alt": "A stovetop coffee pot heating on a gas burner",
+    "twitter_card": "summary_large_image",
+    "focus_keyword": "stovetop coffee pot",
+    "schema_type": "HowTo",
+    "answer": "For a 3-cup stovetop pot, fill the base with about 170 g of just-boiled water and the basket with 17 g of finely ground coffee, levelled but not tamped. Brew on medium-low heat with the lid open, remove at the first sputter and cool the base under cold water. It takes about five minutes.",
+    "howto": {
+      "name": "Stovetop pot",
+      "total_time": "PT6M",
+      "steps": [
+        {
+          "name": "Heat the water first",
+          "text": "Boil the kettle. Pour hot water into the base up to just below the safety valve, about 170 g in a 3-cup pot. Starting hot means the coffee spends less time on the heat."
+        },
+        {
+          "name": "Fill the basket",
+          "text": "Grind about 17 g of coffee fine, a little coarser than espresso. Fill the basket to the rim and level it with a finger. Do not tamp."
+        },
+        {
+          "name": "Assemble carefully",
+          "text": "Fit the basket into the base, then screw on the top using a tea towel; the base will be hot. Make sure the seal is tight."
+        },
+        {
+          "name": "Brew on medium-low heat",
+          "text": "Put the pot on medium-low heat with the lid open. After a minute or two, coffee will start to flow, dark and slow at first.",
+          "image": "media:stovetop-pot-beans.jpg"
+        },
+        {
+          "name": "Take it off early",
+          "text": "When the stream turns pale honey-coloured and starts to sputter, take the pot off the heat straight away."
+        },
+        {
+          "name": "Cool the base and serve",
+          "text": "Run the base under cold water for a few seconds to stop extraction. Stir the coffee in the top chamber and serve straight away, or dilute it with hot water or milk."
+        }
+      ]
+    }
+  }
+}

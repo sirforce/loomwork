@@ -1,0 +1,39 @@
+# Loomwork API edge gateway (HTTP only; the platform in front terminates TLS).
+#
+# Public entry point for the content delivery API on platforms that cannot
+# block paths at their own edge (Azure Container Apps, Cloud Run, Render, Fly,
+# Railway). The API itself stays on the private network; this gateway forwards
+# everything except the routes that must never be public:
+#
+#   /v2/internal/*   provisioning routes, Admin UI only (spec 049)
+#   /metrics         Prometheus metrics (scrape privately)
+#
+# Environment:
+#   PORT          listen port (default 8080)
+#   API_UPSTREAM  private API address, e.g. http://api:3800 or
+#                 https://loomwork-api-xxxx.a.run.app (required)
+{
+	admin off
+	auto_https off
+	persist_config off
+	servers {
+		# Trust the platform's load balancer for X-Forwarded-* (private ranges only)
+		trusted_proxies static private_ranges
+	}
+}
+
+:{$PORT:8080} {
+	# Case-insensitive, normalised path matching; covers /v2/internal and anything below it
+	@private path /v2/internal /v2/internal/* /metrics /metrics/*
+	respond @private "Not Found" 404
+
+	# Cheap liveness for the platform's own probe (does not touch the API)
+	respond /_gateway/health "ok" 200
+
+	reverse_proxy {$API_UPSTREAM} {
+		# HTTPS upstreams (e.g. Cloud Run) route on the Host header
+		header_up Host {upstream_hostport}
+	}
+
+	# No access log on purpose: read tokens travel in ?auth_token= query strings.
+}

@@ -1,0 +1,14 @@
+[
+  {
+    "slug": "halcyon-hart",
+    "first_name": "Halcyon",
+    "last_name": "Hart",
+    "email": "hello@halcyonhart.example",
+    "title": "DJ and founder",
+    "bio": "Halcyon has played more than 400 weddings, launches and late nights since 2014, and still plans every set by hand the week before.",
+    "profile_image": "media:avatar-halcyon-hart.png",
+    "social": {
+      "instagram": "https://social.example/@halcyonhart"
+    }
+  }
+]

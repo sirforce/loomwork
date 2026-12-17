@@ -1,0 +1,982 @@
+[
+  {
+    "id": "gannet-ledge-oysters",
+    "fields": {
+      "name": "Gannet Ledge oysters",
+      "slug": "gannet-ledge-oysters",
+      "description": "Half a dozen oysters from Gannet Ledge, three kilometers out the bay, shucked to order. Cider-shallot mignonette, fresh horseradish and lemon. $40 for a dozen.",
+      "price": 21,
+      "section": "@menu-sections/raw-bar",
+      "sort_order": 1,
+      "vegetarian": false,
+      "vegan": false,
+      "gluten_free": true,
+      "dairy_free": true,
+      "contains_nuts": false,
+      "contains_shellfish": true,
+      "spice_level": "none",
+      "allergy_note": "Raw shellfish. Not recommended during pregnancy or for anyone with a weakened immune system.",
+      "seasonal": false,
+      "image": "media:oysters-on-ice.jpg",
+      "image_alt": "Raw oysters on the half shell with lemon wedges",
+      "pairing": "Dry cider, or a glass of the coastal white",
+      "chef": "@chefs/kiri-matsuda",
+      "suppliers": [
+        "@suppliers/gannet-ledge-oysters"
+      ]
+    },
+    "seo": {
+      "title": "Gannet Ledge oysters on the half shell | Harbor Table",
+      "description": "Six oysters from Gannet Ledge, three kilometers out the bay, with cider-shallot mignonette and fresh horseradish. $21, or $40 a dozen.",
+      "og_image": "media:oysters-on-ice.jpg",
+      "og_image_alt": "Raw oysters on the half shell with lemon wedges",
+      "schema_type": "MenuItem"
+    }
+  },
+  {
+    "id": "scallop-crudo",
+    "fields": {
+      "name": "Day-boat scallop crudo",
+      "slug": "scallop-crudo",
+      "description": "Raw dayboat scallops sliced thin, with pickled kohlrabi, grapefruit, chili oil and flaky salt. Only while the winter scallop season is open.",
+      "price": 19,
+      "section": "@menu-sections/raw-bar",
+      "sort_order": 2,
+      "vegetarian": false,
+      "vegan": false,
+      "gluten_free": true,
+      "dairy_free": true,
+      "contains_nuts": false,
+      "contains_shellfish": true,
+      "spice_level": "mild",
+      "allergy_note": "Raw shellfish. Chili oil contains sesame.",
+      "seasonal": true,
+      "available_from": "2026-12-01",
+      "available_until": "2027-03-31",
+      "pairing": "Dry riesling",
+      "chef": "@chefs/kiri-matsuda",
+      "suppliers": [
+        "@suppliers/margaret-rose"
+      ],
+      "image": "media:scallop-crudo.jpg",
+      "image_alt": "Thin slices of raw seafood in a line on a glass plate with bright garnishes"
+    },
+    "seo": {
+      "title": "Day-boat scallop crudo | Harbor Table",
+      "description": "Raw dayboat scallops with pickled kohlrabi, grapefruit and chili oil. On the raw bar December to March, while the season is open.",
+      "og_image": "media:og-menu.png",
+      "og_image_alt": "Harbor Table menu: raw bar, small plates, mains and pie",
+      "schema_type": "MenuItem"
+    }
+  },
+  {
+    "id": "harbor-platter",
+    "fields": {
+      "name": "Harbor platter",
+      "slug": "harbor-platter",
+      "description": "For two. Six Gannet Ledge oysters, half a chilled lobster, mussels escabeche, Jonah crab salad and smoked bluefish pâté with rye crackers.",
+      "price": 72,
+      "section": "@menu-sections/raw-bar",
+      "sort_order": 3,
+      "vegetarian": false,
+      "vegan": false,
+      "gluten_free": false,
+      "dairy_free": false,
+      "contains_nuts": false,
+      "contains_shellfish": true,
+      "spice_level": "none",
+      "allergy_note": "Contains raw shellfish, fish, egg (crab salad), dairy and wheat (pâté and crackers). Ask for it without the pâté to make it gluten-free.",
+      "seasonal": false,
+      "image": "media:seafood-on-ice.jpg",
+      "image_alt": "A spread of fish and shellfish on ice like the one on our harbor platter",
+      "pairing": "A bottle of sparkling wine",
+      "chef": "@chefs/kiri-matsuda",
+      "suppliers": [
+        "@suppliers/gannet-ledge-oysters",
+        "@suppliers/pell-point-lobster"
+      ]
+    },
+    "seo": {
+      "title": "Harbor platter for two | Harbor Table",
+      "description": "Oysters, half a chilled lobster, mussels escabeche, Jonah crab salad and smoked bluefish pâté. Our raw bar platter for two, $72.",
+      "og_image": "media:seafood-on-ice.jpg",
+      "og_image_alt": "A spread of fish and shellfish on ice like the one on our harbor platter",
+      "schema_type": "MenuItem"
+    }
+  },
+  {
+    "id": "bluefish-pate",
+    "fields": {
+      "name": "Smoked bluefish pâté",
+      "slug": "bluefish-pate",
+      "description": "Bluefish we smoke over apple wood, whipped with crème fraîche and lemon. Pickled red onion, rye crackers from the morning bake.",
+      "price": 14,
+      "section": "@menu-sections/raw-bar",
+      "sort_order": 4,
+      "vegetarian": false,
+      "vegan": false,
+      "gluten_free": false,
+      "dairy_free": false,
+      "contains_nuts": false,
+      "contains_shellfish": false,
+      "spice_level": "none",
+      "allergy_note": "Contains fish, dairy and wheat.",
+      "seasonal": false,
+      "pairing": "A cold lager or the house cider",
+      "chef": "@chefs/nadia-corvell",
+      "image": "media:smoked-fish-pate.jpg",
+      "image_alt": "Smoked fish pâté piped onto toasted bread in a small bowl"
+    },
+    "seo": {
+      "title": "Smoked bluefish pâté | Harbor Table",
+      "description": "Apple-wood smoked bluefish whipped with crème fraîche and lemon, served with pickled onion and house rye crackers. $14.",
+      "og_image": "media:og-menu.png",
+      "og_image_alt": "Harbor Table menu: raw bar, small plates, mains and pie",
+      "schema_type": "MenuItem"
+    }
+  },
+  {
+    "id": "house-sourdough",
+    "fields": {
+      "name": "House sourdough",
+      "slug": "house-sourdough",
+      "description": "Half a loaf of the morning's sourdough, baked with flour milled two hours inland. Cultured ghee and sea salt we make from harbor water.",
+      "price": 7,
+      "section": "@menu-sections/small-plates",
+      "sort_order": 1,
+      "vegetarian": true,
+      "vegan": false,
+      "gluten_free": false,
+      "dairy_free": false,
+      "contains_nuts": false,
+      "contains_shellfish": false,
+      "spice_level": "none",
+      "allergy_note": "Contains wheat and dairy. Ask for olive oil in place of ghee to make it vegan.",
+      "seasonal": false,
+      "image": "media:sourdough-loaf.jpg",
+      "image_alt": "A loaf of our sourdough cut to show the crumb",
+      "chef": "@chefs/owen-pell"
+    },
+    "seo": {
+      "title": "House sourdough and cultured ghee | Harbor Table",
+      "description": "Half a loaf of the morning bake with cultured ghee and sea salt made from harbor water. $7, and worth it.",
+      "og_image": "media:sourdough-loaf.jpg",
+      "og_image_alt": "A loaf of our sourdough cut to show the crumb",
+      "schema_type": "MenuItem"
+    }
+  },
+  {
+    "id": "squash-soup",
+    "fields": {
+      "name": "Roasted squash soup",
+      "slug": "squash-soup",
+      "description": "Kabocha and delicata from the Hollis Brook root cellar, roasted dark and finished with cider. Crème fraîche, toasted pumpkin seeds, brown-ghee crumbs.",
+      "price": 12,
+      "section": "@menu-sections/small-plates",
+      "sort_order": 2,
+      "vegetarian": true,
+      "vegan": false,
+      "gluten_free": true,
+      "dairy_free": false,
+      "contains_nuts": false,
+      "contains_shellfish": false,
+      "spice_level": "none",
+      "allergy_note": "Contains dairy. We can make it vegan with olive oil and no crème fraîche.",
+      "seasonal": true,
+      "available_from": "2026-10-01",
+      "available_until": "2027-03-31",
+      "image": "media:squash-soup.jpg",
+      "image_alt": "Bowl of squash soup with a swirl of cream and toasted seeds",
+      "chef": "@chefs/tomas-abreu",
+      "suppliers": [
+        "@suppliers/hollis-brook-farm"
+      ]
+    },
+    "seo": {
+      "title": "Roasted squash soup | Harbor Table",
+      "description": "Kabocha and delicata squash roasted dark and finished with cider, crème fraîche and pumpkin seeds. Vegetarian and gluten-free.",
+      "og_image": "media:squash-soup.jpg",
+      "og_image_alt": "Bowl of squash soup with a swirl of cream and toasted seeds",
+      "schema_type": "MenuItem"
+    }
+  },
+  {
+    "id": "steamed-clams",
+    "fields": {
+      "name": "Steamed littlenecks",
+      "slug": "steamed-clams",
+      "description": "A pound of littleneck clams steamed open with white wine, garlic, fennel and a little chili. Grilled sourdough for the broth.",
+      "price": 19,
+      "section": "@menu-sections/small-plates",
+      "sort_order": 3,
+      "vegetarian": false,
+      "vegan": false,
+      "gluten_free": false,
+      "dairy_free": false,
+      "contains_nuts": false,
+      "contains_shellfish": true,
+      "spice_level": "mild",
+      "allergy_note": "Contains shellfish, wheat, dairy and alcohol (cooked off). Ask for it without bread to make it gluten-free.",
+      "seasonal": false,
+      "image": "media:steamed-clams.jpg",
+      "image_alt": "A pan of steamed clams in broth with lemon and bread",
+      "pairing": "Dry white from the coast",
+      "chef": "@chefs/nadia-corvell"
+    },
+    "seo": {
+      "title": "Steamed littleneck clams | Harbor Table",
+      "description": "A pound of littlenecks steamed with white wine, garlic, fennel and chili, with grilled sourdough for the broth. $19.",
+      "og_image": "media:steamed-clams.jpg",
+      "og_image_alt": "A pan of steamed clams in broth with lemon and bread",
+      "schema_type": "MenuItem"
+    }
+  },
+  {
+    "id": "tamsin-bay-mussels",
+    "fields": {
+      "name": "Tamsin Bay mussels",
+      "slug": "tamsin-bay-mussels",
+      "description": "Rope-grown mussels with leeks, cider, smoked bacon and a spoon of cream. A side of hand-cut fries if you want them, $6.",
+      "price": 17,
+      "section": "@menu-sections/small-plates",
+      "sort_order": 4,
+      "vegetarian": false,
+      "vegan": false,
+      "gluten_free": true,
+      "dairy_free": false,
+      "contains_nuts": false,
+      "contains_shellfish": true,
+      "spice_level": "none",
+      "allergy_note": "Contains shellfish, dairy and pork. Fries are cooked in the shared fryer.",
+      "seasonal": false,
+      "image": "media:steamed-mussels.jpg",
+      "image_alt": "Steaming mussels piled in a metal pot",
+      "pairing": "The house cider",
+      "chef": "@chefs/tomas-abreu"
+    },
+    "seo": {
+      "title": "Tamsin Bay mussels with cider and leeks | Harbor Table",
+      "description": "Rope-grown mussels steamed with leeks, cider, smoked bacon and cream. Gluten-free; add hand-cut fries for $6.",
+      "og_image": "media:steamed-mussels.jpg",
+      "og_image_alt": "Steaming mussels piled in a metal pot",
+      "schema_type": "MenuItem"
+    }
+  },
+  {
+    "id": "chicories-pear-walnut",
+    "fields": {
+      "name": "Chicories, pear and walnut",
+      "slug": "chicories-pear-walnut",
+      "description": "Hollis Brook radicchio and escarole, roasted pear, toasted walnuts, crumbled blue cheese and a cider-honey vinaigrette.",
+      "price": 14,
+      "section": "@menu-sections/small-plates",
+      "sort_order": 5,
+      "vegetarian": true,
+      "vegan": false,
+      "gluten_free": true,
+      "dairy_free": false,
+      "contains_nuts": true,
+      "contains_shellfish": false,
+      "spice_level": "none",
+      "allergy_note": "Contains tree nuts (walnuts) and dairy.",
+      "seasonal": true,
+      "available_from": "2026-11-01",
+      "available_until": "2027-03-15",
+      "chef": "@chefs/tomas-abreu",
+      "suppliers": [
+        "@suppliers/hollis-brook-farm"
+      ],
+      "image": "media:pear-endive-salad.jpg",
+      "image_alt": "Roasted pear and red chicory leaves with toasted nuts on a white plate"
+    },
+    "seo": {
+      "title": "Chicories, pear and walnut salad | Harbor Table",
+      "description": "Winter radicchio and escarole from Hollis Brook Farm with roasted pear, walnuts and blue cheese. Vegetarian and gluten-free.",
+      "og_image": "media:og-menu.png",
+      "og_image_alt": "Harbor Table menu: raw bar, small plates, mains and pie",
+      "schema_type": "MenuItem"
+    }
+  },
+  {
+    "id": "crab-toast",
+    "fields": {
+      "name": "Jonah crab toast",
+      "slug": "crab-toast",
+      "description": "Pell Point Jonah crab folded with lemon aioli, celery and chives, piled on grilled sourdough with shaved radish.",
+      "price": 18,
+      "section": "@menu-sections/small-plates",
+      "sort_order": 6,
+      "vegetarian": false,
+      "vegan": false,
+      "gluten_free": false,
+      "dairy_free": true,
+      "contains_nuts": false,
+      "contains_shellfish": true,
+      "spice_level": "none",
+      "allergy_note": "Contains shellfish, egg and wheat.",
+      "seasonal": false,
+      "chef": "@chefs/nadia-corvell",
+      "suppliers": [
+        "@suppliers/pell-point-lobster"
+      ],
+      "image": "media:grilled-toasts.jpg",
+      "image_alt": "Grilled sourdough toasts piled high with a bright topping on long white plates"
+    },
+    "seo": {
+      "title": "Jonah crab toast | Harbor Table",
+      "description": "Jonah crab from the Pell Point co-op with lemon aioli, celery and chives on grilled sourdough. $18, and dairy-free.",
+      "og_image": "media:og-menu.png",
+      "og_image_alt": "Harbor Table menu: raw bar, small plates, mains and pie",
+      "schema_type": "MenuItem"
+    }
+  },
+  {
+    "id": "asparagus-salad",
+    "fields": {
+      "name": "Shaved asparagus salad",
+      "slug": "asparagus-salad",
+      "description": "Saltmeadow asparagus shaved raw and blanched, with breakfast radishes, the first strawberries, mint and a lemon-yogurt dressing.",
+      "price": 16,
+      "section": "@menu-sections/small-plates",
+      "sort_order": 7,
+      "vegetarian": true,
+      "vegan": false,
+      "gluten_free": true,
+      "dairy_free": false,
+      "contains_nuts": false,
+      "contains_shellfish": false,
+      "spice_level": "none",
+      "allergy_note": "Contains dairy (yogurt dressing). Ask for olive oil and lemon instead to make it vegan.",
+      "seasonal": true,
+      "available_from": "2027-05-01",
+      "available_until": "2027-06-20",
+      "image": "media:asparagus-salad.jpg",
+      "image_alt": "Green asparagus with radishes, strawberries and herbs on a white plate",
+      "chef": "@chefs/tomas-abreu",
+      "suppliers": [
+        "@suppliers/saltmeadow-growers"
+      ]
+    },
+    "seo": {
+      "title": "Shaved asparagus salad | Harbor Table",
+      "description": "Saltmeadow asparagus with radishes, the first strawberries, mint and lemon-yogurt. On the menu from early May to late June.",
+      "og_image": "media:asparagus-salad.jpg",
+      "og_image_alt": "Green asparagus with radishes, strawberries and herbs on a white plate",
+      "schema_type": "MenuItem"
+    }
+  },
+  {
+    "id": "heirloom-tomatoes",
+    "fields": {
+      "name": "Heirloom tomatoes",
+      "slug": "heirloom-tomatoes",
+      "description": "Whatever Hollis Brook picked that morning, sliced thick with smoked salt, torn basil, shallot and good olive oil. Nothing else.",
+      "price": 15,
+      "section": "@menu-sections/small-plates",
+      "sort_order": 8,
+      "vegetarian": true,
+      "vegan": true,
+      "gluten_free": true,
+      "dairy_free": true,
+      "contains_nuts": false,
+      "contains_shellfish": false,
+      "spice_level": "none",
+      "seasonal": true,
+      "available_from": "2027-07-25",
+      "available_until": "2027-09-30",
+      "image": "media:heirloom-tomatoes.jpg",
+      "image_alt": "Heirloom tomatoes in red, yellow and purple on a wooden board",
+      "chef": "@chefs/nadia-corvell",
+      "suppliers": [
+        "@suppliers/hollis-brook-farm"
+      ]
+    },
+    "seo": {
+      "title": "Heirloom tomato salad | Harbor Table",
+      "description": "Heirloom tomatoes from Hollis Brook Farm with smoked salt, basil and olive oil. Vegan and gluten-free, late July to September.",
+      "og_image": "media:heirloom-tomatoes.jpg",
+      "og_image_alt": "Heirloom tomatoes in red, yellow and purple on a wooden board",
+      "schema_type": "MenuItem"
+    }
+  },
+  {
+    "id": "grilled-sardines",
+    "fields": {
+      "name": "Grilled sardines",
+      "slug": "grilled-sardines",
+      "description": "Whole sardines from the summer run, grilled over hardwood charcoal, with salsa verde and charred lemon.",
+      "price": 14,
+      "section": "@menu-sections/small-plates",
+      "sort_order": 9,
+      "vegetarian": false,
+      "vegan": false,
+      "gluten_free": true,
+      "dairy_free": true,
+      "contains_nuts": false,
+      "contains_shellfish": false,
+      "spice_level": "none",
+      "allergy_note": "Contains fish. Whole fish: watch for small bones. Salsa verde contains anchovy.",
+      "seasonal": true,
+      "available_from": "2027-06-15",
+      "available_until": "2027-09-15",
+      "image": "media:grilled-sardines.jpg",
+      "image_alt": "Two grilled sardines with lemon on a metal plate",
+      "pairing": "A dry rosé",
+      "chef": "@chefs/nadia-corvell"
+    },
+    "seo": {
+      "title": "Grilled sardines with salsa verde | Harbor Table",
+      "description": "Whole sardines grilled over hardwood charcoal with salsa verde and charred lemon. A summer small plate, mid June to mid September.",
+      "og_image": "media:grilled-sardines.jpg",
+      "og_image_alt": "Two grilled sardines with lemon on a metal plate",
+      "schema_type": "MenuItem"
+    }
+  },
+  {
+    "id": "seared-halibut",
+    "fields": {
+      "name": "Seared halibut",
+      "slug": "seared-halibut",
+      "description": "Line-caught halibut from the Margaret Rose, seared in browned ghee, on melted leeks and celery root purée with a little green herb oil.",
+      "price": 44,
+      "section": "@menu-sections/mains",
+      "sort_order": 1,
+      "vegetarian": false,
+      "vegan": false,
+      "gluten_free": true,
+      "dairy_free": false,
+      "contains_nuts": false,
+      "contains_shellfish": false,
+      "spice_level": "none",
+      "allergy_note": "Contains fish and dairy.",
+      "seasonal": false,
+      "image": "media:seared-halibut.jpg",
+      "image_alt": "Pan-seared white fish on green beans with herb oil",
+      "pairing": "White burgundy-style chardonnay",
+      "chef": "@chefs/nadia-corvell",
+      "suppliers": [
+        "@suppliers/margaret-rose"
+      ]
+    },
+    "seo": {
+      "title": "Seared halibut with leeks and celery root | Harbor Table",
+      "description": "Line-caught halibut from the Margaret Rose, seared in browned ghee, with melted leeks and celery root purée. Gluten-free.",
+      "og_image": "media:seared-halibut.jpg",
+      "og_image_alt": "Pan-seared white fish on green beans with herb oil",
+      "schema_type": "MenuItem"
+    }
+  },
+  {
+    "id": "seared-scallops",
+    "fields": {
+      "name": "Seared sea scallops",
+      "slug": "seared-scallops",
+      "description": "Dayboat scallops seared hard in cast iron, roasted delicata squash, sage browned ghee and toasted hazelnuts.",
+      "price": 39,
+      "section": "@menu-sections/mains",
+      "sort_order": 2,
+      "vegetarian": false,
+      "vegan": false,
+      "gluten_free": true,
+      "dairy_free": false,
+      "contains_nuts": true,
+      "contains_shellfish": true,
+      "spice_level": "none",
+      "allergy_note": "Contains shellfish, tree nuts (hazelnuts) and dairy.",
+      "seasonal": true,
+      "available_from": "2026-12-01",
+      "available_until": "2027-03-31",
+      "image": "media:seared-scallops.jpg",
+      "image_alt": "Sea scallops browning in ghee in a cast-iron pan",
+      "pairing": "An off-dry chenin blanc",
+      "chef": "@chefs/nadia-corvell",
+      "suppliers": [
+        "@suppliers/margaret-rose",
+        "@suppliers/hollis-brook-farm"
+      ]
+    },
+    "seo": {
+      "title": "Seared sea scallops with squash and hazelnuts | Harbor Table",
+      "description": "Dayboat scallops seared in cast iron with delicata squash, sage browned ghee and hazelnuts. December to March only.",
+      "og_image": "media:seared-scallops.jpg",
+      "og_image_alt": "Sea scallops browning in ghee in a cast-iron pan",
+      "schema_type": "MenuItem"
+    }
+  },
+  {
+    "id": "ghee-poached-lobster",
+    "fields": {
+      "name": "Ghee-poached lobster",
+      "slug": "ghee-poached-lobster",
+      "description": "A whole Pell Point lobster, picked and gently poached in ghee, with saffron potatoes, shaved fennel and a sauce from the shells.",
+      "price": 54,
+      "section": "@menu-sections/mains",
+      "sort_order": 3,
+      "vegetarian": false,
+      "vegan": false,
+      "gluten_free": true,
+      "dairy_free": false,
+      "contains_nuts": false,
+      "contains_shellfish": true,
+      "spice_level": "none",
+      "allergy_note": "Contains shellfish and dairy.",
+      "seasonal": false,
+      "pairing": "Champagne-method sparkling wine",
+      "chef": "@chefs/nadia-corvell",
+      "suppliers": [
+        "@suppliers/pell-point-lobster"
+      ],
+      "image": "media:lobster-tail-dinner.jpg",
+      "image_alt": "A butter-poached lobster tail with green beans and whipped potatoes"
+    },
+    "seo": {
+      "title": "Ghee-poached lobster | Harbor Table",
+      "description": "A whole Pell Point lobster, picked and poached in ghee, with saffron potatoes, fennel and a sauce made from the shells. $54.",
+      "og_image": "media:og-menu.png",
+      "og_image_alt": "Harbor Table menu: raw bar, small plates, mains and pie",
+      "schema_type": "MenuItem"
+    }
+  },
+  {
+    "id": "grilled-salmon",
+    "fields": {
+      "name": "Grilled salmon",
+      "slug": "grilled-salmon",
+      "description": "Cold-water salmon from a certified farm in the Bay of Fundy, grilled skin-side down, with crème fraîche, dill and peppers we roasted and put up in September.",
+      "price": 34,
+      "section": "@menu-sections/mains",
+      "sort_order": 4,
+      "vegetarian": false,
+      "vegan": false,
+      "gluten_free": true,
+      "dairy_free": false,
+      "contains_nuts": false,
+      "contains_shellfish": false,
+      "spice_level": "none",
+      "allergy_note": "Contains fish and dairy.",
+      "seasonal": false,
+      "image": "media:grilled-salmon.jpg",
+      "image_alt": "Grilled salmon fillet with crème fraîche and roasted peppers on a dark plate",
+      "pairing": "Pinot noir, lightly chilled",
+      "chef": "@chefs/tomas-abreu"
+    },
+    "seo": {
+      "title": "Grilled salmon with crème fraîche | Harbor Table",
+      "description": "Cold-water salmon grilled skin-side down with crème fraîche, dill and roasted peppers we put up in September. Gluten-free.",
+      "og_image": "media:grilled-salmon.jpg",
+      "og_image_alt": "Grilled salmon fillet with crème fraîche and roasted peppers on a dark plate",
+      "schema_type": "MenuItem"
+    }
+  },
+  {
+    "id": "hake-and-chips",
+    "fields": {
+      "name": "Hake and chips",
+      "slug": "hake-and-chips",
+      "description": "Day-boat hake in a lager batter, hand-cut fries, malt vinegar aioli, tartar sauce and a little cabbage slaw. Also on the bar menu.",
+      "price": 26,
+      "section": "@menu-sections/mains",
+      "sort_order": 5,
+      "vegetarian": false,
+      "vegan": false,
+      "gluten_free": false,
+      "dairy_free": true,
+      "contains_nuts": false,
+      "contains_shellfish": false,
+      "spice_level": "none",
+      "allergy_note": "Contains fish, wheat, egg (aioli and tartar sauce) and barley (batter). Cooked in a shared fryer.",
+      "seasonal": false,
+      "image": "media:fish-and-chips.jpg",
+      "image_alt": "Battered fish with thick-cut fries and tartar sauce",
+      "pairing": "A cold lager",
+      "chef": "@chefs/tomas-abreu",
+      "suppliers": [
+        "@suppliers/margaret-rose"
+      ]
+    },
+    "seo": {
+      "title": "Hake and chips | Harbor Table",
+      "description": "Day-boat hake in lager batter with hand-cut fries, malt vinegar aioli and tartar sauce. $26 in the dining room or at the bar.",
+      "og_image": "media:fish-and-chips.jpg",
+      "og_image_alt": "Battered fish with thick-cut fries and tartar sauce",
+      "schema_type": "MenuItem"
+    }
+  },
+  {
+    "id": "shellfish-linguine",
+    "fields": {
+      "name": "Shellfish linguine",
+      "slug": "shellfish-linguine",
+      "description": "Linguine made each afternoon, tossed with littlenecks, mussels, garlic, chili, white wine and a lot of parsley. Breadcrumbs on top.",
+      "price": 31,
+      "section": "@menu-sections/mains",
+      "sort_order": 6,
+      "vegetarian": false,
+      "vegan": false,
+      "gluten_free": false,
+      "dairy_free": true,
+      "contains_nuts": false,
+      "contains_shellfish": true,
+      "spice_level": "medium",
+      "allergy_note": "Contains shellfish, wheat and egg (pasta).",
+      "seasonal": false,
+      "image": "media:seafood-linguine.jpg",
+      "image_alt": "Linguine with shellfish and herbs on a white plate",
+      "pairing": "A coastal white with some salt to it",
+      "chef": "@chefs/tomas-abreu"
+    },
+    "seo": {
+      "title": "Shellfish linguine | Harbor Table",
+      "description": "Fresh linguine with littlenecks, mussels, garlic, chili, white wine and parsley, finished with breadcrumbs. $31.",
+      "og_image": "media:seafood-linguine.jpg",
+      "og_image_alt": "Linguine with shellfish and herbs on a white plate",
+      "schema_type": "MenuItem"
+    }
+  },
+  {
+    "id": "mushroom-pappardelle",
+    "fields": {
+      "name": "Mushroom pappardelle",
+      "slug": "mushroom-pappardelle",
+      "description": "Wide ribbons of fresh pasta with hen-of-the-woods and oyster mushrooms, lacinato kale, browned ghee and aged sheep's-milk cheese.",
+      "price": 27,
+      "section": "@menu-sections/mains",
+      "sort_order": 7,
+      "vegetarian": true,
+      "vegan": false,
+      "gluten_free": false,
+      "dairy_free": false,
+      "contains_nuts": false,
+      "contains_shellfish": false,
+      "spice_level": "none",
+      "allergy_note": "Contains wheat, egg and dairy.",
+      "seasonal": false,
+      "image": "media:mushroom-pappardelle.jpg",
+      "image_alt": "Wide ribbons of pasta with mushrooms, greens and grated cheese",
+      "pairing": "Nebbiolo or a light red",
+      "chef": "@chefs/tomas-abreu"
+    },
+    "seo": {
+      "title": "Mushroom pappardelle | Harbor Table",
+      "description": "Fresh pappardelle with hen-of-the-woods and oyster mushrooms, kale, browned ghee and sheep's-milk cheese. Vegetarian, $27.",
+      "og_image": "media:mushroom-pappardelle.jpg",
+      "og_image_alt": "Wide ribbons of pasta with mushrooms, greens and grated cheese",
+      "schema_type": "MenuItem"
+    }
+  },
+  {
+    "id": "market-vegetable-plate",
+    "fields": {
+      "name": "Market vegetable plate",
+      "slug": "market-vegetable-plate",
+      "description": "What the farms brought that week, cooked four ways: roasted roots, charred alliums, beet hummus and warm farro with carrot-top salsa verde and smoked almonds.",
+      "price": 25,
+      "section": "@menu-sections/mains",
+      "sort_order": 8,
+      "vegetarian": true,
+      "vegan": true,
+      "gluten_free": false,
+      "dairy_free": true,
+      "contains_nuts": true,
+      "contains_shellfish": false,
+      "spice_level": "none",
+      "allergy_note": "Contains tree nuts (almonds), sesame (hummus) and wheat (farro).",
+      "seasonal": false,
+      "image": "media:market-vegetables.jpg",
+      "image_alt": "Beets, carrots, garlic and spring onions in market crates, as they arrive from the farm",
+      "chef": "@chefs/tomas-abreu",
+      "suppliers": [
+        "@suppliers/saltmeadow-growers",
+        "@suppliers/hollis-brook-farm"
+      ]
+    },
+    "seo": {
+      "title": "Market vegetable plate (vegan) | Harbor Table",
+      "description": "Our vegan main: roasted roots, charred alliums, beet hummus and farro with carrot-top salsa verde and smoked almonds. $25.",
+      "og_image": "media:market-vegetables.jpg",
+      "og_image_alt": "Beets, carrots, garlic and spring onions in market crates, as they arrive from the farm",
+      "schema_type": "MenuItem"
+    }
+  },
+  {
+    "id": "lemon-meringue-pie",
+    "fields": {
+      "name": "Lemon meringue pie",
+      "slug": "lemon-meringue-pie",
+      "description": "A tall, sharp lemon curd in an flaky pastry crust under a toasted Swiss meringue. Wren's aunt's recipe, with more lemon.",
+      "price": 12,
+      "section": "@menu-sections/desserts",
+      "sort_order": 1,
+      "vegetarian": true,
+      "vegan": false,
+      "gluten_free": false,
+      "dairy_free": false,
+      "contains_nuts": false,
+      "contains_shellfish": false,
+      "spice_level": "none",
+      "allergy_note": "Contains wheat, egg and dairy.",
+      "seasonal": false,
+      "image": "media:lemon-meringue-pie.jpg",
+      "image_alt": "Lemon meringue pie with toasted peaks next to a bowl of lemons",
+      "pairing": "Late-harvest riesling",
+      "chef": "@chefs/wren-haldane"
+    },
+    "seo": {
+      "title": "Lemon meringue pie | Harbor Table",
+      "description": "Sharp lemon curd in an flaky pastry crust under toasted Swiss meringue, from pastry chef Wren Haldane. $12 a slice.",
+      "og_image": "media:lemon-meringue-pie.jpg",
+      "og_image_alt": "Lemon meringue pie with toasted peaks next to a bowl of lemons",
+      "schema_type": "MenuItem"
+    }
+  },
+  {
+    "id": "dark-chocolate-cake",
+    "fields": {
+      "name": "Dark chocolate cake",
+      "slug": "dark-chocolate-cake",
+      "description": "Three layers of dark chocolate cake with whipped crème fraîche between them and a salted caramel glaze. Big enough to share.",
+      "price": 13,
+      "section": "@menu-sections/desserts",
+      "sort_order": 2,
+      "vegetarian": true,
+      "vegan": false,
+      "gluten_free": false,
+      "dairy_free": false,
+      "contains_nuts": false,
+      "contains_shellfish": false,
+      "spice_level": "none",
+      "allergy_note": "Contains wheat, egg and dairy. Made in a kitchen that uses nuts.",
+      "seasonal": false,
+      "image": "media:chocolate-cake.jpg",
+      "image_alt": "A slice of dark chocolate layer cake on a white plate",
+      "pairing": "A glass of tawny port",
+      "chef": "@chefs/wren-haldane"
+    },
+    "seo": {
+      "title": "Dark chocolate layer cake | Harbor Table",
+      "description": "Three layers of dark chocolate cake with whipped crème fraîche and salted caramel glaze. Big enough for two. $13.",
+      "og_image": "media:chocolate-cake.jpg",
+      "og_image_alt": "A slice of dark chocolate layer cake on a white plate",
+      "schema_type": "MenuItem"
+    }
+  },
+  {
+    "id": "wild-blueberry-tart",
+    "fields": {
+      "name": "Wild blueberry tart",
+      "slug": "wild-blueberry-tart",
+      "description": "Small wild blueberries from the barrens up the coast, barely cooked, in a vanilla custard tart with a little lemon zest.",
+      "price": 13,
+      "section": "@menu-sections/desserts",
+      "sort_order": 3,
+      "vegetarian": true,
+      "vegan": false,
+      "gluten_free": false,
+      "dairy_free": false,
+      "contains_nuts": false,
+      "contains_shellfish": false,
+      "spice_level": "none",
+      "allergy_note": "Contains wheat, egg and dairy.",
+      "seasonal": true,
+      "available_from": "2027-08-01",
+      "available_until": "2027-09-30",
+      "image": "media:blueberry-tart.jpg",
+      "image_alt": "A small tart heaped with blueberries and dusted with sugar",
+      "chef": "@chefs/wren-haldane"
+    },
+    "seo": {
+      "title": "Wild blueberry tart | Harbor Table",
+      "description": "Wild blueberries from the barrens up the coast in a vanilla custard tart. On the dessert menu in August and September.",
+      "og_image": "media:blueberry-tart.jpg",
+      "og_image_alt": "A small tart heaped with blueberries and dusted with sugar",
+      "schema_type": "MenuItem"
+    }
+  },
+  {
+    "id": "sorbet-trio",
+    "fields": {
+      "name": "Sorbet trio",
+      "slug": "sorbet-trio",
+      "description": "Three small scoops made this week. This winter: cranberry-orange, pear and a dark chocolate sorbet made with cocoa and water, no dairy.",
+      "price": 9,
+      "section": "@menu-sections/desserts",
+      "sort_order": 4,
+      "vegetarian": true,
+      "vegan": true,
+      "gluten_free": true,
+      "dairy_free": true,
+      "contains_nuts": false,
+      "contains_shellfish": false,
+      "spice_level": "none",
+      "seasonal": false,
+      "chef": "@chefs/wren-haldane",
+      "image": "media:sorbet-glass.jpg",
+      "image_alt": "A scoop of bright red sorbet in a stemmed glass on a wooden bar"
+    },
+    "seo": {
+      "title": "Sorbet trio (vegan) | Harbor Table",
+      "description": "Three sorbets made this week, always vegan and gluten-free. This winter: cranberry-orange, pear and dark chocolate. $9.",
+      "og_image": "media:og-menu.png",
+      "og_image_alt": "Harbor Table menu: raw bar, small plates, mains and pie",
+      "schema_type": "MenuItem"
+    }
+  },
+  {
+    "id": "asparagus-fried-egg",
+    "fields": {
+      "name": "Asparagus and a fried egg",
+      "slug": "asparagus-fried-egg",
+      "description": "Saltmeadow asparagus and a Saltmeadow egg fried in olive oil, with ground cherries, herb salad and toasted sourdough crumbs.",
+      "price": 17,
+      "section": "@menu-sections/brunch",
+      "sort_order": 1,
+      "vegetarian": true,
+      "vegan": false,
+      "gluten_free": false,
+      "dairy_free": false,
+      "contains_nuts": false,
+      "contains_shellfish": false,
+      "spice_level": "none",
+      "allergy_note": "Contains egg and wheat (crumbs). Ask for it without crumbs to make it gluten-free.",
+      "seasonal": true,
+      "available_from": "2027-05-01",
+      "available_until": "2027-06-20",
+      "image": "media:asparagus-egg.jpg",
+      "image_alt": "Asparagus spears with a fried egg and ground cherries",
+      "chef": "@chefs/owen-pell",
+      "suppliers": [
+        "@suppliers/saltmeadow-growers"
+      ]
+    },
+    "seo": {
+      "title": "Asparagus and a fried egg (brunch) | Harbor Table",
+      "description": "Saltmeadow asparagus and a fried egg from the same farm, with ground cherries and herb salad. Sunday brunch, May and June.",
+      "og_image": "media:asparagus-egg.jpg",
+      "og_image_alt": "Asparagus spears with a fried egg and ground cherries",
+      "schema_type": "MenuItem"
+    }
+  },
+  {
+    "id": "crab-cake-benedict",
+    "fields": {
+      "name": "Crab cake benedict",
+      "slug": "crab-cake-benedict",
+      "description": "Two Jonah crab cakes on toasted sourdough with poached eggs, lemon hollandaise and a pile of dressed greens.",
+      "price": 24,
+      "section": "@menu-sections/brunch",
+      "sort_order": 2,
+      "vegetarian": false,
+      "vegan": false,
+      "gluten_free": false,
+      "dairy_free": false,
+      "contains_nuts": false,
+      "contains_shellfish": true,
+      "spice_level": "none",
+      "allergy_note": "Contains shellfish, egg, wheat and dairy.",
+      "seasonal": false,
+      "chef": "@chefs/owen-pell",
+      "suppliers": [
+        "@suppliers/pell-point-lobster"
+      ],
+      "image": "media:crab-cakes-benedict.jpg",
+      "image_alt": "Two crab cakes benedict under lemon hollandaise with crisp potatoes and an orange slice"
+    },
+    "seo": {
+      "title": "Crab cake benedict (Sunday brunch) | Harbor Table",
+      "description": "Two Jonah crab cakes on toasted sourdough with poached eggs and lemon hollandaise. Sunday brunch, 10 am to 2 pm. $24.",
+      "og_image": "media:og-menu.png",
+      "og_image_alt": "Harbor Table menu: raw bar, small plates, mains and pie",
+      "schema_type": "MenuItem"
+    }
+  },
+  {
+    "id": "smoked-fish-hash",
+    "fields": {
+      "name": "Smoked fish hash",
+      "slug": "smoked-fish-hash",
+      "description": "Our apple-wood smoked haddock with crisp potatoes, onions and dill, two eggs any way and a spoon of horseradish cream.",
+      "price": 19,
+      "section": "@menu-sections/brunch",
+      "sort_order": 3,
+      "vegetarian": false,
+      "vegan": false,
+      "gluten_free": true,
+      "dairy_free": false,
+      "contains_nuts": false,
+      "contains_shellfish": false,
+      "spice_level": "none",
+      "allergy_note": "Contains fish, egg and dairy.",
+      "seasonal": false,
+      "chef": "@chefs/owen-pell",
+      "suppliers": [
+        "@suppliers/margaret-rose"
+      ],
+      "image": "media:skillet-hash.jpg",
+      "image_alt": "Smoked fish hash in a cast-iron skillet with crisp potatoes, greens and egg"
+    },
+    "seo": {
+      "title": "Smoked fish hash (Sunday brunch) | Harbor Table",
+      "description": "Apple-wood smoked haddock with crisp potatoes, onions and dill, two eggs and horseradish cream. Gluten-free brunch, $19.",
+      "og_image": "media:og-menu.png",
+      "og_image_alt": "Harbor Table menu: raw bar, small plates, mains and pie",
+      "schema_type": "MenuItem"
+    }
+  },
+  {
+    "id": "fog-bell",
+    "fields": {
+      "name": "Fog Bell",
+      "slug": "fog-bell",
+      "description": "Our house gin and tonic: local dry gin, rosemary-lemon tonic syrup we make here, soda and a long lemon peel, over one big piece of ice.",
+      "price": 14,
+      "section": "@menu-sections/bar",
+      "sort_order": 1,
+      "vegetarian": true,
+      "vegan": true,
+      "gluten_free": true,
+      "dairy_free": true,
+      "contains_nuts": false,
+      "contains_shellfish": false,
+      "spice_level": "none",
+      "allergy_note": "Contains alcohol. Ask for the zero-proof version with a non-alcoholic botanical spirit.",
+      "seasonal": false,
+      "image": "media:gin-cocktail.jpg",
+      "image_alt": "A clear highball cocktail in a balloon glass with lemon peel and ice"
+    },
+    "seo": {
+      "title": "Fog Bell, our house gin and tonic | Harbor Table",
+      "description": "Dry gin, house rosemary-lemon tonic syrup and soda over one big piece of ice. The Harbor Table house cocktail, $14.",
+      "og_image": "media:gin-cocktail.jpg",
+      "og_image_alt": "A clear highball cocktail in a balloon glass with lemon peel and ice",
+      "schema_type": "MenuItem"
+    }
+  },
+  {
+    "id": "low-tide",
+    "fields": {
+      "name": "Low Tide (zero proof)",
+      "slug": "low-tide",
+      "description": "Cranberry and rosemary shrub, blood orange, a little ginger and soda. Built with the same care as the cocktails, and nothing in it to slow you down.",
+      "price": 9,
+      "section": "@menu-sections/bar",
+      "sort_order": 2,
+      "vegetarian": true,
+      "vegan": true,
+      "gluten_free": true,
+      "dairy_free": true,
+      "contains_nuts": false,
+      "contains_shellfish": false,
+      "spice_level": "none",
+      "seasonal": false,
+      "image": "media:red-cocktail.jpg",
+      "image_alt": "A deep red cocktail over ice with a blood orange wheel"
+    },
+    "seo": {
+      "title": "Low Tide, a zero-proof cranberry drink | Harbor Table",
+      "description": "Cranberry-rosemary shrub, blood orange, ginger and soda. Our most popular zero-proof drink, $9 at the bar or the table.",
+      "og_image": "media:red-cocktail.jpg",
+      "og_image_alt": "A deep red cocktail over ice with a blood orange wheel",
+      "schema_type": "MenuItem"
+    }
+  }
+]

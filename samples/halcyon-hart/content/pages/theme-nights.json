@@ -1,0 +1,41 @@
+{
+  "page_type": "landing-page",
+  "title": "Theme nights",
+  "fields": {
+    "headline": "Theme nights",
+    "subheadline": "Yacht rock, disco, the 80s and 90s, and house: four sets with a story, for venues and private parties.",
+    "hero_image": "media:theme-disco.jpg",
+    "hero_image_alt": "Illustration of a mirror ball scattering pink and gold light",
+    "sections": [
+      {
+        "type": "theme_nights",
+        "fields": {
+          "heading": "Pick a night",
+          "nights": [
+            "@theme-nights/yacht-rock",
+            "@theme-nights/disco",
+            "@theme-nights/eighties-nineties",
+            "@theme-nights/house"
+          ]
+        }
+      },
+      {
+        "type": "cta_banner",
+        "fields": {
+          "heading": "Want a theme night at your venue?",
+          "text": "Venues book theme nights as a series. Ask about dates.",
+          "button_label": "Book a date",
+          "button_url": "/booking",
+          "background": "primary"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Theme nights | Halcyon Hart",
+    "description": "Halcyon Hart theme nights: yacht rock, disco, 80s and 90s, and house. Each comes with a sample mix and can be booked for venues and parties.",
+    "og_image": "media:og-theme-nights.png",
+    "og_image_alt": "Halcyon Hart theme nights",
+    "schema_type": "CollectionPage"
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "page_type": "case-study",
+  "status": "published",
+  "published_at": "2026-11-10T09:00:00.000Z",
+  "title": "A design system four product teams adopted",
+  "fields": {
+    "client": "Quarrylane Analytics",
+    "client_industry": "B2B technology",
+    "year": 2026,
+    "headline": "A design system four product teams actually adopted",
+    "summary": "Quarrylane makes data pipeline software for logistics companies. Four product teams had built four slightly different interfaces. We built a design system with their engineers and rolled it out one team at a time.",
+    "cover_image": "media:server-racks.jpg",
+    "cover_image_alt": "Rows of server racks lit in blue",
+    "services": [
+      "@services/design-systems",
+      "@services/product-design"
+    ],
+    "team": [
+      "@team/leo-brandt",
+      "@team/jonah-feld",
+      "@team/wes-okafor",
+      "@team/sunniva-hale"
+    ],
+    "challenge": "<p>Our interface inventory found 46 colours, 14 button styles and three date pickers across Quarrylane’s products. A previous design system existed as a design file that engineers never opened. Each team had good reasons for its own choices, and none wanted to stop shipping for a migration.</p>",
+    "approach": "<p>We started with the engineers, not the designers. Wes and Leo paired with a lead engineer from each team to agree what the system would cover: tokens for colour, type, spacing and motion, plus the 22 components that made up 80 percent of their screens. Everything else stayed out of scope.</p>\n<p>Every component shipped in code and in the design file at the same time, with documentation built from real Quarrylane screens. We migrated the pipelines team first, fixed the 31 issues they raised, and only then moved to the next team. Sunniva wrote the content guidelines (error messages, empty states, number formats) alongside the components.</p>",
+    "outcome": "<p>All four teams were on the system within five months. Accessibility issues found in audits dropped sharply, and new screens now take days rather than weeks to design and build. Quarrylane hired a design system lead to own it after our engagement ended.</p>",
+    "results": [
+      {
+        "metric": "4 of 4",
+        "label": "product teams on the system",
+        "context": "Within five months, with no team pausing feature work."
+      },
+      {
+        "metric": "46 → 12",
+        "label": "colours in use",
+        "context": "Replaced with tokens; the remaining twelve all pass contrast checks."
+      },
+      {
+        "metric": "−70%",
+        "label": "accessibility issues in audit",
+        "context": "Comparing the same 40 screens before and after migration."
+      }
+    ],
+    "gallery": [
+      "media:quarrylane-components.png",
+      "media:quarrylane-identity.png",
+      "media:quarrylane-dashboard.png",
+      "media:quarrylane-tokens.png"
+    ],
+    "gallery_alt": [
+      "Quarrylane component library sheet with buttons, inputs, status pills, a table and a bar chart card",
+      "Quarrylane identity sheet with the three-bar logo, indigo and mint swatches and Grotesk type",
+      "Quarrylane pipeline health dashboard mockup with healthy, delayed and failing counts and a line chart",
+      "Quarrylane design tokens sheet showing indigo and mint colour scales, spacing steps and type scale"
+    ],
+    "deliverables": [
+      "Interface inventory",
+      "Design tokens",
+      "22 core components in code and design",
+      "Documentation site",
+      "Content guidelines",
+      "Migration plan and contribution model"
+    ],
+    "testimonial": "@testimonials/farah-iqbal",
+    "project_url": "https://quarrylane.example",
+    "duration_weeks": 20,
+    "next_case_study": "@page/fenwick-mutual-rebrand"
+  },
+  "seo": {
+    "title": "Quarrylane design system: case study | Northlight",
+    "description": "How we built a design system with Quarrylane’s engineers and migrated four product teams in five months without pausing feature work.",
+    "og_image": "media:og-work-quarrylane.png",
+    "og_image_alt": "Quarrylane Analytics case study: A design system four product teams actually adopted",
+    "schema_type": "CreativeWork",
+    "answer": "Northlight built a design system for Quarrylane Analytics with its engineers: tokens plus 22 components covering 80 percent of screens, shipped in code and design together with documentation from real screens. We migrated one team at a time, fixing issues before moving on. All four teams adopted it in five months, and audited accessibility issues fell 70 percent.",
+    "focus_keyword": "quarrylane analytics"
+  }
+}

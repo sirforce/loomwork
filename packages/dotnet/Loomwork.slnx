@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Loomwork.Client/Loomwork.Client.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Loomwork.Client.Tests/Loomwork.Client.Tests.csproj" />
+  </Folder>
+</Solution>

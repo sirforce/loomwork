@@ -1,0 +1,70 @@
+{
+  "page_type": "landing-page",
+  "title": "Customers",
+  "fields": {
+    "headline": "Shift teams that run on Relay",
+    "subheadline": "Clinics, kitchens, stores, warehouses, care homes and pools. Different work, the same weekly problem: the right people on the right shifts, without the Thursday-night phone calls.",
+    "hero_image": "media:kitchen-open.jpg",
+    "hero_image_alt": "An open restaurant kitchen with a chalkboard menu above the counter",
+    "primary_cta_label": "Start free",
+    "primary_cta_url": "https://app.relayshifts.example/signup",
+    "secondary_cta_label": "Book a demo",
+    "secondary_cta_url": "/book-a-demo",
+    "sections": [
+      {
+        "type": "logo_strip",
+        "fields": {
+          "heading": "A few of the 2,300 teams using Relay",
+          "customers": ["@customers/larkspur-family-clinics", "@customers/copper-kettle-kitchens", "@customers/northgate-fulfillment", "@customers/juniper-and-lane", "@customers/brightwater-senior-living", "@customers/saltmarsh-aquatic-center"]
+        }
+      },
+      {
+        "type": "stats",
+        "fields": {
+          "heading": "Results our customers measured",
+          "items": [
+            { "value": "6 h → 50 min", "label": "weekly scheduling time at Larkspur Family Clinics" },
+            { "value": "41%", "label": "fewer short-staffed shifts at Copper Kettle Kitchens" },
+            { "value": "23%", "label": "less peak-season overtime at Northgate Fulfillment" },
+            { "value": "38%", "label": "fewer agency hours at Brightwater Senior Living" }
+          ]
+        }
+      },
+      {
+        "type": "testimonial_list",
+        "fields": {
+          "heading": "In their words",
+          "intro": "Every quote is from the person who builds the schedule.",
+          "customers": ["@customers/larkspur-family-clinics", "@customers/copper-kettle-kitchens", "@customers/northgate-fulfillment", "@customers/juniper-and-lane", "@customers/brightwater-senior-living", "@customers/saltmarsh-aquatic-center"]
+        }
+      },
+      {
+        "type": "gallery",
+        "fields": {
+          "heading": "Where Relay schedules are worked",
+          "images": ["media:hospital-corridor.jpg", "media:clinic-hallway.jpg", "media:kitchen-line.jpg", "media:warehouse-aisle.jpg", "media:clothing-hangers.jpg", "media:cafe-counter.jpg"],
+          "images_alt": ["Sunlit hospital corridor with a staff member pushing a cleaning cart past tall windows", "Clinic hallway with tiled floor, closed doors and an anatomy poster on the wall", "Chefs working the line in a restaurant kitchen under hanging pendant lamps", "Warehouse aisle between tall pallet racks stacked with cardboard boxes", "Row of wooden hangers holding navy striped garments on a shop rail", "Café counter with pastries under glass domes and a wicker basket of cups"],
+          "caption": "Clinics, kitchens, warehouses, stores and cafés."
+        }
+      },
+      {
+        "type": "cta_banner",
+        "fields": {
+          "heading": "Want to talk to a team like yours?",
+          "text": "We can introduce you to a Relay customer in your industry who's happy to share how they set things up.",
+          "button_label": "Ask for a reference",
+          "button_url": "/contact",
+          "background": "accent"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Customers: shift teams that run on Relay",
+    "description": "How clinics, restaurants, stores, warehouses, care homes and pools use Relay to cut scheduling time, short-staffed shifts and overtime.",
+    "og_image": "media:og-customers.png",
+    "og_image_alt": "Relay customers: shift teams that run on Relay",
+    "twitter_card": "summary_large_image",
+    "schema_type": "CollectionPage"
+  }
+}

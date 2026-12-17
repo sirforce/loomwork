@@ -1,0 +1,163 @@
+[
+  {
+    "id": "coffee",
+    "fields": {
+      "name": "Ember & Oak Coffee",
+      "slug": "coffee",
+      "url": "https://coffee.loomwork.link",
+      "framework": "@frameworks/nextjs",
+      "sample_set": "ember-and-oak",
+      "summary": "A specialty roaster with three cafés: a shop with a cart and test checkout, brew guides, café locations with opening hours, a journal and French translations.",
+      "features_shown": "Shop, cart and hosted checkout in test mode\nProducts with prices and structured data\nHow-to brew guides (HowTo JSON-LD)\nLocations with opening hours\nEnglish and French\nContact form with Turnstile",
+      "screenshot": "media:demo-coffee.jpg",
+      "screenshot_alt": "Screenshot of the Ember & Oak Coffee demo home page: hero, coffees and brew guides",
+      "source_url": "https://github.com/sirforce/loomwork/tree/main/starters/nextjs",
+      "sort_order": 10
+    },
+    "seo": {
+      "title": "Ember & Oak Coffee demo | Loomwork",
+      "description": "Ember & Oak Coffee is a fictional business: a live demo of Loomwork with the Next.js starter.",
+      "og_image": "media:demo-coffee.jpg",
+      "og_image_alt": "Screenshot of the Ember & Oak Coffee demo home page: hero, coffees and brew guides",
+      "schema_type": "WebSite"
+    }
+  },
+  {
+    "id": "travel",
+    "fields": {
+      "name": "Wayfarer Journal",
+      "slug": "travel",
+      "url": "https://travel.loomwork.link",
+      "framework": "@frameworks/astro",
+      "sample_set": "wayfarer-journal",
+      "summary": "A travel magazine: long-form photo stories, destinations with maps and galleries, and day-by-day itineraries.",
+      "features_shown": "Long-form stories with galleries\nDestinations with coordinates\nItineraries built from repeaters\nFour authors with profile pages",
+      "screenshot": "media:demo-travel.png",
+      "screenshot_alt": "Wayfarer Journal share card: a fictional travel magazine",
+      "source_url": "https://github.com/sirforce/loomwork/tree/main/starters/astro",
+      "sort_order": 20
+    },
+    "seo": {
+      "title": "Wayfarer Journal demo | Loomwork",
+      "description": "Wayfarer Journal is a fictional business: a live demo of Loomwork with the Astro starter.",
+      "og_image": "media:demo-travel.png",
+      "og_image_alt": "Wayfarer Journal share card: a fictional travel magazine",
+      "schema_type": "WebSite"
+    }
+  },
+  {
+    "id": "restaurant",
+    "fields": {
+      "name": "Harbor Table",
+      "slug": "restaurant",
+      "url": "https://restaurant.loomwork.link",
+      "framework": "@frameworks/nuxt",
+      "sample_set": "harbor-table",
+      "summary": "A waterfront restaurant: a menu with dietary flags, events, chefs, seasonal specials and a catering inquiry form.",
+      "features_shown": "Menu with dietary flags\nEvents (Event JSON-LD)\nOpening hours (Restaurant JSON-LD)\nA multi-step catering form with a calculated estimate",
+      "screenshot": "media:demo-restaurant.png",
+      "screenshot_alt": "Harbor Table share card: a fictional waterfront restaurant",
+      "source_url": "https://github.com/sirforce/loomwork/tree/main/starters/nuxt",
+      "sort_order": 30
+    },
+    "seo": {
+      "title": "Harbor Table demo | Loomwork",
+      "description": "Harbor Table is a fictional business: a live demo of Loomwork with the Nuxt starter.",
+      "og_image": "media:demo-restaurant.png",
+      "og_image_alt": "Harbor Table share card: a fictional waterfront restaurant",
+      "schema_type": "WebSite"
+    }
+  },
+  {
+    "id": "saas",
+    "fields": {
+      "name": "Relay",
+      "slug": "saas",
+      "url": "https://saas.loomwork.link",
+      "framework": "@frameworks/sveltekit",
+      "sample_set": "relay",
+      "summary": "A team-scheduling app: features, pricing plans, a changelog, how-to guides, customer stories and a comparison page.",
+      "features_shown": "Features and pricing plans\nA changelog collection\nHow-to guides with steps\nCustomer stories",
+      "screenshot": "media:demo-saas.png",
+      "screenshot_alt": "Relay share card: a fictional team-scheduling app",
+      "source_url": "https://github.com/sirforce/loomwork/tree/main/starters/sveltekit",
+      "sort_order": 40
+    },
+    "seo": {
+      "title": "Relay demo | Loomwork",
+      "description": "Relay is a fictional business: a live demo of Loomwork with the SvelteKit starter.",
+      "og_image": "media:demo-saas.png",
+      "og_image_alt": "Relay share card: a fictional team-scheduling app",
+      "schema_type": "WebSite"
+    }
+  },
+  {
+    "id": "agency",
+    "fields": {
+      "name": "Northlight Studio",
+      "slug": "agency",
+      "url": "https://agency.loomwork.link",
+      "framework": "@frameworks/aspnetcore",
+      "sample_set": "northlight-studio",
+      "summary": "A design agency: case studies with galleries and results, services, team, testimonials, careers and a project brief form.",
+      "features_shown": "Case studies with galleries\nServices and team pages\nCareers listings\nA project brief form with a review step",
+      "screenshot": "media:demo-agency.png",
+      "screenshot_alt": "Northlight Studio share card: a fictional design studio",
+      "source_url": "https://github.com/sirforce/loomwork/tree/main/starters/aspnetcore",
+      "sort_order": 50
+    },
+    "seo": {
+      "title": "Northlight Studio demo | Loomwork",
+      "description": "Northlight Studio is a fictional business: a live demo of Loomwork with the ASP.NET Core starter.",
+      "og_image": "media:demo-agency.png",
+      "og_image_alt": "Northlight Studio share card: a fictional design studio",
+      "schema_type": "WebSite"
+    }
+  },
+  {
+    "id": "dj",
+    "fields": {
+      "name": "Halcyon Hart",
+      "slug": "dj",
+      "url": "https://dj.loomwork.link",
+      "framework": "@frameworks/sveltekit",
+      "sample_set": "halcyon-hart",
+      "summary": "An event DJ: a video hero, a mix player that keeps playing across pages, streaming embeds, an events calendar, packages and a booking form.",
+      "features_shown": "Full-bleed video hero with a reduced-motion poster\nPersistent mix player with waveform and Media Session\nSpotify and Mixcloud embeds, loaded after consent\nEvents calendar with Event JSON-LD and .ics\nPackages with prices and a booking form with a branching pipeline\nPress kit download",
+      "screenshot": "media:demo-dj.png",
+      "screenshot_alt": "Halcyon Hart demo card: a fictional event DJ on SvelteKit",
+      "source_url": "https://github.com/sirforce/loomwork/tree/main/starters/sveltekit",
+      "sort_order": 60
+    },
+    "seo": {
+      "title": "Halcyon Hart demo | Loomwork",
+      "description": "Halcyon Hart is a fictional event DJ: a live demo of Loomwork with the SvelteKit starter, video hero, mix player and bookings.",
+      "og_image": "media:demo-dj.png",
+      "og_image_alt": "Halcyon Hart demo card",
+      "schema_type": "WebSite"
+    }
+  },
+  {
+    "id": "launch",
+    "fields": {
+      "name": "Volta One",
+      "slug": "launch",
+      "url": "https://launch.loomwork.link",
+      "framework": "@frameworks/astro",
+      "sample_set": "volta",
+      "summary": "A product launch for an electric bike: parallax and scroll-driven animation, an exploded view, a 360° spin and a colour switcher wired to pre-orders.",
+      "features_shown": "Parallax hero and scroll-driven animation\nExploded view of the bike, layer by layer\n360° spin scrubbed by scroll\nColour switcher wired to the commerce catalog\nPre-orders through the test checkout",
+      "screenshot": "media:demo-launch.png",
+      "screenshot_alt": "Volta One demo card: a fictional e-bike launch on Astro",
+      "source_url": "https://github.com/sirforce/loomwork/tree/main/starters/astro",
+      "sort_order": 70
+    },
+    "seo": {
+      "title": "Volta One demo | Loomwork",
+      "description": "Volta One is a fictional electric bike: a live Loomwork demo on Astro with parallax, scroll-driven animation and pre-orders.",
+      "og_image": "media:demo-launch.png",
+      "og_image_alt": "Volta One demo card",
+      "schema_type": "WebSite"
+    }
+  }
+]

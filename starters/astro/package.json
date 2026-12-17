@@ -1,0 +1,49 @@
+{
+  "name": "@loomwork/starter-astro",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Loomwork starter: Astro static site with SEO from the API, rebuild-on-webhook, and an optional Node adapter for preview and revalidation.",
+  "type": "module",
+  "scripts": {
+    "predev": "pnpm --filter @loomwork/client --filter @loomwork/forms build && node scripts/fonts.mjs",
+    "dev": "astro dev --port 4101",
+    "prebuild": "pnpm --filter @loomwork/client --filter @loomwork/forms build && node scripts/fonts.mjs",
+    "build": "astro build",
+    "preview": "astro preview --port 4101",
+    "start": "PORT=4101 node ./dist/server/entry.mjs",
+    "test": "vitest run",
+    "test:smoke": "node --test tests/smoke/*.test.mjs",
+    "typecheck": "astro sync && tsc --noEmit",
+    "screenshots": "node scripts/screenshots.mjs"
+  },
+  "dependencies": {
+    "@astrojs/node": "^10.1.4",
+    "@fontsource/anton": "^5.3.1",
+    "@fontsource/archivo": "^5.3.1",
+    "@fontsource/bebas-neue": "^5.3.1",
+    "@fontsource/cormorant-garamond": "^5.3.1",
+    "@fontsource/dm-sans": "^5.3.1",
+    "@fontsource/dm-serif-display": "^5.3.1",
+    "@fontsource/fraunces": "^5.3.2",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
+    "@fontsource/inter": "^5.3.2",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@fontsource/oswald": "^5.3.1",
+    "@fontsource/playfair-display": "^5.3.1",
+    "@fontsource/sora": "^5.3.1",
+    "@fontsource/source-serif-4": "^5.3.2",
+    "@fontsource/space-grotesk": "^5.3.1",
+    "@fontsource/syne": "^5.3.1",
+    "@loomwork/client": "workspace:*",
+    "@loomwork/forms": "workspace:*",
+    "astro": "^6.4.8",
+    "posthog-js": "^1.465.1",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.3",
+    "vitest": "^4.1.12"
+  }
+}

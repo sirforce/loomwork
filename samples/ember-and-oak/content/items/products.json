@@ -1,0 +1,1788 @@
+[
+  {
+    "id": "guji-highlands",
+    "fields": {
+      "name": "Guji Highlands",
+      "slug": "guji-highlands",
+      "summary": "A washed Ethiopian coffee from the Uraga district with jasmine, bergamot and white peach. Light, clear and very sweet as it cools.",
+      "description": "<p>Odaa Hills is a washing station in the Uraga district of Guji, fed by about 650 smallholders who each farm less than two hectares. Cherries are floated, pulped the same day, fermented underwater for 36 to 48 hours and dried on raised beds for twelve days.</p><p>We roast it light and stop development early to keep the florals. Brew it as pour-over at 1:16 and let it cool a few minutes: the peach and bergamot get louder as the cup drops below 60 °C.</p>",
+      "kind": "single-origin",
+      "origin_country": "Ethiopia",
+      "region": "Guji, Uraga",
+      "producer": "Odaa Hills washing station (about 650 smallholders)",
+      "process": "washed",
+      "varietals": "74110 and 74112 heirloom landraces",
+      "altitude_m": 2150,
+      "roast_level": "light",
+      "tasting_notes": [
+        "jasmine",
+        "bergamot",
+        "white peach"
+      ],
+      "best_for": "filter",
+      "price": 21,
+      "bag_grams": 340,
+      "sku": "EO-ETH-GUJ",
+      "in_stock": true,
+      "featured": true,
+      "harvest_date": "2025-12-15",
+      "image": "media:bag-guji-highlands.png",
+      "image_alt": "A 340 g bag of Ember & Oak Guji Highlands with a light roast label and tasting notes of jasmine, bergamot, white peach",
+      "gallery": [
+        "media:beans-closeup.jpg",
+        "media:drying-beds.jpg",
+        "media:green-beans-sorting.jpg"
+      ],
+      "gallery_alt": [
+        "Close-up of medium-dark roasted coffee beans",
+        "Coffee drying on raised wooden beds under a sliding glass cover",
+        "A hand sorting unroasted coffee beans in a wide basket"
+      ],
+      "related": [
+        "@products/nyeri-kiamuthi",
+        "@products/boquete-gesha",
+        "@products/tarrazu-quebrada-alta"
+      ],
+      "brew_guides": [
+        "@page/pour-over",
+        "@page/inverted-press"
+      ],
+      "status": "active",
+      "category": "@product-categories/single-origin",
+      "variants": [
+        {
+          "sku": "EO-ETH-GUJ-340-WB",
+          "title": "340 g / Whole bean",
+          "options": [
+            {
+              "name": "size",
+              "value": "340 g"
+            },
+            {
+              "name": "grind",
+              "value": "Whole bean"
+            }
+          ],
+          "price": 2100,
+          "currency": "USD",
+          "stock": 40,
+          "weight_grams": 340
+        },
+        {
+          "sku": "EO-ETH-GUJ-340-GR",
+          "title": "340 g / Ground",
+          "options": [
+            {
+              "name": "size",
+              "value": "340 g"
+            },
+            {
+              "name": "grind",
+              "value": "Ground"
+            }
+          ],
+          "price": 2100,
+          "currency": "USD",
+          "stock": 24,
+          "weight_grams": 340
+        },
+        {
+          "sku": "EO-ETH-GUJ-1KG-WB",
+          "title": "1 kg / Whole bean",
+          "options": [
+            {
+              "name": "size",
+              "value": "1 kg"
+            },
+            {
+              "name": "grind",
+              "value": "Whole bean"
+            }
+          ],
+          "price": 5450,
+          "currency": "USD",
+          "stock": 12,
+          "weight_grams": 1000
+        },
+        {
+          "sku": "EO-ETH-GUJ-1KG-GR",
+          "title": "1 kg / Ground",
+          "options": [
+            {
+              "name": "size",
+              "value": "1 kg"
+            },
+            {
+              "name": "grind",
+              "value": "Ground"
+            }
+          ],
+          "price": 5450,
+          "currency": "USD",
+          "stock": 6,
+          "weight_grams": 1000
+        }
+      ]
+    },
+    "seo": {
+      "title": "Guji Highlands, washed Ethiopia | Ember & Oak",
+      "description": "Light-roasted washed coffee from Guji, Ethiopia, with jasmine, bergamot and white peach. 340 g bag, roasted to order.",
+      "og_image": "media:beans-closeup.jpg",
+      "og_image_alt": "Light-roasted coffee beans, close up",
+      "twitter_card": "summary_large_image",
+      "focus_keyword": "ethiopian guji coffee",
+      "schema_type": "Product",
+      "answer": "Guji Highlands is a washed Ethiopian coffee from the Odaa Hills station in Uraga, grown at 2,050 to 2,250 metres by about 650 smallholders. We roast it light. Expect jasmine, bergamot and white peach. It suits pour-over at a 1:16 ratio and costs $21 for a 340 g bag."
+    }
+  },
+  {
+    "id": "huila-los-arrayanes",
+    "fields": {
+      "name": "Huila Los Arrayanes",
+      "slug": "huila-los-arrayanes",
+      "summary": "A washed Colombian coffee from the Herrera family farm in Pitalito: red apple, panela and milk chocolate. Our everyday single origin.",
+      "description": "<p>Los Arrayanes is a seven-hectare farm outside Pitalito, planted by Aurelio Herrera in the 1990s and run today by his daughter Liliana, with her brother Camilo at the wet mill. Pickers pass every row each 12 to 15 days and take only ripe cherry; Camilo ferments dry for 36 hours and dries the parchment in a covered tunnel for 14 to 18 days.</p><p>We have bought from the Herreras every year since 2020. It is forgiving and sweet across every brewer, and it is the backbone of Winter Hearth and Daybreak.</p>",
+      "kind": "single-origin",
+      "origin_country": "Colombia",
+      "region": "Huila, Pitalito",
+      "producer": "Finca Los Arrayanes (Herrera family)",
+      "process": "washed",
+      "varietals": "Caturra, Castillo",
+      "altitude_m": 1750,
+      "roast_level": "medium-light",
+      "tasting_notes": [
+        "red apple",
+        "panela",
+        "milk chocolate"
+      ],
+      "best_for": "both",
+      "price": 19,
+      "bag_grams": 340,
+      "sku": "EO-COL-ARR",
+      "in_stock": true,
+      "featured": true,
+      "harvest_date": "2026-06-30",
+      "image": "media:bag-huila-los-arrayanes.png",
+      "image_alt": "A 340 g bag of Ember & Oak Huila Los Arrayanes with a medium-light roast label and tasting notes of red apple, panela, milk chocolate",
+      "gallery": [
+        "media:cherries-branch.jpg",
+        "media:green-coffee-drying.jpg"
+      ],
+      "gallery_alt": [
+        "Red and green coffee cherries ripening along a branch",
+        "A farm worker raking green coffee spread out to dry on a raised deck"
+      ],
+      "related": [
+        "@products/huehuetenango-flor-de-cumbre",
+        "@products/lantern-decaf",
+        "@products/daybreak-blend"
+      ],
+      "brew_guides": [
+        "@page/pour-over",
+        "@page/french-press",
+        "@page/batch-brewer"
+      ],
+      "status": "active",
+      "category": "@product-categories/single-origin",
+      "variants": [
+        {
+          "sku": "EO-COL-ARR-340-WB",
+          "title": "340 g / Whole bean",
+          "options": [
+            {
+              "name": "size",
+              "value": "340 g"
+            },
+            {
+              "name": "grind",
+              "value": "Whole bean"
+            }
+          ],
+          "price": 1900,
+          "currency": "USD",
+          "stock": 36,
+          "weight_grams": 340
+        },
+        {
+          "sku": "EO-COL-ARR-340-GR",
+          "title": "340 g / Ground",
+          "options": [
+            {
+              "name": "size",
+              "value": "340 g"
+            },
+            {
+              "name": "grind",
+              "value": "Ground"
+            }
+          ],
+          "price": 1900,
+          "currency": "USD",
+          "stock": 20,
+          "weight_grams": 340
+        },
+        {
+          "sku": "EO-COL-ARR-1KG-WB",
+          "title": "1 kg / Whole bean",
+          "options": [
+            {
+              "name": "size",
+              "value": "1 kg"
+            },
+            {
+              "name": "grind",
+              "value": "Whole bean"
+            }
+          ],
+          "price": 4950,
+          "currency": "USD",
+          "stock": 10,
+          "weight_grams": 1000
+        },
+        {
+          "sku": "EO-COL-ARR-1KG-GR",
+          "title": "1 kg / Ground",
+          "options": [
+            {
+              "name": "size",
+              "value": "1 kg"
+            },
+            {
+              "name": "grind",
+              "value": "Ground"
+            }
+          ],
+          "price": 4950,
+          "currency": "USD",
+          "stock": 8,
+          "weight_grams": 1000
+        }
+      ]
+    },
+    "seo": {
+      "title": "Huila Los Arrayanes, washed Colombia | Ember & Oak",
+      "description": "A washed Colombian coffee from the Herrera family in Pitalito, Huila. Red apple, panela and milk chocolate. Medium-light, 340 g.",
+      "og_image": "media:cherries-branch.jpg",
+      "og_image_alt": "Coffee cherries ripening on a branch",
+      "twitter_card": "summary_large_image",
+      "focus_keyword": "colombian huila coffee",
+      "schema_type": "Product",
+      "answer": "Huila Los Arrayanes is a washed coffee from the Herrera family farm near Pitalito, Colombia, grown at 1,750 metres. We roast it medium-light for red apple, panela and milk chocolate. It works in every brewer, from pour-over to espresso, and costs $19 for a 340 g bag."
+    }
+  },
+  {
+    "id": "nyeri-kiamuthi",
+    "fields": {
+      "name": "Nyeri Kiamuthi AA",
+      "slug": "nyeri-kiamuthi",
+      "summary": "A bright, juicy Kenyan AA from a cooperative wet mill in Nyeri: blackcurrant, pink grapefruit and cane sugar.",
+      "description": "<p>Kiamuthi Factory is a wet mill owned by a cooperative of about 900 members on the slopes above Nyeri town. Cherry is delivered the day it is picked, pulped, fermented twice with a soak in between and dried on raised beds for up to three weeks.</p><p>This is the most acidic coffee we sell, in the best way. Roast is light and fast through first crack to keep it juicy. Try it as pour-over or in the piston brewer; with milk it tastes like blackcurrant jam.</p>",
+      "kind": "single-origin",
+      "origin_country": "Kenya",
+      "region": "Nyeri",
+      "producer": "Kiamuthi Factory (cooperative wet mill, about 900 members)",
+      "process": "washed",
+      "varietals": "SL28, SL34, Ruiru 11",
+      "altitude_m": 1800,
+      "roast_level": "light",
+      "tasting_notes": [
+        "blackcurrant",
+        "pink grapefruit",
+        "cane sugar"
+      ],
+      "best_for": "filter",
+      "price": 23,
+      "bag_grams": 340,
+      "sku": "EO-KEN-KIA",
+      "in_stock": true,
+      "featured": false,
+      "harvest_date": "2026-02-20",
+      "image": "media:bag-nyeri-kiamuthi.png",
+      "image_alt": "A 340 g bag of Ember & Oak Nyeri Kiamuthi AA with a light roast label and tasting notes of blackcurrant, pink grapefruit, cane sugar",
+      "gallery": [
+        "media:beans-scoop.jpg"
+      ],
+      "gallery_alt": [
+        "A black measuring scoop heaped with roasted coffee beans"
+      ],
+      "related": [
+        "@products/guji-highlands",
+        "@products/tarrazu-quebrada-alta"
+      ],
+      "brew_guides": [
+        "@page/pour-over",
+        "@page/inverted-press"
+      ],
+      "status": "active",
+      "category": "@product-categories/single-origin",
+      "variants": [
+        {
+          "sku": "EO-KEN-KIA-340-WB",
+          "title": "340 g / Whole bean",
+          "options": [
+            {
+              "name": "size",
+              "value": "340 g"
+            },
+            {
+              "name": "grind",
+              "value": "Whole bean"
+            }
+          ],
+          "price": 2300,
+          "currency": "USD",
+          "stock": 18,
+          "weight_grams": 340
+        },
+        {
+          "sku": "EO-KEN-KIA-340-GR",
+          "title": "340 g / Ground",
+          "options": [
+            {
+              "name": "size",
+              "value": "340 g"
+            },
+            {
+              "name": "grind",
+              "value": "Ground"
+            }
+          ],
+          "price": 2300,
+          "currency": "USD",
+          "stock": 10,
+          "weight_grams": 340
+        },
+        {
+          "sku": "EO-KEN-KIA-1KG-WB",
+          "title": "1 kg / Whole bean",
+          "options": [
+            {
+              "name": "size",
+              "value": "1 kg"
+            },
+            {
+              "name": "grind",
+              "value": "Whole bean"
+            }
+          ],
+          "price": 6000,
+          "currency": "USD",
+          "stock": 4,
+          "weight_grams": 1000
+        },
+        {
+          "sku": "EO-KEN-KIA-1KG-GR",
+          "title": "1 kg / Ground",
+          "options": [
+            {
+              "name": "size",
+              "value": "1 kg"
+            },
+            {
+              "name": "grind",
+              "value": "Ground"
+            }
+          ],
+          "price": 6000,
+          "currency": "USD",
+          "stock": 0,
+          "weight_grams": 1000
+        }
+      ]
+    },
+    "seo": {
+      "title": "Nyeri Kiamuthi AA, washed Kenya | Ember & Oak",
+      "description": "Kenyan AA from a cooperative wet mill in Nyeri, with blackcurrant, pink grapefruit and cane sugar. Light roast, 340 g bag.",
+      "og_image": "media:beans-scoop.jpg",
+      "og_image_alt": "A scoop of roasted coffee beans",
+      "twitter_card": "summary_large_image",
+      "focus_keyword": "kenya aa coffee",
+      "schema_type": "Product",
+      "answer": "Nyeri Kiamuthi AA is a washed Kenyan coffee of SL28, SL34 and Ruiru 11 from a cooperative wet mill with about 900 members, grown at 1,800 metres. Roasted light, it tastes of blackcurrant, pink grapefruit and cane sugar. It is our brightest coffee and costs $23 for 340 g."
+    }
+  },
+  {
+    "id": "cerrado-boa-vista",
+    "fields": {
+      "name": "Cerrado Boa Vista",
+      "slug": "cerrado-boa-vista",
+      "summary": "A natural Brazilian coffee with roasted hazelnut, cocoa and brown sugar. Low acidity, heavy body, and the base of our espresso.",
+      "description": "<p>Fazenda Boa Vista Alta sits on the flat plateau of the Cerrado Mineiro at 1,150 metres. Yellow Catuaí and Mundo Novo are harvested when most cherry has turned, then dried whole on patios for 18 to 25 days, raked every hour.</p><p>Natural processing gives it body and a nutty sweetness that stands up to milk. It makes up 60% of Foundry Espresso and 35% of Winter Hearth, and it is good on its own in a stovetop pot.</p>",
+      "kind": "single-origin",
+      "origin_country": "Brazil",
+      "region": "Cerrado Mineiro",
+      "producer": "Fazenda Boa Vista Alta",
+      "process": "natural",
+      "varietals": "Yellow Catuaí, Mundo Novo",
+      "altitude_m": 1150,
+      "roast_level": "medium",
+      "tasting_notes": [
+        "roasted hazelnut",
+        "cocoa",
+        "brown sugar"
+      ],
+      "best_for": "espresso",
+      "price": 16,
+      "bag_grams": 340,
+      "sku": "EO-BRA-BVA",
+      "in_stock": true,
+      "featured": false,
+      "harvest_date": "2025-09-10",
+      "image": "media:bag-cerrado-boa-vista.png",
+      "image_alt": "A 340 g bag of Ember & Oak Cerrado Boa Vista with a medium roast label and tasting notes of roasted hazelnut, cocoa, brown sugar",
+      "gallery": [
+        "media:beans-bowl.jpg"
+      ],
+      "gallery_alt": [
+        "A round wooden tray filled with dark roasted coffee beans"
+      ],
+      "related": [
+        "@products/foundry-espresso",
+        "@products/winter-hearth-blend",
+        "@products/kerinci-lembah-hijau"
+      ],
+      "brew_guides": [
+        "@page/espresso-at-home",
+        "@page/stovetop-pot",
+        "@page/french-press"
+      ],
+      "status": "active",
+      "category": "@product-categories/single-origin",
+      "variants": [
+        {
+          "sku": "EO-BRA-BVA-340-WB",
+          "title": "340 g / Whole bean",
+          "options": [
+            {
+              "name": "size",
+              "value": "340 g"
+            },
+            {
+              "name": "grind",
+              "value": "Whole bean"
+            }
+          ],
+          "price": 1600,
+          "currency": "USD",
+          "stock": 60,
+          "weight_grams": 340
+        },
+        {
+          "sku": "EO-BRA-BVA-340-GR",
+          "title": "340 g / Ground",
+          "options": [
+            {
+              "name": "size",
+              "value": "340 g"
+            },
+            {
+              "name": "grind",
+              "value": "Ground"
+            }
+          ],
+          "price": 1600,
+          "currency": "USD",
+          "stock": 40,
+          "weight_grams": 340
+        },
+        {
+          "sku": "EO-BRA-BVA-1KG-WB",
+          "title": "1 kg / Whole bean",
+          "options": [
+            {
+              "name": "size",
+              "value": "1 kg"
+            },
+            {
+              "name": "grind",
+              "value": "Whole bean"
+            }
+          ],
+          "price": 4150,
+          "currency": "USD",
+          "stock": 25,
+          "weight_grams": 1000
+        },
+        {
+          "sku": "EO-BRA-BVA-1KG-GR",
+          "title": "1 kg / Ground",
+          "options": [
+            {
+              "name": "size",
+              "value": "1 kg"
+            },
+            {
+              "name": "grind",
+              "value": "Ground"
+            }
+          ],
+          "price": 4150,
+          "currency": "USD",
+          "stock": 18,
+          "weight_grams": 1000
+        }
+      ]
+    },
+    "seo": {
+      "title": "Cerrado Boa Vista, natural Brazil | Ember & Oak",
+      "description": "Natural-process Brazilian coffee from the Cerrado Mineiro: hazelnut, cocoa and brown sugar. Low acidity, made for espresso and milk.",
+      "og_image": "media:beans-bowl.jpg",
+      "og_image_alt": "A wooden bowl of medium-roasted coffee beans",
+      "twitter_card": "summary_large_image",
+      "focus_keyword": "brazil natural coffee",
+      "schema_type": "Product",
+      "answer": "Cerrado Boa Vista is a natural-process Brazilian coffee of Yellow Catuaí and Mundo Novo from a 1,150-metre plateau farm in the Cerrado Mineiro. We roast it medium for roasted hazelnut, cocoa and brown sugar with low acidity. It is the base of our espresso and costs $16 for 340 g."
+    }
+  },
+  {
+    "id": "huehuetenango-flor-de-cumbre",
+    "fields": {
+      "name": "Huehuetenango Flor de Cumbre",
+      "slug": "huehuetenango-flor-de-cumbre",
+      "summary": "A washed Guatemalan coffee from a 120-member cooperative near the Mexican border: toffee, red grape and cocoa nib.",
+      "description": "<p>Cooperativa Flor de Cumbre has 120 members farming between 1,600 and 2,000 metres in the hills above La Libertad. Dry, warm winds from the Mexican lowlands let them grow coffee this high without frost, which gives a dense bean and a lot of sugar.</p><p>Members process at home on small hand-cranked pulpers and sun-dry on patios; the cooperative cups and separates every delivery. We buy a blend of the top-scoring lots.</p>",
+      "kind": "single-origin",
+      "origin_country": "Guatemala",
+      "region": "Huehuetenango, La Libertad",
+      "producer": "Cooperativa Flor de Cumbre (120 members)",
+      "process": "washed",
+      "varietals": "Bourbon, Caturra, Pache",
+      "altitude_m": 1850,
+      "roast_level": "medium-light",
+      "tasting_notes": [
+        "toffee",
+        "red grape",
+        "cocoa nib"
+      ],
+      "best_for": "both",
+      "price": 19,
+      "bag_grams": 340,
+      "sku": "EO-GUA-FDC",
+      "in_stock": true,
+      "featured": false,
+      "harvest_date": "2026-04-15",
+      "image": "media:bag-huehuetenango-flor-de-cumbre.png",
+      "image_alt": "A 340 g bag of Ember & Oak Huehuetenango Flor de Cumbre with a medium-light roast label and tasting notes of toffee, red grape, cocoa nib",
+      "gallery": [
+        "media:coffee-sacks.jpg"
+      ],
+      "gallery_alt": [
+        "Stacked jute sacks of green coffee with colored stripes"
+      ],
+      "related": [
+        "@products/huila-los-arrayanes",
+        "@products/daybreak-blend",
+        "@products/foundry-espresso"
+      ],
+      "brew_guides": [
+        "@page/pour-over",
+        "@page/batch-brewer",
+        "@page/espresso-at-home"
+      ],
+      "status": "active",
+      "category": "@product-categories/single-origin",
+      "variants": [
+        {
+          "sku": "EO-GUA-FDC-340-WB",
+          "title": "340 g / Whole bean",
+          "options": [
+            {
+              "name": "size",
+              "value": "340 g"
+            },
+            {
+              "name": "grind",
+              "value": "Whole bean"
+            }
+          ],
+          "price": 1900,
+          "currency": "USD",
+          "stock": 30,
+          "weight_grams": 340
+        },
+        {
+          "sku": "EO-GUA-FDC-340-GR",
+          "title": "340 g / Ground",
+          "options": [
+            {
+              "name": "size",
+              "value": "340 g"
+            },
+            {
+              "name": "grind",
+              "value": "Ground"
+            }
+          ],
+          "price": 1900,
+          "currency": "USD",
+          "stock": 18,
+          "weight_grams": 340
+        },
+        {
+          "sku": "EO-GUA-FDC-1KG-WB",
+          "title": "1 kg / Whole bean",
+          "options": [
+            {
+              "name": "size",
+              "value": "1 kg"
+            },
+            {
+              "name": "grind",
+              "value": "Whole bean"
+            }
+          ],
+          "price": 4950,
+          "currency": "USD",
+          "stock": 9,
+          "weight_grams": 1000
+        },
+        {
+          "sku": "EO-GUA-FDC-1KG-GR",
+          "title": "1 kg / Ground",
+          "options": [
+            {
+              "name": "size",
+              "value": "1 kg"
+            },
+            {
+              "name": "grind",
+              "value": "Ground"
+            }
+          ],
+          "price": 4950,
+          "currency": "USD",
+          "stock": 5,
+          "weight_grams": 1000
+        }
+      ]
+    },
+    "seo": {
+      "title": "Huehuetenango Flor de Cumbre, Guatemala | Ember & Oak",
+      "description": "Washed Guatemalan coffee from a 120-member cooperative in Huehuetenango: toffee, red grape and cocoa nib. Medium-light roast.",
+      "og_image": "media:coffee-sacks.jpg",
+      "og_image_alt": "Stacked jute sacks of green coffee",
+      "twitter_card": "summary_large_image",
+      "focus_keyword": "guatemala huehuetenango coffee",
+      "schema_type": "Product",
+      "answer": "Huehuetenango Flor de Cumbre is a washed Guatemalan coffee from a 120-member cooperative near La Libertad, grown at about 1,850 metres. Bourbon, Caturra and Pache give toffee, red grape and cocoa nib at a medium-light roast. It suits filter and espresso and costs $19 for 340 g."
+    }
+  },
+  {
+    "id": "tarrazu-quebrada-alta",
+    "fields": {
+      "name": "Tarrazú Quebrada Alta Honey",
+      "slug": "tarrazu-quebrada-alta",
+      "summary": "A yellow-honey Costa Rican coffee from a family micromill in Tarrazú: apricot, wildflower honey and almond.",
+      "description": "<p>Quebrada Alta is a micromill run by the Solano brothers, who process cherry from their own 14 hectares. For yellow honey they pulp the cherry and dry the beans with about half the sticky mucilage still on, turning them on raised beds for around 15 days.</p><p>Honey processing sits between washed and natural: you get the clarity of a washed coffee with more body and stone-fruit sweetness. It is lovely as pour-over and surprising as espresso.</p>",
+      "kind": "single-origin",
+      "origin_country": "Costa Rica",
+      "region": "Tarrazú, San Marcos",
+      "producer": "Beneficio Quebrada Alta (Solano family micromill)",
+      "process": "honey",
+      "varietals": "Villa Sarchi, Caturra",
+      "altitude_m": 1650,
+      "roast_level": "medium-light",
+      "tasting_notes": [
+        "apricot",
+        "wildflower honey",
+        "almond"
+      ],
+      "best_for": "filter",
+      "price": 22,
+      "bag_grams": 340,
+      "sku": "EO-CRI-QBA",
+      "in_stock": true,
+      "featured": false,
+      "harvest_date": "2026-03-05",
+      "image": "media:bag-tarrazu-quebrada-alta.png",
+      "image_alt": "A 340 g bag of Ember & Oak Tarrazú Quebrada Alta Honey with a medium-light roast label and tasting notes of apricot, wildflower honey, almond",
+      "gallery": [
+        "media:drying-beds.jpg"
+      ],
+      "gallery_alt": [
+        "Coffee drying on raised wooden beds under a sliding glass cover"
+      ],
+      "related": [
+        "@products/guji-highlands",
+        "@products/huila-los-arrayanes"
+      ],
+      "brew_guides": [
+        "@page/pour-over",
+        "@page/inverted-press"
+      ],
+      "status": "active",
+      "category": "@product-categories/single-origin",
+      "variants": [
+        {
+          "sku": "EO-CRI-QBA-340-WB",
+          "title": "340 g / Whole bean",
+          "options": [
+            {
+              "name": "size",
+              "value": "340 g"
+            },
+            {
+              "name": "grind",
+              "value": "Whole bean"
+            }
+          ],
+          "price": 2200,
+          "currency": "USD",
+          "stock": 22,
+          "weight_grams": 340
+        },
+        {
+          "sku": "EO-CRI-QBA-340-GR",
+          "title": "340 g / Ground",
+          "options": [
+            {
+              "name": "size",
+              "value": "340 g"
+            },
+            {
+              "name": "grind",
+              "value": "Ground"
+            }
+          ],
+          "price": 2200,
+          "currency": "USD",
+          "stock": 12,
+          "weight_grams": 340
+        },
+        {
+          "sku": "EO-CRI-QBA-1KG-WB",
+          "title": "1 kg / Whole bean",
+          "options": [
+            {
+              "name": "size",
+              "value": "1 kg"
+            },
+            {
+              "name": "grind",
+              "value": "Whole bean"
+            }
+          ],
+          "price": 5700,
+          "currency": "USD",
+          "stock": 6,
+          "weight_grams": 1000
+        },
+        {
+          "sku": "EO-CRI-QBA-1KG-GR",
+          "title": "1 kg / Ground",
+          "options": [
+            {
+              "name": "size",
+              "value": "1 kg"
+            },
+            {
+              "name": "grind",
+              "value": "Ground"
+            }
+          ],
+          "price": 5700,
+          "currency": "USD",
+          "stock": 3,
+          "weight_grams": 1000
+        }
+      ]
+    },
+    "seo": {
+      "title": "Tarrazú Quebrada Alta yellow honey | Ember & Oak",
+      "description": "Yellow-honey Costa Rican coffee from the Solano family micromill in Tarrazú: apricot, wildflower honey and almond. Medium-light.",
+      "og_image": "media:drying-beds.jpg",
+      "og_image_alt": "Coffee drying on raised beds under a clear roof",
+      "twitter_card": "summary_large_image",
+      "focus_keyword": "costa rica honey coffee",
+      "schema_type": "Product",
+      "answer": "Tarrazú Quebrada Alta is a yellow-honey Costa Rican coffee from the Solano family micromill, grown at 1,650 metres. Beans dry with half their mucilage on, which adds body and stone-fruit sweetness. Expect apricot, wildflower honey and almond. It costs $22 for a 340 g bag."
+    }
+  },
+  {
+    "id": "kerinci-lembah-hijau",
+    "fields": {
+      "name": "Kerinci Lembah Hijau",
+      "slug": "kerinci-lembah-hijau",
+      "summary": "A wet-hulled Sumatran coffee from the slopes of Mount Kerinci: cedar, dark chocolate and clove, with a syrupy body.",
+      "description": "<p>Koperasi Lembah Hijau is a cooperative of about 300 farmers in Kerinci, West Sumatra. Like most Sumatran coffee it is wet-hulled: the parchment is removed while the bean is still wet, then the bean dries to export moisture in a few days. The result is the deep, earthy cup the region is known for.</p><p>We roast it medium-dark, just to the edge of second crack. It brings weight to Winter Hearth and is excellent in a French press.</p>",
+      "kind": "single-origin",
+      "origin_country": "Indonesia",
+      "region": "Sumatra, Kerinci",
+      "producer": "Koperasi Lembah Hijau (about 300 farmers)",
+      "process": "wet-hulled",
+      "varietals": "Andungsari, Sigararutang, Ateng",
+      "altitude_m": 1500,
+      "roast_level": "medium-dark",
+      "tasting_notes": [
+        "cedar",
+        "dark chocolate",
+        "clove"
+      ],
+      "best_for": "both",
+      "price": 18,
+      "bag_grams": 340,
+      "sku": "EO-IDN-LHJ",
+      "in_stock": true,
+      "featured": false,
+      "harvest_date": "2025-11-20",
+      "image": "media:bag-kerinci-lembah-hijau.png",
+      "image_alt": "A 340 g bag of Ember & Oak Kerinci Lembah Hijau with a medium-dark roast label and tasting notes of cedar, dark chocolate, clove",
+      "gallery": [
+        "media:beans-burlap.jpg"
+      ],
+      "gallery_alt": [
+        "A small burlap sack spilling roasted coffee beans onto a table"
+      ],
+      "related": [
+        "@products/winter-hearth-blend",
+        "@products/cerrado-boa-vista"
+      ],
+      "brew_guides": [
+        "@page/french-press",
+        "@page/stovetop-pot"
+      ],
+      "status": "active",
+      "category": "@product-categories/single-origin",
+      "variants": [
+        {
+          "sku": "EO-IDN-LHJ-340-WB",
+          "title": "340 g / Whole bean",
+          "options": [
+            {
+              "name": "size",
+              "value": "340 g"
+            },
+            {
+              "name": "grind",
+              "value": "Whole bean"
+            }
+          ],
+          "price": 1800,
+          "currency": "USD",
+          "stock": 28,
+          "weight_grams": 340
+        },
+        {
+          "sku": "EO-IDN-LHJ-340-GR",
+          "title": "340 g / Ground",
+          "options": [
+            {
+              "name": "size",
+              "value": "340 g"
+            },
+            {
+              "name": "grind",
+              "value": "Ground"
+            }
+          ],
+          "price": 1800,
+          "currency": "USD",
+          "stock": 16,
+          "weight_grams": 340
+        },
+        {
+          "sku": "EO-IDN-LHJ-1KG-WB",
+          "title": "1 kg / Whole bean",
+          "options": [
+            {
+              "name": "size",
+              "value": "1 kg"
+            },
+            {
+              "name": "grind",
+              "value": "Whole bean"
+            }
+          ],
+          "price": 4700,
+          "currency": "USD",
+          "stock": 8,
+          "weight_grams": 1000
+        },
+        {
+          "sku": "EO-IDN-LHJ-1KG-GR",
+          "title": "1 kg / Ground",
+          "options": [
+            {
+              "name": "size",
+              "value": "1 kg"
+            },
+            {
+              "name": "grind",
+              "value": "Ground"
+            }
+          ],
+          "price": 4700,
+          "currency": "USD",
+          "stock": 4,
+          "weight_grams": 1000
+        }
+      ]
+    },
+    "seo": {
+      "title": "Kerinci Lembah Hijau, wet-hulled Sumatra | Ember & Oak",
+      "description": "Wet-hulled Sumatran coffee from Kerinci with cedar, dark chocolate and clove. Medium-dark, heavy body, great in a French press.",
+      "og_image": "media:beans-burlap.jpg",
+      "og_image_alt": "A burlap sack spilling dark roasted coffee beans",
+      "twitter_card": "summary_large_image",
+      "focus_keyword": "sumatra kerinci coffee",
+      "schema_type": "Product",
+      "answer": "Kerinci Lembah Hijau is a wet-hulled coffee from a 300-farmer cooperative on Mount Kerinci in Sumatra, grown at about 1,500 metres. Roasted medium-dark, it has a syrupy body with cedar, dark chocolate and clove. It is best in a French press or stovetop pot and costs $18 for 340 g."
+    }
+  },
+  {
+    "id": "boquete-gesha",
+    "fields": {
+      "name": "Boquete Gesha (limited)",
+      "slug": "boquete-gesha",
+      "summary": "A limited washed Gesha from Boquete, Panama: orange blossom, lime zest and black tea. 240 bags this year.",
+      "description": "<p>Finca Nube Blanca farms Gesha on steep, cloud-covered slopes above Boquete at 1,700 metres. Yields are low, picking is slow and the lots are tiny: we bought two 30-kilo boxes at auction, enough for about 240 bags.</p><p>We roast it very light and rest it a full 10 days before shipping. Brew it as pour-over, 15 g to 250 g, at 93 °C, and drink it black. It tastes more like a delicate tea than most coffee.</p>",
+      "kind": "limited",
+      "origin_country": "Panama",
+      "region": "Chiriquí, Boquete",
+      "producer": "Finca Nube Blanca",
+      "process": "washed",
+      "varietals": "Gesha",
+      "altitude_m": 1700,
+      "roast_level": "light",
+      "tasting_notes": [
+        "orange blossom",
+        "lime zest",
+        "black tea"
+      ],
+      "best_for": "filter",
+      "price": 34,
+      "bag_grams": 170,
+      "sku": "EO-PAN-GES",
+      "in_stock": true,
+      "featured": true,
+      "harvest_date": "2026-04-01",
+      "image": "media:bag-boquete-gesha.png",
+      "image_alt": "A 170 g bag of Ember & Oak Boquete Gesha with a light roast label and tasting notes of orange blossom, lime zest, black tea",
+      "gallery": [
+        "media:cherries-ripe.jpg",
+        "media:pour-over-top.jpg"
+      ],
+      "gallery_alt": [
+        "Ripe red and unripe green coffee cherries on a branch",
+        "Hot water poured from a gooseneck kettle into a pour-over brewer"
+      ],
+      "related": [
+        "@products/guji-highlands",
+        "@products/nyeri-kiamuthi"
+      ],
+      "brew_guides": [
+        "@page/pour-over"
+      ],
+      "status": "active",
+      "category": "@product-categories/limited",
+      "variants": [
+        {
+          "sku": "EO-PAN-GES-170-WB",
+          "title": "170 g / Whole bean",
+          "options": [
+            {
+              "name": "size",
+              "value": "170 g"
+            },
+            {
+              "name": "grind",
+              "value": "Whole bean"
+            }
+          ],
+          "price": 3400,
+          "currency": "USD",
+          "stock": 8,
+          "weight_grams": 170
+        },
+        {
+          "sku": "EO-PAN-GES-170-GR",
+          "title": "170 g / Ground",
+          "options": [
+            {
+              "name": "size",
+              "value": "170 g"
+            },
+            {
+              "name": "grind",
+              "value": "Ground"
+            }
+          ],
+          "price": 3400,
+          "currency": "USD",
+          "stock": 4,
+          "weight_grams": 170
+        },
+        {
+          "sku": "EO-PAN-GES-340-WB",
+          "title": "340 g / Whole bean",
+          "options": [
+            {
+              "name": "size",
+              "value": "340 g"
+            },
+            {
+              "name": "grind",
+              "value": "Whole bean"
+            }
+          ],
+          "price": 6450,
+          "currency": "USD",
+          "stock": 3,
+          "weight_grams": 340
+        },
+        {
+          "sku": "EO-PAN-GES-340-GR",
+          "title": "340 g / Ground",
+          "options": [
+            {
+              "name": "size",
+              "value": "340 g"
+            },
+            {
+              "name": "grind",
+              "value": "Ground"
+            }
+          ],
+          "price": 6450,
+          "currency": "USD",
+          "stock": 0,
+          "weight_grams": 340
+        }
+      ]
+    },
+    "seo": {
+      "title": "Boquete Gesha, limited lot from Panama | Ember & Oak",
+      "description": "A limited washed Gesha from Boquete, Panama: orange blossom, lime zest and black tea. 170 g bags, only 240 roasted this year.",
+      "og_image": "media:cherries-ripe.jpg",
+      "og_image_alt": "Ripe red coffee cherries on a branch",
+      "twitter_card": "summary_large_image",
+      "focus_keyword": "panama gesha coffee",
+      "schema_type": "Product",
+      "answer": "Boquete Gesha is a limited washed Gesha from Finca Nube Blanca in Boquete, Panama, grown at 1,700 metres. We bought 60 kilos at auction, enough for 240 bags. Roasted very light, it tastes of orange blossom, lime zest and black tea. It costs $34 for 170 g."
+    }
+  },
+  {
+    "id": "winter-hearth-blend",
+    "fields": {
+      "name": "Winter Hearth Blend",
+      "slug": "winter-hearth-blend",
+      "summary": "Our seasonal blend for the cold months: dark chocolate, cherry and gingerbread spice. Back every November.",
+      "description": "<p>Winter Hearth is 45% Huila Los Arrayanes for sweetness and fruit, 35% Cerrado Boa Vista natural for body and chocolate, and 20% Kerinci Lembah Hijau for spice and weight. We roast the components separately and blend after roasting, so each one is taken to the point where it tastes best.</p><p>It is built to be easy: good in a drip machine, a French press or with milk. Available from early November until the last batch sells out in January.</p>",
+      "kind": "blend",
+      "origin_country": "Colombia, Brazil, Indonesia",
+      "region": "Huila, Cerrado Mineiro, Kerinci",
+      "producer": "Finca Los Arrayanes, Fazenda Boa Vista Alta, Koperasi Lembah Hijau",
+      "process": "mixed",
+      "varietals": "Caturra, Castillo, Yellow Catuaí, Mundo Novo, Andungsari",
+      "roast_level": "medium",
+      "tasting_notes": [
+        "dark chocolate",
+        "cherry",
+        "gingerbread spice"
+      ],
+      "best_for": "both",
+      "price": 18,
+      "bag_grams": 340,
+      "sku": "EO-BLD-WHH",
+      "in_stock": true,
+      "featured": true,
+      "image": "media:bag-winter-hearth-blend.png",
+      "image_alt": "A 340 g bag of Ember & Oak Winter Hearth Blend with a medium roast label and tasting notes of dark chocolate, cherry, gingerbread spice",
+      "gallery": [
+        "media:stovetop-pot-beans.jpg"
+      ],
+      "gallery_alt": [
+        "Dark-roasted coffee beans in a blackened iron pot"
+      ],
+      "related": [
+        "@products/foundry-espresso",
+        "@products/daybreak-blend",
+        "@products/kerinci-lembah-hijau"
+      ],
+      "brew_guides": [
+        "@page/french-press",
+        "@page/batch-brewer",
+        "@page/stovetop-pot"
+      ],
+      "status": "active",
+      "category": "@product-categories/blends",
+      "variants": [
+        {
+          "sku": "EO-BLD-WHH-340-WB",
+          "title": "340 g / Whole bean",
+          "options": [
+            {
+              "name": "size",
+              "value": "340 g"
+            },
+            {
+              "name": "grind",
+              "value": "Whole bean"
+            }
+          ],
+          "price": 1800,
+          "currency": "USD",
+          "stock": 50,
+          "weight_grams": 340
+        },
+        {
+          "sku": "EO-BLD-WHH-340-GR",
+          "title": "340 g / Ground",
+          "options": [
+            {
+              "name": "size",
+              "value": "340 g"
+            },
+            {
+              "name": "grind",
+              "value": "Ground"
+            }
+          ],
+          "price": 1800,
+          "currency": "USD",
+          "stock": 30,
+          "weight_grams": 340
+        },
+        {
+          "sku": "EO-BLD-WHH-1KG-WB",
+          "title": "1 kg / Whole bean",
+          "options": [
+            {
+              "name": "size",
+              "value": "1 kg"
+            },
+            {
+              "name": "grind",
+              "value": "Whole bean"
+            }
+          ],
+          "price": 4700,
+          "compare_at_price": 5400,
+          "currency": "USD",
+          "stock": 15,
+          "weight_grams": 1000
+        },
+        {
+          "sku": "EO-BLD-WHH-1KG-GR",
+          "title": "1 kg / Ground",
+          "options": [
+            {
+              "name": "size",
+              "value": "1 kg"
+            },
+            {
+              "name": "grind",
+              "value": "Ground"
+            }
+          ],
+          "price": 4700,
+          "compare_at_price": 5400,
+          "currency": "USD",
+          "stock": 10,
+          "weight_grams": 1000
+        }
+      ]
+    },
+    "seo": {
+      "title": "Winter Hearth Blend, seasonal coffee | Ember & Oak",
+      "description": "Our winter blend of Colombia, Brazil and Sumatra: dark chocolate, cherry and gingerbread spice. Available November to January.",
+      "og_image": "media:stovetop-pot-beans.jpg",
+      "og_image_alt": "A stovetop pot surrounded by roasted coffee beans",
+      "twitter_card": "summary_large_image",
+      "focus_keyword": "winter coffee blend",
+      "schema_type": "Product",
+      "answer": "Winter Hearth is our seasonal blend, sold from November until it runs out in January. It is 45% Colombian Huila, 35% natural Brazil and 20% Sumatran Kerinci, roasted separately and blended for dark chocolate, cherry and gingerbread spice. It suits drip, French press and milk drinks. $18 for 340 g."
+    }
+  },
+  {
+    "id": "foundry-espresso",
+    "fields": {
+      "name": "Foundry Street Espresso",
+      "slug": "foundry-espresso",
+      "summary": "Our house espresso, pulled in all three cafés: milk chocolate, caramel and dried cherry. Sweet straight, better with milk.",
+      "description": "<p>Foundry Street Espresso is 60% Cerrado Boa Vista natural, 25% Huehuetenango Flor de Cumbre and 15% Guji Highlands. The Brazil gives body and chocolate, the Guatemala sweetness and structure, and a small share of Ethiopia lifts it with a little fruit.</p><p>Our cafés pull it 18 g in, 38 g out in 27 to 30 seconds at 93 °C. Rest the bag 7 to 10 days after the roast date before you dial in; it is at its best from day 7 to day 30.</p>",
+      "kind": "blend",
+      "origin_country": "Brazil, Guatemala, Ethiopia",
+      "region": "Cerrado Mineiro, Huehuetenango, Guji",
+      "producer": "Fazenda Boa Vista Alta, Cooperativa Flor de Cumbre, Odaa Hills",
+      "process": "mixed",
+      "varietals": "Yellow Catuaí, Mundo Novo, Bourbon, Caturra, heirloom landraces",
+      "roast_level": "medium",
+      "tasting_notes": [
+        "milk chocolate",
+        "caramel",
+        "dried cherry"
+      ],
+      "best_for": "espresso",
+      "price": 17,
+      "bag_grams": 340,
+      "sku": "EO-BLD-FSE",
+      "in_stock": true,
+      "featured": true,
+      "image": "media:bag-foundry-espresso.png",
+      "image_alt": "A 340 g bag of Ember & Oak Foundry Street Espresso with a medium roast label and tasting notes of milk chocolate, caramel, dried cherry",
+      "gallery": [
+        "media:espresso-pour.jpg",
+        "media:portafilter-grounds.jpg",
+        "media:latte-art.jpg"
+      ],
+      "gallery_alt": [
+        "Espresso pouring from a portafilter into a black cup",
+        "A portafilter basket of ground coffee resting on whole beans",
+        "A latte with rosetta art in a brown cup and saucer"
+      ],
+      "related": [
+        "@products/cerrado-boa-vista",
+        "@products/winter-hearth-blend",
+        "@products/huehuetenango-flor-de-cumbre"
+      ],
+      "brew_guides": [
+        "@page/espresso-at-home",
+        "@page/stovetop-pot"
+      ],
+      "status": "active",
+      "category": "@product-categories/blends",
+      "variants": [
+        {
+          "sku": "EO-BLD-FSE-340-WB",
+          "title": "340 g / Whole bean",
+          "options": [
+            {
+              "name": "size",
+              "value": "340 g"
+            },
+            {
+              "name": "grind",
+              "value": "Whole bean"
+            }
+          ],
+          "price": 1700,
+          "currency": "USD",
+          "stock": 80,
+          "weight_grams": 340
+        },
+        {
+          "sku": "EO-BLD-FSE-340-GR",
+          "title": "340 g / Ground",
+          "options": [
+            {
+              "name": "size",
+              "value": "340 g"
+            },
+            {
+              "name": "grind",
+              "value": "Ground"
+            }
+          ],
+          "price": 1700,
+          "currency": "USD",
+          "stock": 45,
+          "weight_grams": 340
+        },
+        {
+          "sku": "EO-BLD-FSE-1KG-WB",
+          "title": "1 kg / Whole bean",
+          "options": [
+            {
+              "name": "size",
+              "value": "1 kg"
+            },
+            {
+              "name": "grind",
+              "value": "Whole bean"
+            }
+          ],
+          "price": 4400,
+          "currency": "USD",
+          "stock": 30,
+          "weight_grams": 1000
+        },
+        {
+          "sku": "EO-BLD-FSE-1KG-GR",
+          "title": "1 kg / Ground",
+          "options": [
+            {
+              "name": "size",
+              "value": "1 kg"
+            },
+            {
+              "name": "grind",
+              "value": "Ground"
+            }
+          ],
+          "price": 4400,
+          "currency": "USD",
+          "stock": 20,
+          "weight_grams": 1000
+        }
+      ]
+    },
+    "seo": {
+      "title": "Foundry Street Espresso blend | Ember & Oak",
+      "description": "Our house espresso blend of Brazil, Guatemala and Ethiopia: milk chocolate, caramel and dried cherry. Medium roast, 340 g.",
+      "og_image": "media:espresso-pour.jpg",
+      "og_image_alt": "An espresso shot pouring into a black cup",
+      "twitter_card": "summary_large_image",
+      "focus_keyword": "house espresso blend",
+      "schema_type": "Product",
+      "answer": "Foundry Street Espresso is our house espresso blend: 60% natural Brazil, 25% Guatemala and 15% Ethiopia, roasted medium. It tastes of milk chocolate, caramel and dried cherry. We pull it 18 g in, 38 g out in 27 to 30 seconds at 93 °C. A 340 g bag costs $17."
+    }
+  },
+  {
+    "id": "daybreak-blend",
+    "fields": {
+      "name": "Daybreak House Blend",
+      "slug": "daybreak-blend",
+      "summary": "An easy, sweet filter blend for every morning: brown sugar, almond and orange. Our best value coffee.",
+      "description": "<p>Daybreak is half Huehuetenango Flor de Cumbre and half Huila Los Arrayanes, roasted together to a medium level. It is the coffee we brew in big batches in the cafés and the one most offices on our wholesale list choose.</p><p>It is hard to get wrong: it tastes good from a drip machine, a cone dripper or a French press, and it holds up in a thermal carafe for an hour.</p>",
+      "kind": "blend",
+      "origin_country": "Guatemala, Colombia",
+      "region": "Huehuetenango, Huila",
+      "producer": "Cooperativa Flor de Cumbre, Finca Los Arrayanes",
+      "process": "washed",
+      "varietals": "Bourbon, Caturra, Pache, Castillo",
+      "roast_level": "medium",
+      "tasting_notes": [
+        "brown sugar",
+        "almond",
+        "orange"
+      ],
+      "best_for": "filter",
+      "price": 15,
+      "bag_grams": 340,
+      "sku": "EO-BLD-DAY",
+      "in_stock": true,
+      "featured": false,
+      "image": "media:bag-daybreak-blend.png",
+      "image_alt": "A 340 g bag of Ember & Oak Daybreak House Blend with a medium roast label and tasting notes of brown sugar, almond, orange",
+      "gallery": [
+        "media:batch-brew-counter.jpg"
+      ],
+      "gallery_alt": [
+        "A glass brewer and steel kettles on a café counter"
+      ],
+      "related": [
+        "@products/huila-los-arrayanes",
+        "@products/huehuetenango-flor-de-cumbre",
+        "@products/lantern-decaf"
+      ],
+      "brew_guides": [
+        "@page/batch-brewer",
+        "@page/pour-over",
+        "@page/french-press"
+      ],
+      "status": "active",
+      "category": "@product-categories/blends",
+      "variants": [
+        {
+          "sku": "EO-BLD-DAY-340-WB",
+          "title": "340 g / Whole bean",
+          "options": [
+            {
+              "name": "size",
+              "value": "340 g"
+            },
+            {
+              "name": "grind",
+              "value": "Whole bean"
+            }
+          ],
+          "price": 1500,
+          "currency": "USD",
+          "stock": 90,
+          "weight_grams": 340
+        },
+        {
+          "sku": "EO-BLD-DAY-340-GR",
+          "title": "340 g / Ground",
+          "options": [
+            {
+              "name": "size",
+              "value": "340 g"
+            },
+            {
+              "name": "grind",
+              "value": "Ground"
+            }
+          ],
+          "price": 1500,
+          "currency": "USD",
+          "stock": 60,
+          "weight_grams": 340
+        },
+        {
+          "sku": "EO-BLD-DAY-1KG-WB",
+          "title": "1 kg / Whole bean",
+          "options": [
+            {
+              "name": "size",
+              "value": "1 kg"
+            },
+            {
+              "name": "grind",
+              "value": "Whole bean"
+            }
+          ],
+          "price": 3900,
+          "currency": "USD",
+          "stock": 35,
+          "weight_grams": 1000
+        },
+        {
+          "sku": "EO-BLD-DAY-1KG-GR",
+          "title": "1 kg / Ground",
+          "options": [
+            {
+              "name": "size",
+              "value": "1 kg"
+            },
+            {
+              "name": "grind",
+              "value": "Ground"
+            }
+          ],
+          "price": 3900,
+          "currency": "USD",
+          "stock": 25,
+          "weight_grams": 1000
+        }
+      ]
+    },
+    "seo": {
+      "title": "Daybreak House Blend, filter coffee | Ember & Oak",
+      "description": "Our everyday filter blend of Guatemala and Colombia: brown sugar, almond and orange. Medium roast, $15 for a 340 g bag.",
+      "og_image": "media:batch-brew-counter.jpg",
+      "og_image_alt": "A brewer and glass carafe on a café counter",
+      "twitter_card": "summary_large_image",
+      "focus_keyword": "house filter coffee",
+      "schema_type": "Product",
+      "answer": "Daybreak House Blend is our everyday filter coffee: half washed Guatemala from Huehuetenango and half washed Colombia from Huila, roasted medium for brown sugar, almond and orange. It tastes good from a drip machine, cone dripper or French press and costs $15 for a 340 g bag."
+    }
+  },
+  {
+    "id": "lantern-decaf",
+    "fields": {
+      "name": "Lantern Decaf",
+      "slug": "lantern-decaf",
+      "summary": "A sugarcane-process decaf from Huila, Colombia, that tastes like coffee: milk chocolate, red apple and molasses.",
+      "description": "<p>Lantern starts as washed Caturra and Castillo from small farms around Pitalito. The green coffee is steamed and washed with ethyl acetate made from fermented local sugarcane, which removes about 97% of the caffeine and leaves the sweetness behind.</p><p>We roast it a touch darker than the regular Huila, because decaf beans brown faster and can taste papery if underdeveloped. It makes a sweet espresso and a very good evening French press.</p>",
+      "kind": "decaf",
+      "origin_country": "Colombia",
+      "region": "Huila, Pitalito",
+      "producer": "Smallholders around Pitalito",
+      "process": "sugarcane-decaf",
+      "varietals": "Caturra, Castillo",
+      "altitude_m": 1700,
+      "roast_level": "medium",
+      "tasting_notes": [
+        "milk chocolate",
+        "red apple",
+        "molasses"
+      ],
+      "best_for": "both",
+      "price": 18,
+      "bag_grams": 340,
+      "sku": "EO-DEC-LAN",
+      "in_stock": true,
+      "featured": false,
+      "harvest_date": "2026-05-20",
+      "image": "media:bag-lantern-decaf.png",
+      "image_alt": "A 340 g bag of Ember & Oak Lantern Decaf with a medium roast label and tasting notes of milk chocolate, red apple, molasses",
+      "gallery": [
+        "media:french-press-table.jpg"
+      ],
+      "gallery_alt": [
+        "A French press, mug of coffee and milk jug on a wooden table"
+      ],
+      "related": [
+        "@products/huila-los-arrayanes",
+        "@products/foundry-espresso"
+      ],
+      "brew_guides": [
+        "@page/french-press",
+        "@page/espresso-at-home"
+      ],
+      "status": "active",
+      "category": "@product-categories/decaf",
+      "variants": [
+        {
+          "sku": "EO-DEC-LAN-340-WB",
+          "title": "340 g / Whole bean",
+          "options": [
+            {
+              "name": "size",
+              "value": "340 g"
+            },
+            {
+              "name": "grind",
+              "value": "Whole bean"
+            }
+          ],
+          "price": 1800,
+          "currency": "USD",
+          "stock": 34,
+          "weight_grams": 340
+        },
+        {
+          "sku": "EO-DEC-LAN-340-GR",
+          "title": "340 g / Ground",
+          "options": [
+            {
+              "name": "size",
+              "value": "340 g"
+            },
+            {
+              "name": "grind",
+              "value": "Ground"
+            }
+          ],
+          "price": 1800,
+          "currency": "USD",
+          "stock": 22,
+          "weight_grams": 340
+        },
+        {
+          "sku": "EO-DEC-LAN-1KG-WB",
+          "title": "1 kg / Whole bean",
+          "options": [
+            {
+              "name": "size",
+              "value": "1 kg"
+            },
+            {
+              "name": "grind",
+              "value": "Whole bean"
+            }
+          ],
+          "price": 4700,
+          "currency": "USD",
+          "stock": 9,
+          "weight_grams": 1000
+        },
+        {
+          "sku": "EO-DEC-LAN-1KG-GR",
+          "title": "1 kg / Ground",
+          "options": [
+            {
+              "name": "size",
+              "value": "1 kg"
+            },
+            {
+              "name": "grind",
+              "value": "Ground"
+            }
+          ],
+          "price": 4700,
+          "currency": "USD",
+          "stock": 6,
+          "weight_grams": 1000
+        }
+      ]
+    },
+    "seo": {
+      "title": "Lantern Decaf, sugarcane decaf Colombia | Ember & Oak",
+      "description": "Sugarcane-process decaf from Huila, Colombia, with milk chocolate, red apple and molasses. About 97% caffeine removed. 340 g bag.",
+      "og_image": "media:french-press-table.jpg",
+      "og_image_alt": "A French press, a cup of black coffee and a milk jug",
+      "twitter_card": "summary_large_image",
+      "focus_keyword": "sugarcane decaf coffee",
+      "schema_type": "Product",
+      "answer": "Lantern Decaf is a sugarcane-process decaf from small farms around Pitalito in Huila, Colombia. Ethyl acetate made from local sugarcane removes about 97% of the caffeine. Roasted medium, it tastes of milk chocolate, red apple and molasses, and works for espresso and French press. $18 for 340 g."
+    }
+  },
+  {
+    "id": "ceramic-dripper",
+    "fields": {
+      "name": "Ceramic pour-over dripper",
+      "slug": "ceramic-dripper",
+      "summary": "A cone dripper in matte stoneware that holds heat through a slow, even pour. Fits standard #2 paper filters.",
+      "description": "<p>The dripper we use on the pour-over bar at all three cafés. The stoneware holds heat, the ribs keep the filter from sealing to the wall, and the single hole lets you set the pace with your pour.</p><p>Pair it with Guji Highlands or Nyeri Kiamuthi at 1:16.</p>",
+      "price": 32.0,
+      "sku": "EO-GEAR-DRIP",
+      "in_stock": true,
+      "featured": false,
+      "image": "media:dripper-scale.jpg",
+      "image_alt": "A ceramic pour-over dripper on a scale with a timer",
+      "related": [
+        "@products/guji-highlands",
+        "@products/precision-kettle"
+      ],
+      "status": "active",
+      "category": "@product-categories/brewing-gear",
+      "variants": [
+        {
+          "sku": "EO-GEAR-DRIP-WH",
+          "title": "White",
+          "options": [
+            {
+              "name": "color",
+              "value": "White"
+            }
+          ],
+          "price": 3200,
+          "currency": "USD",
+          "stock": 14
+        },
+        {
+          "sku": "EO-GEAR-DRIP-CH",
+          "title": "Charcoal",
+          "options": [
+            {
+              "name": "color",
+              "value": "Charcoal"
+            }
+          ],
+          "price": 3200,
+          "currency": "USD",
+          "stock": 9
+        }
+      ]
+    },
+    "seo": {
+      "title": "Ceramic pour-over dripper | Ember & Oak",
+      "description": "Matte stoneware cone dripper for #2 filters, the same one on our cafés' pour-over bar. Holds heat for a slow, even pour.",
+      "og_image": "media:dripper-scale.jpg",
+      "og_image_alt": "A ceramic pour-over dripper on a scale with a timer",
+      "schema_type": "Product"
+    }
+  },
+  {
+    "id": "french-press",
+    "fields": {
+      "name": "Eight-cup French press",
+      "slug": "french-press",
+      "summary": "A borosilicate glass press with a stainless frame and a fine double mesh filter. Makes about a litre.",
+      "description": "<p>The press for Sunday mornings and slow afternoons. Use a coarse grind, four minutes, then press gently and pour it all out so it doesn't keep extracting.</p>",
+      "price": 44.0,
+      "sku": "EO-GEAR-PRESS-1L",
+      "in_stock": true,
+      "featured": false,
+      "image": "media:french-press-table.jpg",
+      "image_alt": "A glass French press of coffee on a wooden table",
+      "related": [
+        "@products/kerinci-lembah-hijau"
+      ],
+      "status": "active",
+      "category": "@product-categories/brewing-gear",
+      "variants": [
+        {
+          "sku": "EO-GEAR-PRESS-1L",
+          "title": "1 litre",
+          "options": [
+            {
+              "name": "size",
+              "value": "1 litre"
+            }
+          ],
+          "price": 4400,
+          "currency": "USD",
+          "stock": 20
+        }
+      ]
+    },
+    "seo": {
+      "title": "Eight-cup French press | Ember & Oak",
+      "description": "A one-litre borosilicate French press with a stainless frame and double mesh filter. Coarse grind, four minutes, press and pour.",
+      "og_image": "media:french-press-table.jpg",
+      "og_image_alt": "A glass French press of coffee on a wooden table",
+      "schema_type": "Product"
+    }
+  },
+  {
+    "id": "stovetop-moka-pot",
+    "fields": {
+      "name": "Stovetop moka pot",
+      "slug": "stovetop-moka-pot",
+      "summary": "A six-cup aluminium moka pot for strong, espresso-style coffee on gas or electric stoves.",
+      "description": "<p>Fill the base to the valve with hot water, the basket with a fine-medium grind, and take it off the heat as soon as it starts to sputter.</p>",
+      "price": 28.0,
+      "sku": "EO-GEAR-MOKA",
+      "in_stock": true,
+      "featured": false,
+      "image": "media:moka-gas-stove.jpg",
+      "image_alt": "A moka pot heating on a gas stove",
+      "related": [
+        "@products/foundry-espresso"
+      ],
+      "status": "active",
+      "category": "@product-categories/brewing-gear",
+      "variants": [
+        {
+          "sku": "EO-GEAR-MOKA-3",
+          "title": "3 cup",
+          "options": [
+            {
+              "name": "size",
+              "value": "3 cup"
+            }
+          ],
+          "price": 2800,
+          "currency": "USD",
+          "stock": 15
+        },
+        {
+          "sku": "EO-GEAR-MOKA-6",
+          "title": "6 cup",
+          "options": [
+            {
+              "name": "size",
+              "value": "6 cup"
+            }
+          ],
+          "price": 3600,
+          "currency": "USD",
+          "stock": 11
+        }
+      ]
+    },
+    "seo": {
+      "title": "Stovetop moka pot | Ember & Oak",
+      "description": "An aluminium moka pot for espresso-style coffee on gas or electric stoves, in three-cup and six-cup sizes.",
+      "og_image": "media:moka-gas-stove.jpg",
+      "og_image_alt": "A moka pot heating on a gas stove",
+      "schema_type": "Product"
+    }
+  },
+  {
+    "id": "precision-kettle",
+    "fields": {
+      "name": "Gooseneck pouring kettle",
+      "slug": "precision-kettle",
+      "summary": "A one-litre stainless kettle with a narrow gooseneck spout for steady, controllable pours.",
+      "description": "<p>A slow, narrow stream is most of the trick with pour-over. This kettle gives you one without any electronics to break.</p>",
+      "price": 54.0,
+      "sku": "EO-GEAR-KETTLE",
+      "in_stock": true,
+      "featured": false,
+      "image": "media:pour-over-kettle.jpg",
+      "image_alt": "A gooseneck kettle pouring water into a dripper",
+      "related": [
+        "@products/ceramic-dripper"
+      ],
+      "status": "active",
+      "category": "@product-categories/brewing-gear",
+      "variants": [
+        {
+          "sku": "EO-GEAR-KETTLE",
+          "title": "Stovetop",
+          "options": [
+            {
+              "name": "type",
+              "value": "Stovetop"
+            }
+          ],
+          "price": 5400,
+          "currency": "USD",
+          "stock": 7
+        }
+      ]
+    },
+    "seo": {
+      "title": "Gooseneck pouring kettle | Ember & Oak",
+      "description": "A one-litre stainless gooseneck kettle for steady, controllable pour-over brewing, on any stovetop.",
+      "og_image": "media:pour-over-kettle.jpg",
+      "og_image_alt": "A gooseneck kettle pouring water into a dripper",
+      "schema_type": "Product"
+    }
+  }
+]

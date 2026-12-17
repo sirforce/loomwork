@@ -1,0 +1,240 @@
+[
+  {
+    "id": "walk-ins",
+    "fields": {
+      "question": "Do you take walk-ins?",
+      "slug": "walk-ins",
+      "answer": "<p>Yes. The twelve seats at the bar and the four high-tops by the window are always kept for walk-ins, and we serve the full menu there. On Friday and Saturday evenings expect a wait after 6:30 pm; we will take your number and text you when a seat opens.</p>",
+      "topic": "reservations",
+      "sort_order": 1
+    },
+    "seo": {
+      "title": "Do you take walk-ins? | Harbor Table",
+      "description": "Yes. Our twelve bar seats and four window high-tops are kept for walk-ins and serve the full menu. Expect a wait on Friday and Saturday after 6:30 pm.",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Harbor Table FAQ: questions we get asked a lot",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "how-far-ahead",
+    "fields": {
+      "question": "How far ahead can I book a table?",
+      "slug": "how-far-ahead",
+      "answer": "<p>Online booking opens 30 days ahead at 9 am. Most weeknights have tables a day or two out. For Friday and Saturday between 6 and 8 pm, book a week or two ahead, and three to four weeks ahead in July and August.</p>",
+      "topic": "reservations",
+      "sort_order": 2
+    },
+    "seo": {
+      "title": "How far ahead can I book a table? | Harbor Table",
+      "description": "Online booking opens 30 days ahead at 9 am. Book one to two weeks ahead for prime weekend times, and three to four weeks ahead in summer.",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Harbor Table FAQ: questions we get asked a lot",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "cancellations",
+    "fields": {
+      "question": "What is your cancellation policy?",
+      "slug": "cancellations",
+      "answer": "<p>Please cancel or change your booking at least 24 hours ahead, online or by phone. For parties of 7 or more, and for ticketed dinners, we hold a card and charge $25 a person for cancellations inside 48 hours, because we buy fish and produce for you.</p>",
+      "topic": "reservations",
+      "sort_order": 3
+    },
+    "seo": {
+      "title": "What is your cancellation policy? | Harbor Table",
+      "description": "Cancel at least 24 hours ahead. For parties of 7 or more and ticketed dinners, we charge $25 a person for cancellations inside 48 hours.",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Harbor Table FAQ: questions we get asked a lot",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "large-parties",
+    "fields": {
+      "question": "Can you seat a large group?",
+      "slug": "large-parties",
+      "answer": "<p>We book parties of up to 6 online. For 7 to 12 people, call us at 207-555-0148 and we will set a long table in the dining room. For 13 to 24, the Net Loft upstairs is yours; see <a href=\"/private-dining\">private dining</a>.</p>",
+      "topic": "reservations",
+      "sort_order": 4
+    },
+    "seo": {
+      "title": "Can you seat a large group? | Harbor Table",
+      "description": "We book up to 6 online. Call 207-555-0148 for 7 to 12 people, or book the Net Loft private dining room for groups of 13 to 24.",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Harbor Table FAQ: questions we get asked a lot",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "allergies",
+    "fields": {
+      "question": "Can you cook for my allergy?",
+      "slug": "allergies",
+      "answer": "<p>Almost always. Every dish on our menu lists its allergens, and our cooks can adjust most plates. Tell us when you book and again when you sit down. We cook shellfish, nuts, sesame and wheat in one kitchen, so we cannot promise there is no cross-contact for severe allergies.</p>",
+      "topic": "dietary",
+      "sort_order": 5
+    },
+    "seo": {
+      "title": "Can you cook for my allergy? | Harbor Table",
+      "description": "Almost always. Every dish lists its allergens and most can be adjusted. We cook shellfish, nuts, sesame and wheat in one kitchen.",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Harbor Table FAQ: questions we get asked a lot",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "vegetarian-vegan",
+    "fields": {
+      "question": "Is there anything for vegetarians and vegans?",
+      "slug": "vegetarian-vegan",
+      "answer": "<p>Yes. There is always a vegan main, the market vegetable plate, plus vegan sorbet, several vegetarian small plates and a vegetarian pasta. Many other dishes can be made vegan; the menu notes which ones, and your server will know the rest.</p>",
+      "topic": "dietary",
+      "sort_order": 6
+    },
+    "seo": {
+      "title": "Is there anything for vegetarians and vegans? | Harbor Table",
+      "description": "Yes. There is always a vegan main and a vegan sorbet, plus vegetarian small plates and pasta. Many other dishes can be made vegan.",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Harbor Table FAQ: questions we get asked a lot",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "gluten-free",
+    "fields": {
+      "question": "Do you have gluten-free options?",
+      "slug": "gluten-free",
+      "answer": "<p>About half the menu is gluten-free as written, including the raw bar, most of the fish and the soup. Our fries share a fryer with battered fish, so they are not safe for coeliacs. We can bring gluten-free crackers in place of bread.</p>",
+      "topic": "dietary",
+      "sort_order": 7
+    },
+    "seo": {
+      "title": "Do you have gluten-free options? | Harbor Table",
+      "description": "About half the menu is gluten-free as written. Our fries share a fryer with battered fish, so they are not safe for coeliacs.",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Harbor Table FAQ: questions we get asked a lot",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "private-dining-capacity",
+    "fields": {
+      "question": "How many people does the private dining room hold?",
+      "slug": "private-dining-capacity",
+      "answer": "<p>The Net Loft seats 24 at one long table or 30 at three rounds, and holds 40 standing for a reception. It has its own stairs, a small bar and windows on three sides over the harbor.</p>",
+      "topic": "private-dining",
+      "sort_order": 8
+    },
+    "seo": {
+      "title": "How many people does the private dining room hold?",
+      "description": "The Net Loft seats 24 at one long table or 30 at rounds, and holds 40 standing, with harbor views on three sides.",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Harbor Table FAQ: questions we get asked a lot",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "private-dining-minimum",
+    "fields": {
+      "question": "Is there a minimum spend for private dining?",
+      "slug": "private-dining-minimum",
+      "answer": "<p>Yes. The food and drink minimum is $1,200 Tuesday to Thursday and $2,400 on Friday, Saturday and Sunday evenings, before tax and a 20% service charge. There is no room fee. Lunch events on Saturdays start at $900.</p>",
+      "topic": "private-dining",
+      "sort_order": 9
+    },
+    "seo": {
+      "title": "Is there a minimum spend for private dining? | Harbor Table",
+      "description": "The private dining minimum is $1,200 Tuesday to Thursday and $2,400 Friday to Sunday evenings, before tax and service. No room fee.",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Harbor Table FAQ: questions we get asked a lot",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "parking",
+    "fields": {
+      "question": "Where do I park?",
+      "slug": "parking",
+      "answer": "<p>The town lot on Wharf Row, 100 meters west of us, is free after 5 pm and on Sundays. In summer it fills by 7 pm; there is overflow parking at the school on Ferry Street, a five-minute walk uphill. We have one accessible space right outside our door.</p>",
+      "topic": "parking",
+      "sort_order": 10
+    },
+    "seo": {
+      "title": "Where do I park? | Harbor Table",
+      "description": "The town lot on Wharf Row is free after 5 pm and on Sundays, with overflow parking on Ferry Street in summer and one accessible space at our door.",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Harbor Table FAQ: questions we get asked a lot",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "gift-cards",
+    "fields": {
+      "question": "Where can I buy a gift card, and do they expire?",
+      "slug": "gift-cards",
+      "answer": "<p>Buy one at <a href=\"/gift-cards\">our gift card page</a> for any amount from $25, or at the host stand. We email them straight away or post a printed card for free. Our gift cards never expire and can be used for dinner, brunch, events and classes.</p>",
+      "topic": "gift-cards",
+      "sort_order": 11
+    },
+    "seo": {
+      "title": "Where can I buy a gift card, and do they expire?",
+      "description": "Buy gift cards online or at the host stand from $25. We email them instantly or post them free, and they never expire.",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Harbor Table FAQ: questions we get asked a lot",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "kids",
+    "fields": {
+      "question": "Do you welcome children?",
+      "slug": "kids",
+      "answer": "<p>Yes. We have high chairs, crayons and a short children's menu with fish and chips, olive-oil pasta and a small sundae, each $11. For a quieter meal, Sunday brunch and early weeknight tables are the easiest with little ones.</p>",
+      "topic": "kids",
+      "sort_order": 12
+    },
+    "seo": {
+      "title": "Do you welcome children? | Harbor Table",
+      "description": "Yes. We have high chairs, crayons and a children's menu at $11 a dish. Sunday brunch and early weeknight tables suit little ones best.",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Harbor Table FAQ: questions we get asked a lot",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "dress-code",
+    "fields": {
+      "question": "Is there a dress code?",
+      "slug": "dress-code",
+      "answer": "<p>No. Come as you are. You will see people in boots straight off the boats next to people in their best clothes for a birthday. Bring a sweater for the window tables in winter.</p>",
+      "topic": "general",
+      "sort_order": 13
+    },
+    "seo": {
+      "title": "Is there a dress code? | Harbor Table",
+      "description": "No dress code. Come as you are; bring a sweater for the window tables in winter.",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Harbor Table FAQ: questions we get asked a lot",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "dogs",
+    "fields": {
+      "question": "Can I bring my dog?",
+      "slug": "dogs",
+      "answer": "<p>Dogs are welcome on the deck from May to October, and we bring out water bowls. Only service animals are allowed inside the dining room and at the bar.</p>",
+      "topic": "general",
+      "sort_order": 14
+    },
+    "seo": {
+      "title": "Can I bring my dog? | Harbor Table",
+      "description": "Dogs are welcome on the deck from May to October. Only service animals are allowed in the dining room and at the bar.",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Harbor Table FAQ: questions we get asked a lot",
+      "schema_type": "Question"
+    }
+  }
+]

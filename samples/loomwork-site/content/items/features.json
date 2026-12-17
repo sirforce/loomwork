@@ -1,0 +1,362 @@
+[
+  {
+    "id": "content-modeling",
+    "fields": {
+      "name": "Content modeling",
+      "slug": "content-modeling",
+      "status": "Available",
+      "summary": "Describe your content once, as page types and collections, and reuse it on every channel.",
+      "points": "Twelve field types: short and long text, rich text, number, date, dropdown, boolean, media, reference, component, component picker and repeater\nPages with page types, collections with numeric ids, and blog posts with authors, categories and tags\nReferences expanded on read to the depth you ask for (1 to 5 levels)\nLocales per environment, with a clearly flagged fallback to the default locale",
+      "image": "media:feature-content-modeling-light.webp",
+      "image_dark": "media:feature-content-modeling-dark.webp",
+      "image_alt": "Illustration: a Product page type with typed fields, woven into a finished product entry",
+      "doc_url": "/docs/content-modeling/",
+      "doc_label": "Content modeling",
+      "highlight": true,
+      "sort_order": 10
+    },
+    "seo": {
+      "title": "Content modeling | Loomwork",
+      "description": "Describe your content once, as page types and collections, and reuse it on every channel.",
+      "og_image": "media:feature-content-modeling-light.webp",
+      "og_image_alt": "Illustration: a Product page type with typed fields, woven into a finished product entry",
+      "schema_type": "WebPageElement"
+    }
+  },
+  {
+    "id": "delivery-api",
+    "fields": {
+      "name": "Delivery API and clients",
+      "slug": "delivery-api",
+      "status": "Available",
+      "summary": "Plain REST and JSON, documented by the server itself, with typed clients for TypeScript and .NET.",
+      "points": "Pages, posts, collections, authors, categories, tags, media, forms and feeds\nConsistent pagination and errors, field filters and full-text search\nRead and write keys per environment, sent as a Bearer header\nInteractive API reference at /docs and OpenAPI 3.1 at /openapi.json\nA dependency-free TypeScript client and a .NET client with ASP.NET Core dependency injection",
+      "image": "media:diagram-architecture-light.webp",
+      "image_dark": "media:diagram-architecture-dark.webp",
+      "image_alt": "Diagram: the Loomwork API, worker and Admin UI with PostgreSQL, Valkey and object storage, serving sites and apps",
+      "doc_url": "/docs/delivery-api/",
+      "doc_label": "Delivery API",
+      "highlight": true,
+      "sort_order": 20
+    },
+    "seo": {
+      "title": "Delivery API and clients | Loomwork",
+      "description": "Plain REST and JSON, documented by the server itself, with typed clients for TypeScript and .NET.",
+      "og_image": "media:diagram-architecture-light.webp",
+      "og_image_alt": "Diagram: the Loomwork API, worker and Admin UI with PostgreSQL, Valkey and object storage, serving sites and apps",
+      "schema_type": "WebPageElement"
+    }
+  },
+  {
+    "id": "environments",
+    "fields": {
+      "name": "Tenants and environments",
+      "slug": "environments",
+      "status": "Available",
+      "summary": "One installation for many organizations, each with a safe path from draft to production.",
+      "points": "Tenants with Development, Staging and Production environments\nEach environment is an isolated content space with its own keys, media records, webhooks and backups\nOwner, Admin, Editor and Viewer roles, with per-environment overrides\nNon-production environments stay out of search engines automatically",
+      "image": "media:feature-environments-light.webp",
+      "image_dark": "media:feature-environments-dark.webp",
+      "image_alt": "Illustration: one tenant with Development, Staging and Production environments, each with its own keys",
+      "doc_url": "/docs/environments-keys/",
+      "doc_label": "Environments and keys",
+      "highlight": true,
+      "sort_order": 30
+    },
+    "seo": {
+      "title": "Tenants and environments | Loomwork",
+      "description": "One installation for many organizations, each with a safe path from draft to production.",
+      "og_image": "media:feature-environments-light.webp",
+      "og_image_alt": "Illustration: one tenant with Development, Staging and Production environments, each with its own keys",
+      "schema_type": "WebPageElement"
+    }
+  },
+  {
+    "id": "api-keys",
+    "fields": {
+      "name": "API keys and rotation",
+      "slug": "api-keys",
+      "status": "Available",
+      "summary": "Keys that are easy to issue and safe to change.",
+      "points": "Keys are provisioned automatically for every new environment\nPrimary and secondary keys rotate with no downtime\nSecondary keys expire on their own unless promoted\nThe API stores only key hashes; the Admin UI stores keys encrypted with AES-256-GCM",
+      "image": "media:admin-api-keys-light.jpg",
+      "image_dark": "media:admin-api-keys-dark.jpg",
+      "image_alt": "Loomwork Admin UI: the API keys screen with read and write keys (values masked)",
+      "doc_url": "/docs/environments-keys/",
+      "doc_label": "Environments and keys",
+      "highlight": false,
+      "sort_order": 40
+    },
+    "seo": {
+      "title": "API keys and rotation | Loomwork",
+      "description": "Keys that are easy to issue and safe to change. Part of Loomwork, the open-source headless CMS.",
+      "og_image": "media:admin-api-keys-light.jpg",
+      "og_image_alt": "Loomwork Admin UI: the API keys screen with read and write keys (values masked)",
+      "schema_type": "WebPageElement"
+    }
+  },
+  {
+    "id": "admin-ui",
+    "fields": {
+      "name": "Admin UI",
+      "slug": "admin-ui",
+      "status": "Available",
+      "summary": "A fast, accessible interface for editors and administrators.",
+      "points": "Editors for pages, posts and collection items, with a rich text editor\nTeam management, API keys, webhooks with delivery history, backups and an audit log\nTenant branding and light, dark or system themes per user\nDeep links to any tenant, environment and item",
+      "image": "media:admin-dashboard-light.jpg",
+      "image_dark": "media:admin-dashboard-dark.jpg",
+      "image_alt": "Loomwork Admin UI: the dashboard of a tenant environment",
+      "doc_url": "/docs/concepts/",
+      "doc_label": "Concepts",
+      "highlight": false,
+      "sort_order": 50
+    },
+    "seo": {
+      "title": "Admin UI | Loomwork",
+      "description": "A fast, accessible interface for editors and administrators.",
+      "og_image": "media:admin-dashboard-light.jpg",
+      "og_image_alt": "Loomwork Admin UI: the dashboard of a tenant environment",
+      "schema_type": "WebPageElement"
+    }
+  },
+  {
+    "id": "seo",
+    "fields": {
+      "name": "SEO, sharing, structured data and AEO",
+      "slug": "seo",
+      "status": "Available",
+      "summary": "Search and answer-engine metadata resolved by the API, so every front end gets it right.",
+      "points": "A resolved seo block on every page, post and collection item: title, description, canonical, Open Graph, X card and hreflang\nschema.org JSON-LD for the item, breadcrumbs, FAQPage and HowTo\nSitemaps, robots.txt with AI crawler controls, llms.txt and llms-full.txt\nRedirects, with automatic 301s when slugs change, and an SEO audit",
+      "image": "media:feature-seo-aeo-light.webp",
+      "image_dark": "media:feature-seo-aeo-dark.webp",
+      "image_alt": "Illustration: a search result, an answer for AI assistants, a JSON-LD block and a share card, all from one entry",
+      "doc_url": "/docs/seo/",
+      "doc_label": "Rendering SEO",
+      "highlight": true,
+      "sort_order": 60
+    },
+    "seo": {
+      "title": "SEO, sharing, structured data and AEO | Loomwork",
+      "description": "Search and answer-engine metadata resolved by the API, so every front end gets it right.",
+      "og_image": "media:feature-seo-aeo-light.webp",
+      "og_image_alt": "Illustration: a search result, an answer for AI assistants, a JSON-LD block and a share card, all from one entry",
+      "schema_type": "WebPageElement"
+    }
+  },
+  {
+    "id": "forms",
+    "fields": {
+      "name": "Forms and submissions",
+      "slug": "forms",
+      "status": "Available",
+      "summary": "Build forms in the CMS and receive submissions from any site, with spam checks and routing.",
+      "points": "A form builder with steps, logic, calculations and file uploads\nSubmissions stored in the CMS, with a workflow, assignments and reports\nHoneypot, rate limits and optional Cloudflare Turnstile\nEmail notifications, delivered by Resend",
+      "image": "media:diagram-forms-pipeline-light.webp",
+      "image_dark": "media:diagram-forms-pipeline-dark.webp",
+      "image_alt": "Diagram: a form submission flowing through spam checks, storage, routing and notification",
+      "doc_url": "/docs/delivery-api/",
+      "doc_label": "Delivery API",
+      "highlight": true,
+      "sort_order": 70
+    },
+    "seo": {
+      "title": "Forms and submissions | Loomwork",
+      "description": "Build forms in the CMS and receive submissions from any site, with spam checks and routing.",
+      "og_image": "media:diagram-forms-pipeline-light.webp",
+      "og_image_alt": "Diagram: a form submission flowing through spam checks, storage, routing and notification",
+      "schema_type": "WebPageElement"
+    }
+  },
+  {
+    "id": "commerce",
+    "fields": {
+      "name": "Commerce",
+      "slug": "commerce",
+      "status": "Available",
+      "summary": "Sell a few things from any site: a catalog in the CMS, a cart, hosted checkout and orders.",
+      "points": "Products and variants (options, prices, stock) as a CMS collection\nA cart and hosted checkout with Stripe, PayPal, Shopify or Amazon Pay\nOrders and payment status in the Admin UI\nEvery starter has a shop, cart and checkout",
+      "image": "media:demo-coffee.jpg",
+      "image_dark": "media:demo-coffee.jpg",
+      "image_alt": "Screenshot of the Ember & Oak Coffee demo, whose shop runs on Loomwork commerce",
+      "doc_url": "/docs/commerce/",
+      "doc_label": "Commerce",
+      "highlight": true,
+      "sort_order": 75
+    },
+    "seo": {
+      "title": "Commerce | Loomwork",
+      "description": "Sell a few things from any site: a catalog in the CMS, a cart, hosted checkout and orders, with test modes for demos.",
+      "og_image": "media:demo-coffee.jpg",
+      "og_image_alt": "Ember & Oak Coffee demo",
+      "schema_type": "WebPageElement"
+    }
+  },
+  {
+    "id": "ai-agents",
+    "fields": {
+      "name": "AI agents and MCP",
+      "slug": "ai-agents",
+      "status": "Partly available",
+      "summary": "Let your coding agent read your content model and draft content safely.",
+      "points": "An MCP server, over stdio or built into the API at /mcp\nRead tools with any key; write tools only with a write key\nThe developer guide as MCP resources\nIn development: more agent workflows and prompts",
+      "image": "media:feature-mcp-agents-light.webp",
+      "image_dark": "media:feature-mcp-agents-dark.webp",
+      "image_alt": "Illustration: an AI agent connected to Loomwork through MCP, reading the content model and drafting entries",
+      "doc_url": "/docs/build-with-ai/",
+      "doc_label": "Build with AI",
+      "highlight": true,
+      "sort_order": 80
+    },
+    "seo": {
+      "title": "AI agents and MCP | Loomwork",
+      "description": "Let your coding agent read your content model and draft content safely.",
+      "og_image": "media:feature-mcp-agents-light.webp",
+      "og_image_alt": "Illustration: an AI agent connected to Loomwork through MCP, reading the content model and drafting entries",
+      "schema_type": "WebPageElement"
+    }
+  },
+  {
+    "id": "media",
+    "fields": {
+      "name": "Media and storage",
+      "slug": "media",
+      "status": "Available",
+      "summary": "Bring your own object storage, or none at all for local development.",
+      "points": "Azure Blob Storage, with Azurite locally\nAny S3-compatible service: AWS S3, Cloudflare R2, Backblaze B2, MinIO and more\nA media library with upload, search and type filters",
+      "image": "media:admin-media-light.jpg",
+      "image_dark": "media:admin-media-dark.jpg",
+      "image_alt": "Loomwork Admin UI: the media library in grid view",
+      "doc_url": "/docs/media-storage/",
+      "doc_label": "Media and storage",
+      "highlight": false,
+      "sort_order": 90
+    },
+    "seo": {
+      "title": "Media and storage | Loomwork",
+      "description": "Bring your own object storage, or none at all for local development.",
+      "og_image": "media:admin-media-light.jpg",
+      "og_image_alt": "Loomwork Admin UI: the media library in grid view",
+      "schema_type": "WebPageElement"
+    }
+  },
+  {
+    "id": "publishing",
+    "fields": {
+      "name": "Versions, scheduling, previews and webhooks",
+      "slug": "publishing",
+      "status": "Partly available",
+      "summary": "Control what goes live, and when, and tell your sites when it changes.",
+      "points": "Version history with compare and restore (API)\nScheduled publishing with IANA time zones (API)\nDrafts on your own site with preview=1\nSigned webhooks with retries and delivery history\nIn development: preview links, approval workflows and Admin UI screens for these",
+      "image": "media:admin-page-editor-light.jpg",
+      "image_dark": "media:admin-page-editor-dark.jpg",
+      "image_alt": "Loomwork Admin UI: editing a page built from sections",
+      "doc_url": "/docs/workflow-scheduling/",
+      "doc_label": "Workflow and scheduling",
+      "highlight": false,
+      "sort_order": 100
+    },
+    "seo": {
+      "title": "Versions, scheduling, previews and webhooks | Loomwork",
+      "description": "Control what goes live, and when, and tell your sites when it changes.",
+      "og_image": "media:admin-page-editor-light.jpg",
+      "og_image_alt": "Loomwork Admin UI: editing a page built from sections",
+      "schema_type": "WebPageElement"
+    }
+  },
+  {
+    "id": "transfer",
+    "fields": {
+      "name": "Export, backup and restore",
+      "slug": "transfer",
+      "status": "Available",
+      "summary": "Your content, portable by default.",
+      "points": "One documented JSON package format for full, selective and per-item exports\nImport with merge, skip or replace, after a dry run\nMedia inline or by reference, rewritten on import\nThe sample sites are packages too: load one into any environment",
+      "image": "media:feature-export-backup-light.webp",
+      "image_dark": "media:feature-export-backup-dark.webp",
+      "image_alt": "Illustration: an environment exported to a portable package and restored into another",
+      "doc_url": "/docs/backups/",
+      "doc_label": "Backups, export and import",
+      "highlight": true,
+      "sort_order": 110
+    },
+    "seo": {
+      "title": "Export, backup and restore | Loomwork",
+      "description": "Your content, portable by default. Part of Loomwork, the open-source headless CMS.",
+      "og_image": "media:feature-export-backup-light.webp",
+      "og_image_alt": "Illustration: an environment exported to a portable package and restored into another",
+      "schema_type": "WebPageElement"
+    }
+  },
+  {
+    "id": "operations",
+    "fields": {
+      "name": "Operations",
+      "slug": "operations",
+      "status": "Available",
+      "summary": "Built to be run by a small team.",
+      "points": "One-command local stack with Docker Compose\nBackground jobs with retries and a dead-letter queue\nHealth and readiness endpoints and Prometheus metrics\nStored backups per environment, with download and restore",
+      "image": "media:admin-backups-light.jpg",
+      "image_dark": "media:admin-backups-dark.jpg",
+      "image_alt": "Loomwork Admin UI: stored backups with export and import",
+      "doc_url": "/docs/deploying/",
+      "doc_label": "Deploying",
+      "highlight": false,
+      "sort_order": 120
+    },
+    "seo": {
+      "title": "Operations | Loomwork",
+      "description": "Built to be run by a small team. Part of Loomwork, the open-source headless CMS.",
+      "og_image": "media:admin-backups-light.jpg",
+      "og_image_alt": "Loomwork Admin UI: stored backups with export and import",
+      "schema_type": "WebPageElement"
+    }
+  },
+  {
+    "id": "open-source",
+    "fields": {
+      "name": "Open source, AGPL-3.0",
+      "slug": "open-source",
+      "status": "Available",
+      "summary": "The whole product, with no features held back.",
+      "points": "The server is AGPL-3.0; clients, starters and samples are MIT\nPermissively licensed dependencies only, checked in CI\nSelf-hosted: you choose where it runs",
+      "image": "media:feature-open-source-light.webp",
+      "image_dark": "media:feature-open-source-dark.webp",
+      "image_alt": "Illustration: the Loomwork source tree with its AGPL-3.0 server and MIT clients and starters",
+      "doc_url": "/docs/contributing/",
+      "doc_label": "Contributing",
+      "highlight": true,
+      "sort_order": 130
+    },
+    "seo": {
+      "title": "Open source, AGPL-3.0 | Loomwork",
+      "description": "The whole product, with no features held back. Part of Loomwork, the open-source headless CMS.",
+      "og_image": "media:feature-open-source-light.webp",
+      "og_image_alt": "Illustration: the Loomwork source tree with its AGPL-3.0 server and MIT clients and starters",
+      "schema_type": "WebPageElement"
+    }
+  },
+  {
+    "id": "starters",
+    "fields": {
+      "name": "Starters for five frameworks",
+      "slug": "starters",
+      "status": "Available",
+      "summary": "Start from a working site in Next.js, Astro, Nuxt, SvelteKit or ASP.NET Core.",
+      "points": "Each starter renders the sample sites with full head tags\nContact forms, analytics with consent and a privacy page\nDraft preview and webhook revalidation\nnpx create-loomwork-site scaffolds one in a minute",
+      "image": "media:feature-starters-light.webp",
+      "image_dark": "media:feature-starters-dark.webp",
+      "image_alt": "Illustration: five starter sites, one per framework, rendering the same content",
+      "doc_url": "/starters/",
+      "doc_label": "Starters",
+      "highlight": true,
+      "sort_order": 140
+    },
+    "seo": {
+      "title": "Starters for five frameworks | Loomwork",
+      "description": "Start from a working site in Next.js, Astro, Nuxt, SvelteKit or ASP.NET Core.",
+      "og_image": "media:feature-starters-light.webp",
+      "og_image_alt": "Illustration: five starter sites, one per framework, rendering the same content",
+      "schema_type": "WebPageElement"
+    }
+  }
+]

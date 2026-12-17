@@ -1,0 +1,93 @@
+{
+  "page_type": "guide",
+  "published_at": "2026-09-01T09:00:00.000Z",
+  "title": "Invite your team",
+  "fields": {
+    "headline": "Invite your team and get everyone on the app",
+    "summary": "Send invitations by text or email, follow up with the people who haven't joined, and make sure everyone gets reminders the way they prefer.",
+    "audience": "managers",
+    "difficulty": "beginner",
+    "time_minutes": 15,
+    "hero_image": "media:mock-mobile.png",
+    "hero_image_alt": "The Relay mobile app on two phones, showing shifts and open shifts",
+    "prerequisites": [
+      "Your people added under People, with a phone number or email",
+      "At least one published week, so people see something when they join"
+    ],
+    "steps": [
+      {
+        "title": "Check contact details",
+        "text": "<p>Open <strong>People</strong> and filter by <strong>Not joined</strong>. Make sure each person has a mobile number (with country code) or an email address. People with both get the invitation by text.</p>"
+      },
+      {
+        "title": "Send the invitations",
+        "text": "<p>Select everyone in the list and choose <strong>Invite</strong>. Each person receives a link that opens the app or the web version. They confirm their name, choose a password or sign in with a one-time code, and land on their shifts.</p>",
+        "image": "media:mock-mobile.png",
+        "image_alt": "The My shifts screen a new staff member sees after joining"
+      },
+      {
+        "title": "Tell people in person",
+        "text": "<p>An invitation from an unknown number is easy to ignore. Mention it at the start of the next shift or in your team huddle: what Relay is, that the schedule will be there from now on, and that they can swap shifts in it.</p>",
+        "image": "media:kitchen-line.jpg",
+        "image_alt": "Cooks at work on a restaurant line during a shift"
+      },
+      {
+        "title": "Follow up after two days",
+        "text": "<p>Go back to <strong>People → Not joined</strong> and choose <strong>Resend invite</strong> for anyone still missing. For people who would rather not use the app, open their profile and set <strong>Schedule delivery</strong> to email or text message.</p>"
+      },
+      {
+        "title": "Set notification defaults",
+        "text": "<p>Under <strong>Settings → Notifications</strong>, choose what everyone gets by default: a reminder before each shift, a message when their shifts change, and a weekly summary when you publish. Each person can change their own preferences in the app.</p>"
+      }
+    ],
+    "tips": "<h3>Tips</h3><ul><li>Aim to have everyone joined before you turn on swaps. Swaps work best when the whole team can see the offers.</li><li>Shared phone number in a family? Use an email address for one of the people instead; each Relay account needs its own phone number or email.</li><li>Seasonal staff can be archived at the end of the season and restored next year with their history intact. Archived people aren't billed.</li></ul>",
+    "related_features": [
+      "@features/mobile-app",
+      "@features/permissions-and-sso"
+    ],
+    "related_guides": [
+      "@page/set-up-your-first-schedule",
+      "@page/configure-shift-swaps-and-approvals"
+    ]
+  },
+  "seo": {
+    "title": "How to invite your team to Relay",
+    "description": "Send invitations by text or email, follow up with people who haven't joined and set reminders so everyone gets the schedule.",
+    "og_image": "media:mock-mobile.png",
+    "og_image_alt": "The Relay mobile app on two phones, showing shifts and open shifts",
+    "twitter_card": "summary_large_image",
+    "schema_type": "HowTo",
+    "answer": "To invite your team to Relay, check that everyone under People has a mobile number or email, select them and choose Invite. Each person gets a link to the app or web version. Mention it in person, resend invites after two days, and set notification defaults so everyone gets shift reminders.",
+    "howto": {
+      "name": "Invite your team and get everyone on the app",
+      "total_time": "PT15M",
+      "steps": [
+        {
+          "name": "Check contact details",
+          "text": "Open People and filter by Not joined. Make sure each person has a mobile number (with country code) or an email address. People with both get the invitation by text.",
+          "image": null
+        },
+        {
+          "name": "Send the invitations",
+          "text": "Select everyone in the list and choose Invite. Each person receives a link that opens the app or the web version. They confirm their name, choose a password or sign in with a one-time code, and land on their shifts.",
+          "image": "media:mock-mobile.png"
+        },
+        {
+          "name": "Tell people in person",
+          "text": "An invitation from an unknown number is easy to ignore. Mention it at the start of the next shift or in your team huddle: what Relay is, that the schedule will be there from now on, and that they can swap shifts in it.",
+          "image": "media:kitchen-line.jpg"
+        },
+        {
+          "name": "Follow up after two days",
+          "text": "Go back to People → Not joined and choose Resend invite for anyone still missing. For people who would rather not use the app, open their profile and set Schedule delivery to email or text message.",
+          "image": null
+        },
+        {
+          "name": "Set notification defaults",
+          "text": "Under Settings → Notifications, choose what everyone gets by default: a reminder before each shift, a message when their shifts change, and a weekly summary when you publish. Each person can change their own preferences in the app.",
+          "image": null
+        }
+      ]
+    }
+  }
+}

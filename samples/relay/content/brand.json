@@ -1,0 +1,52 @@
+{
+  "name": "Relay",
+  "wordmark": "Relay",
+  "tagline": "Schedules your shift team can actually keep",
+  "og_subtitle": "Team scheduling for clinics, restaurants, retail and warehouses",
+  "domain": "relayshifts.example",
+  "mark": "relay",
+  "font": "sans",
+  "colors": { "primary": "#3A3FD4", "accent": "#21C29E", "background": "#F5F6FB", "ink": "#151933" },
+  "og_cards": [
+    { "file": "og-home.png", "kicker": "Relay", "title": "Schedules your shift team can actually keep", "subtitle": "Build the week in minutes. Let staff swap and request time off from their phones." },
+    { "file": "og-features.png", "kicker": "Features", "title": "Everything a shift manager does in a week, in one place", "subtitle": "Schedules, swaps, availability, time off, labor costs and payroll export" },
+    { "file": "og-pricing.png", "kicker": "Pricing", "title": "Free for small teams. Simple per-user pricing after that.", "subtitle": "Free, Team, Business and Enterprise plans" },
+    { "file": "og-changelog.png", "kicker": "Changelog", "title": "What's new in Relay", "subtitle": "Every release in 2026, newest first" },
+    { "file": "og-guides.png", "kicker": "Guides", "title": "Step-by-step guides for admins, managers and staff", "subtitle": "From your first schedule to payroll export" },
+    { "file": "og-customers.png", "kicker": "Customers", "title": "Shift teams that run on Relay", "subtitle": "Clinics, kitchens, stores, warehouses and care homes" },
+    { "file": "og-compare.png", "kicker": "Compare", "title": "Relay, spreadsheets, group chat or an all-in-one HR suite?", "subtitle": "An honest look at when each one is the right tool" },
+    { "file": "og-security.png", "kicker": "Security", "title": "How we protect your team's data", "subtitle": "Encryption, single sign-on, audit logs and data residency" },
+    { "file": "og-about.png", "kicker": "About Relay", "title": "We build scheduling software for people who work in shifts", "subtitle": "A small team in Millbrook, Minnesota, and remote" },
+    { "file": "og-faq.png", "kicker": "FAQ", "title": "Questions about Relay, answered", "subtitle": "Billing, security, setup, the mobile app, integrations and your data" },
+    { "file": "og-contact.png", "kicker": "Contact", "title": "Talk to the Relay team", "subtitle": "Sales, support and partnerships" },
+    { "file": "og-demo.png", "kicker": "Book a demo", "title": "See your own schedule in Relay in 30 minutes", "subtitle": "A live walkthrough with a scheduling specialist" },
+    { "file": "og-blog.png", "kicker": "The Relay blog", "title": "Notes on scheduling shift teams well", "subtitle": "Customer stories, product news and practical tips" }
+  ],
+  "avatars": [
+    { "file": "avatar-noor-castellan.png", "initials": "NC", "alt": "Monogram avatar for Noor Castellan" },
+    { "file": "avatar-theo-marchetti.png", "initials": "TM", "alt": "Monogram avatar for Theo Marchetti" },
+    { "file": "avatar-wren-adeyemi.png", "initials": "WA", "alt": "Monogram avatar for Wren Adeyemi" },
+    { "file": "avatar-renata-oduya.png", "initials": "RO", "alt": "Monogram avatar for Renata Oduya" },
+    { "file": "avatar-marco-belverde.png", "initials": "MB", "alt": "Monogram avatar for Marco Belverde" },
+    { "file": "avatar-dana-whitcombe.png", "initials": "DW", "alt": "Monogram avatar for Dana Whitcombe" },
+    { "file": "avatar-aisha-kerrigan.png", "initials": "AK", "alt": "Monogram avatar for Aisha Kerrigan" },
+    { "file": "avatar-tomas-weller.png", "initials": "TW", "alt": "Monogram avatar for Tomas Weller" },
+    { "file": "avatar-june-halvorsen.png", "initials": "JH", "alt": "Monogram avatar for June Halvorsen" }
+  ],
+  "icons": [
+    { "file": "icon-calendar.svg", "glyph": "calendar", "alt": "Calendar icon" },
+    { "file": "icon-swap.svg", "glyph": "swap", "alt": "Swap arrows icon" },
+    { "file": "icon-clock.svg", "glyph": "clock", "alt": "Clock icon" },
+    { "file": "icon-inbox.svg", "glyph": "inbox", "alt": "Inbox icon" },
+    { "file": "icon-phone.svg", "glyph": "phone", "alt": "Mobile phone icon" },
+    { "file": "icon-chart.svg", "glyph": "chart", "alt": "Bar chart icon" },
+    { "file": "icon-check.svg", "glyph": "check", "alt": "Check mark icon" },
+    { "file": "icon-globe.svg", "glyph": "globe", "alt": "Globe icon" },
+    { "file": "icon-pin.svg", "glyph": "pin", "alt": "Map pin icon" },
+    { "file": "icon-shield.svg", "glyph": "shield", "alt": "Shield icon" },
+    { "file": "icon-lock.svg", "glyph": "lock", "alt": "Padlock icon" },
+    { "file": "icon-users.svg", "glyph": "users", "alt": "Team icon" },
+    { "file": "icon-bell.svg", "glyph": "bell", "alt": "Notification bell icon" },
+    { "file": "icon-layers.svg", "glyph": "layers", "alt": "Stacked layers icon" }
+  ]
+}

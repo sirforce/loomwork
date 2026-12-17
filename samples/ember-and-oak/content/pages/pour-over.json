@@ -1,0 +1,150 @@
+{
+  "page_type": "brew-guide",
+  "title": "Pour-over with a cone dripper",
+  "fields": {
+    "summary": "A clean, bright cup in about four minutes. This is the recipe our baristas use on the Foundry Street pour-over bar: 20 g of coffee, 320 g of water at 94 °C, three pours and a drawdown that finishes around 3:15.",
+    "hero_image": "media:pour-over-top.jpg",
+    "hero_image_alt": "Pouring water from a gooseneck kettle into a cone dripper, seen from above",
+    "method": "pour-over",
+    "difficulty": "medium",
+    "total_minutes": 4,
+    "servings": 1,
+    "coffee_grams": 20,
+    "water_grams": 320,
+    "water_temp_c": 94,
+    "grind": "medium-fine",
+    "equipment": [
+      {
+        "item": "Cone dripper",
+        "note": "Ceramic, glass or plastic all work; plastic holds heat best"
+      },
+      {
+        "item": "Paper filter",
+        "note": "Sized for your dripper"
+      },
+      {
+        "item": "Gooseneck kettle",
+        "note": "For a slow, steady pour"
+      },
+      {
+        "item": "Burr grinder"
+      },
+      {
+        "item": "Scale with a timer",
+        "note": "0.1 g resolution is ideal"
+      },
+      {
+        "item": "Mug or server"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Heat the water",
+        "text": "Bring fresh, filtered water to 94 °C, or let it sit 45 seconds off the boil. You need about 500 g: 320 g for brewing and the rest for rinsing.",
+        "seconds": 60
+      },
+      {
+        "title": "Rinse the filter",
+        "text": "Put the filter in the dripper, set it on your mug or server and pour hot water through to rinse out paper taste and warm everything. Pour away the rinse water.",
+        "image": "media:pour-over-bloom.jpg",
+        "seconds": 15,
+        "image_alt": "Freshly ground coffee in a paper filter on a pour-over dripper, ready for the first pour"
+      },
+      {
+        "title": "Grind and level",
+        "text": "Grind 20 g of coffee medium-fine, like coarse sand. Tip it into the filter, give the dripper a shake to level the bed, put everything on the scale and tare it.",
+        "seconds": 30
+      },
+      {
+        "title": "Bloom",
+        "text": "Start the timer and pour 50 g of water, wetting all the grounds. Swirl gently once. Wait until 0:40 while carbon dioxide bubbles out; this lets the rest of the water extract evenly.",
+        "seconds": 40
+      },
+      {
+        "title": "First main pour",
+        "text": "From 0:40, pour slowly in small circles, keeping off the paper, until the scale reads 200 g at about 1:15.",
+        "image": "media:pour-over-kettle.jpg",
+        "seconds": 35,
+        "image_alt": "A gooseneck kettle pouring water in a thin stream onto coffee grounds in a paper filter"
+      },
+      {
+        "title": "Second main pour",
+        "text": "When the level has dropped by about a centimetre, around 1:30, pour to 320 g by 2:00. Give the dripper one gentle swirl to flatten the bed.",
+        "seconds": 30
+      },
+      {
+        "title": "Drawdown and serve",
+        "text": "Let the water drain through. It should finish between 3:00 and 3:30 with a flat bed of grounds. Remove the dripper, swirl the coffee and let it cool a minute before drinking.",
+        "seconds": 75
+      }
+    ],
+    "tips": "<p><strong>Too sour or thin?</strong> Grind a step finer, or make sure your water is hot enough. <strong>Bitter or drying?</strong> Grind a step coarser. Change one thing at a time.</p><p>If the drawdown runs past 4:00, your grind is too fine or you poured too hard and clogged the filter. Pour gently and close to the bed.</p>",
+    "recommended_coffees": [
+      "@products/guji-highlands",
+      "@products/huila-los-arrayanes",
+      "@products/tarrazu-quebrada-alta",
+      "@products/boquete-gesha"
+    ],
+    "related_guides": [
+      "@page/inverted-press",
+      "@page/batch-brewer",
+      "@page/french-press"
+    ]
+  },
+  "seo": {
+    "title": "Pour-over coffee with a cone dripper: recipe | Ember & Oak",
+    "description": "Our pour-over recipe: 20 g coffee, 320 g water at 94 °C, a 40-second bloom and two pours, finishing around 3:15. Step by step, with photos.",
+    "og_image": "media:pour-over-top.jpg",
+    "og_image_alt": "Pouring water from a gooseneck kettle into a cone dripper, seen from above",
+    "twitter_card": "summary_large_image",
+    "focus_keyword": "pour-over coffee recipe",
+    "schema_type": "HowTo",
+    "answer": "For pour-over with a cone dripper, use 20 g of medium-fine coffee and 320 g of water at 94 °C, a 1:16 ratio. Bloom with 50 g for 40 seconds, pour to 200 g by 1:15, then to 320 g by 2:00. The drawdown should finish between 3:00 and 3:30.",
+    "howto": {
+      "name": "Pour-over with a cone dripper",
+      "total_time": "PT4M",
+      "steps": [
+        {
+          "name": "Heat the water",
+          "text": "Bring fresh, filtered water to 94 °C, or let it sit 45 seconds off the boil. You need about 500 g: 320 g for brewing and the rest for rinsing."
+        },
+        {
+          "name": "Rinse the filter",
+          "text": "Put the filter in the dripper, set it on your mug or server and pour hot water through to rinse out paper taste and warm everything. Pour away the rinse water.",
+          "image": "media:pour-over-bloom.jpg"
+        },
+        {
+          "name": "Grind and level",
+          "text": "Grind 20 g of coffee medium-fine, like coarse sand. Tip it into the filter, give the dripper a shake to level the bed, put everything on the scale and tare it."
+        },
+        {
+          "name": "Bloom",
+          "text": "Start the timer and pour 50 g of water, wetting all the grounds. Swirl gently once. Wait until 0:40 while carbon dioxide bubbles out; this lets the rest of the water extract evenly."
+        },
+        {
+          "name": "First main pour",
+          "text": "From 0:40, pour slowly in small circles, keeping off the paper, until the scale reads 200 g at about 1:15.",
+          "image": "media:pour-over-kettle.jpg"
+        },
+        {
+          "name": "Second main pour",
+          "text": "When the level has dropped by about a centimetre, around 1:30, pour to 320 g by 2:00. Give the dripper one gentle swirl to flatten the bed."
+        },
+        {
+          "name": "Drawdown and serve",
+          "text": "Let the water drain through. It should finish between 3:00 and 3:30 with a flat bed of grounds. Remove the dripper, swirl the coffee and let it cool a minute before drinking."
+        }
+      ]
+    },
+    "faq": [
+      {
+        "question": "What ratio should I use for pour-over?",
+        "answer": "Start at 1:16, for example 20 g of coffee to 320 g of water. Go to 1:15 for a stronger cup or 1:17 for a lighter one."
+      },
+      {
+        "question": "Why does my pour-over taste sour?",
+        "answer": "Sour usually means under-extracted. Grind finer, use hotter water or pour more slowly so the brew takes a little longer."
+      }
+    ]
+  }
+}

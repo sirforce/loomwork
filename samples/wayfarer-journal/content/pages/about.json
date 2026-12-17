@@ -1,0 +1,121 @@
+{
+  "page_type": "landing-page",
+  "title": "About",
+  "fields": {
+    "headline": "Reader-funded. No press trips. We pay our own way.",
+    "subheadline": "Wayfarer Journal is a small, independent travel magazine. We publish fewer stories than most, and we stand behind every one.",
+    "hero_image": "media:skye-cuillin.jpg",
+    "hero_image_alt": "A footpath across moorland toward the dark ridge of the Cuillin",
+    "primary_cta_label": "Become a reader",
+    "primary_cta_url": "/newsletter",
+    "secondary_cta_label": "Write for us",
+    "secondary_cta_url": "/write-for-us",
+    "sections": [
+      {
+        "type": "rich_text",
+        "fields": {
+          "heading": "Why we started",
+          "body": "<p>Tova Lindqvist spent ten years editing guidebooks and travel pages. She kept seeing the same problem: the places in print looked nothing like the places on the ground, because so much travel writing was paid for by the people being written about.</p><p>In 2016 she started Wayfarer Journal with one rule. We pay for everything we write about. No free rooms, no hosted trips, no sponsored stories, no affiliate links. Readers pay for the magazine, and in return we tell them what we found, including the crowds, the costs and the days it rained.</p><p>We are still small: four editors, a network of contributing writers and photographers, and a few thousand members who keep the lights on.</p>"
+        }
+      },
+      {
+        "type": "feature_grid",
+        "fields": {
+          "heading": "How we work",
+          "intro": "Four promises we make to readers, and keep.",
+          "columns": "2",
+          "items": [
+            {
+              "icon": "media:icon-heart.svg",
+              "title": "We pay our own way",
+              "text": "Every trip, room and meal is paid for by Wayfarer Journal or the writer. We never accept hosted travel.",
+              "link_url": "/faq#do-you-accept-press-trips"
+            },
+            {
+              "icon": "media:icon-compass.svg",
+              "title": "We travel the routes we publish",
+              "text": "Every itinerary is a route one of our writers has completed, with honest distances and timings.",
+              "link_url": "/itineraries"
+            },
+            {
+              "icon": "media:icon-pin.svg",
+              "title": "We update our guides",
+              "text": "Destination guides are reviewed at least once a year and whenever something important changes.",
+              "link_url": "/destinations"
+            },
+            {
+              "icon": "media:icon-pen.svg",
+              "title": "We correct mistakes in the open",
+              "text": "Tell us when we are wrong. We fix errors quickly and note significant corrections on the page.",
+              "link_url": "/contact"
+            }
+          ]
+        }
+      },
+      {
+        "type": "image_text",
+        "fields": {
+          "heading": "Pictures that look like the place",
+          "body": "<p>Our photo editor, Callum Ferris, has a simple test: would you recognise the place from the picture if you stood there on an ordinary day? We do not publish heavily composited or generated images, and we caption every photograph with where and when it was taken.</p>",
+          "image": "media:skye-fairy-pools.jpg",
+          "image_alt": "A clear stream tumbling over rocks toward dark mountains on Skye",
+          "image_position": "right",
+          "cta_label": "Submit photographs",
+          "cta_url": "/write-for-us"
+        }
+      },
+      {
+        "type": "stats",
+        "fields": {
+          "heading": "Since 2016",
+          "items": [
+            {
+              "value": "4",
+              "label": "Editors"
+            },
+            {
+              "value": "60+",
+              "label": "Contributing writers and photographers"
+            },
+            {
+              "value": "6",
+              "label": "Continents covered"
+            },
+            {
+              "value": "100%",
+              "label": "Reader-funded"
+            }
+          ]
+        }
+      },
+      {
+        "type": "quote",
+        "fields": {
+          "quote": "If a story only works because someone else paid for the trip, it is not a story we want to publish.",
+          "attribution": "Tova Lindqvist",
+          "role": "Founding editor",
+          "image": "media:avatar-tova-lindqvist.png"
+        }
+      },
+      {
+        "type": "cta_banner",
+        "fields": {
+          "heading": "Support independent travel writing",
+          "text": "Start with the free newsletter. If you like it, consider becoming a member.",
+          "button_label": "Get the Dispatch",
+          "button_url": "/newsletter",
+          "background": "dark"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "About Wayfarer Journal",
+    "description": "Wayfarer Journal is a small, reader-funded travel magazine founded in 2016. We pay our own way, take no press trips and update our guides.",
+    "og_image": "media:og-about.png",
+    "og_image_alt": "About Wayfarer Journal: reader-funded, no press trips, we pay our own way",
+    "schema_type": "AboutPage",
+    "focus_keyword": "reader-funded travel magazine",
+    "answer": "Wayfarer Journal was founded in 2016 by editor Tova Lindqvist as a reader-funded travel magazine. It pays for every trip, room and meal it writes about, accepts no press trips, sponsored stories or affiliate links, travels every itinerary it publishes, and reviews each destination guide at least once a year."
+  }
+}

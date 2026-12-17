@@ -1,0 +1,35 @@
+---
+/**
+ * /forms/<key>/: where a form submitted without JavaScript lands (the newsletter sign-up, any CMS form): the signed
+ * result cookie gives the errors and values, or the ending. Rendered on request, never cached.
+ */
+import Base from '../../layouts/Base.astro';
+import NotFound from '../../components/NotFound.astro';
+import CmsForm from '../../components/CmsForm.astro';
+import { formsClient } from '../../lib/cms';
+import { NEWSLETTER_FALLBACK } from '../../lib/forms';
+import { FORM_KEY, loadForm } from '../../lib/loomwork/forms';
+import { readFlash } from '../../lib/loomwork/form-native';
+import { LOOMWORK_READ_TOKEN } from 'astro:env/server';
+
+const key = Astro.params.key ?? '';
+const builtIn = key === NEWSLETTER_FALLBACK.key ? NEWSLETTER_FALLBACK : null;
+const form = FORM_KEY.test(key) ? ((await loadForm(formsClient(), key).catch(() => null)) ?? builtIn) : null;
+const flash = form ? await readFlash(LOOMWORK_READ_TOKEN, form.key, (name) => Astro.cookies.get(name)?.value) : null;
+if (!form) Astro.response.status = 404;
+Astro.response.headers.set('cache-control', 'private, no-store');
+---
+{
+  form ? (
+    <Base title={form.name} description={`${form.name}: a form on loomwork.link`} noindex>
+      <section class="container section">
+        <h1>{form.name}</h1>
+        <div class="card form-card">
+          <CmsForm form={form} submitLabel={form.key === 'newsletter' ? 'Subscribe' : undefined} flash={flash} />
+        </div>
+      </section>
+    </Base>
+  ) : (
+    <NotFound />
+  )
+}

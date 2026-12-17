@@ -1,0 +1,185 @@
+{
+  "name": "Harbor Table",
+  "wordmark": "Harbor Table",
+  "tagline": "Seafood from the pier, vegetables from up the road",
+  "og_subtitle": "A seasonal restaurant on the working waterfront in Port Tamsin, Maine",
+  "domain": "harbortable.example",
+  "mark": "harbor",
+  "font": "serif",
+  "colors": {
+    "primary": "#1D3F55",
+    "accent": "#E0844A",
+    "background": "#F5F1E8",
+    "ink": "#14242F"
+  },
+  "og_cards": [
+    {
+      "file": "og-home.png",
+      "kicker": "Harbor Table",
+      "title": "Seafood from the pier, vegetables from up the road",
+      "subtitle": "Dinner Tuesday to Sunday, brunch on Sunday. 14 Wharf Row, Port Tamsin"
+    },
+    {
+      "file": "og-menu.png",
+      "kicker": "The menu",
+      "title": "Raw bar, small plates, mains and pie",
+      "subtitle": "It changes with the boats and the farms. Dietary notes on every dish."
+    },
+    {
+      "file": "og-reservations.png",
+      "kicker": "Reservations",
+      "title": "Book a table on the waterfront",
+      "subtitle": "Online for up to 6, by phone for larger groups. Bar seats are walk-in."
+    },
+    {
+      "file": "og-events.png",
+      "kicker": "Events",
+      "title": "Dinners, classes and the summer clambake",
+      "subtitle": "Ticketed evenings with the kitchen, on the wharf and in the dining room"
+    },
+    {
+      "file": "og-private-dining.png",
+      "kicker": "Private dining",
+      "title": "The Net Loft seats 24 over the water",
+      "subtitle": "Rehearsal dinners, birthdays, work dinners and wakes"
+    },
+    {
+      "file": "og-our-story.png",
+      "kicker": "Our story",
+      "title": "A fish-house kitchen on a working harbor since 2016",
+      "subtitle": "How a bait shed on Wharf Row became a restaurant"
+    },
+    {
+      "file": "og-team.png",
+      "kicker": "The team",
+      "title": "The people in the kitchen and on the floor",
+      "subtitle": "Chefs, bakers and the folks who pour your wine"
+    },
+    {
+      "file": "og-suppliers.png",
+      "kicker": "Suppliers",
+      "title": "Who catches it, who grows it",
+      "subtitle": "Five boats, farms and growers, most within 30 km"
+    },
+    {
+      "file": "og-gift-cards.png",
+      "kicker": "Gift cards",
+      "title": "Give someone dinner by the water",
+      "subtitle": "Any amount from $25. Printed or emailed. They never expire."
+    },
+    {
+      "file": "og-faq.png",
+      "kicker": "FAQ",
+      "title": "Questions we get asked a lot",
+      "subtitle": "Bookings, allergies, parking, kids and gift cards"
+    },
+    {
+      "file": "og-contact.png",
+      "kicker": "Find us",
+      "title": "14 Wharf Row, Port Tamsin, Maine",
+      "subtitle": "On the town pier, next to the harbormaster's office"
+    },
+    {
+      "file": "og-clambake.png",
+      "kicker": "Event · June 19, 2027",
+      "title": "Summer solstice clambake on the wharf",
+      "subtitle": "Lobster, steamers, corn and pie. Long tables, 120 seats."
+    },
+    {
+      "file": "og-new-years-eve.png",
+      "kicker": "Event · December 31, 2026",
+      "title": "New Year's Eve: six courses by the water",
+      "subtitle": "Sold out. Join the waitlist for cancellations."
+    },
+    {
+      "file": "og-oyster-festival.png",
+      "kicker": "Event · May 1, 2027",
+      "title": "Oysters and cider on the wharf",
+      "subtitle": "Three growers, two cider makers and a shucking contest"
+    }
+  ],
+  "avatars": [
+    {
+      "file": "avatar-nadia-corvell.png",
+      "initials": "NC",
+      "alt": "Monogram avatar for Nadia Corvell"
+    },
+    {
+      "file": "avatar-wren-haldane.png",
+      "initials": "WH",
+      "alt": "Monogram avatar for Wren Haldane"
+    },
+    {
+      "file": "avatar-dev-ashcombe.png",
+      "initials": "DA",
+      "alt": "Monogram avatar for Dev Ashcombe"
+    },
+    {
+      "file": "avatar-tomas-abreu.png",
+      "initials": "TA",
+      "alt": "Monogram avatar for Tomas Abreu"
+    },
+    {
+      "file": "avatar-kiri-matsuda.png",
+      "initials": "KM",
+      "alt": "Monogram avatar for Kiri Matsuda"
+    },
+    {
+      "file": "avatar-owen-pell.png",
+      "initials": "OP",
+      "alt": "Monogram avatar for Owen Pell"
+    }
+  ],
+  "icons": [
+    {
+      "file": "icon-leaf.svg",
+      "glyph": "leaf",
+      "alt": "Leaf icon: vegetarian or vegan"
+    },
+    {
+      "file": "icon-wheat.svg",
+      "glyph": "wheat",
+      "alt": "Wheat icon: gluten information"
+    },
+    {
+      "file": "icon-fish.svg",
+      "glyph": "fish",
+      "alt": "Fish icon: seafood and shellfish"
+    },
+    {
+      "file": "icon-shield.svg",
+      "glyph": "shield",
+      "alt": "Shield icon: allergies"
+    },
+    {
+      "file": "icon-clock.svg",
+      "glyph": "clock",
+      "alt": "Clock icon: hours"
+    },
+    {
+      "file": "icon-pin.svg",
+      "glyph": "pin",
+      "alt": "Map pin icon: location"
+    },
+    {
+      "file": "icon-users.svg",
+      "glyph": "users",
+      "alt": "People icon: groups and private dining"
+    },
+    {
+      "file": "icon-ticket.svg",
+      "glyph": "ticket",
+      "alt": "Ticket icon: events and gift cards"
+    },
+    {
+      "file": "icon-heart.svg",
+      "glyph": "heart",
+      "alt": "Heart icon: made with care"
+    },
+    {
+      "file": "icon-calendar.svg",
+      "glyph": "calendar",
+      "alt": "Calendar icon: booking ahead"
+    }
+  ]
+}

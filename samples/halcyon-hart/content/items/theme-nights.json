@@ -1,0 +1,82 @@
+[
+  {
+    "id": "yacht-rock",
+    "fields": {
+      "name": "Yacht Rock",
+      "slug": "yacht-rock",
+      "tagline": "Boat shoes optional, harmonies mandatory",
+      "description": "Smooth late-70s and early-80s soft rock, blue-eyed soul and its modern cousins. Starts at sunset with the windows open and ends with everyone singing the sax line.",
+      "image": "media:theme-yacht-rock.jpg",
+      "image_alt": "Illustration of a sailboat under an amber sunset with a violet sea",
+      "mix": "@mixes/harbour-lights",
+      "sort_order": 1
+    },
+    "seo": {
+      "title": "Yacht Rock theme night | Halcyon Hart",
+      "description": "Yacht Rock with Halcyon Hart: boat shoes optional, harmonies mandatory. Smooth late-70s and early-80s soft rock, blue-eyed soul and its modern cousins..",
+      "og_image": "media:theme-yacht-rock.jpg",
+      "og_image_alt": "Illustration of a sailboat under an amber sunset with a violet sea",
+      "schema_type": "Thing"
+    }
+  },
+  {
+    "id": "disco",
+    "fields": {
+      "name": "Disco",
+      "slug": "disco",
+      "tagline": "Four on the floor, strings in the air",
+      "description": "Classic disco, boogie and the new disco edits that sound like it. Mirror ball, warm lights and a floor that never quite empties.",
+      "image": "media:theme-disco.jpg",
+      "image_alt": "Illustration of a mirror ball scattering pink and gold light",
+      "mix": "@mixes/mirrorball-sunday",
+      "sort_order": 2
+    },
+    "seo": {
+      "title": "Disco theme night | Halcyon Hart",
+      "description": "Disco with Halcyon Hart: four on the floor, strings in the air. Classic disco, boogie and the new disco edits that sound like it. Mirror ball, warm lights.",
+      "og_image": "media:theme-disco.jpg",
+      "og_image_alt": "Illustration of a mirror ball scattering pink and gold light",
+      "schema_type": "Thing"
+    }
+  },
+  {
+    "id": "eighties-nineties",
+    "fields": {
+      "name": "80s and 90s",
+      "slug": "eighties-nineties",
+      "tagline": "Every chorus you forgot you knew",
+      "description": "Synth pop, new wave, house anthems and the big 90s singalongs, in the order that keeps three generations on one floor.",
+      "image": "media:theme-eighties-nineties.jpg",
+      "image_alt": "Illustration of a neon grid, a cassette and a magenta horizon",
+      "mix": "@mixes/neon-cassette",
+      "sort_order": 3
+    },
+    "seo": {
+      "title": "80s and 90s theme night | Halcyon Hart",
+      "description": "80s and 90s with Halcyon Hart: every chorus you forgot you knew. Synth pop, new wave, house anthems and the big 90s singalongs, in the order that keeps.",
+      "og_image": "media:theme-eighties-nineties.jpg",
+      "og_image_alt": "Illustration of a neon grid, a cassette and a magenta horizon",
+      "schema_type": "Thing"
+    }
+  },
+  {
+    "id": "house",
+    "fields": {
+      "name": "House",
+      "slug": "house",
+      "tagline": "Deep, warm and after midnight",
+      "description": "Deep house, garage and soulful house for the late crowd: long blends, warm bass and a set that builds over two hours.",
+      "image": "media:theme-house.jpg",
+      "image_alt": "Illustration of speaker cones pulsing with violet and cyan rings",
+      "mix": "@mixes/glass-hour",
+      "sort_order": 4
+    },
+    "seo": {
+      "title": "House theme night | Halcyon Hart",
+      "description": "House with Halcyon Hart: deep, warm and after midnight. Deep house, garage and soulful house for the late crowd: long blends, warm bass and a set that.",
+      "og_image": "media:theme-house.jpg",
+      "og_image_alt": "Illustration of speaker cones pulsing with violet and cyan rings",
+      "schema_type": "Thing"
+    }
+  }
+]

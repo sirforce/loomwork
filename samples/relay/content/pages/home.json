@@ -1,0 +1,125 @@
+{
+  "page_type": "home",
+  "title": "Home",
+  "published_at": "2026-06-01T09:00:00.000Z",
+  "fields": {
+    "headline": "Schedules your shift team can actually keep",
+    "subheadline": "Relay is team scheduling for clinics, restaurants, stores and warehouses. Build next week in minutes, let staff swap and request time off from their phones, and know what the schedule costs before you publish it.",
+    "hero_image": "media:mock-schedule.png",
+    "hero_image_alt": "Relay weekly schedule with colored shifts for eight clinic staff and the week's labor cost against budget",
+    "primary_cta_label": "Start free",
+    "primary_cta_url": "https://app.relayshifts.example/signup",
+    "secondary_cta_label": "Book a demo",
+    "secondary_cta_url": "/book-a-demo",
+    "sections": [
+      {
+        "type": "logo_strip",
+        "fields": {
+          "heading": "Shift teams of 8 to 2,000 people schedule with Relay",
+          "customers": ["@customers/larkspur-family-clinics", "@customers/copper-kettle-kitchens", "@customers/northgate-fulfillment", "@customers/juniper-and-lane", "@customers/brightwater-senior-living", "@customers/saltmarsh-aquatic-center"]
+        }
+      },
+      {
+        "type": "stats",
+        "fields": {
+          "heading": "What changes in the first three months",
+          "items": [
+            { "value": "4.5 hours", "label": "saved by each manager per week, on average" },
+            { "value": "71%", "label": "of swaps settled between staff without a phone call" },
+            { "value": "14 days", "label": "median notice on published schedules, up from 5" },
+            { "value": "2,300+", "label": "teams scheduling with Relay every week" }
+          ]
+        }
+      },
+      {
+        "type": "feature_list",
+        "fields": {
+          "heading": "Everything a shift manager does in a week, in one place",
+          "intro": "Relay replaces the spreadsheet, the group chat and the sticky notes on the office door.",
+          "features": ["@features/schedule-builder", "@features/shift-swaps", "@features/availability", "@features/time-off", "@features/mobile-app", "@features/labor-costs"],
+          "layout": "grid"
+        }
+      },
+      {
+        "type": "image_text",
+        "fields": {
+          "heading": "Swaps your team sorts out, and you approve in one tap",
+          "body": "<p>When someone can't work, they offer the shift in the app. Only coworkers with the right role and availability see it. Before the swap reaches you, Relay checks hours, overtime, rest between shifts and coverage, and tells you in plain language what it found.</p><p>Approve each swap, or let the ones that pass every check approve themselves.</p>",
+          "image": "media:mock-swap.png",
+          "image_alt": "A Relay swap request showing five passed checks and an Approve swap button",
+          "image_position": "right",
+          "cta_label": "How swaps work",
+          "cta_url": "/features/shift-swaps"
+        }
+      },
+      {
+        "type": "image_text",
+        "fields": {
+          "heading": "Know the cost before you publish",
+          "body": "<p>Relay prices each shift as you schedule it, including overtime and premiums, and shows the week's total against your budget. Business plans add timesheets and a payroll export that matches your provider's format, so payday stops being a spreadsheet exercise.</p>",
+          "image": "media:mock-labor-report.png",
+          "image_alt": "A Relay labor cost report with weekly bars by location under a budget line",
+          "image_position": "left",
+          "cta_label": "Labor costs and payroll",
+          "cta_url": "/features/labor-costs"
+        }
+      },
+      {
+        "type": "screenshot",
+        "fields": {
+          "heading": "A free app for everyone on the team",
+          "image": "media:mock-mobile.png",
+          "image_alt": "Two screens of the Relay mobile app: My shifts and Open shifts",
+          "caption": "Shifts, swaps, open shifts, time off and reminders. Works offline, in 14 languages, on every plan.",
+          "frame": "none"
+        }
+      },
+      {
+        "type": "steps",
+        "fields": {
+          "heading": "Up and running this afternoon",
+          "intro": "Most teams publish their first schedule on the day they sign up.",
+          "steps": [
+            { "title": "Add your people", "text": "Upload a spreadsheet of names, phone numbers, roles and pay rates. Relay matches the columns.", "icon": "media:icon-users.svg" },
+            { "title": "Build next week", "text": "Drag shifts onto the grid, paste your old schedule, or let auto-fill suggest who works when.", "icon": "media:icon-calendar.svg" },
+            { "title": "Publish and invite", "text": "Everyone gets a text with a link to the app and sees their shifts right away.", "icon": "media:icon-bell.svg" }
+          ]
+        }
+      },
+      {
+        "type": "testimonial_list",
+        "fields": {
+          "heading": "From the people who make the schedule",
+          "customers": ["@customers/larkspur-family-clinics", "@customers/copper-kettle-kitchens", "@customers/juniper-and-lane"]
+        }
+      },
+      {
+        "type": "faq_list",
+        "fields": {
+          "heading": "Common questions",
+          "faqs": ["@faqs/is-there-a-free-plan", "@faqs/how-long-does-setup-take", "@faqs/do-staff-need-a-smartphone", "@faqs/does-relay-work-with-our-payroll"]
+        }
+      },
+      {
+        "type": "cta_banner",
+        "fields": {
+          "heading": "Try Relay with next week's schedule",
+          "text": "Free for up to 10 staff. Paid plans include a 14-day trial, no card needed.",
+          "button_label": "Start free",
+          "button_url": "https://app.relayshifts.example/signup",
+          "background": "primary"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Relay: team scheduling for shift-based teams",
+    "description": "Build shift schedules in minutes, let staff swap and request time off from their phones, and see labor costs before you publish.",
+    "og_image": "media:og-home.png",
+    "og_image_alt": "Relay: schedules your shift team can actually keep",
+    "twitter_card": "summary_large_image",
+    "focus_keyword": "shift scheduling software",
+    "schema_type": "WebPage",
+    "answer": "Relay is team-scheduling software for shift-based teams in clinics, restaurants, retail stores and warehouses. Managers build weekly schedules from staff availability, approve swaps and time off, and track labor costs against a budget. Staff see and trade shifts in a free mobile app. Relay is free for up to 10 staff at one location."
+  }
+}

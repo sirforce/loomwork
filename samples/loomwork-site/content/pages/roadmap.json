@@ -1,0 +1,68 @@
+{
+  "page_type": "landing-page",
+  "title": "Roadmap",
+  "fields": {
+    "eyebrow": "Roadmap",
+    "headline": "What we are building next",
+    "subheadline": "Loomwork is planned in numbered specifications, kept in the repository. This page shows the themes we are working on, and the status of every spec.",
+    "sections": [
+      {
+        "type": "roadmap_list",
+        "fields": {
+          "heading": "Themes",
+          "items": [
+            {
+              "title": "Live demos and this website on Loomwork",
+              "stage": "now",
+              "summary": "Five starters deployed with sample content on one installation, and loomwork.link itself served from a Loomwork tenant.",
+              "spec": "052"
+            },
+            {
+              "title": "Implementor tooling",
+              "stage": "now",
+              "summary": "npx create-loomwork-site, type generation from the content model, and the conversion pages on this site.",
+              "spec": "055"
+            },
+            {
+              "title": "Showcase operations",
+              "stage": "now",
+              "summary": "A read-only visitor login with masked personal data, sample downloads, retention and nightly backups.",
+              "spec": "058"
+            },
+            {
+              "title": "Two more demos: an event DJ and a product launch",
+              "stage": "now",
+              "summary": "A video-led DJ site on SvelteKit and a parallax e-bike launch on Astro, with new section types in the starters.",
+              "spec": "059"
+            },
+            {
+              "title": "AI agents and MCP",
+              "stage": "next",
+              "summary": "More agent workflows on top of the MCP server, so coding agents can model and draft content safely.",
+              "spec": "054"
+            },
+            {
+              "title": "Workflow, bulk and preview screens",
+              "stage": "later",
+              "summary": "Admin UI screens for approval workflows, bulk operations and shareable preview links, which the API already has.",
+              "spec": "051"
+            },
+            {
+              "title": "Commerce",
+              "stage": "done",
+              "summary": "A catalog, a cart, hosted checkout (Stripe, PayPal, Shopify, Amazon Pay) and orders, in every starter.",
+              "spec": "057"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Roadmap | Loomwork",
+    "description": "What Loomwork is building next: the themes in progress and the status of every numbered specification, implemented or planned.",
+    "og_image": "media:og-default.png",
+    "og_image_alt": "Roadmap: Loomwork",
+    "schema_type": "WebPage"
+  }
+}

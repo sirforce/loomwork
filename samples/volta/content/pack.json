@@ -1,0 +1,206 @@
+{
+  "name": "Volta",
+  "description": "Volta One, a fictional electric bike, launched on a scroll-driven site: a parallax hero, an exploded view, a 360° spin, animated counters, a colour switcher wired to pre-order variants, a horizontal design story and test-ride booking.",
+  "source": {
+    "name": "Volta (Loomwork sample)",
+    "slug": "volta"
+  },
+  "default_published_at": "2026-11-02T09:00:00.000Z",
+  "site": {
+    "name": "Volta",
+    "base_url": "https://voltacycles.example",
+    "default_locale": "en",
+    "locales": [
+      "en"
+    ],
+    "title_separator": " | ",
+    "default_og_image": "media:og-default.png",
+    "twitter_site": "@voltacycles",
+    "organization": {
+      "type": "Organization",
+      "name": "Volta Cycleworks",
+      "legal_name": "Volta Cycleworks Ltd.",
+      "logo": "media:logo.png",
+      "url": "https://voltacycles.example",
+      "email": "hello@voltacycles.example",
+      "telephone": "+1-555-0187",
+      "founding_date": "2023",
+      "address": {
+        "street_address": "14 Foundry Lane",
+        "locality": "Port Linden",
+        "region": "OR",
+        "postal_code": "97000",
+        "country": "US"
+      },
+      "same_as": []
+    },
+    "noindex": false,
+    "ai_crawlers": {
+      "GPTBot": "allow",
+      "ClaudeBot": "allow",
+      "PerplexityBot": "allow",
+      "Google-Extended": "allow",
+      "CCBot": "disallow"
+    },
+    "llms": {
+      "summary": "Volta Cycleworks is a fictional bike company launching the Volta One, an urban electric bike with an 85 Nm mid-drive motor, a removable 540 Wh battery, a carbon belt drive and integrated lights. Pre-orders take a refundable deposit; test rides run in Port Linden, Ashvale and Northmere. It is a Loomwork demo: nothing is for sale.",
+      "include_types": [
+        "pages",
+        "posts",
+        "features",
+        "specs",
+        "colourways",
+        "faqs"
+      ]
+    },
+    "posts": {
+      "url_pattern": "/journal/{slug}"
+    },
+    "navigation": {
+      "main": [
+        {
+          "label": "Design",
+          "path": "/design"
+        },
+        {
+          "label": "Specs",
+          "path": "/specs"
+        },
+        {
+          "label": "Colourways",
+          "path": "/colours"
+        },
+        {
+          "label": "Gallery",
+          "path": "/gallery"
+        },
+        {
+          "label": "Test rides",
+          "path": "/test-rides"
+        },
+        {
+          "label": "Pre-order",
+          "path": "/pre-order"
+        }
+      ],
+      "footer": [
+        {
+          "label": "Journal",
+          "path": "/journal"
+        },
+        {
+          "label": "FAQ",
+          "path": "/faq"
+        },
+        {
+          "label": "Newsletter",
+          "path": "/newsletter"
+        },
+        {
+          "label": "Shop",
+          "path": "/shop"
+        },
+        {
+          "label": "Contact",
+          "path": "/contact"
+        }
+      ]
+    },
+    "theme": {
+      "mode": "light",
+      "colors": {
+        "background": "#FFFFFF",
+        "surface": "#F3F4F6",
+        "text": "#17181C",
+        "muted": "#5D6068",
+        "primary": "#C94A0F",
+        "on_primary": "#FFFFFF",
+        "accent": "#2E3138",
+        "border": "#E3E5EA"
+      },
+      "dark": {
+        "background": "#0F1013",
+        "surface": "#1A1C21",
+        "text": "#F4F5F7",
+        "muted": "#A6A9B1",
+        "primary": "#FF7A3D",
+        "on_primary": "#0F1013",
+        "accent": "#C9CDD6",
+        "border": "#2A2D34"
+      },
+      "fonts": {
+        "heading": "sora",
+        "body": "inter"
+      },
+      "radius": "round",
+      "header": "inline",
+      "hero": "full-bleed",
+      "cards": "flat",
+      "buttons": "pill",
+      "density": "comfortable"
+    },
+    "social": [
+      {
+        "network": "instagram",
+        "url": "https://instagram.example/voltacycles",
+        "handle": "@voltacycles"
+      },
+      {
+        "network": "youtube",
+        "url": "https://youtube.example/voltacycles"
+      },
+      {
+        "network": "x",
+        "url": "https://x.example/voltacycles",
+        "handle": "@voltacycles"
+      },
+      {
+        "network": "bluesky",
+        "url": "https://bluesky.example/voltacycles"
+      },
+      {
+        "network": "email",
+        "url": "mailto:hello@voltacycles.example",
+        "label": "Email us"
+      }
+    ],
+    "sharing": {
+      "enabled_on": [
+        "posts",
+        "products"
+      ]
+    }
+  },
+  "redirects": [
+    {
+      "from": "/preorder",
+      "to": "/pre-order",
+      "status": 301
+    },
+    {
+      "from": "/reserve",
+      "to": "/pre-order",
+      "status": 301
+    },
+    {
+      "from": "/test-ride",
+      "to": "/test-rides",
+      "status": 301
+    },
+    {
+      "from": "/specifications",
+      "to": "/specs",
+      "status": 301
+    },
+    {
+      "from": "/blog/*",
+      "to": "/journal/*",
+      "status": 301
+    },
+    {
+      "from": "/prototype-2",
+      "status": 410,
+      "to": null
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+---
+/** /community/: the CMS landing page `community` (loomwork-site). */
+import Landing from '../components/Landing.astro';
+import NotFound from '../components/NotFound.astro';
+import { loadRoute } from '../lib/cms/site';
+
+const r = await loadRoute('/community/');
+if (!r) Astro.response.status = 404;
+---
+{r ? <Landing page={r.page} data={r.data} path="/community/" /> : <NotFound />}

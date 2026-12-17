@@ -1,0 +1,40 @@
+{
+  "page_type": "landing-page",
+  "title": "Newsletter",
+  "fields": {
+    "eyebrow": "Newsletter",
+    "headline": "Launch news, once a month",
+    "subheadline": "Production updates, ride stories and new test-ride dates. No spam, unsubscribe in one click.",
+    "hero_image": "media:skyline-silhouette.jpg",
+    "hero_image_alt": "Tall buildings in black silhouette against an orange sunset sky",
+    "primary_cta_label": "Subscribe",
+    "primary_cta_url": "/forms/newsletter",
+    "sections": [
+      {
+        "type": "rich_text",
+        "fields": {
+          "heading": "What you will get",
+          "body": "<ul><li>A production update from the workshop every month until the first bikes ship</li><li>New test-ride dates before they open to everyone</li><li>The occasional long read from the journal</li></ul><p>Volta is a fictional company: this demo stores your address in the Loomwork CMS only, and nobody will send you anything.</p>"
+        }
+      },
+      {
+        "type": "cta_banner",
+        "fields": {
+          "heading": "Sign up in ten seconds",
+          "text": "Just an email address and the cities you care about.",
+          "button_label": "Subscribe",
+          "button_url": "/forms/newsletter",
+          "background": "accent"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "The Volta newsletter",
+    "description": "A monthly email with Volta One production updates, ride stories and new test-ride dates in Port Linden, Ashvale and Northmere.",
+    "og_image": "media:og-newsletter.png",
+    "og_image_alt": "Newsletter: launch news, once a month",
+    "twitter_card": "summary_large_image",
+    "schema_type": "WebPage"
+  }
+}

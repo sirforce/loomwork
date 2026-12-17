@@ -1,0 +1,106 @@
+---
+title: Backups, export and import
+nav: Backups, export, import
+description: The portable Loomwork package format, full, selective and per-item export, import modes and dry runs, and stored backups with restore.
+updated: 2026-12-16
+---
+
+Loomwork uses one portable format for exports, backups and sample content. Anything you export can be imported anywhere: back into the same environment (a restore), into another environment (promoting Development to Staging), or into another installation (a migration).
+
+## The package format
+
+A package is one JSON document:
+
+```json
+{
+  "format": "loomwork-package",
+  "version": 1,
+  "exported_at": "2026-12-16T10:00:00.000Z",
+  "source": { "name": "Acme / Production", "slug": "acme-production" },
+  "scope": { "kind": "full", "items": [] },
+  "page_types": [],
+  "collections": [],
+  "authors": [],
+  "categories": [],
+  "tags": [],
+  "pages": [],
+  "posts": [],
+  "collection_items": [],
+  "media": []
+}
+```
+
+- Content refers to other content by **natural keys** (slugs and collection keys), never database ids, so packages move cleanly between environments.
+- Each item includes its latest version per locale, draft and published (not the full history).
+- **Media** is either `inline` (file contents base64-encoded in the package) or `reference` (URLs only).
+- **Webhooks and API keys are never exported.** They're secrets and belong to one environment.
+
+## Export
+
+```bash
+# Everything in the environment, with media files inline
+curl -X POST "$LOOMWORK_API_URL/v2/admin/export/" \
+  -H "Authorization: Bearer $LOOMWORK_WRITE_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ "include_media": "inline" }' \
+  -o production.loomwork.json
+```
+
+Select content with `items`:
+
+| Selector | Exports |
+|----------|---------|
+| `page:<type>/<slug>`, `page:*/<slug>` | One page |
+| `post:<slug>` | One post |
+| `collection_item:<key>/<id>` | One collection item |
+| `media:<id>` | One media file |
+| `page_types`, `collections`, `authors`, `categories`, `tags`, `pages`, `posts`, `collection_items`, `media` | Everything of that kind |
+
+```json
+{ "items": ["post:cold-brew", "page:*/about", "collections"] }
+```
+
+Each item brings what it needs to import cleanly: its page type or collection schema, a post's author, categories and tags, and media referenced in its content. In the Admin UI, the **Export** action on a page, post or collection item downloads a package for that item.
+
+## Import
+
+```bash
+curl -X POST "$LOOMWORK_API_URL/v2/admin/import/" \
+  -H "Authorization: Bearer $LOOMWORK_STAGING_WRITE_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d "{ \"mode\": \"merge\", \"dry_run\": true, \"package\": $(cat production.loomwork.json) }"
+```
+
+| Mode | What happens |
+|------|--------------|
+| `merge` (default) | Creates what's missing and updates what exists, matched by natural key |
+| `skip_existing` | Creates what's missing and leaves existing items alone |
+| `replace` | Deletes the environment's content of every kind in the package, then creates. Use it to restore |
+
+`dry_run: true` returns the same report without writing anything:
+
+```json
+{ "data": { "created": 12, "updated": 3, "skipped": 0, "deleted": 0, "warnings": [] } }
+```
+
+Imports are transactional: if any database write fails, nothing is written. Inline media is uploaded to the target's storage first, and every URL in the content (fields, post bodies, featured images, author photos) is rewritten to point at the new copies. Packages can be up to 512 MB.
+
+## Backups
+
+Backups are full packages stored by the API, per environment, compressed in the content database.
+
+| Route | Purpose |
+|-------|---------|
+| `POST /v2/admin/backups/` | Create a backup: `{ "label": "Before redesign", "include_media": true }` |
+| `GET /v2/admin/backups/` | List backups |
+| `GET /v2/admin/backups/{id}/` | Download a backup as a package |
+| `POST /v2/admin/backups/{id}/restore/` | Restore. Mode defaults to `replace`; `dry_run` supported |
+| `DELETE /v2/admin/backups/{id}/` | Delete a backup |
+
+In the Admin UI, **Settings → Backups** does the same, with a dry-run preview before every restore.
+
+Backups protect against mistakes, not against losing the server: they live in the same database. For disaster recovery, download packages to storage you control on a schedule, and back up PostgreSQL itself with your platform's tools.
+
+## Sample content
+
+Sample content packs use the same format, so you can load a demo site into any environment with an import.

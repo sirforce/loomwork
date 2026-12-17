@@ -1,0 +1,42 @@
+{
+  // Loomwork in GitHub Codespaces (or any dev container host): Node 22 with pnpm, .NET 11 and 8,
+  // and Docker in Docker for the database, Valkey and storage containers.
+  "name": "Loomwork",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {},
+    "ghcr.io/devcontainers/features/node:1": { "version": "22" },
+    "ghcr.io/devcontainers/features/dotnet:2": { "version": "11.0", "additionalVersions": "8.0" }
+  },
+  "hostRequirements": { "cpus": 4, "memory": "8gb" },
+  "containerEnv": {
+    "COREPACK_ENABLE_DOWNLOAD_PROMPT": "0",
+    "DOTNET_CLI_TELEMETRY_OPTOUT": "1",
+    "NEXT_TELEMETRY_DISABLED": "1",
+    "ASTRO_TELEMETRY_DISABLED": "1"
+  },
+  "forwardPorts": [3800, 3801, 4100],
+  "portsAttributes": {
+    "3800": { "label": "Loomwork API" },
+    "3801": { "label": "Loomwork Admin UI", "onAutoForward": "openBrowser" },
+    "4100": { "label": "Next.js starter" },
+    "3960": { "label": "Demo API (pnpm demo)" },
+    "3961": { "label": "Demo Admin UI (pnpm demo)" },
+    "10160": { "label": "Demo media (pnpm demo)" }
+  },
+  "postCreateCommand": "corepack enable && pnpm install",
+  "postStartCommand": "echo 'Loomwork: docker compose up (whole product, Admin UI on :3801) or pnpm demo ember-and-oak (sample content), then pnpm starters:nextjs (:4100). See README.md.'",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "Prisma.prisma",
+        "bradlc.vscode-tailwindcss",
+        "vitest.explorer",
+        "ms-dotnettools.csdevkit",
+        "ms-azuretools.vscode-docker"
+      ]
+    }
+  }
+}

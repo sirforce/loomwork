@@ -1,0 +1,147 @@
+{
+  "page_type": "landing-page",
+  "title": "Frequently asked questions",
+  "fields": {
+    "headline": "Questions, answered",
+    "subheadline": "Ordering, shipping, subscriptions, brewing, wholesale and our cafés. If your question is not here, email hello@emberandoak.example and a person will reply within one working day.",
+    "sections": [
+      {
+        "type": "faq_list",
+        "fields": {
+          "heading": "Ordering and shipping",
+          "faqs": [
+            "@faqs/how-fresh-is-my-coffee",
+            "@faqs/whole-bean-or-ground",
+            "@faqs/change-or-cancel-order",
+            "@faqs/shipping-cost-and-time",
+            "@faqs/local-pickup"
+          ]
+        }
+      },
+      {
+        "type": "faq_list",
+        "fields": {
+          "heading": "Subscriptions",
+          "faqs": [
+            "@faqs/how-subscriptions-work",
+            "@faqs/roasters-choice",
+            "@faqs/gift-subscription"
+          ]
+        }
+      },
+      {
+        "type": "faq_list",
+        "fields": {
+          "heading": "Brewing and storage",
+          "intro": "For step-by-step recipes, see our brew guides.",
+          "faqs": [
+            "@faqs/how-much-coffee",
+            "@faqs/how-to-store-coffee"
+          ]
+        }
+      },
+      {
+        "type": "faq_list",
+        "fields": {
+          "heading": "Wholesale",
+          "faqs": [
+            "@faqs/wholesale-minimums",
+            "@faqs/wholesale-training"
+          ]
+        }
+      },
+      {
+        "type": "faq_list",
+        "fields": {
+          "heading": "Our cafés",
+          "faqs": [
+            "@faqs/cafe-hours",
+            "@faqs/dogs-and-laptops",
+            "@faqs/public-cupping"
+          ]
+        }
+      },
+      {
+        "type": "cta_banner",
+        "fields": {
+          "heading": "Still stuck?",
+          "text": "Write to us and a person who knows coffee will answer within one working day.",
+          "button_label": "Contact us",
+          "button_url": "/contact",
+          "background": "light"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "FAQ: orders, shipping, subscriptions | Ember & Oak",
+    "description": "Answers about freshness, grinding, shipping costs, subscriptions, brewing ratios, wholesale minimums and café hours at Ember & Oak Coffee.",
+    "og_image": "media:og-faq.png",
+    "og_image_alt": "Ember & Oak help: questions about orders, subscriptions and brewing",
+    "twitter_card": "summary",
+    "focus_keyword": "ember and oak faq",
+    "schema_type": "FAQPage",
+    "faq": [
+      {
+        "question": "How fresh will my coffee be?",
+        "answer": "We roast on Monday, Tuesday and Thursday and ship every order within 48 hours of roasting. The roast date is printed on every bag. Most coffees taste best from 4 to 30 days after roasting; espresso blends from day 7."
+      },
+      {
+        "question": "Can you grind the coffee for me?",
+        "answer": "Yes. At checkout choose whole bean or one of five grinds: espresso, stovetop pot, pour-over, batch brewer or French press. Whole beans stay fresh about three times longer, so we recommend grinding at home if you can."
+      },
+      {
+        "question": "Can I change or cancel an order?",
+        "answer": "Email orders@emberandoak.example or call +1 541-555-0142 before 10:00 Pacific on the next roast day and we can change or cancel it. After that your coffee is already in the roaster."
+      },
+      {
+        "question": "How much is shipping and how long does it take?",
+        "answer": "US shipping is free on orders over $40 and $6 below that. Orders ship within 48 hours of roasting and usually arrive in 2 to 4 business days. Two-day shipping is $14. We do not ship outside the US yet."
+      },
+      {
+        "question": "Can I pick up my order in Cedar Falls?",
+        "answer": "Yes. Choose local pickup at checkout and collect your order from any of our three cafés, usually the day after it is roasted. We email you when it is ready."
+      },
+      {
+        "question": "How do subscriptions work?",
+        "answer": "Pick a coffee (or let us choose a rotating single origin), a bag size and a schedule: every 1, 2, 3 or 4 weeks. Subscriptions are 10% off and always ship free. You can skip, swap, pause or cancel any time from your account, up to the day before the next roast."
+      },
+      {
+        "question": "What is Roaster's Choice?",
+        "answer": "Roaster's Choice is a subscription where Maren and the roasting team pick a different single origin for each delivery, with a card about the farm and how to brew it. It costs $19 per 340 g bag before the subscription discount."
+      },
+      {
+        "question": "Can I give a subscription as a gift?",
+        "answer": "Yes. Gift subscriptions run for 3, 6 or 12 deliveries, are paid up front and end on their own. You can add a message and choose the date of the first delivery."
+      },
+      {
+        "question": "How much coffee should I use?",
+        "answer": "Start at 1 gram of coffee to 16 grams of water for filter coffee: 20 g of coffee for a 320 g mug. Use 1:15 for a French press and 1:2 for espresso. Weigh rather than scoop; a scoop of light roast weighs less than a scoop of dark."
+      },
+      {
+        "question": "How should I store coffee?",
+        "answer": "Keep beans in the bag they came in, pressed flat and sealed, or in an airtight container, at room temperature and out of the light. Do not keep open bags in the fridge. If you buy more than you will use in a month, freeze sealed portions and grind them straight from frozen."
+      },
+      {
+        "question": "What are the wholesale minimums?",
+        "answer": "Wholesale accounts start at 10 kg a month. We roast to order and deliver free within 40 miles of Cedar Falls, and ship everywhere else in the US. See the wholesale page for what is included."
+      },
+      {
+        "question": "Do you train our staff?",
+        "answer": "Yes. Every wholesale café gets an on-site setup visit and two free training sessions a year with Jonah, our barista trainer, covering dial-in, milk and cleaning. Office accounts get a brewer setup visit."
+      },
+      {
+        "question": "When are the cafés open?",
+        "answer": "Foundry Street opens 06:30 to 18:00 on weekdays and 07:30 to 17:00 at weekends. Millrace opens 07:00 to 17:00 on weekdays and 08:00 to 16:00 at weekends. Juniper Hill opens 06:00 to 15:00 on weekdays, 07:00 to 15:00 on Saturdays and 07:00 to 13:00 on Sundays."
+      },
+      {
+        "question": "Are dogs and laptops welcome?",
+        "answer": "Dogs are welcome inside and out at Millrace, and on the patio at Foundry Street. Laptops are welcome everywhere; at Foundry Street we keep the long table laptop-free on weekends so there is room for groups."
+      },
+      {
+        "question": "What happens at the Saturday cupping?",
+        "answer": "Every Saturday at 10:00 at Foundry Street, a roaster sets out six to eight coffees and shows you how to taste them the way we do. It is free, takes about 45 minutes and needs no booking. Groups over six, please email first."
+      }
+    ]
+  }
+}

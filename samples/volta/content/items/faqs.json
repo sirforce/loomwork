@@ -1,0 +1,146 @@
+[
+  {
+    "id": "how-does-the-deposit-work",
+    "fields": {
+      "question": "How does the pre-order deposit work?",
+      "slug": "how-does-the-deposit-work",
+      "answer": "<p>A 150 USD deposit reserves a Volta One in your colour and frame size. It comes off the price when the bike ships, and it is fully refundable until then. This is a demo site: the deposit runs through a test checkout and nothing is charged.</p>",
+      "topic": "pre-orders",
+      "sort_order": 1
+    },
+    "seo": {
+      "title": "How does the pre-order deposit work?",
+      "description": "A 150 USD deposit reserves a Volta One in your colour and frame size. It comes off the price when the bike ships, and it is fully refundable until then.…",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Volta FAQ: questions about the Volta One, answered",
+      "twitter_card": "summary_large_image",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "when-will-my-bike-ship",
+    "fields": {
+      "question": "When will my bike ship?",
+      "slug": "when-will-my-bike-ship",
+      "answer": "<p>The first bikes are planned to ship in spring 2027, in the order deposits were placed. We email a delivery window four weeks ahead. (Volta is fictional, so no bike will actually ship.)</p>",
+      "topic": "pre-orders",
+      "sort_order": 2
+    },
+    "seo": {
+      "title": "When will my bike ship?",
+      "description": "The first bikes are planned to ship in spring 2027, in the order deposits were placed. We email a delivery window four weeks ahead. (Volta is fictional, so…",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Volta FAQ: questions about the Volta One, answered",
+      "twitter_card": "summary_large_image",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "can-i-change-colour-or-size",
+    "fields": {
+      "question": "Can I change the colour or size later?",
+      "slug": "can-i-change-colour-or-size",
+      "answer": "<p>Yes. You can change the colour or frame size at any time before your bike is built, from the link in your confirmation email.</p>",
+      "topic": "pre-orders",
+      "sort_order": 3
+    },
+    "seo": {
+      "title": "Can I change the colour or size later?",
+      "description": "Yes. You can change the colour or frame size at any time before your bike is built, from the link in your confirmation…",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Volta FAQ: questions about the Volta One, answered",
+      "twitter_card": "summary_large_image",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "how-far-does-it-go",
+    "fields": {
+      "question": "How far does it go on a charge?",
+      "slug": "how-far-does-it-go",
+      "answer": "<p>Up to 120 km in Eco, about 90 km in Tour and 60 km in Boost, for a 75 kg rider on mixed city roads. Cold weather, hills, headwind and heavy loads shorten it.</p>",
+      "topic": "riding",
+      "sort_order": 4
+    },
+    "seo": {
+      "title": "How far does it go on a charge?",
+      "description": "Up to 120 km in Eco, about 90 km in Tour and 60 km in Boost, for a 75 kg rider on mixed city roads. Cold weather, hills, headwind and heavy loads shorten…",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Volta FAQ: questions about the Volta One, answered",
+      "twitter_card": "summary_large_image",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "which-size-am-i",
+    "fields": {
+      "question": "Which frame size am I?",
+      "slug": "which-size-am-i",
+      "answer": "<p>Small fits riders from 160 to 172 cm, medium 170 to 184 cm and large 182 to 196 cm. Between two sizes, take the smaller one for a more upright ride or the larger for a longer one, or book a test ride.</p>",
+      "topic": "riding",
+      "sort_order": 5
+    },
+    "seo": {
+      "title": "Which frame size am I?",
+      "description": "Small fits riders from 160 to 172 cm, medium 170 to 184 cm and large 182 to 196 cm. Between two sizes, take the smaller one for a more upright ride or the…",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Volta FAQ: questions about the Volta One, answered",
+      "twitter_card": "summary_large_image",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "is-it-legal-on-bike-paths",
+    "fields": {
+      "question": "Is it legal on bike paths?",
+      "slug": "is-it-legal-on-bike-paths",
+      "answer": "<p>The Volta One ships as a class 3 e-bike (assist up to 32 km/h) and can be set to 25 km/h for places where that is the limit. Check the rules where you ride.</p>",
+      "topic": "riding",
+      "sort_order": 6
+    },
+    "seo": {
+      "title": "Is it legal on bike paths?",
+      "description": "The Volta One ships as a class 3 e-bike (assist up to 32 km/h) and can be set to 25 km/h for places where that is the limit. Check the rules where you…",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Volta FAQ: questions about the Volta One, answered",
+      "twitter_card": "summary_large_image",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "how-do-i-service-it",
+    "fields": {
+      "question": "How do I get it serviced?",
+      "slug": "how-do-i-service-it",
+      "answer": "<p>The belt and the hub need almost no maintenance. We recommend a check every 5,000 km at a partner workshop; the motor and battery have a two-year warranty, the frame a lifetime one.</p>",
+      "topic": "ownership",
+      "sort_order": 7
+    },
+    "seo": {
+      "title": "How do I get it serviced?",
+      "description": "The belt and the hub need almost no maintenance. We recommend a check every 5,000 km at a partner workshop; the motor and battery have a two-year warranty,…",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Volta FAQ: questions about the Volta One, answered",
+      "twitter_card": "summary_large_image",
+      "schema_type": "Question"
+    }
+  },
+  {
+    "id": "what-does-a-test-ride-involve",
+    "fields": {
+      "question": "What does a test ride involve?",
+      "slug": "what-does-a-test-ride-involve",
+      "answer": "<p>Thirty minutes with a guide on a set loop, after a quick fit. Bring closed shoes; we provide a helmet. Test rides are free.</p>",
+      "topic": "ownership",
+      "sort_order": 8
+    },
+    "seo": {
+      "title": "What does a test ride involve?",
+      "description": "Thirty minutes with a guide on a set loop, after a quick fit. Bring closed shoes; we provide a helmet. Test rides are…",
+      "og_image": "media:og-faq.png",
+      "og_image_alt": "Volta FAQ: questions about the Volta One, answered",
+      "twitter_card": "summary_large_image",
+      "schema_type": "Question"
+    }
+  }
+]

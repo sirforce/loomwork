@@ -1,0 +1,115 @@
+---
+/**
+ * Fields as label/value pairs, by inferred kind. Short values (numbers, dates, short text,
+ * links) go in a definition list; long values get their own block with a heading.
+ * Recursive (repeaters, components, nested sections) via Astro.self.
+ */
+import type { FieldView } from '@/lib/loomwork/content';
+import Cards from './Cards.astro';
+import Img from './Img.astro';
+import { wrapHtmlImages } from '@/lib/loomwork/lightbox';
+import Section from './Section.astro';
+
+interface Props {
+  fields: FieldView[];
+  compact?: boolean;
+  level?: 2 | 3 | 4;
+  bare?: boolean;
+}
+const { fields, compact = false, bare = false } = Astro.props;
+const level = Astro.props.level ?? (compact ? 4 : 2);
+const H = `h${level}`;
+const INLINE = new Set(['number', 'boolean', 'date', 'link', 'text']);
+const short = fields.filter((f) => INLINE.has(f.kind) && !(f.kind === 'text' && f.text.length > 120));
+const long = fields.filter((f) => !short.includes(f));
+const className = `fields${compact ? ' fields--compact' : ''}${bare && long.length === 1 && !short.length ? ' fields--bare' : ''}`;
+const Self = Astro.self;
+---
+<div class={className}>
+  {
+    short.length > 0 && (
+      <dl class="facts">
+        {short.map((f) => (
+          <div class="facts__row">
+            <dt>{f.label}</dt>
+            <dd>
+              {f.kind === 'text' && f.text}
+              {f.kind === 'number' && f.text}
+              {f.kind === 'boolean' && (f.value ? 'Yes' : 'No')}
+              {f.kind === 'date' && <time datetime={f.iso}>{f.text}</time>}
+              {f.kind === 'link' && <a href={f.link.href}>{f.link.label}</a>}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    )
+  }
+  {
+    long.map((f) => (
+      <section class={`field field--${f.kind}`} aria-label={f.kind === 'sections' ? f.label : undefined}>
+        {f.kind !== 'sections' && <H class="field__label">{f.label}</H>}
+        {f.kind === 'text' && <p class="field__text">{f.text}</p>}
+        {f.kind === 'html' && <div class="prose" set:html={wrapHtmlImages(f.html)} />}
+        {f.kind === 'image' && !f.caption && <Img image={f.image} lightbox />}
+        {f.kind === 'image' && f.caption && (
+          <figure class="field__figure">
+            <Img image={f.image} lightbox />
+            <figcaption>{f.caption}</figcaption>
+          </figure>
+        )}
+        {f.kind === 'gallery' && (
+          <figure class="field__figure">
+            <ul class={f.logos ? 'gallery logo-grid' : 'gallery'} role="list" data-lightbox-group={f.logos ? undefined : ''}>
+              {f.images.map((image, i) => (
+                <li>
+                  <Img image={image} sizes="(min-width: 1024px) 33vw, 50vw" lightbox={f.logos ? false : { gallery: true, caption: f.captions[i] }} />
+                </li>
+              ))}
+            </ul>
+            {f.caption && <figcaption>{f.caption}</figcaption>}
+          </figure>
+        )}
+        {f.kind === 'list' && (
+          <ul class="tags" role="list">
+            {f.items.map((item) => (
+              <li>{item}</li>
+            ))}
+          </ul>
+        )}
+        {f.kind === 'cards' && <Cards cards={f.cards} />}
+        {f.kind === 'repeater' &&
+          (f.ordered ? (
+            <ol class="repeater repeater--ordered" role="list">
+              {f.items.map((item) => (
+                <li class="repeater__item">
+                  {item.image && <Img image={item.image} sizes="(min-width: 640px) 240px, 100vw" class="repeater__image" lightbox />}
+                  <div>
+                    {item.title && <p class="repeater__title">{item.title}</p>}
+                    {item.text && <p>{item.text}</p>}
+                    {item.html && <div class="prose" set:html={wrapHtmlImages(item.html)} />}
+                    {item.fields.length > 0 && <Self fields={item.fields} compact />}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <ul class="repeater" role="list">
+              {f.items.map((item) => (
+                <li class="repeater__item">
+                  {item.image && <Img image={item.image} sizes="(min-width: 640px) 240px, 100vw" class="repeater__image" lightbox />}
+                  <div>
+                    {item.title && <p class="repeater__title">{item.title}</p>}
+                    {item.text && <p>{item.text}</p>}
+                    {item.html && <div class="prose" set:html={wrapHtmlImages(item.html)} />}
+                    {item.fields.length > 0 && <Self fields={item.fields} compact />}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ))}
+        {f.kind === 'group' && <Self fields={f.fields} compact />}
+        {f.kind === 'sections' && f.sections.map((s) => <Section section={s} />)}
+      </section>
+    ))
+  }
+</div>

@@ -1,0 +1,207 @@
+/**
+ * Route table for automatic audit events (spec 056): method + route pattern →
+ * action and resource. Every mutating route under /v2/ (and the public preview
+ * pages) must have an entry; a test fails when one is missing. A route that is
+ * somehow not listed is still recorded, with the generic action `api.<method>`.
+ */
+
+export interface AuditRouteSpec {
+  action: string;
+  /** Fixed resource type, e.g. "page" */
+  resourceType?: string;
+  /** Take the resource type from this route parameter instead */
+  resourceTypeParam?: string;
+  /** Route parameter(s) holding the resource id; several are joined with "/" */
+  resourceIdParam?: string | string[];
+  /** Path holds a credential (preview token, key hash): record the route pattern, not the URL */
+  sensitivePath?: boolean;
+  /**
+   * Mapped but not recorded on success: the route is a POST that only reads (say why). Denials are
+   * still recorded. Keeps the "every mutating route is mapped" check meaningful.
+   */
+  skip?: string;
+}
+
+const r = (
+  action: string,
+  resourceType?: string,
+  resourceIdParam?: string | string[],
+  extra: Partial<AuditRouteSpec> = {}
+): AuditRouteSpec => ({ action, ...(resourceType && { resourceType }), ...(resourceIdParam && { resourceIdParam }), ...extra });
+
+export const AUDIT_ROUTES: Record<string, AuditRouteSpec> = {
+  // Content: pages, posts, collection items
+  'POST /v2/pages': r('content.page.created', 'page'),
+  'PUT /v2/pages/:pageType/:slug/': r('content.page.replaced', 'page', ['pageType', 'slug']),
+  'PATCH /v2/pages/:pageType/:slug/': r('content.page.updated', 'page', ['pageType', 'slug']),
+  'DELETE /v2/pages/:pageType/:slug/': r('content.page.deleted', 'page', ['pageType', 'slug']),
+  'POST /v2/posts': r('content.post.created', 'post'),
+  'PATCH /v2/posts/:slug/': r('content.post.updated', 'post', 'slug'),
+  'DELETE /v2/posts/:slug/': r('content.post.deleted', 'post', 'slug'),
+  'POST /v2/content': r('content.collection_item.created', 'collection_item'),
+  'PUT /v2/content/:collectionKey/:itemId/': r('content.collection_item.replaced', 'collection_item', ['collectionKey', 'itemId']),
+  'PATCH /v2/content/:collectionKey/:itemId/': r('content.collection_item.updated', 'collection_item', ['collectionKey', 'itemId']),
+  'DELETE /v2/content/:collectionKey/:itemId/': r('content.collection_item.deleted', 'collection_item', ['collectionKey', 'itemId']),
+
+  // Versions, scheduling, workflow, preview links
+  'POST /v2/content/:contentType/:contentId/versions/:versionNumber/restore/': r('content.version.restored', undefined, 'contentId', { resourceTypeParam: 'contentType' }),
+  'POST /v2/content/:contentType/:contentId/schedule/': r('content.schedule.created', undefined, 'contentId', { resourceTypeParam: 'contentType' }),
+  'DELETE /v2/content/:contentType/:contentId/schedule/': r('content.schedule.cancelled', undefined, 'contentId', { resourceTypeParam: 'contentType' }),
+  'POST /v2/content/:contentType/:contentId/workflow/start/': r('workflow.started', undefined, 'contentId', { resourceTypeParam: 'contentType' }),
+  'POST /v2/content/:contentType/:contentId/workflow/action/': r('workflow.transitioned', undefined, 'contentId', { resourceTypeParam: 'contentType' }),
+  'POST /v2/content/:contentType/:contentId/workflow/cancel/': r('workflow.cancelled', undefined, 'contentId', { resourceTypeParam: 'contentType' }),
+  'POST /v2/content/:contentType/:contentId/workflow/reassign/': r('workflow.reassigned', undefined, 'contentId', { resourceTypeParam: 'contentType' }),
+  'POST /v2/workflows/': r('workflow.definition.created', 'workflow'),
+  'PATCH /v2/workflows/:workflowId/': r('workflow.definition.updated', 'workflow', 'workflowId'),
+  'DELETE /v2/workflows/:workflowId/': r('workflow.definition.deleted', 'workflow', 'workflowId'),
+  'POST /v2/content/:contentType/:contentId/preview/': r('preview.link.created', undefined, 'contentId', { resourceTypeParam: 'contentType' }),
+  'DELETE /v2/preview/:previewId/': r('preview.link.revoked', 'preview_link', 'previewId'),
+  'POST /preview/:token/verify-email/': r('preview.access.code_requested', 'preview_link', undefined, { sensitivePath: true }),
+  'POST /preview/:token/verify-code/': r('preview.access.verified', 'preview_link', undefined, { sensitivePath: true }),
+  'POST /preview/:token/feedback/': r('preview.feedback.submitted', 'preview_link', undefined, { sensitivePath: true }),
+
+  // Media
+  'POST /v2/media': r('media.uploaded', 'media'),
+  'DELETE /v2/media/:id/': r('media.deleted', 'media', 'id'),
+  'PATCH /v2/media/:id/': r('media.updated', 'media', 'id'),
+
+  // Bulk operations
+  'POST /v2/bulk/': r('bulk.operation.started', 'bulk_operation'),
+  'POST /v2/bulk/:bulkId/cancel/': r('bulk.operation.cancelled', 'bulk_operation', 'bulkId'),
+
+  // Forms
+  'POST /v2/forms/:form/submissions/': r('forms.submission.received', 'form', 'form'),
+  'POST /v2/forms/:form/events/': r('forms.event.recorded', 'form', 'form'),
+  'POST /v2/forms/:form/files/': r('forms.file.uploaded', 'form', 'form'),
+  'POST /v2/forms/:form/drafts/': r('forms.draft.saved', 'form', 'form'),
+  // Admin: forms (spec 053)
+  'POST /v2/admin/forms': r('forms.form.created', 'form'),
+  'POST /v2/admin/forms/from-template/': r('forms.form.created_from_template', 'form'),
+  'POST /v2/admin/forms/import/': r('forms.form.imported', 'form'),
+  'PATCH /v2/admin/forms/:id/': r('forms.form.updated', 'form', 'id'),
+  'DELETE /v2/admin/forms/:id/': r('forms.form.deleted', 'form', 'id'),
+  'POST /v2/admin/forms/:id/publish/': r('forms.form.published', 'form', 'id'),
+  'POST /v2/admin/forms/:id/close/': r('forms.form.closed', 'form', 'id'),
+  'POST /v2/admin/forms/:id/duplicate/': r('forms.form.duplicated', 'form', 'id'),
+  'POST /v2/admin/forms/:id/pipeline/test/': r('forms.pipeline.tested', 'form', 'id'),
+  'PATCH /v2/admin/forms/:id/submissions/': r('forms.submission.bulk_updated', 'form', 'id'),
+  'PATCH /v2/admin/forms/submissions/:sid/': r('forms.submission.updated', 'form_submission', 'sid'),
+  'POST /v2/admin/forms/submissions/:sid/notes/': r('forms.submission.note_added', 'form_submission', 'sid'),
+  'POST /v2/admin/forms/submissions/:sid/review/': r('forms.submission.reviewed', 'form_submission', 'sid'),
+  'POST /v2/admin/forms/submissions/:sid/rerun/': r('forms.submission.rerun', 'form_submission', 'sid'),
+  'POST /v2/admin/forms/submissions/:sid/resend/': r('forms.submission.notifications_resent', 'form_submission', 'sid'),
+
+  // Commerce (spec 057): public checkout and provider webhooks
+  // A quote prices a cart on every change and stores nothing (spec 058 §7)
+  'POST /v2/commerce/quote/': r('commerce.cart.quoted', 'cart', undefined, { skip: 'read-only quote' }),
+  'POST /v2/commerce/checkout/': r('commerce.checkout.started', 'order'),
+  'POST /v2/commerce/checkout/paypal/capture/': r('commerce.payment.captured', 'order'),
+  'POST /v2/commerce/webhooks/:provider/:environmentRef': r('commerce.provider_webhook.received', 'provider', 'provider'),
+  // Admin: commerce (spec 057). Credential values are never recorded (field names only)
+  'PATCH /v2/admin/commerce/providers/:provider/': r('commerce.provider.updated', 'commerce_provider', 'provider'),
+  'DELETE /v2/admin/commerce/providers/:provider/': r('commerce.provider.removed', 'commerce_provider', 'provider'),
+  'POST /v2/admin/commerce/providers/:provider/test/': r('commerce.provider.tested', 'commerce_provider', 'provider'),
+  'POST /v2/admin/commerce/catalog/install/': r('commerce.catalog.installed', 'collection'),
+  'PATCH /v2/admin/commerce/orders/:id/': r('commerce.order.updated', 'order', 'id'),
+  'GET /v2/admin/commerce/orders/export.csv': r('commerce.orders.exported', 'order'),
+  'GET /v2/admin/commerce/orders/export.csv/': r('commerce.orders.exported', 'order'),
+
+  // Admin: API auth and users
+  'POST /v2/admin/auth/login': r('auth.login', 'session'),
+  'POST /v2/admin/auth/logout': r('auth.logout', 'session'),
+  'POST /v2/admin/auth/password': r('auth.password.changed', 'user'),
+  'POST /v2/admin/auth/register': r('auth.registered', 'user'),
+  'POST /v2/admin/users/invite': r('people.user.invited', 'user'),
+  'PATCH /v2/admin/users/:id': r('people.user.updated', 'user', 'id'),
+  'DELETE /v2/admin/users/:id': r('people.user.deleted', 'user', 'id'),
+
+  // Admin: keys
+  'POST /v2/admin/tokens': r('keys.token.created', 'api_key'),
+  'DELETE /v2/admin/tokens/:id': r('keys.token.revoked', 'api_key', 'id'),
+
+  // Admin: settings and schemas
+  'PATCH /v2/admin/organization': r('settings.organization.updated', 'organization'),
+  'POST /v2/admin/locales': r('settings.locale.added', 'locale'),
+  'PATCH /v2/admin/locales/default': r('settings.locale.default_changed', 'locale'),
+  'POST /v2/admin/page-types': r('schema.page_type.created', 'page_type'),
+  'PATCH /v2/admin/page-types/:id': r('schema.page_type.updated', 'page_type', 'id'),
+  'DELETE /v2/admin/page-types/:id': r('schema.page_type.deleted', 'page_type', 'id'),
+  'POST /v2/admin/collections': r('schema.collection.created', 'collection'),
+  'PATCH /v2/admin/collections/:id': r('schema.collection.updated', 'collection', 'id'),
+  'DELETE /v2/admin/collections/:id': r('schema.collection.deleted', 'collection', 'id'),
+  'POST /v2/admin/authors': r('content.author.created', 'author'),
+  'PATCH /v2/admin/authors/:id': r('content.author.updated', 'author', 'id'),
+  'DELETE /v2/admin/authors/:id': r('content.author.deleted', 'author', 'id'),
+
+  // Admin: webhooks
+  'POST /v2/admin/webhooks': r('webhook.created', 'webhook'),
+  'PATCH /v2/admin/webhooks/:id': r('webhook.updated', 'webhook', 'id'),
+  'DELETE /v2/admin/webhooks/:id': r('webhook.deleted', 'webhook', 'id'),
+  'POST /v2/admin/webhooks/:id/test': r('webhook.tested', 'webhook', 'id'),
+
+  // Admin: SEO
+  'PUT /v2/admin/seo/site/': r('seo.site.updated', 'site_settings'),
+  'POST /v2/admin/redirects': r('seo.redirect.created', 'redirect'),
+  'PATCH /v2/admin/redirects/:id/': r('seo.redirect.updated', 'redirect', 'id'),
+  'DELETE /v2/admin/redirects/:id/': r('seo.redirect.deleted', 'redirect', 'id'),
+
+  // Admin: data (export, import, backups)
+  'POST /v2/admin/export/': r('data.exported', 'package'),
+  'POST /v2/admin/import/': r('data.imported', 'package'),
+  'POST /v2/admin/backups/': r('data.backup.created', 'backup'),
+  'GET /v2/admin/backups/:id/': r('data.backup.downloaded', 'backup', 'id'),
+  'POST /v2/admin/backups/:id/restore/': r('data.backup.restored', 'backup', 'id'),
+  'DELETE /v2/admin/backups/:id/': r('data.backup.deleted', 'backup', 'id'),
+  'POST /v2/admin/backups/nightly/:date/restore/': r('data.backup.nightly_restored', 'nightly_backup', 'date'),
+  'GET /v2/bulk/:bulkId/download/': r('bulk.export.downloaded', 'bulk_operation', 'bulkId'),
+
+  // Audit log export
+  'GET /v2/admin/audit/export.csv': r('audit.exported', 'audit_log'),
+
+  // Internal provisioning from the Admin UI (spec 049)
+  'PUT /v2/internal/organizations/:externalId': r('provisioning.organization.upserted', 'environment', 'externalId'),
+  'POST /v2/internal/organizations/:externalId/tokens': r('provisioning.token.registered', 'environment', 'externalId'),
+  'DELETE /v2/internal/organizations/:externalId/tokens/:hash': r('provisioning.token.removed', 'environment', 'externalId', { sensitivePath: true }),
+  'PUT /v2/internal/organizations/:externalId/site-defaults': r('provisioning.site_defaults.applied', 'environment', 'externalId'),
+  'PUT /v2/internal/organizations/:externalId/audit-retention': r('settings.audit_retention.updated', 'environment', 'externalId'),
+  'PUT /v2/internal/organizations/:externalId/retention': r('settings.retention.updated', 'environment', 'externalId'),
+  'PUT /v2/internal/organizations/:externalId/forms-settings': r('settings.forms.updated', 'environment', 'externalId'),
+};
+
+/** GET routes that hand out data in bulk; these are recorded like mutations. */
+const AUDITED_GETS = new Set(
+  Object.keys(AUDIT_ROUTES)
+    .filter((key) => key.startsWith('GET '))
+    .map((key) => key.slice(4))
+);
+
+/** Routes under these prefixes are subject to automatic audit events. */
+export function isAuditScope(url: string): boolean {
+  return url === '/v2' || url.startsWith('/v2/') || url.startsWith('/preview/');
+}
+
+/** Whether a successful request to this route is recorded (every non-GET, plus export GETs). */
+export function isAuditedRoute(method: string, routeUrl: string): boolean {
+  if (!isAuditScope(routeUrl)) return false;
+  if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return AUDITED_GETS.has(routeUrl);
+  return AUDIT_ROUTES[`${method} ${routeUrl}`]?.skip === undefined;
+}
+
+/** The mapping for a route, or the generic `api.<method>` action. */
+export function resolveAuditRoute(method: string, routeUrl: string): AuditRouteSpec {
+  return AUDIT_ROUTES[`${method} ${routeUrl}`] ?? { action: `api.${method.toLowerCase()}` };
+}
+
+export function resourceFor(
+  spec: AuditRouteSpec,
+  params: Record<string, string> | undefined
+): { resourceType?: string; resourceId?: string } {
+  const p = params ?? {};
+  const resourceType = spec.resourceTypeParam ? p[spec.resourceTypeParam] : spec.resourceType;
+  const idParams = spec.resourceIdParam === undefined ? [] : Array.isArray(spec.resourceIdParam) ? spec.resourceIdParam : [spec.resourceIdParam];
+  const ids = idParams.map((name) => p[name]).filter((v): v is string => typeof v === 'string' && v.length > 0);
+  return {
+    ...(resourceType && { resourceType }),
+    ...(ids.length && { resourceId: ids.join('/') }),
+  };
+}

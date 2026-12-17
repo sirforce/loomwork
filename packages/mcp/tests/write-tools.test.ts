@@ -1,0 +1,343 @@
+import { describe, expect, it } from 'vitest';
+import { MODEL, WRITE, connect, json, meta, type Recorded } from './helpers.js';
+import { checkFields } from '../src/tools/write.js';
+
+const w = { writeToken: WRITE };
+const accepted = { status: 'accepted', message: 'queued' };
+
+describe('create_page_type', () => {
+  const fields = [
+    { key: 'title', type: 'short_text', required: true },
+    { key: 'related', type: 'reference', reference_type: 'page', page_type: 'service', multiple: true },
+  ];
+
+  it('validates, then posts the definition with the write key and audits it as mcp', async () => {
+    const { call, calls, audit } = await connect(
+      { ...MODEL, 'POST /v2/admin/page-types/': (r: Recorded) => json(201, { data: { id: 'pt_new', ...(r.body as object) } }) },
+      w
+    );
+    const r = await call('create_page_type', { name: 'Location', slug: 'location', fields, seo: { url_pattern: '/locations/{slug}/' } });
+    expect(r.isError).toBe(false);
+    const post = calls.find((c) => c.method === 'POST')!;
+    expect(post.headers.get('authorization')).toBe(`Bearer ${WRITE}`);
+    expect(post.headers.get('x-loomwork-actor')).toBe('mcp');
+    expect(post.body).toEqual({ name: 'Location', slug: 'location', schema: { fields, seo: { url_pattern: '/locations/{slug}/' } } });
+    expect(audit).toEqual([expect.objectContaining({ actor: 'mcp', tool: 'create_page_type', method: 'POST', path: '/v2/admin/page-types/', status: 201 })]);
+  });
+
+  it('sends nothing when references, options or keys are wrong', async () => {
+    const { call, calls } = await connect({ ...MODEL, 'POST /v2/admin/page-types/': json(201, { data: {} }) }, w);
+    const r = await call('create_page_type', {
+      name: 'X',
+      slug: 'x',
+      fields: [
+        { key: 'a', type: 'reference', reference_type: 'collection', collection_key: 'missing' },
+        { key: 'b', type: 'dropdown' },
+        { key: 'b', type: 'short_text' },
+      ],
+    });
+    expect(r.isError).toBe(true);
+    expect(r.text).toMatch(/collection "missing" does not exist/);
+    expect(r.text).toMatch(/dropdown fields need options/);
+    expect(r.text).toMatch(/duplicate field key "b"/);
+    expect(calls.some((c) => c.method === 'POST')).toBe(false);
+  });
+
+  it('rejects bad field keys and types in the input schema', async () => {
+    const { call, calls } = await connect(MODEL, w);
+    expect((await call('create_page_type', { name: 'X', slug: 'x', fields: [{ key: 'Bad Key', type: 'short_text' }] })).isError).toBe(true);
+    expect((await call('create_page_type', { name: 'X', slug: 'x', fields: [{ key: 'a', type: 'nope' }] })).isError).toBe(true);
+    expect((await call('create_page_type', { name: 'X', slug: 'Not A Slug', fields: [] })).isError).toBe(true);
+    expect(calls).toHaveLength(0);
+  });
+
+  it('refuses an existing slug', async () => {
+    const { call } = await connect(MODEL, w);
+    const r = await call('create_page_type', { name: 'S', slug: 'service', fields: [] });
+    expect(r.isError).toBe(true);
+    expect(r.text).toMatch(/already exists; use update_page_type/);
+  });
+
+  it('allows a self-reference', () => {
+    expect(
+      checkFields([{ key: 'parent', type: 'reference', reference_type: 'page', page_type: 'location' }], { pageTypes: [], collections: [] }, {
+        kind: 'page_type',
+        id: 'location',
+      })
+    ).toEqual([]);
+  });
+});
+
+describe('update_page_type', () => {
+  const routes = { ...MODEL, 'PATCH /v2/admin/page-types/pt_service': (r: { body: unknown }) => ({ data: r.body }) };
+
+  it('refuses to remove fields without confirm, naming them', async () => {
+    const { call, calls } = await connect(routes, w);
+    const r = await call('update_page_type', { slug: 'service', fields: [{ key: 'title', type: 'short_text' }] });
+    expect(r.isError).toBe(true);
+    expect(r.text).toMatch(/remove fields "body"/);
+    expect(r.text).toMatch(/3 pages/);
+    expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
+  });
+
+  it('removes fields with confirm', async () => {
+    const { call, calls } = await connect(routes, w);
+    const r = await call('update_page_type', { slug: 'service', fields: [{ key: 'title', type: 'short_text' }], confirm: true });
+    expect(r.isError).toBe(false);
+    expect(calls.find((c) => c.method === 'PATCH')!.body).toEqual({ schema: { fields: [{ key: 'title', type: 'short_text' }] } });
+  });
+
+  it('keeps the fields when only SEO or the name changes', async () => {
+    const { call, calls } = await connect(routes, w);
+    await call('update_page_type', { slug: 'service', seo: { schema_type: 'Service' } });
+    const body = calls.find((c) => c.method === 'PATCH')!.body as { schema: { fields: unknown[]; seo: unknown } };
+    expect(body.schema.fields).toHaveLength(2);
+    expect(body.schema.seo).toEqual({ schema_type: 'Service' });
+    await call('update_page_type', { slug: 'service', name: 'Services' });
+    expect(calls.filter((c) => c.method === 'PATCH')[1]!.body).toEqual({ name: 'Services' });
+  });
+
+  it('errors on an unknown page type', async () => {
+    const { call } = await connect(routes, w);
+    expect((await call('update_page_type', { slug: 'nope', name: 'X' })).text).toMatch(/No page type "nope"/);
+  });
+});
+
+describe('create_collection', () => {
+  it('posts the collection; page-only field types are rejected', async () => {
+    const { call, calls } = await connect({ ...MODEL, 'POST /v2/admin/collections/': json(201, { data: { id: 'c' } }) }, w);
+    const ok = await call('create_collection', { name: 'FAQs', key: 'faqs', fields: [{ key: 'question', type: 'short_text', required: true }] });
+    expect(ok.isError).toBe(false);
+    expect(calls.find((c) => c.method === 'POST')!.body).toEqual({
+      name: 'FAQs',
+      key: 'faqs',
+      schema: { fields: [{ key: 'question', type: 'short_text', required: true }] },
+    });
+    const bad = await call('create_collection', { name: 'X', key: 'x', fields: [{ key: 'a', type: 'repeater' }] });
+    expect(bad.isError).toBe(true);
+    expect((await call('create_collection', { name: 'T', key: 'team', fields: [] })).text).toMatch(/already exists/);
+  });
+});
+
+describe('create_draft', () => {
+  const routes = {
+    ...MODEL,
+    'POST /v2/pages/': json(202, accepted),
+    'POST /v2/posts/': json(202, accepted),
+    'POST /v2/content/': json(202, accepted),
+  };
+
+  it('creates a page as a draft, checked against its page type', async () => {
+    const { call, calls } = await connect(routes, w);
+    const r = await call('create_draft', { type: 'page', page_type: 'service', slug: 'espresso', fields: { title: 'Espresso' }, locale: 'en' });
+    expect(r.isError).toBe(false);
+    expect(calls.find((c) => c.path === '/v2/pages/')!.body).toEqual({
+      status: 'draft',
+      locale: 'en',
+      page_type: 'service',
+      slug: 'espresso',
+      fields: { title: 'Espresso' },
+    });
+  });
+
+  it('never publishes, even when asked through fields', async () => {
+    const { call, calls } = await connect(routes, w);
+    await call('create_draft', { type: 'post', slug: 'hi', fields: { title: 'Hi', author: 'ada', status: 'published' } });
+    expect((calls.find((c) => c.path === '/v2/posts/')!.body as { status: string }).status).toBe('draft');
+  });
+
+  it('rejects unknown and missing required fields', async () => {
+    const { call, calls } = await connect(routes, w);
+    const r = await call('create_draft', { type: 'page', page_type: 'service', slug: 'x', fields: { tittle: 'typo' } });
+    expect(r.text).toMatch(/unknown field "tittle"/);
+    expect(r.text).toMatch(/required field "title" is missing/);
+    expect(calls.some((c) => c.method === 'POST')).toBe(false);
+  });
+
+  it('creates single pages with a null page type', async () => {
+    const { call, calls } = await connect(routes, w);
+    await call('create_draft', { type: 'page', page_type: '*', slug: 'about', fields: { anything: 1 } });
+    expect((calls.find((c) => c.path === '/v2/pages/')!.body as { page_type: unknown }).page_type).toBeNull();
+  });
+
+  it('needs title and author for posts, and a collection for items', async () => {
+    const { call } = await connect(routes, w);
+    expect((await call('create_draft', { type: 'post', slug: 'x', fields: { title: 'X' } })).text).toMatch(/author/);
+    expect((await call('create_draft', { type: 'collection_item', fields: {} })).text).toMatch(/collection/);
+  });
+
+  it('creates collection items', async () => {
+    const { call, calls } = await connect(routes, w);
+    const r = await call('create_draft', { type: 'collection_item', collection: 'team', fields: { name: 'Ada' } });
+    expect(r.data.hint).toMatch(/list_content/);
+    expect(calls.find((c) => c.path === '/v2/content/')!.body).toEqual({ status: 'draft', key: 'team', fields: { name: 'Ada' } });
+  });
+});
+
+describe('update_draft', () => {
+  const routes = (status: string) => ({
+    ...MODEL,
+    'GET /v2/pages/service/espresso/': { data: { slug: 'espresso', status } },
+    'PATCH /v2/pages/service/espresso/': json(202, accepted),
+  });
+
+  it('edits a draft (merged fields, status untouched), reading it through preview', async () => {
+    const { call, calls } = await connect(routes('draft'), w);
+    const r = await call('update_draft', { type: 'page', page_type: 'service', slug: 'espresso', fields: { body: '<p>Hi</p>' } });
+    expect(r.isError).toBe(false);
+    expect(calls.find((c) => c.method === 'GET' && c.path.startsWith('/v2/pages/'))!.query.preview).toBe('1');
+    expect(calls.find((c) => c.method === 'PATCH')!.body).toEqual({ fields: { body: '<p>Hi</p>' } });
+  });
+
+  it('refuses to edit published content without confirm', async () => {
+    const { call, calls } = await connect(routes('published'), w);
+    const r = await call('update_draft', { type: 'page', page_type: 'service', slug: 'espresso', fields: { body: 'x' } });
+    expect(r.isError).toBe(true);
+    expect(r.text).toMatch(/published/);
+    expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
+    const ok = await call('update_draft', { type: 'page', page_type: 'service', slug: 'espresso', fields: { body: 'x' }, confirm: true });
+    expect(ok.isError).toBe(false);
+  });
+
+  it('treats a collection item the read key can see as published', async () => {
+    const { call, calls } = await connect(
+      {
+        ...MODEL,
+        'GET /v2/content/team/': { meta: meta(1), data: { team: [{ meta: { id: 4 }, name: 'A' }] } },
+        'PATCH /v2/content/team/4/': json(202, accepted),
+      },
+      w
+    );
+    const r = await call('update_draft', { type: 'collection_item', collection: 'team', id: 4, fields: { name: 'B' } });
+    expect(r.text).toMatch(/published/);
+    await call('update_draft', { type: 'collection_item', collection: 'team', id: 4, fields: { name: 'B' }, confirm: true });
+    expect(calls.find((c) => c.method === 'PATCH')!.path).toBe('/v2/content/team/4/');
+  });
+
+  it('sends post fields flat, with a slug rename', async () => {
+    const { call, calls } = await connect(
+      { 'GET /v2/posts/hi/': { data: { slug: 'hi', status: 'draft' } }, 'PATCH /v2/posts/hi/': json(202, accepted) },
+      w
+    );
+    await call('update_draft', { type: 'post', slug: 'hi', fields: { summary: 'S' }, new_slug: 'hello' });
+    expect(calls.find((c) => c.method === 'PATCH')!.body).toEqual({ summary: 'S', slug: 'hello' });
+  });
+
+  it('needs something to change', async () => {
+    const { call } = await connect({}, w);
+    expect((await call('update_draft', { type: 'post', slug: 'hi' })).text).toMatch(/Nothing to change/);
+  });
+});
+
+describe('publish', () => {
+  it('requires confirm: true', async () => {
+    const { call, calls } = await connect({ 'PATCH /v2/posts/hi/': json(202, accepted) }, w);
+    expect((await call('publish', { type: 'post', slug: 'hi' })).isError).toBe(true);
+    expect((await call('publish', { type: 'post', slug: 'hi', confirm: false })).isError).toBe(true);
+    expect(calls).toHaveLength(0);
+  });
+
+  it('publishes with confirm and audits it', async () => {
+    const { call, calls, audit } = await connect({ 'PATCH /v2/pages/service/espresso/': json(202, accepted) }, w);
+    const r = await call('publish', { type: 'page', page_type: 'service', slug: 'espresso', confirm: true });
+    expect(r.isError).toBe(false);
+    expect(calls[0]!.body).toEqual({ status: 'published' });
+    expect(audit[0]).toMatchObject({ actor: 'mcp', tool: 'publish', method: 'PATCH', path: '/v2/pages/service/espresso/', status: 202 });
+  });
+
+  it('reports API validation errors with details', async () => {
+    const { call } = await connect(
+      { 'PATCH /v2/posts/hi/': json(400, { code: 'VALIDATION_ERROR', message: 'Invalid request body', details: { errors: { title: ['Required'] } } }) },
+      w
+    );
+    const r = await call('publish', { type: 'post', slug: 'hi', confirm: true });
+    expect(r.text).toMatch(/400 VALIDATION_ERROR/);
+    expect(r.text).toMatch(/"title":\["Required"\]/);
+  });
+});
+
+describe('upload_media', () => {
+  const routes = { 'POST /v2/media/': () => json(201, { data: { id: 'm1', url: 'https://cdn/x.png' } }) };
+
+  it('uploads from a URL', async () => {
+    const { call, calls } = await connect(routes, w);
+    const r = await call('upload_media', { url: 'https://example.com/a.png', folder: 'hero' });
+    expect(r.data.media.id).toBe('m1');
+    expect(calls[0]!.body).toEqual({ url: 'https://example.com/a.png', folder: 'hero' });
+  });
+
+  it('uploads base64 data as multipart', async () => {
+    const { call, calls } = await connect(routes, w);
+    const r = await call('upload_media', { data_base64: Buffer.from('hello').toString('base64'), filename: 'a.txt' });
+    expect(r.isError).toBe(false);
+    const file = calls[0]!.form!.get('file') as File;
+    expect(file.name).toBe('a.txt');
+    expect(await file.text()).toBe('hello');
+  });
+
+  it('enforces one source, a filename and the size limit', async () => {
+    const { call, calls } = await connect(routes, w);
+    expect((await call('upload_media', {})).text).toMatch(/exactly one/);
+    expect((await call('upload_media', { url: 'https://e.com/a.png', data_base64: 'aGk=' })).text).toMatch(/exactly one/);
+    expect((await call('upload_media', { data_base64: 'aGk=' })).text).toMatch(/filename/);
+    expect((await call('upload_media', { data_base64: '***', filename: 'a.png' })).text).toMatch(/not valid base64/);
+    const big = 'A'.repeat(Math.ceil((10 * 1024 * 1024 * 4) / 3) + 8);
+    expect((await call('upload_media', { data_base64: big, filename: 'a.png' })).text).toMatch(/limited to 10 MB/);
+    expect(calls).toHaveLength(0);
+  });
+});
+
+describe('seo_audit, forms and export', () => {
+  const forms = { 'GET /v2/admin/forms/': { data: [{ id: 'f1', key: 'contact' }] } };
+
+  it('seo_audit calls the audit with the write key', async () => {
+    const { call, calls } = await connect({ 'GET /v2/admin/seo/audit/': { data: { findings: [] } } }, w);
+    await call('seo_audit', { production: true });
+    expect(calls[0]!.query).toEqual({ environment: 'production' });
+    expect(calls[0]!.headers.get('authorization')).toBe(`Bearer ${WRITE}`);
+  });
+
+  it('form_submissions resolves a key to the form id and passes filters', async () => {
+    const { call, calls } = await connect({ ...forms, 'GET /v2/admin/forms/f1/submissions/': { meta: meta(0), data: [] } }, w);
+    await call('form_submissions', { form: 'contact', status: 'new', spam: false, q: 'ada', page_size: 5 });
+    expect(calls[1]!.path).toBe('/v2/admin/forms/f1/submissions/');
+    expect(calls[1]!.query).toEqual({ status: 'new', spam: 'false', q: 'ada', page_size: '5' });
+    expect((await call('form_submissions', { form: 'nope' })).text).toMatch(/No form "nope"/);
+  });
+
+  it('form_report passes the date range', async () => {
+    const { call, calls } = await connect({ ...forms, 'GET /v2/admin/forms/f1/report/': { data: { totals: {} } } }, w);
+    const r = await call('form_report', { form: 'f1', from: '2026-12-01' });
+    expect(r.data.data.totals).toEqual({});
+    expect(calls[1]!.query).toEqual({ from: '2026-12-01' });
+  });
+
+  it('export_content returns a small package with a summary', async () => {
+    const pkg = { format: 'loomwork-package', version: 1, scope: { kind: 'selection' }, page_types: [{ slug: 'service' }], pages: [] };
+    const { call, calls, audit } = await connect({ 'POST /v2/admin/export/': pkg }, w);
+    const r = await call('export_content', { items: ['page_types'] });
+    expect(calls[0]!.body).toEqual({ items: ['page_types'], include_media: 'reference' });
+    expect(r.data.summary.counts).toEqual({ page_types: 1, pages: 0 });
+    expect(r.data.package.format).toBe('loomwork-package');
+    expect(audit[0]).toMatchObject({ tool: 'export_content' });
+  });
+
+  it('export_content returns only the summary when the package is too large', async () => {
+    const pkg = { format: 'loomwork-package', version: 1, scope: { kind: 'full' }, pages: Array.from({ length: 200 }, (_, i) => ({ slug: `p${i}`, body: 'x'.repeat(300) })) };
+    const { call } = await connect({ 'POST /v2/admin/export/': pkg }, { ...w, maxResultChars: 5000 });
+    const r = await call('export_content');
+    expect(r.data.package).toBeUndefined();
+    expect(r.data.summary.counts.pages).toBe(200);
+    expect(r.data.note).toMatch(/too large/);
+  });
+});
+
+describe('no tool touches keys, users or tenants', () => {
+  it('has no tool whose name mentions them', async () => {
+    const { client } = await connect({}, w);
+    const { tools } = await client.listTools();
+    for (const t of tools) expect(t.name).not.toMatch(/token|key|user|tenant|organization/);
+  });
+});
+
+

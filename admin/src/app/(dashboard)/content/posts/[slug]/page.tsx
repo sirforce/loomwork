@@ -1,0 +1,471 @@
+'use client';
+
+import { NONE, toSelectValue, fromSelectValue } from '@/lib/select-value';
+import { ExportItemButton } from '@/components/transfer/export-item-button';
+import { useState, useEffect } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import { ArrowLeft, Save, ExternalLink, Loader2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { cmsApi, type Post, type Author, type Category } from '@/lib/cms-api';
+import { WysiwygField } from '@/components/content/fields/wysiwyg-field';
+import { MediaField } from '@/components/content/fields/media-field';
+import { useAutoSave } from '@/hooks/use-auto-save';
+import { EditorTabs } from '@/components/seo/editor-tabs';
+import { SeoPanel } from '@/components/seo/seo-panel';
+import { cleanSeo, type SeoFields } from '@/lib/seo';
+
+interface PostData {
+  title: string;
+  body: string;
+  summary: string;
+  featured_image: string | null;
+  featured_image_alt: string;
+  author_slug: string;
+  category_slugs: string[];
+  seo: SeoFields;
+}
+
+export default function PostEditorPage() {
+  const params = useParams();
+  const router = useRouter();
+  const slug = params.slug as string;
+
+  const [post, setPost] = useState<Post | null>(null);
+  const [authors, setAuthors] = useState<Author[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [postData, setPostData] = useState<PostData>({
+    title: '',
+    body: '',
+    summary: '',
+    featured_image: null,
+    featured_image_alt: '',
+    author_slug: '',
+    category_slugs: [],
+    seo: {},
+  });
+  const [status, setStatus] = useState<'draft' | 'published'>('draft');
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetchPost();
+    fetchAuthors();
+    fetchCategories();
+  }, [slug]);
+
+  async function fetchPost() {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await cmsApi.getPost(slug);
+      setPost(data);
+      setPostData({
+        title: data.title,
+        body: data.body,
+        summary: data.summary,
+        featured_image: data.featured_image,
+        featured_image_alt: data.featured_image_alt,
+        author_slug: data.author?.slug || '',
+        category_slugs: data.categories.map((c) => c.slug),
+        seo: data.seo_fields ?? {},
+      });
+      setStatus(data.status);
+    } catch (err) {
+      console.error('Failed to fetch post:', err);
+      setError('Failed to load post.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function fetchAuthors() {
+    try {
+      const data = await cmsApi.listAuthors();
+      setAuthors(data);
+    } catch (err) {
+      console.error('Failed to fetch authors:', err);
+    }
+  }
+
+  async function fetchCategories() {
+    try {
+      const data = await cmsApi.listCategories();
+      setCategories(data);
+    } catch (err) {
+      console.error('Failed to fetch categories:', err);
+    }
+  }
+
+  async function handleSave(dataToSave: PostData) {
+    try {
+      await cmsApi.updatePost(slug, {
+        title: dataToSave.title,
+        body: dataToSave.body,
+        summary: dataToSave.summary,
+        featured_image: dataToSave.featured_image || undefined,
+        featured_image_alt: dataToSave.featured_image_alt,
+        author_slug: dataToSave.author_slug || undefined,
+        category_slugs: dataToSave.category_slugs,
+        seo: cleanSeo(dataToSave.seo),
+      });
+    } catch (err) {
+      console.error('Failed to save:', err);
+      throw err;
+    }
+  }
+
+  const autoSave = useAutoSave(postData, handleSave, {
+    debounceMs: 3000,
+    enabled: !loading,
+  });
+
+  async function handlePublish() {
+    setSaving(true);
+    try {
+      await cmsApi.updatePost(slug, {
+        title: postData.title,
+        body: postData.body,
+        summary: postData.summary,
+        featured_image: postData.featured_image || undefined,
+        featured_image_alt: postData.featured_image_alt,
+        author_slug: postData.author_slug || undefined,
+        category_slugs: postData.category_slugs,
+        seo: cleanSeo(postData.seo),
+        status: 'published',
+      });
+      setStatus('published');
+      await fetchPost();
+    } catch (err) {
+      console.error('Failed to publish:', err);
+      setError('Failed to publish post.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleUnpublish() {
+    setSaving(true);
+    try {
+      await cmsApi.updatePost(slug, {
+        status: 'draft',
+      });
+      setStatus('draft');
+      await fetchPost();
+    } catch (err) {
+      console.error('Failed to unpublish:', err);
+      setError('Failed to unpublish post.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function handleChange<K extends keyof PostData>(key: K, value: PostData[K]) {
+    setPostData((prev) => ({
+      ...prev,
+      [key]: value,
+    }));
+  }
+
+  function formatLastSaved(date: Date | null) {
+    if (!date) return '';
+    const now = new Date();
+    const diff = now.getTime() - date.getTime();
+    const seconds = Math.floor(diff / 1000);
+    const minutes = Math.floor(seconds / 60);
+
+    if (seconds < 60) return 'Just now';
+    if (minutes < 60) return `${minutes} minute${minutes > 1 ? 's' : ''} ago`;
+    return date.toLocaleTimeString();
+  }
+
+  if (loading) {
+    return (
+      <div className="container mx-auto py-8">
+        <div className="text-muted-foreground">Loading post...</div>
+      </div>
+    );
+  }
+
+  if (error || !post) {
+    return (
+      <div className="container mx-auto py-8">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => router.push('/content/posts')}
+          className="mb-4"
+        >
+          <ArrowLeft className="h-4 w-4 mr-2" />
+          Back to Posts
+        </Button>
+        <div className="text-destructive">{error || 'Post not found'}</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="container mx-auto py-8">
+      <div className="mb-6">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => router.push('/content/posts')}
+          className="mb-4"
+        >
+          <ArrowLeft className="h-4 w-4 mr-2" />
+          Back to Posts
+        </Button>
+
+        <div className="flex items-start justify-between">
+          <div>
+            <h1 className="text-2xl font-bold">{postData.title || slug}</h1>
+            <div className="flex items-center gap-2 mt-1 text-sm text-muted-foreground">
+              <span>Blog Post</span>
+              <span>·</span>
+              {autoSave.status === 'saving' && (
+                <span className="flex items-center gap-1">
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                  Saving...
+                </span>
+              )}
+              {autoSave.status === 'saved' && (
+                <span>Last saved {formatLastSaved(autoSave.lastSaved)}</span>
+              )}
+              {autoSave.status === 'error' && (
+                <span className="text-destructive">Save failed</span>
+              )}
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <ExportItemButton selector={`post:${slug}`} />
+            <Button
+              variant="outline"
+              onClick={() => autoSave.saveNow()}
+              disabled={saving || autoSave.status === 'saving'}
+            >
+              <Save className="h-4 w-4 mr-2" />
+              Save
+            </Button>
+            {status === 'draft' ? (
+              <Button onClick={handlePublish} disabled={saving}>
+                Publish
+              </Button>
+            ) : (
+              <Button variant="outline" onClick={handleUnpublish} disabled={saving}>
+                Unpublish
+              </Button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <EditorTabs
+        seo={
+          <SeoPanel
+            value={postData.seo}
+            onChange={(next) => handleChange('seo', next)}
+            context={{
+              title: postData.title,
+              text: postData.body || postData.summary,
+              url: post.seo?.url ?? null,
+              siteName: post.seo?.open_graph.site_name ?? null,
+              image: postData.featured_image,
+              imageAlt: postData.featured_image_alt || null,
+              resolved: post.seo,
+            }}
+          />
+        }
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Main Content */}
+          <div className="lg:col-span-2 space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Content</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div className="space-y-2">
+                  <Label>Title</Label>
+                  <Input
+                    value={postData.title}
+                    onChange={(e) => handleChange('title', e.target.value)}
+                    placeholder="Post title"
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>Summary</Label>
+                  <textarea
+                    value={postData.summary}
+                    onChange={(e) => handleChange('summary', e.target.value)}
+                    placeholder="Brief summary of the post..."
+                    rows={3}
+                    className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                  />
+                </div>
+
+                <WysiwygField
+                  field={{
+                    key: 'body',
+                    name: 'Body',
+                    type: 'wysiwyg',
+                  }}
+                  value={postData.body}
+                  onChange={(value) => handleChange('body', value as string)}
+                />
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Featured Image</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <MediaField
+                  field={{
+                    key: 'featured_image',
+                    name: 'Image',
+                    type: 'media',
+                  }}
+                  value={postData.featured_image}
+                  onChange={(value) => handleChange('featured_image', value as string | null)}
+                />
+
+                <div className="space-y-2">
+                  <Label>Alt Text</Label>
+                  <Input
+                    value={postData.featured_image_alt}
+                    onChange={(e) => handleChange('featured_image_alt', e.target.value)}
+                    placeholder="Describe the image..."
+                  />
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Sidebar */}
+          <div className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Status</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center gap-2">
+                  <Badge variant={status === 'published' ? 'default' : 'secondary'}>
+                    {status}
+                  </Badge>
+                </div>
+
+                {post.published && (
+                  <div>
+                    <Label className="text-sm text-muted-foreground">
+                      Published
+                    </Label>
+                    <p className="text-sm">
+                      {new Date(post.published).toLocaleDateString('en-US', {
+                        month: 'short',
+                        day: 'numeric',
+                        year: 'numeric',
+                      })}
+                    </p>
+                  </div>
+                )}
+
+                <div>
+                  <Label className="text-sm text-muted-foreground">
+                    Last updated
+                  </Label>
+                  <p className="text-sm">
+                    {new Date(post.updated).toLocaleDateString('en-US', {
+                      month: 'short',
+                      day: 'numeric',
+                      year: 'numeric',
+                      hour: 'numeric',
+                      minute: '2-digit',
+                    })}
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Author</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Select
+                  value={toSelectValue(postData.author_slug)}
+                  onValueChange={(value) => handleChange('author_slug', fromSelectValue(value))}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select an author" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={NONE}>No author</SelectItem>
+                    {authors.map((author) => (
+                      <SelectItem key={author.slug} value={author.slug}>
+                        {author.first_name} {author.last_name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Category</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <Select
+                  value={toSelectValue(postData.category_slugs[0])}
+                  onValueChange={(value) => {
+                    const slug = fromSelectValue(value);
+                    handleChange('category_slugs', slug ? [slug] : []);
+                  }}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a category" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={NONE}>Uncategorized</SelectItem>
+                    {categories.map((cat) => (
+                      <SelectItem key={cat.slug} value={cat.slug}>
+                        {cat.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </CardContent>
+            </Card>
+
+            {status === 'published' && post.url && (
+              <Card>
+                <CardContent className="pt-6">
+                  <Button variant="outline" className="w-full" asChild>
+                    <a href={post.url} target="_blank" rel="noopener noreferrer">
+                      <ExternalLink className="h-4 w-4 mr-2" />
+                      View Live
+                    </a>
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
+          </div>
+        </div>
+      </EditorTabs>
+    </div>
+  );
+}

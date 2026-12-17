@@ -1,0 +1,31 @@
+{
+  "page_type": "contact-page",
+  "title": "Contact",
+  "fields": {
+    "headline": "Talk to the Volta team",
+    "intro": "Questions about pre-orders, test rides, press or partnerships. We reply within two working days.",
+    "email": "hello@voltacycles.example",
+    "phone": "+1 555 0187",
+    "address": "14 Foundry Lane\nPort Linden, OR 97000",
+    "hours": "Studio open Thursday to Sunday, 10:00 to 18:00",
+    "map_image": "media:city-dusk.jpg",
+    "map_image_alt": "A city skyline across still water at dusk, the sky fading from blue to orange",
+    "form_heading": "Send us a message",
+    "form_intro": "This is a demo: messages go to the Loomwork team, not to a bike company.",
+    "form_topics": [
+      "Pre-orders",
+      "Test rides",
+      "Press",
+      "Partnerships",
+      "Something else"
+    ]
+  },
+  "seo": {
+    "title": "Contact Volta",
+    "description": "Contact the Volta team about Volta One pre-orders, test rides, press and partnerships. Studio at 14 Foundry Lane, Port Linden.",
+    "og_image": "media:og-contact.png",
+    "og_image_alt": "Contact: talk to the Volta team",
+    "twitter_card": "summary_large_image",
+    "schema_type": "ContactPage"
+  }
+}

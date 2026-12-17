@@ -1,0 +1,162 @@
+{
+  "name": "Northlight Studio",
+  "description": "A twelve-person brand and digital design studio: eight case studies with galleries and results, services with prices, team, testimonials, open roles and a studio journal.",
+  "source": {
+    "name": "Northlight Studio (Loomwork sample)",
+    "slug": "northlight-studio"
+  },
+  "default_published_at": "2026-09-01T09:00:00.000Z",
+  "site": {
+    "name": "Northlight Studio",
+    "base_url": "https://northlight.example",
+    "default_locale": "en",
+    "locales": [
+      "en"
+    ],
+    "title_separator": " | ",
+    "default_og_image": "media:og-default.png",
+    "twitter_site": "@northlightstudio",
+    "organization": {
+      "type": "ProfessionalService",
+      "name": "Northlight Studio",
+      "legal_name": "Northlight Design Studio LLC",
+      "logo": "media:logo.png",
+      "url": "https://northlight.example",
+      "email": "hello@northlight.example",
+      "telephone": "+1-555-0164",
+      "founding_date": "2015",
+      "number_of_employees": 12,
+      "price_range": "$$$",
+      "address": {
+        "street_address": "212 Ropewalk Lane, Floor 3",
+        "locality": "Alder Bay",
+        "region": "WA",
+        "postal_code": "98000",
+        "country": "US"
+      },
+      "same_as": []
+    },
+    "noindex": false,
+    "ai_crawlers": {
+      "GPTBot": "allow",
+      "ClaudeBot": "allow",
+      "PerplexityBot": "allow",
+      "Google-Extended": "allow",
+      "CCBot": "disallow"
+    },
+    "llms": {
+      "summary": "Northlight Studio is a twelve-person brand and digital design studio in Alder Bay, founded in 2015. We do brand strategy and naming, visual identity, websites, product and app design, design systems, and packaging and wayfinding, for banks, museums, nonprofits, food co-ops, retailers and B2B software companies. Projects run 4 to 20 weeks and are priced as fixed fees per phase.",
+      "include_types": [
+        "pages",
+        "posts",
+        "services",
+        "team",
+        "careers",
+        "faqs"
+      ]
+    },
+    "posts": {
+      "url_pattern": "/journal/{slug}"
+    },
+    "theme": {
+      "mode": "light",
+      "colors": {
+        "background": "#FFFFFF",
+        "surface": "#F4F4F4",
+        "text": "#0A0A0A",
+        "muted": "#5E5E5E",
+        "primary": "#0A0A0A",
+        "on_primary": "#FFFFFF",
+        "accent": "#FF4F3B",
+        "border": "#0A0A0A"
+      },
+      "dark": {
+        "background": "#0A0A0A",
+        "surface": "#151515",
+        "text": "#FAFAFA",
+        "muted": "#A3A3A3",
+        "primary": "#FAFAFA",
+        "on_primary": "#0A0A0A",
+        "accent": "#FF6A58",
+        "border": "#FAFAFA"
+      },
+      "fonts": {
+        "heading": "syne",
+        "body": "archivo"
+      },
+      "radius": "none",
+      "header": "minimal",
+      "hero": "statement",
+      "cards": "bordered",
+      "buttons": "square",
+      "density": "spacious"
+    },
+    "social": [
+      {
+        "network": "linkedin",
+        "url": "https://linkedin.example/northlightstudio"
+      },
+      {
+        "network": "instagram",
+        "url": "https://instagram.example/northlightstudio",
+        "handle": "@northlightstudio"
+      },
+      {
+        "network": "bluesky",
+        "url": "https://bluesky.example/northlightstudio"
+      },
+      {
+        "network": "github",
+        "url": "https://github.example/northlightstudio"
+      },
+      {
+        "network": "email",
+        "url": "mailto:hello@northlight.example",
+        "label": "Email us"
+      }
+    ],
+    "sharing": {
+      "networks": [
+        "linkedin",
+        "bluesky",
+        "x",
+        "email"
+      ],
+      "enabled_on": [
+        "posts"
+      ]
+    }
+  },
+  "redirects": [
+    {
+      "from": "/projects/*",
+      "to": "/work/*",
+      "status": 301
+    },
+    {
+      "from": "/blog/*",
+      "to": "/journal/*",
+      "status": 301
+    },
+    {
+      "from": "/team",
+      "to": "/about",
+      "status": 301
+    },
+    {
+      "from": "/work/fenwick-rebrand",
+      "to": "/work/fenwick-mutual-rebrand",
+      "status": 301
+    },
+    {
+      "from": "/jobs",
+      "to": "/careers",
+      "status": 301
+    },
+    {
+      "from": "/careers/summer-internship-2025",
+      "status": 410,
+      "to": null
+    }
+  ]
+}

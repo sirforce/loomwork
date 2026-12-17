@@ -1,0 +1,83 @@
+{
+  "page_type": "landing-page",
+  "title": "Itineraries",
+  "fields": {
+    "headline": "Day-by-day routes we have walked, driven and ridden",
+    "subheadline": "Six tested itineraries from five to ten days, with honest distances, overnight stops and the practical notes we wish we had been given.",
+    "hero_image": "media:dolomites-trail.jpg",
+    "hero_image_alt": "A gravel path curving toward pale limestone towers under a blue sky",
+    "primary_cta_label": "See the destinations",
+    "primary_cta_url": "/destinations",
+    "sections": [
+      {
+        "type": "itinerary_list",
+        "fields": {
+          "heading": "On foot",
+          "intro": "Hut-to-hut and multi-day treks where your legs set the pace.",
+          "itineraries": [
+            "@page/dolomites-alta-via-1",
+            "@page/patagonia-w-trek"
+          ],
+          "layout": "cards"
+        }
+      },
+      {
+        "type": "itinerary_list",
+        "fields": {
+          "heading": "By road, rail and ferry",
+          "intro": "Slower journeys that link villages, valleys and coastlines.",
+          "itineraries": [
+            "@page/lofoten-by-road-and-ferry",
+            "@page/kyoto-koyasan-kumano-kodo",
+            "@page/marrakech-to-the-high-atlas",
+            "@page/fiordland-and-the-deep-south"
+          ],
+          "layout": "cards"
+        }
+      },
+      {
+        "type": "feature_grid",
+        "fields": {
+          "heading": "How to use our itineraries",
+          "columns": "3",
+          "items": [
+            {
+              "icon": "media:icon-compass.svg",
+              "title": "Treat them as a shape, not a schedule",
+              "text": "Every route has a rest day or a buffer. Use it for weather, not for squeezing in another sight."
+            },
+            {
+              "icon": "media:icon-pin.svg",
+              "title": "Book the bottlenecks first",
+              "text": "Huts, campsites, ferries and night trains fill first. Everything else can usually wait."
+            },
+            {
+              "icon": "media:icon-camera.svg",
+              "title": "Check before you go",
+              "text": "Timetables, road closures and park rules change. We update routes, but always confirm with official sources."
+            }
+          ]
+        }
+      },
+      {
+        "type": "cta_banner",
+        "fields": {
+          "heading": "Walked one of our routes?",
+          "text": "Tell us what changed. Reader updates keep these itineraries accurate.",
+          "button_label": "Send an update",
+          "button_url": "/contact",
+          "background": "light"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Travel itineraries | Wayfarer Journal",
+    "description": "Six tested day-by-day itineraries, from Lofoten and the Dolomites to Patagonia and New Zealand, with distances, stops and practical notes.",
+    "og_image": "media:og-itineraries.png",
+    "og_image_alt": "Wayfarer Journal itineraries: day-by-day routes we have walked, driven and ridden",
+    "schema_type": "CollectionPage",
+    "focus_keyword": "travel itineraries",
+    "answer": "Wayfarer Journal publishes six day-by-day travel itineraries, each travelled by one of its writers: Lofoten by road and ferry, the Alta Via 1 in the Dolomites, Kyoto to the Kumano Kodo, Marrakech and the High Atlas, the W trek in Patagonia, and Fiordland with New Zealand’s deep south."
+  }
+}

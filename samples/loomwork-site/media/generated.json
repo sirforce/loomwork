@@ -1,0 +1,362 @@
+[
+  {
+    "file": "admin-api-keys-dark.jpg",
+    "kind": "screenshot",
+    "alt": "Loomwork Admin UI, API keys (values masked), with the Ember & Oak Coffee sample content (dark mode)",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "admin-api-keys-light.jpg",
+    "kind": "screenshot",
+    "alt": "Loomwork Admin UI, API keys (values masked), with the Ember & Oak Coffee sample content (light mode)",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "admin-backups-dark.jpg",
+    "kind": "screenshot",
+    "alt": "Loomwork Admin UI, backups, export and import, with the Ember & Oak Coffee sample content (dark mode)",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "admin-backups-light.jpg",
+    "kind": "screenshot",
+    "alt": "Loomwork Admin UI, backups, export and import, with the Ember & Oak Coffee sample content (light mode)",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "admin-dashboard-dark.jpg",
+    "kind": "screenshot",
+    "alt": "Loomwork Admin UI, the dashboard, with the Ember & Oak Coffee sample content (dark mode)",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "admin-dashboard-light.jpg",
+    "kind": "screenshot",
+    "alt": "Loomwork Admin UI, the dashboard, with the Ember & Oak Coffee sample content (light mode)",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "admin-media-dark.jpg",
+    "kind": "screenshot",
+    "alt": "Loomwork Admin UI, the media library, with the Ember & Oak Coffee sample content (dark mode)",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "admin-media-light.jpg",
+    "kind": "screenshot",
+    "alt": "Loomwork Admin UI, the media library, with the Ember & Oak Coffee sample content (light mode)",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "admin-page-editor-dark.jpg",
+    "kind": "screenshot",
+    "alt": "Loomwork Admin UI, the page editor, with the Ember & Oak Coffee sample content (dark mode)",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "admin-page-editor-light.jpg",
+    "kind": "screenshot",
+    "alt": "Loomwork Admin UI, the page editor, with the Ember & Oak Coffee sample content (light mode)",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "demo-agency.png",
+    "kind": "illustration",
+    "alt": "Northlight Studio (fictional design studio) share card",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "demo-coffee.jpg",
+    "kind": "screenshot",
+    "alt": "Ember & Oak Coffee demo site (Next.js starter), home page on a desktop",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "demo-dj.png",
+    "kind": "illustration",
+    "alt": "Halcyon Hart (fictional event DJ) demo card",
+    "source": "samples/loomwork-site/scripts/demo-cards.mjs"
+  },
+  {
+    "file": "demo-launch.png",
+    "kind": "illustration",
+    "alt": "Volta One (fictional e-bike launch) demo card",
+    "source": "samples/loomwork-site/scripts/demo-cards.mjs"
+  },
+  {
+    "file": "demo-restaurant.png",
+    "kind": "illustration",
+    "alt": "Harbor Table (fictional restaurant) share card",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "demo-saas.png",
+    "kind": "illustration",
+    "alt": "Relay (fictional scheduling app) share card",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "demo-travel.png",
+    "kind": "illustration",
+    "alt": "Wayfarer Journal (fictional travel magazine) share card",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "diagram-architecture-dark.webp",
+    "kind": "illustration",
+    "alt": "Architecture diagram: sites, editors, AI agents and integrations use the CMS API, Admin UI and MCP server; a worker processes jobs; data lives in PostgreSQL, Valkey and media storage",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "diagram-architecture-light.webp",
+    "kind": "illustration",
+    "alt": "Architecture diagram: sites, editors, AI agents and integrations use the CMS API, Admin UI and MCP server; a worker processes jobs; data lives in PostgreSQL, Valkey and media storage",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "diagram-forms-pipeline-dark.webp",
+    "kind": "illustration",
+    "alt": "Diagram: a form submission is checked for spam, stored, then runs through a pipeline of branch, email, webhook, review and update steps, and appears in the inbox",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "diagram-forms-pipeline-light.webp",
+    "kind": "illustration",
+    "alt": "Diagram: a form submission is checked for spam, stored, then runs through a pipeline of branch, email, webhook, review and update steps, and appears in the inbox",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "feature-content-modeling-dark.webp",
+    "kind": "illustration",
+    "alt": "Illustration: a Product page type with typed fields, woven into a finished product entry",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "feature-content-modeling-light.webp",
+    "kind": "illustration",
+    "alt": "Illustration: a Product page type with typed fields, woven into a finished product entry",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "feature-environments-dark.webp",
+    "kind": "illustration",
+    "alt": "Illustration: one tenant with Development, Staging and Production environments, each with its own content and read and write keys",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "feature-environments-light.webp",
+    "kind": "illustration",
+    "alt": "Illustration: one tenant with Development, Staging and Production environments, each with its own content and read and write keys",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "feature-export-backup-dark.webp",
+    "kind": "illustration",
+    "alt": "Illustration: a production environment exported to a package file, imported into staging and kept as scheduled backups",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "feature-export-backup-light.webp",
+    "kind": "illustration",
+    "alt": "Illustration: a production environment exported to a package file, imported into staging and kept as scheduled backups",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "feature-forms-workflow-dark.webp",
+    "kind": "illustration",
+    "alt": "Illustration: a contact form whose submissions land in an inbox board with New, In review and Done columns",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "feature-forms-workflow-light.webp",
+    "kind": "illustration",
+    "alt": "Illustration: a contact form whose submissions land in an inbox board with New, In review and Done columns",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "feature-mcp-agents-dark.webp",
+    "kind": "illustration",
+    "alt": "Illustration: an AI assistant using the Loomwork MCP server to draft content through the API, asking before it publishes",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "feature-mcp-agents-light.webp",
+    "kind": "illustration",
+    "alt": "Illustration: an AI assistant using the Loomwork MCP server to draft content through the API, asking before it publishes",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "feature-open-source-dark.webp",
+    "kind": "illustration",
+    "alt": "Illustration: the AGPL-3.0 server and MIT-licensed clients and starters, beside a branching commit history",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "feature-open-source-light.webp",
+    "kind": "illustration",
+    "alt": "Illustration: the AGPL-3.0 server and MIT-licensed clients and starters, beside a branching commit history",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "feature-seo-aeo-dark.webp",
+    "kind": "illustration",
+    "alt": "Illustration: a search result, an answer for AI assistants, a JSON-LD HowTo block and a share card, all from one entry",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "feature-seo-aeo-light.webp",
+    "kind": "illustration",
+    "alt": "Illustration: a search result, an answer for AI assistants, a JSON-LD HowTo block and a share card, all from one entry",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "feature-starters-dark.webp",
+    "kind": "illustration",
+    "alt": "Illustration: the Loomwork content API feeding five starter sites: Next.js, Astro, Nuxt, SvelteKit and ASP.NET Core",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "feature-starters-light.webp",
+    "kind": "illustration",
+    "alt": "Illustration: the Loomwork content API feeding five starter sites: Next.js, Astro, Nuxt, SvelteKit and ASP.NET Core",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "framework-asp-net-core-dark.webp",
+    "kind": "illustration",
+    "alt": "ASP.NET Core starter for Loomwork",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "framework-asp-net-core-light.webp",
+    "kind": "illustration",
+    "alt": "ASP.NET Core starter for Loomwork",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "framework-astro-dark.webp",
+    "kind": "illustration",
+    "alt": "Astro starter for Loomwork",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "framework-astro-light.webp",
+    "kind": "illustration",
+    "alt": "Astro starter for Loomwork",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "framework-next-js-dark.webp",
+    "kind": "illustration",
+    "alt": "Next.js starter for Loomwork",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "framework-next-js-light.webp",
+    "kind": "illustration",
+    "alt": "Next.js starter for Loomwork",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "framework-nuxt-dark.webp",
+    "kind": "illustration",
+    "alt": "Nuxt starter for Loomwork",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "framework-nuxt-light.webp",
+    "kind": "illustration",
+    "alt": "Nuxt starter for Loomwork",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "framework-sveltekit-dark.webp",
+    "kind": "illustration",
+    "alt": "SvelteKit starter for Loomwork",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "framework-sveltekit-light.webp",
+    "kind": "illustration",
+    "alt": "SvelteKit starter for Loomwork",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "hero-dark.webp",
+    "kind": "illustration",
+    "alt": "Illustration: a content model woven like cloth on a loom, its threads running out to a website, an app and an AI agent",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "hero-light.webp",
+    "kind": "illustration",
+    "alt": "Illustration: a content model woven like cloth on a loom, its threads running out to a website, an app and an AI agent",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "how-step-1-run-dark.webp",
+    "kind": "illustration",
+    "alt": "Step 1: run Loomwork locally with docker compose up; the API, Admin UI and a demo tenant start",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "how-step-1-run-light.webp",
+    "kind": "illustration",
+    "alt": "Step 1: run Loomwork locally with docker compose up; the API, Admin UI and a demo tenant start",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "how-step-2-model-dark.webp",
+    "kind": "illustration",
+    "alt": "Step 2: model content as page types and collections with typed fields",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "how-step-2-model-light.webp",
+    "kind": "illustration",
+    "alt": "Step 2: model content as page types and collections with typed fields",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "how-step-3-write-dark.webp",
+    "kind": "illustration",
+    "alt": "Step 3: editors write, review and publish in the Admin UI",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "how-step-3-write-light.webp",
+    "kind": "illustration",
+    "alt": "Step 3: editors write, review and publish in the Admin UI",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "how-step-4-deliver-dark.webp",
+    "kind": "illustration",
+    "alt": "Step 4: sites fetch content with @loomwork/client or plain HTTP, or start from a framework starter",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "how-step-4-deliver-light.webp",
+    "kind": "illustration",
+    "alt": "Step 4: sites fetch content with @loomwork/client or plain HTTP, or start from a framework starter",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "logo.png",
+    "kind": "logo",
+    "alt": "Loomwork logo",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "mark.svg",
+    "kind": "logo",
+    "alt": "Loomwork woven mark",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  },
+  {
+    "file": "og-default.png",
+    "kind": "og",
+    "alt": "Loomwork: weave your content, ship it anywhere",
+    "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
+  }
+]

@@ -1,0 +1,46 @@
+{
+  "page_type": "landing-page",
+  "title": "Live demos",
+  "fields": {
+    "eyebrow": "Live demos",
+    "headline": "Seven live sites, one Loomwork",
+    "subheadline": "Each demo is one of the starters, deployed with a sample business on its own tenant: shops with a cart and test checkout, a video-led DJ site, a parallax product launch and more. The businesses are fictional: nothing can be bought or booked. The code, the CMS and the content workflow are real.",
+    "sections": [
+      {
+        "type": "collection_list",
+        "fields": {
+          "collection": "demos",
+          "layout": "detailed"
+        }
+      },
+      {
+        "type": "try_cms",
+        "fields": {
+          "heading": "Look behind the demos",
+          "text": "Sign in to the Admin UI with the read-only visitor account to see how each demo is modeled. Personal data in form entries is masked, and nothing can be changed.",
+          "admin_url": "https://cms.loomwork.link",
+          "visitor_email": "demo@loomwork.link"
+        }
+      },
+      {
+        "type": "cta_banner",
+        "fields": {
+          "heading": "Load a demo into your own Loomwork",
+          "text": "Every demo is a downloadable package. Import it into any environment.",
+          "button_label": "Download the samples",
+          "button_url": "/samples/",
+          "background": "light"
+        }
+      }
+    ],
+    "primary_cta_label": "Start with your framework",
+    "primary_cta_url": "/starters/"
+  },
+  "seo": {
+    "title": "Live demos | Loomwork",
+    "description": "Seven live demo sites built with the Loomwork starters for Next.js, Astro, Nuxt, SvelteKit and ASP.NET Core, each with fictional sample content.",
+    "og_image": "media:og-default.png",
+    "og_image_alt": "Live demos: Loomwork",
+    "schema_type": "WebPage"
+  }
+}

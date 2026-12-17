@@ -1,0 +1,31 @@
+---
+import type { Card } from '@/lib/loomwork/content';
+import Img from './Img.astro';
+
+interface Props {
+  cards: Card[];
+  headingLevel?: 2 | 3;
+}
+const { cards, headingLevel = 3 } = Astro.props;
+const H = `h${headingLevel}`;
+---
+<ul class="cards" role="list">
+  {
+    cards.map((card) => (
+      <li class="card" id={card.anchor ?? undefined}>
+        {card.image && (
+          <Img
+            image={card.image}
+            sizes={card.fit ? '160px' : '(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw'}
+            class={card.fit ? `card__image card__image--${card.fit}` : 'card__image'}
+            lightbox={!card.href && !card.fit}
+          />
+        )}
+        <div class="card__body">
+          <H class="card__title">{card.href ? <a href={card.href}>{card.title}</a> : card.title}</H>
+          {card.summary && <p class="card__summary">{card.summary}</p>}
+        </div>
+      </li>
+    ))
+  }
+</ul>

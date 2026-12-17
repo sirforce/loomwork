@@ -1,0 +1,78 @@
+{
+  "page_type": "landing-page",
+  "title": "Starter sites",
+  "fields": {
+    "eyebrow": "Starters",
+    "headline": "Start from a working site",
+    "subheadline": "Five starters, one per framework, each able to render every sample site. Pick the one your team knows, scaffold it in a minute, and replace the design.",
+    "sections": [
+      {
+        "type": "collection_list",
+        "fields": {
+          "collection": "frameworks",
+          "layout": "detailed"
+        }
+      },
+      {
+        "type": "card_grid",
+        "fields": {
+          "heading": "In every starter",
+          "intro": "The starters are meant to be the first commit of a real site, with the details that usually get skipped already done.",
+          "columns": "2",
+          "items": [
+            {
+              "title": "SEO from the API",
+              "text": "The full head: meta tags, canonical, Open Graph, X cards and JSON-LD, plus sitemap, robots.txt, llms.txt and RSS.",
+              "badge": "none"
+            },
+            {
+              "title": "Forms",
+              "text": "CMS forms rendered with the shared engine, posted through the site's own server route so keys stay on the server.",
+              "badge": "none"
+            },
+            {
+              "title": "Analytics and privacy",
+              "text": "Pluggable analytics (PostHog, Plausible, Google) with consent where cookies are involved, and a generated privacy page.",
+              "badge": "none"
+            },
+            {
+              "title": "Preview and revalidation",
+              "text": "Draft preview with a write key, and a signed webhook endpoint that refreshes content when editors publish.",
+              "badge": "none"
+            },
+            {
+              "title": "Deploy anywhere",
+              "text": "A Dockerfile, a Railway template and notes for the usual hosts.",
+              "badge": "none"
+            },
+            {
+              "title": "Agent-ready",
+              "text": "An AGENTS.md in every starter, and the MCP server for your coding agent.",
+              "badge": "none"
+            }
+          ]
+        }
+      },
+      {
+        "type": "cta_banner",
+        "fields": {
+          "heading": "Scaffold one now",
+          "text": "npx create-loomwork-site asks for a framework and a sample site, then prints the next steps.",
+          "button_label": "Start with Astro",
+          "button_url": "/start/astro/",
+          "background": "primary"
+        }
+      }
+    ],
+    "hero_image": "media:feature-starters-light.webp",
+    "hero_image_dark": "media:feature-starters-dark.webp",
+    "hero_image_alt": "Illustration: five starter sites, one per framework, rendering the same content"
+  },
+  "seo": {
+    "title": "Starter sites | Loomwork",
+    "description": "Starter sites for Next.js, Astro, Nuxt, SvelteKit and ASP.NET Core, all rendering the sample sites with SEO, forms and analytics done.",
+    "og_image": "media:og-default.png",
+    "og_image_alt": "Starter sites: Loomwork",
+    "schema_type": "WebPage"
+  }
+}

@@ -1,0 +1,342 @@
+[
+  {
+    "file": "logo.svg",
+    "kind": "logo",
+    "alt": "Northlight Studio logo"
+  },
+  {
+    "file": "mark.svg",
+    "kind": "logo",
+    "alt": "Northlight Studio mark"
+  },
+  {
+    "file": "logo.png",
+    "kind": "logo",
+    "alt": "Northlight Studio logo"
+  },
+  {
+    "file": "og-default.png",
+    "kind": "og",
+    "alt": "Northlight Studio: Brand and digital design for organizations with something to say"
+  },
+  {
+    "file": "og-home.png",
+    "kind": "og",
+    "alt": "Northlight Studio: Brand and digital design for organizations with something to say"
+  },
+  {
+    "file": "og-work.png",
+    "kind": "og",
+    "alt": "Selected work: Eight projects, from a bank rebrand to a transit map"
+  },
+  {
+    "file": "og-services.png",
+    "kind": "og",
+    "alt": "Services: Six services, fixed scopes, prices by phase"
+  },
+  {
+    "file": "og-about.png",
+    "kind": "og",
+    "alt": "About the studio: Twelve people around one long table"
+  },
+  {
+    "file": "og-careers.png",
+    "kind": "og",
+    "alt": "Careers: Do the best work of your career on a four-day week"
+  },
+  {
+    "file": "og-journal.png",
+    "kind": "og",
+    "alt": "Journal: Notes on process, design and running a small studio"
+  },
+  {
+    "file": "og-faq.png",
+    "kind": "og",
+    "alt": "FAQ: How we work, what it costs and how long it takes"
+  },
+  {
+    "file": "og-contact.png",
+    "kind": "og",
+    "alt": "Contact: Tell us what you are working on"
+  },
+  {
+    "file": "og-work-fenwick-mutual.png",
+    "kind": "og",
+    "alt": "Case study: Fenwick Mutual: Rebranding a 112-year-old regional bank without losing its regulars"
+  },
+  {
+    "file": "og-work-saltmarsh-museum.png",
+    "kind": "og",
+    "alt": "Case study: Saltmarsh Museum: Wayfinding and a website for a museum people kept getting lost in"
+  },
+  {
+    "file": "og-work-kestrel-trail-app.png",
+    "kind": "og",
+    "alt": "Case study: Kestrel Outfitters: A trail app that works with one bar of signal"
+  },
+  {
+    "file": "og-work-common-acre.png",
+    "kind": "og",
+    "alt": "Case study: Common Acre Co-op: A packaging system for 340 own-label products"
+  },
+  {
+    "file": "og-work-brightwater.png",
+    "kind": "og",
+    "alt": "Case study: Brightwater Literacy Project: A donation flow that halved drop-off"
+  },
+  {
+    "file": "og-work-ostra-clayworks.png",
+    "kind": "og",
+    "alt": "Case study: Ostra Clayworks: An online shop as calm as the studio it sells for"
+  },
+  {
+    "file": "og-work-alder-bay-transit.png",
+    "kind": "og",
+    "alt": "Case study: Alder Bay Transit: Redrawing a city's transit map around frequency"
+  },
+  {
+    "file": "og-work-quarrylane.png",
+    "kind": "og",
+    "alt": "Case study: Quarrylane Analytics: A design system four product teams actually adopted"
+  },
+  {
+    "file": "avatar-ada-rennick.png",
+    "kind": "avatar",
+    "alt": "Monogram avatar for Ada Rennick"
+  },
+  {
+    "file": "avatar-jonah-feld.png",
+    "kind": "avatar",
+    "alt": "Monogram avatar for Jonah Feld"
+  },
+  {
+    "file": "avatar-priya-sandoval.png",
+    "kind": "avatar",
+    "alt": "Monogram avatar for Priya Sandoval"
+  },
+  {
+    "file": "avatar-sunniva-hale.png",
+    "kind": "avatar",
+    "alt": "Monogram avatar for Sunniva Hale"
+  },
+  {
+    "file": "avatar-wes-okafor.png",
+    "kind": "avatar",
+    "alt": "Monogram avatar for Wes Okafor"
+  },
+  {
+    "file": "avatar-hana-morrow.png",
+    "kind": "avatar",
+    "alt": "Monogram avatar for Hana Morrow"
+  },
+  {
+    "file": "avatar-leo-brandt.png",
+    "kind": "avatar",
+    "alt": "Monogram avatar for Leo Brandt"
+  },
+  {
+    "file": "avatar-dmitri-vale.png",
+    "kind": "avatar",
+    "alt": "Monogram avatar for Dmitri Vale"
+  },
+  {
+    "file": "avatar-rosa-ibarra.png",
+    "kind": "avatar",
+    "alt": "Monogram avatar for Rosa Ibarra"
+  },
+  {
+    "file": "avatar-kit-navarro.png",
+    "kind": "avatar",
+    "alt": "Monogram avatar for Kit Navarro"
+  },
+  {
+    "file": "icon-strategy.svg",
+    "kind": "icon",
+    "alt": "Compass icon for brand strategy"
+  },
+  {
+    "file": "icon-identity.svg",
+    "kind": "icon",
+    "alt": "Pen icon for visual identity"
+  },
+  {
+    "file": "icon-websites.svg",
+    "kind": "icon",
+    "alt": "Globe icon for websites"
+  },
+  {
+    "file": "icon-product.svg",
+    "kind": "icon",
+    "alt": "Phone icon for product design"
+  },
+  {
+    "file": "icon-systems.svg",
+    "kind": "icon",
+    "alt": "Grid icon for design systems"
+  },
+  {
+    "file": "icon-packaging.svg",
+    "kind": "icon",
+    "alt": "Stacked layers icon for packaging and print"
+  },
+  {
+    "file": "client-logo-fenwick.png",
+    "kind": "illustration",
+    "alt": "Fenwick Mutual logo (fictional client)"
+  },
+  {
+    "file": "client-logo-saltmarsh.png",
+    "kind": "illustration",
+    "alt": "Saltmarsh Museum logo (fictional client)"
+  },
+  {
+    "file": "client-logo-kestrel.png",
+    "kind": "illustration",
+    "alt": "Kestrel Outfitters logo (fictional client)"
+  },
+  {
+    "file": "client-logo-common-acre.png",
+    "kind": "illustration",
+    "alt": "Common Acre Co-op logo (fictional client)"
+  },
+  {
+    "file": "client-logo-brightwater.png",
+    "kind": "illustration",
+    "alt": "Brightwater Literacy Project logo (fictional client)"
+  },
+  {
+    "file": "client-logo-ostra.png",
+    "kind": "illustration",
+    "alt": "Ostra Clayworks logo (fictional client)"
+  },
+  {
+    "file": "client-logo-alder-bay-transit.png",
+    "kind": "illustration",
+    "alt": "Alder Bay Transit logo (fictional client)"
+  },
+  {
+    "file": "client-logo-quarrylane.png",
+    "kind": "illustration",
+    "alt": "Quarrylane Analytics logo (fictional client)"
+  },
+  {
+    "file": "fenwick-identity.png",
+    "kind": "illustration",
+    "alt": "Fenwick Mutual identity board: arch mark, ledger green and brass palette, and type specimen"
+  },
+  {
+    "file": "fenwick-web.png",
+    "kind": "illustration",
+    "alt": "Fenwick Mutual website home page in a browser window: green hero with the line \"Banking that knows your street\""
+  },
+  {
+    "file": "fenwick-cards.png",
+    "kind": "illustration",
+    "alt": "Fenwick Mutual debit card, letterhead and branch window card in the new identity"
+  },
+  {
+    "file": "saltmarsh-signs.png",
+    "kind": "illustration",
+    "alt": "Saltmarsh Museum wayfinding sign family: directional signs, a room identifier and an entrance totem"
+  },
+  {
+    "file": "saltmarsh-web.png",
+    "kind": "illustration",
+    "alt": "Saltmarsh Museum website visit page with opening hours, access information and a level guide"
+  },
+  {
+    "file": "saltmarsh-floorplan.png",
+    "kind": "illustration",
+    "alt": "Saltmarsh Museum visitor map of level 0 with colour-coded zones and a you-are-here marker"
+  },
+  {
+    "file": "kestrel-screens.png",
+    "kind": "illustration",
+    "alt": "Three Kestrel Outfitters app screens: an offline trail map, a shared pack list and trail conditions"
+  },
+  {
+    "file": "kestrel-identity.png",
+    "kind": "illustration",
+    "alt": "Kestrel Outfitters refreshed identity board: peak mark, rust and pine palette, and type specimen"
+  },
+  {
+    "file": "common-acre-packaging.png",
+    "kind": "illustration",
+    "alt": "Common Acre Co-op own-label packaging: five products sharing one layout with a coloured category band"
+  },
+  {
+    "file": "common-acre-labels.png",
+    "kind": "illustration",
+    "alt": "Common Acre Co-op label template on a grid with the six category colours"
+  },
+  {
+    "file": "brightwater-flow.png",
+    "kind": "illustration",
+    "alt": "Brightwater Literacy Project donation flow on three phone screens: choose an amount, enter details, thank-you"
+  },
+  {
+    "file": "brightwater-poster.png",
+    "kind": "illustration",
+    "alt": "Brightwater Literacy Project volunteer recruitment poster in blue and yellow"
+  },
+  {
+    "file": "ostra-product-page.png",
+    "kind": "illustration",
+    "alt": "Ostra Clayworks online shop product page for a terracotta stoneware bowl"
+  },
+  {
+    "file": "ostra-identity.png",
+    "kind": "illustration",
+    "alt": "Ostra Clayworks identity board: ring mark, terracotta and ash palette, and serif type specimen"
+  },
+  {
+    "file": "alder-transit-map.png",
+    "kind": "illustration",
+    "alt": "Alder Bay Transit frequent network map with four coloured lines meeting at Central Station"
+  },
+  {
+    "file": "alder-transit-signs.png",
+    "kind": "illustration",
+    "alt": "Alder Bay Transit bus stop flag and a Red line timetable panel showing minutes to each stop"
+  },
+  {
+    "file": "quarrylane-components.png",
+    "kind": "illustration",
+    "alt": "Quarrylane design system component sheet: buttons, inputs, status pills, a table, a chart card and an empty state"
+  },
+  {
+    "file": "quarrylane-dashboard.png",
+    "kind": "illustration",
+    "alt": "Quarrylane pipeline health dashboard built with the new design system"
+  },
+  {
+    "file": "quarrylane-tokens.png",
+    "kind": "illustration",
+    "alt": "Quarrylane design tokens: indigo and mint colour ramps, a 4 px spacing scale and a type scale"
+  },
+  {
+    "file": "saltmarsh-identity.png",
+    "kind": "illustration",
+    "alt": "Saltmarsh Museum identity board: tide-line mark, slate and signal yellow palette, and type specimen"
+  },
+  {
+    "file": "common-acre-identity.png",
+    "kind": "illustration",
+    "alt": "Common Acre Co-op identity board: sun-over-field mark, field green and tomato palette, and type specimen"
+  },
+  {
+    "file": "brightwater-identity.png",
+    "kind": "illustration",
+    "alt": "Brightwater Literacy Project identity board: open-book mark, harbor blue and lamp yellow palette, and type specimen"
+  },
+  {
+    "file": "alder-transit-identity.png",
+    "kind": "illustration",
+    "alt": "Alder Bay Transit identity board: A roundel mark, route colour palette, and type specimen"
+  },
+  {
+    "file": "quarrylane-identity.png",
+    "kind": "illustration",
+    "alt": "Quarrylane Analytics identity board: stacked-bars mark, indigo and mint palette and type specimen"
+  }
+]

@@ -1,0 +1,12 @@
+@* Analytics, head part. Nothing renders unless a provider is configured (POSTHOG_KEY, GA4_MEASUREMENT_ID,
+   GTM_CONTAINER_ID, PLAUSIBLE_DOMAIN). There are no inline scripts: wwwroot/js/analytics.js reads this JSON block
+   and loads each provider, holding back the ones that set cookies until the visitor accepts them. *@
+@inject StarterOptions Options
+@{
+    var analytics = Options.Analytics;
+}
+@if (analytics.Enabled)
+{
+    <script type="application/json" id="loomwork-analytics">@Html.Raw(analytics.ClientJson(Options.SiteId))</script>
+    <script src="~/js/analytics.js" asp-append-version="true" defer></script>
+}

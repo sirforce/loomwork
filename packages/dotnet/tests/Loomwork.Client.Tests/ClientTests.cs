@@ -1,0 +1,328 @@
+using System.Net;
+using System.Text;
+using Loomwork.Client;
+
+namespace Loomwork.Client.Tests;
+
+/// <summary>Records requests and replies with canned responses.</summary>
+internal sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
+{
+    public List<Uri> Requests { get; } = [];
+    public List<string?> Authorizations { get; } = [];
+
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+    {
+        Requests.Add(request.RequestUri!);
+        Authorizations.Add(request.Headers.Authorization?.ToString());
+        return Task.FromResult(respond(request));
+    }
+
+    public static HttpResponseMessage Json(string json, HttpStatusCode status = HttpStatusCode.OK) =>
+        new(status) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
+}
+
+public class ClientTests
+{
+    private const string Token = "cms_read_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+
+    private static (LoomworkClient client, StubHandler handler) Create(string json, HttpStatusCode status = HttpStatusCode.OK, LoomworkOptions? options = null)
+    {
+        var handler = new StubHandler(_ => StubHandler.Json(json, status));
+        var opts = options ?? new LoomworkOptions { BaseUrl = "https://cms.example/", Token = Token };
+        return (new LoomworkClient(new HttpClient(handler), opts), handler);
+    }
+
+    private static Dictionary<string, string> Query(Uri uri) =>
+        System.Web.HttpUtility.ParseQueryString(uri.Query).AllKeys.ToDictionary(k => k!, k => System.Web.HttpUtility.ParseQueryString(uri.Query)[k]!);
+
+    [Fact]
+    public async Task Lists_pages_of_a_type_with_token_and_paging()
+    {
+        var (client, handler) = Create("""{"meta":{"count":1,"previous_page":null,"next_page":null},"data":[{"slug":"home","page_type":"landing-page","status":"published","fields":{"headline":"Hi"}}]}""");
+
+        var result = await client.Pages.ListAsync("landing-page", new ListOptions { Page = 2, PageSize = 5 });
+
+        Assert.Equal("/v2/pages/landing-page/", handler.Requests[0].AbsolutePath);
+        var q = Query(handler.Requests[0]);
+        // The key travels in the Authorization header, never in the URL
+        Assert.False(q.ContainsKey("auth_token"));
+        Assert.Equal($"Bearer {Token}", handler.Authorizations[0]);
+        Assert.Equal("2", q["page"]);
+        Assert.Equal("5", q["page_size"]);
+        Assert.Equal("home", result.Data[0].Slug);
+        Assert.Equal("Hi", result.Data[0].Fields.GetProperty("headline").GetString());
+    }
+
+    [Fact]
+    public async Task Gets_a_page_with_typed_fields()
+    {
+        var (client, _) = Create("""{"data":{"slug":"home","fields":{"headline":"Hello"}}}""");
+        var page = await client.Pages.GetAsync<HomeFields>("landing-page", "home");
+        Assert.Equal("Hello", page.Fields.Headline);
+    }
+
+    private sealed record HomeFields(string Headline);
+
+    [Fact]
+    public async Task Applies_default_locale_and_preview()
+    {
+        var (client, handler) = Create("""{"meta":{"count":0},"data":[]}""", options: new LoomworkOptions { BaseUrl = "https://cms.example", Token = Token, Locale = "fr", Preview = true });
+        await client.Posts.ListAsync();
+        var q = Query(handler.Requests[0]);
+        Assert.Equal("fr", q["locale"]);
+        Assert.Equal("1", q["preview"]);
+    }
+
+    [Fact]
+    public async Task Filters_posts()
+    {
+        var (client, handler) = Create("""{"meta":{"count":0},"data":[]}""");
+        await client.Posts.ListAsync(new PostListOptions { Category = "guides", Tag = "coffee", Author = "jane", ExcludeBody = true });
+        var q = Query(handler.Requests[0]);
+        Assert.Equal("guides", q["category_slug"]);
+        Assert.Equal("coffee", q["tag_slug"]);
+        Assert.Equal("jane", q["author_slug"]);
+        Assert.Equal("true", q["exclude_body"]);
+    }
+
+    [Fact]
+    public async Task Unwraps_keyed_collection_items()
+    {
+        var (client, handler) = Create("""{"meta":{"count":1},"data":{"faq":[{"meta":{"id":1},"question":"Q?"}]}}""");
+        var items = await client.Collections.ListAsync("faq");
+        Assert.Equal("/v2/content/faq/", handler.Requests[0].AbsolutePath);
+        Assert.Equal("Q?", items.Data[0].GetProperty("question").GetString());
+    }
+
+    [Fact]
+    public async Task Reads_text_seo_endpoints()
+    {
+        var handler = new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("User-agent: *") });
+        var client = new LoomworkClient(new HttpClient(handler), new LoomworkOptions { BaseUrl = "https://cms.example", Token = Token });
+        Assert.Equal("User-agent: *", await client.Seo.RobotsAsync());
+        Assert.Equal("/v2/seo/robots.txt", handler.Requests[0].AbsolutePath);
+    }
+
+    [Fact]
+    public async Task Throws_LoomworkException_with_status_and_message()
+    {
+        var (client, _) = Create("""{"status":404,"code":"NOT_FOUND","message":"Page not found"}""", HttpStatusCode.NotFound);
+        var ex = await Assert.ThrowsAsync<LoomworkException>(() => client.Pages.GetAsync("landing-page", "missing"));
+        Assert.Equal(404, ex.Status);
+        Assert.Equal("NOT_FOUND", ex.Code);
+        Assert.Equal("Page not found", ex.Message);
+    }
+
+    [Fact]
+    public async Task GetOrNull_returns_null_for_404()
+    {
+        var (client, _) = Create("""{"message":"nope"}""", HttpStatusCode.NotFound);
+        Assert.Null(await client.Posts.GetOrNullAsync("missing"));
+    }
+
+    [Fact]
+    public void Requires_base_url_and_token()
+    {
+        Assert.Throws<ArgumentException>(() => new LoomworkClient(new HttpClient(), new LoomworkOptions { BaseUrl = "", Token = Token }));
+        Assert.Throws<ArgumentException>(() => new LoomworkClient(new HttpClient(), new LoomworkOptions { BaseUrl = "https://x", Token = "" }));
+    }
+
+    [Fact]
+    public async Task Lists_page_type_and_collection_schemas()
+    {
+        var (client, handler) = Create("""{"data":[{"id":"p","slug":"guide","name":"Guide","schema":{"fields":[{"key":"headline","name":"Headline","type":"short_text"}]},"page_count":2,"created_at":"2026-01-01T00:00:00Z"}]}""");
+        var types = await client.Schema.PageTypesAsync();
+        Assert.Equal("/v2/admin/page-types/", handler.Requests[0].AbsolutePath);
+        Assert.Equal("guide", types[0].Slug);
+        Assert.Equal("headline", types[0].Schema.GetProperty("fields")[0].GetProperty("key").GetString());
+
+        var (client2, handler2) = Create("""{"data":[{"id":"c","key":"faqs","name":"FAQs","schema":{},"item_count":3,"created_at":"2026-01-01T00:00:00Z"}]}""");
+        var cols = await client2.Schema.CollectionsAsync();
+        Assert.Equal("/v2/admin/collections/", handler2.Requests[0].AbsolutePath);
+        Assert.Equal(("faqs", 3), (cols[0].Key, cols[0].ItemCount));
+    }
+
+    [Fact]
+    public async Task Lists_media()
+    {
+        var (client, handler) = Create("""{"meta":{"count":1,"previous_page":null,"next_page":null},"data":[{"id":"m1","filename":"a.jpg","mime_type":"image/jpeg","size":10,"url":"https://m.example/a.jpg","width":800,"height":600}]}""");
+        var media = await client.Media.ListAsync(new MediaListOptions { Type = "image", PageSize = 24 });
+        Assert.Equal("/v2/media/", handler.Requests[0].AbsolutePath);
+        Assert.Equal("image", Query(handler.Requests[0])["type"]);
+        Assert.Equal((800, 600), (media.Data[0].Width, media.Data[0].Height));
+    }
+
+    [Fact]
+    public async Task Submits_a_form()
+    {
+        string? method = null, body = null, contentType = null;
+        var handler = new StubHandler(req =>
+        {
+            method = req.Method.Method;
+            contentType = req.Content?.Headers.ContentType?.MediaType;
+            body = req.Content?.ReadAsStringAsync().GetAwaiter().GetResult();
+            return StubHandler.Json("""{"data":{"received":true}}""", HttpStatusCode.Accepted);
+        });
+        var client = new LoomworkClient(new HttpClient(handler), new LoomworkOptions { BaseUrl = "https://cms.example/", Token = Token });
+
+        var res = await client.Forms.SubmitAsync("contact", new FormSubmission
+        {
+            Name = "Ada", Email = "ada@example.com", Message = "Hi", TurnstileToken = "t",
+            Fields = new Dictionary<string, string> { ["company"] = "Acme" },
+        });
+
+        Assert.Equal("/v2/forms/contact/submissions/", handler.Requests[0].AbsolutePath);
+        Assert.Equal(("POST", "application/json"), (method, contentType));
+        Assert.Contains("\"turnstile_token\":\"t\"", body);
+        Assert.Contains("\"email\":\"ada@example.com\"", body);
+        Assert.DoesNotContain("page_url", body);
+        Assert.True(res.Received);
+    }
+
+    [Fact]
+    public async Task Gets_a_form_and_submits_answers_and_events()
+    {
+        var bodies = new List<string?>();
+        var handler = new StubHandler(req =>
+        {
+            bodies.Add(req.Content?.ReadAsStringAsync().GetAwaiter().GetResult());
+            return req.RequestUri!.AbsolutePath switch
+            {
+                "/v2/forms/contact/" => StubHandler.Json("""{"data":{"key":"contact","name":"Contact","definition":{"fields":[{"key":"name","type":"short_text"}]},"settings":{"turnstile":true,"closed":false},"started_token":"s"}}"""),
+                "/v2/forms/contact/submissions/" => StubHandler.Json("""{"data":{"received":true,"ending":{"id":"e","title":"Thanks","message":"m","redirect_url":null}}}""", HttpStatusCode.Accepted),
+                _ => new HttpResponseMessage(HttpStatusCode.Accepted),
+            };
+        });
+        var client = new LoomworkClient(new HttpClient(handler), new LoomworkOptions { BaseUrl = "https://cms.example/", Token = Token });
+
+        var form = await client.Forms.GetAsync("contact");
+        Assert.Equal(("contact", true, "s"), (form.Key, form.Settings.Turnstile, form.StartedToken));
+        Assert.Equal("name", form.Definition.GetProperty("fields")[0].GetProperty("key").GetString());
+
+        var answers = new System.Text.Json.Nodes.JsonObject { ["name"] = "Ada" };
+        var receipt = await client.Forms.SubmitAsync("contact", new FormAnswersSubmission { Answers = answers, StartedToken = "s" });
+        Assert.Equal("e", receipt.Ending!.Id);
+        Assert.Contains("\"answers\":{\"name\":\"Ada\"}", bodies[1]);
+        Assert.Contains("\"started_token\":\"s\"", bodies[1]);
+
+        await client.Forms.EventAsync("contact", "view");
+        Assert.Equal("/v2/forms/contact/events/", handler.Requests[2].AbsolutePath);
+        Assert.Equal("""{"type":"view"}""", bodies[2]);
+    }
+
+    [Fact]
+    public async Task Form_submissions_pass_on_the_visitor()
+    {
+        var seen = new List<(string? Ip, string? Ua)>();
+        var handler = new StubHandler(req =>
+        {
+            seen.Add((req.Headers.TryGetValues("X-Forwarded-For", out var f) ? f.First() : null,
+                req.Headers.TryGetValues("X-Loomwork-Visitor-User-Agent", out var u) ? u.First() : null));
+            return StubHandler.Json("""{"data":{"received":true}}""", HttpStatusCode.Accepted);
+        });
+        var client = new LoomworkClient(new HttpClient(handler), new LoomworkOptions { BaseUrl = "https://cms.example/", Token = Token });
+        var answers = new System.Text.Json.Nodes.JsonObject { ["name"] = "Ada" };
+        await client.Forms.SubmitAsync("contact", new FormAnswersSubmission { Answers = answers }, new FormVisitor("203.0.113.9", "Mozilla/5.0 Firefox/128.0"));
+        await client.Forms.SubmitAsync("contact", new FormSubmission { Email = "a@b.test", Message = "m" }, new FormVisitor(UserAgent: "UA"));
+        await client.Forms.SubmitAsync("contact", new FormAnswersSubmission { Answers = answers });
+        Assert.Equal(("203.0.113.9", "Mozilla/5.0 Firefox/128.0"), seen[0]);
+        Assert.Equal((null, "UA"), seen[1]);
+        Assert.Equal((null, null), seen[2]);
+    }
+
+    [Fact]
+    public async Task Form_errors_carry_the_code()
+    {
+        var (client, _) = Create("""{"status":403,"code":"TURNSTILE_FAILED","message":"The spam check did not pass."}""", HttpStatusCode.Forbidden);
+        var e = await Assert.ThrowsAsync<LoomworkException>(() => client.Forms.SubmitAsync("contact", new FormSubmission { Email = "a@b.test", Message = "m" }));
+        Assert.Equal(("TURNSTILE_FAILED", 403), (e.Code, e.Status));
+    }
+}
+
+public class CommerceTests
+{
+    private const string Token = "cms_read_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+
+    [Fact]
+    public async Task Lists_products_and_gets_one()
+    {
+        var handler = new StubHandler(req => req.RequestUri!.AbsolutePath switch
+        {
+            "/v2/commerce/products/" => StubHandler.Json("""{"data":[{"id":12,"slug":"ethiopia-guji","title":"Ethiopia Guji","summary":"s","images":[{"url":"https://m/x.png","alt":"x"}],"category":{"slug":"single-origin","title":"Single origin"},"price_range":{"min":1800,"max":5200,"currency":"USD"},"variants":[{"sku":"EO-GUJI-340-WB","title":"340 g / Whole bean","options":{"size":"340 g","grind":"Whole bean"},"price":1800,"compare_at_price":null,"currency":"USD","in_stock":true,"stock":40,"image":null}]}],"meta":{"count":1,"previous_page":null,"next_page":null}}"""),
+            "/v2/commerce/products/ethiopia-guji/" => StubHandler.Json("""{"data":{"id":12,"slug":"ethiopia-guji","title":"Ethiopia Guji","summary":null,"images":[],"category":null,"price_range":null,"variants":[],"description":"<p>d</p>","related":[{"slug":"kettle","title":"Kettle","images":[],"price_range":{"min":6500,"max":6500,"currency":"USD"}}],"seo":{"title":"t"}}}"""),
+            _ => StubHandler.Json("""{"status":404,"code":"NOT_FOUND","message":"nf"}""", HttpStatusCode.NotFound),
+        });
+        var client = new LoomworkClient(new HttpClient(handler), new LoomworkOptions { BaseUrl = "https://cms.example/", Token = Token });
+
+        var list = await client.Commerce.ProductsAsync(new ProductListOptions { Category = "single-origin", PageSize = 5 });
+        Assert.Equal("?category=single-origin&page_size=5", handler.Requests[0].Query);
+        var v = list.Data[0].Variants[0];
+        Assert.Equal(("EO-GUJI-340-WB", 1800L, "Whole bean", 40), (v.Sku, v.Price, v.Options["grind"], v.Stock!.Value));
+        Assert.Equal(5200, list.Data[0].PriceRange!.Max);
+
+        var p = await client.Commerce.ProductAsync("ethiopia-guji");
+        Assert.Equal(("<p>d</p>", "kettle"), (p.Description, p.Related[0].Slug));
+        Assert.Null(await client.Commerce.ProductOrNullAsync("gone"));
+    }
+
+    [Fact]
+    public async Task Quotes_checks_out_captures_and_reads_status()
+    {
+        var bodies = new List<string?>();
+        var forwarded = new List<string?>();
+        var handler = new StubHandler(req =>
+        {
+            bodies.Add(req.Content?.ReadAsStringAsync().GetAwaiter().GetResult());
+            forwarded.Add(req.Headers.TryGetValues("X-Forwarded-For", out var f) ? f.First() : null);
+            return req.RequestUri!.AbsolutePath switch
+            {
+                "/v2/commerce/quote/" => StubHandler.Json("""{"data":{"currency":"USD","subtotal":3600,"lines":[{"sku":"A","quantity":2,"unit_price":1800,"total":3600,"title":"T","variant_title":"V","image":null,"product_slug":"t"}],"problems":[],"providers":["stripe","paypal"],"test_mode":true}}"""),
+                "/v2/commerce/checkout/" => StubHandler.Json("""{"data":{"order_id":"o1","token":"tok","provider":"paypal","redirect_url":null,"paypal_order_id":"PP1","client_id":"cid"}}""", HttpStatusCode.Created),
+                "/v2/commerce/checkout/paypal/capture/" => StubHandler.Json("""{"data":{"status":"paid","test_mode":true}}"""),
+                _ => StubHandler.Json("""{"data":{"status":"pending","test_mode":true}}"""),
+            };
+        });
+        var client = new LoomworkClient(new HttpClient(handler), new LoomworkOptions { BaseUrl = "https://cms.example/", Token = Token });
+
+        var q = await client.Commerce.QuoteAsync([new CartLine("A", 2)], "203.0.113.9");
+        Assert.Equal((3600L, 1800L, true), (q.Subtotal, q.Lines[0].UnitPrice, q.TestMode));
+        Assert.Equal("""{"lines":[{"sku":"A","quantity":2}]}""", bodies[0]);
+        Assert.Equal("203.0.113.9", forwarded[0]);
+
+        var s = await client.Commerce.CheckoutAsync(new CheckoutRequest { Provider = "paypal", Lines = [new CartLine("A", 2)], SuccessUrl = "https://s/{ORDER_ID}", CancelUrl = "https://s/cart" });
+        Assert.Equal(("o1", "PP1", "cid", null), (s.OrderId, s.PaypalOrderId, s.ClientId, s.RedirectUrl));
+        Assert.Contains("\"success_url\":\"https://s/{ORDER_ID}\"", bodies[1]);
+        Assert.DoesNotContain("email", bodies[1]);
+
+        var cap = await client.Commerce.CapturePayPalAsync("o1", "tok");
+        Assert.Equal("paid", cap.Status);
+        Assert.Equal("""{"order_id":"o1","token":"tok"}""", bodies[2]);
+
+        var st = await client.Commerce.OrderStatusAsync("o1", "tok");
+        Assert.Equal("/v2/commerce/orders/o1/status/", handler.Requests[3].AbsolutePath);
+        Assert.Equal("?token=tok", handler.Requests[3].Query);
+        Assert.Equal("pending", st.Status);
+    }
+
+    [Fact]
+    public async Task Quote_changed_errors_carry_the_problems()
+    {
+        var handler = new StubHandler(_ => StubHandler.Json("""{"status":409,"code":"QUOTE_CHANGED","message":"The cart changed","details":{"problems":[{"sku":"A","code":"OUT_OF_STOCK","message":"m","available":0}]}}""", HttpStatusCode.Conflict));
+        var client = new LoomworkClient(new HttpClient(handler), new LoomworkOptions { BaseUrl = "https://cms.example/", Token = Token });
+        var e = await Assert.ThrowsAsync<LoomworkException>(() => client.Commerce.CheckoutAsync(new CheckoutRequest { Provider = "stripe", Lines = [], SuccessUrl = "x", CancelUrl = "y" }));
+        Assert.Equal(("QUOTE_CHANGED", 409), (e.Code, e.Status));
+        Assert.Equal("OUT_OF_STOCK", e.Details!.Value.GetProperty("problems")[0].GetProperty("code").GetString());
+    }
+}
+
+public class DependencyInjectionTests
+{
+    [Fact]
+    public void Resolves_a_configured_client()
+    {
+        var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
+        services.AddLoomworkClient(o => { o.BaseUrl = "https://cms.example"; o.Token = "cms_read_x"; });
+        using var provider = Microsoft.Extensions.DependencyInjection.ServiceCollectionContainerBuilderExtensions.BuildServiceProvider(services);
+        Assert.NotNull(Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<LoomworkClient>(provider));
+    }
+}

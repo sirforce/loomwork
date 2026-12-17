@@ -1,0 +1,156 @@
+{
+  "page_type": "itinerary",
+  "title": "Lofoten by road and ferry",
+  "fields": {
+    "summary": "A week on the Lofoten Islands, from the car ferry out of Bodø to the fishing villages at the far end of the road and back north-east to Svolvær. Short, steep hikes, empty beaches, cod-drying racks and long light, at a pace that leaves room for the weather.",
+    "hero_image": "media:lofoten-reine.jpg",
+    "hero_image_alt": "Red and white fishing cabins at the water’s edge below steep granite peaks in Lofoten",
+    "route_map": "media:route-lofoten.png",
+    "route_map_alt": "Route sketch from Bodø by ferry to Moskenes, then by road through Å, Reine, Ramberg, Nusfjord, Unstad and Henningsvær to Svolvær",
+    "duration_days": 7,
+    "best_season": "Mid-June to late August for hiking and midnight sun; March for snow and northern lights",
+    "budget_level": "high",
+    "pace": "moderate",
+    "countries": [
+      "Norway"
+    ],
+    "regions": [
+      "Nordland",
+      "Lofoten"
+    ],
+    "start_point": "Bodø",
+    "end_point": "Svolvær",
+    "total_distance_km": 260,
+    "transport": [
+      "car ferry",
+      "hire car",
+      "local boat"
+    ],
+    "days": [
+      {
+        "day": 1,
+        "title": "Across the Vestfjord to Moskenes",
+        "summary": "The ferry from Bodø is your first view of the islands: a jagged wall that rises out of the sea for the whole crossing.",
+        "morning": "Collect a hire car in Bodø and join the queue for the car ferry to Moskenes. The crossing takes three to four hours and the Vestfjord can be rough, so eat lightly and stay on deck if you are prone to seasickness.",
+        "afternoon": "Roll off in Moskenes and drive ten minutes south to Å, the village at the very end of the E10. Walk the waterfront past the old cod-liver-oil sheds and the racks of drying fish.",
+        "evening": "Climb the low headland behind the village and watch the light move over the Moskstraumen, one of the strongest tidal currents in the world.",
+        "overnight": "Rorbu (fisherman’s cabin) near Å",
+        "distance_km": 100,
+        "image": "media:lofoten-boats.jpg",
+        "image_alt": "Weathered wooden fishing boats on a quay below a cloud-capped mountain",
+        "destination": "@destinations/lofoten-islands"
+      },
+      {
+        "day": 2,
+        "title": "Reine and the stone stairs",
+        "summary": "The classic view of Reine is earned on foot, up a stone staircase of well over a thousand steps.",
+        "morning": "Start the Reinebringen climb early, before the day hikers arrive. The stairs are steep but solid; allow about an hour up and wear shoes with grip for the loose ground at the top.",
+        "afternoon": "Wander the villages of Hamnøy and Sakrisøy, where the yellow and red cabins sit on stilts over the water. Buy fish cakes from a harbour kiosk and eat them on the quay.",
+        "evening": "Late evening in summer is still bright. Drive the short loop back to the bridges at Hamnøy for the peaks lit low from the north.",
+        "overnight": "Rorbu in Reine or Hamnøy",
+        "distance_km": 5,
+        "image": "media:lofoten-reine.jpg",
+        "image_alt": "Red and white fishing cabins at the water’s edge below steep granite peaks in Lofoten",
+        "destination": "@destinations/lofoten-islands"
+      },
+      {
+        "day": 3,
+        "title": "By boat to Bunes beach",
+        "summary": "A small passenger boat from Reine drops you in a fjord with no road, a short walk from a beach walled in by cliffs.",
+        "morning": "Take the local boat from Reine to Vindstad through the Reinefjord. It runs to a timetable that changes with the season, so check it the night before.",
+        "afternoon": "Walk about forty minutes over the low pass to Bunes beach. Spend the afternoon on the sand, paddle in very cold water and scramble a little way up the dunes for the view back down the bay.",
+        "evening": "Catch the last boat back and cook in your cabin: Lofoten restaurants are good but expensive, and a supermarket dinner with local fish is just as memorable.",
+        "overnight": "Rorbu in Reine or Hamnøy",
+        "distance_km": 8,
+        "image": "media:lofoten-fjord.jpg",
+        "image_alt": "Jagged mountains reflected in the still water of a Lofoten fjord",
+        "destination": "@destinations/lofoten-islands"
+      },
+      {
+        "day": 4,
+        "title": "Beaches of Flakstadøya",
+        "summary": "A day of white sand and the best short hike on the islands.",
+        "morning": "Drive north to Ramberg and walk the long beach at low tide. Stop at the red church at Flakstad, built in the eighteenth century with a Russian-style onion tower.",
+        "afternoon": "From Fredvang, hike over the saddle to Kvalvika beach, about an hour each way, and climb on to Ryten for the view straight down on to the bay if the cloud is high.",
+        "evening": "Drive back to Ramberg for dinner. If the weather turns, the beach is just as good in a storm, with the right coat.",
+        "overnight": "Guesthouse or cabin near Ramberg",
+        "distance_km": 30,
+        "destination": "@destinations/lofoten-islands"
+      },
+      {
+        "day": 5,
+        "title": "Nusfjord and the outer beaches",
+        "summary": "An old fishing station in the morning, surf beaches on the open Atlantic side in the afternoon.",
+        "morning": "Visit Nusfjord early. It is one of the best-preserved fishing villages in Norway, with a working general store, a cod-liver-oil boiling house and boardwalks over the harbour.",
+        "afternoon": "Cross to Vestvågøy and follow the side roads out to Uttakleiv and Haukland, two beaches linked by an easy coastal path. Unstad, the surf beach, is at the end of its own valley.",
+        "evening": "Watch the surfers come in at Unstad and stay for the low sun over the headlands.",
+        "overnight": "Cabin near Unstad",
+        "distance_km": 45,
+        "destination": "@destinations/lofoten-islands"
+      },
+      {
+        "day": 6,
+        "title": "Henningsvær",
+        "summary": "A fishing village spread over small islands at the end of a long causeway, now full of galleries and climbers.",
+        "morning": "Drive east along the E10 with the Vestfjord on your right. Stop where you like: every layby has a view.",
+        "afternoon": "Explore Henningsvær on foot. The racks of drying cod are busiest from late winter into early summer. Climbers use the granite of the nearby Festvågtind, and the short walk towards its shoulder gives a wide view of the village.",
+        "evening": "Eat on the harbour and watch the fishing boats come in.",
+        "overnight": "Guesthouse in Henningsvær",
+        "distance_km": 45,
+        "destination": "@destinations/lofoten-islands"
+      },
+      {
+        "day": 7,
+        "title": "Svolvær and away",
+        "summary": "The islands’ main town, with an airport and the coastal ship heading north or south.",
+        "morning": "Drive the last stretch to Svolvær. If you have a few hours, take a boat trip into the narrow Trollfjord, a steep-sided arm of the sea.",
+        "afternoon": "Return the hire car and fly out from Svolvær, or join the coastal ship that calls daily on its way along the Norwegian coast.",
+        "evening": "If you are taking the night ship south, stand on the back deck as the islands drop into the sea behind you.",
+        "overnight": "Onward travel",
+        "distance_km": 20,
+        "destination": "@destinations/lofoten-islands"
+      }
+    ],
+    "know_before": "<h3>Seasons</h3><p>The midnight sun lasts from late May to mid-July, and the hiking season runs from June to early September. From October to March the days are short; March is a fine month for snow, low light and northern lights, but some cabins and boats close for the winter.</p><h3>Bookings</h3><p>Book the car ferry from Bodø well ahead for summer, and cabins at least three months ahead. Hire cars are limited on the islands themselves, so collect one in Bodø.</p><h3>Money</h3><p>Norway is expensive. Self-catering cabins with a kitchen make a big difference, and most places take cards only.</p><h3>Safety</h3><p>Paths are steep and often muddy. Turn back on ridges in wind or low cloud, and do not swim far out: the sea is cold all year.</p><h3>What to pack</h3><ul><li>Waterproof jacket and trousers, even in July</li><li>Hiking shoes with a good grip</li><li>An eye mask for the midnight sun</li><li>A warm layer for evenings on the water</li></ul>",
+    "gallery": [
+      "media:lofoten-reine.jpg",
+      "media:lofoten-boats.jpg",
+      "media:lofoten-fjord.jpg"
+    ],
+    "gallery_alt": [
+      "Red and white fishing cabins along a calm bay beneath jagged peaks at Reine",
+      "Weathered wooden fishing boats hauled up on a boatyard below a cloud-capped peak",
+      "Rugged Lofoten mountains mirrored in the still, deep blue water of a fjord"
+    ],
+    "destinations": [
+      "@destinations/lofoten-islands"
+    ],
+    "related_itineraries": [
+      "@page/fiordland-and-the-deep-south",
+      "@page/dolomites-alta-via-1"
+    ]
+  },
+  "seo": {
+    "title": "Lofoten by road and ferry: a 7-day itinerary",
+    "description": "A week on the Lofoten Islands from Bodø to Svolvær: ferry crossing, Reine, Bunes beach, Kvalvika, Nusfjord and Henningsvær, day by day.",
+    "og_image": "media:lofoten-reine.jpg",
+    "og_image_alt": "Red and white fishing cabins at the water’s edge below steep granite peaks in Lofoten",
+    "schema_type": "TouristTrip",
+    "focus_keyword": "Lofoten itinerary",
+    "answer": "Seven days is enough to see Lofoten without rushing. Take the car ferry from Bodø to Moskenes, spend three nights around Reine for Reinebringen and Bunes beach, then drive north-east through Ramberg, Nusfjord, Unstad and Henningsvær to Svolvær. Go between mid-June and August for hiking, and book ferries and cabins months ahead.",
+    "faq": [
+      {
+        "question": "When is the best time to visit Lofoten?",
+        "answer": "Mid-June to late August is best for hiking, with the midnight sun until mid-July. March is good for snow and northern lights, though some services close in winter."
+      },
+      {
+        "question": "Do I need a car in Lofoten?",
+        "answer": "It helps a great deal. Buses run along the E10 but are infrequent, and many beaches and trailheads are off the main road. Hire a car in Bodø and take it on the ferry."
+      },
+      {
+        "question": "Is Reinebringen hard?",
+        "answer": "It is short but steep: a stone staircase of well over a thousand steps that takes most people about an hour up. Go early, wear shoes with grip and skip it in wet, windy weather."
+      }
+    ]
+  }
+}

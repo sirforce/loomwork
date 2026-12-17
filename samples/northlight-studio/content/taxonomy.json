@@ -1,0 +1,26 @@
+{
+  "categories": [
+    { "slug": "process", "name": "Process" },
+    { "slug": "design-notes", "name": "Design notes" },
+    { "slug": "studio-news", "name": "Studio news" },
+    { "slug": "case-notes", "name": "Case notes" }
+  ],
+  "tags": [
+    { "slug": "workshops", "name": "Workshops" },
+    { "slug": "naming", "name": "Naming" },
+    { "slug": "pricing", "name": "Pricing" },
+    { "slug": "wayfinding", "name": "Wayfinding" },
+    { "slug": "accessibility", "name": "Accessibility" },
+    { "slug": "typography", "name": "Typography" },
+    { "slug": "color", "name": "Color" },
+    { "slug": "design-systems", "name": "Design systems" },
+    { "slug": "user-research", "name": "User research" },
+    { "slug": "content-design", "name": "Content design" },
+    { "slug": "packaging", "name": "Packaging" },
+    { "slug": "transit", "name": "Transit" },
+    { "slug": "nonprofits", "name": "Nonprofits" },
+    { "slug": "studio-life", "name": "Studio life" },
+    { "slug": "hiring", "name": "Hiring" },
+    { "slug": "information-design", "name": "Information design" }
+  ]
+}

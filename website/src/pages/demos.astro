@@ -1,0 +1,18 @@
+---
+/** /demos/: the live demo gallery (spec 055 §5), from the CMS `demos` collection and landing page `demos`. */
+import Landing from '../components/Landing.astro';
+import NotFound from '../components/NotFound.astro';
+import { loadRoute } from '../lib/cms/site';
+import { SITE } from '../lib/site';
+
+const r = await loadRoute('/demos/', ['demos']);
+if (!r) Astro.response.status = 404;
+const itemList = r && {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: 'Loomwork live demos',
+  url: `${SITE.url}/demos/`,
+  itemListElement: r.data.demos.map((d, i) => ({ '@type': 'ListItem', position: i + 1, name: d.name, url: d.url })),
+};
+---
+{r ? <Landing page={r.page} data={r.data} path="/demos/" jsonLd={[itemList!]} /> : <NotFound />}

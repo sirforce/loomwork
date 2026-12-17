@@ -1,0 +1,52 @@
+{
+  "name": "@loomwork/starter-nuxt",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Loomwork starter: a schema-driven Nuxt site with SEO, preview and revalidation.",
+  "type": "module",
+  "scripts": {
+    "build:client": "pnpm --filter @loomwork/client --filter @loomwork/forms build",
+    "predev": "pnpm run build:client && node scripts/fonts.mjs",
+    "dev": "nuxt dev --port 4200",
+    "prebuild": "pnpm run build:client && node scripts/fonts.mjs",
+    "build": "nuxt build",
+    "start": "PORT=${PORT:-4200} node .output/server/index.mjs",
+    "preview": "PORT=${PORT:-4200} node .output/server/index.mjs",
+    "pretest": "pnpm run build:client",
+    "test": "vitest run",
+    "test:smoke": "node scripts/smoke.mjs",
+    "screenshots": "node scripts/screenshots.mjs",
+    "typecheck": "nuxt typecheck"
+  },
+  "dependencies": {
+    "@fontsource/anton": "^5.3.1",
+    "@fontsource/archivo": "^5.3.1",
+    "@fontsource/bebas-neue": "^5.3.1",
+    "@fontsource/cormorant-garamond": "^5.3.1",
+    "@fontsource/dm-sans": "^5.3.1",
+    "@fontsource/dm-serif-display": "^5.3.1",
+    "@fontsource/fraunces": "^5.3.2",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
+    "@fontsource/inter": "^5.3.2",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@fontsource/oswald": "^5.3.1",
+    "@fontsource/playfair-display": "^5.3.1",
+    "@fontsource/sora": "^5.3.1",
+    "@fontsource/source-serif-4": "^5.3.2",
+    "@fontsource/space-grotesk": "^5.3.1",
+    "@fontsource/syne": "^5.3.1",
+    "@loomwork/client": "workspace:*",
+    "@loomwork/forms": "workspace:*",
+    "nuxt": "^4.7.1",
+    "posthog-js": "^1.465.1",
+    "vue": "^3.5.47"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.1.1",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4",
+    "vitest": "^4.1.12",
+    "vue-tsc": "^3.4.2"
+  }
+}

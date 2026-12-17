@@ -1,0 +1,39 @@
+{
+  "page_type": "landing-page",
+  "title": "Book a date",
+  "fields": {
+    "headline": "Book a date",
+    "subheadline": "Check your date, choose a package and add-ons, and see an estimate. Replies within 24 hours.",
+    "hero_image": "media:package-wedding.jpg",
+    "hero_image_alt": "Illustration of string lights over a dance floor with two rings glowing in amber",
+    "sections": [
+      {
+        "type": "form_embed",
+        "fields": {
+          "heading": "Check your date",
+          "anchor": "book",
+          "form_key": "booking",
+          "note": "Replies within 24 hours. This is a demo: Halcyon Hart is fictional, nothing is booked and no one will call you about a deposit."
+        }
+      },
+      {
+        "type": "faq_list",
+        "fields": {
+          "heading": "Before you book",
+          "faqs": [
+            "@faqs/how-far-ahead",
+            "@faqs/deposit",
+            "@faqs/space-and-power"
+          ]
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Book a date | Halcyon Hart",
+    "description": "Check if Halcyon Hart is free on your date, choose a package and add-ons, and see an estimate. Replies within 24 hours.",
+    "og_image": "media:og-booking.png",
+    "og_image_alt": "Book Halcyon Hart",
+    "schema_type": "WebPage"
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "page_type": "landing-page",
+  "title": "Changelog",
+  "fields": {
+    "headline": "What's new in Relay",
+    "subheadline": "We ship improvements every week and write up the ones you'll notice here. Smaller fixes are listed in the app under Help → What's new.",
+    "primary_cta_label": "Subscribe by email",
+    "primary_cta_url": "https://app.relayshifts.example/changelog/subscribe",
+    "secondary_cta_label": "RSS feed",
+    "secondary_cta_url": "/rss.xml",
+    "sections": [
+      {
+        "type": "changelog_feed",
+        "fields": {
+          "heading": "2026",
+          "intro": "Newest first. Each entry says which plans it applies to.",
+          "entries": [
+            "@changelog/schedule-templates-and-rotations",
+            "@changelog/overtime-split-shifts-fix",
+            "@changelog/time-off-coverage-check",
+            "@changelog/user-provisioning",
+            "@changelog/locations-overview",
+            "@changelog/offline-mobile-app",
+            "@changelog/payroll-column-mapping",
+            "@changelog/availability-lock-window",
+            "@changelog/swap-checks-explained",
+            "@changelog/calendar-feed-daylight-saving-fix",
+            "@changelog/labor-budgets",
+            "@changelog/faster-auto-fill",
+            "@changelog/open-shift-offers"
+          ],
+          "subscribe_label": "Get release notes by email",
+          "subscribe_url": "https://app.relayshifts.example/changelog/subscribe"
+        }
+      },
+      {
+        "type": "cta_banner",
+        "fields": {
+          "heading": "Have an idea for Relay?",
+          "text": "Most of this year's releases started as a request from a manager. Tell us what would save you time.",
+          "button_label": "Send feedback",
+          "button_url": "/contact",
+          "background": "light"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Changelog: what's new in Relay",
+    "description": "Every Relay release in 2026: schedule templates, open shift offers, labor budgets, payroll column mapping, offline mobile app and more.",
+    "og_image": "media:og-changelog.png",
+    "og_image_alt": "Relay changelog: what's new in Relay",
+    "twitter_card": "summary_large_image",
+    "schema_type": "CollectionPage"
+  }
+}

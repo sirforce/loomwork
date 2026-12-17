@@ -1,0 +1,402 @@
+[
+  {
+    "id": "hero/hero",
+    "theme": "light",
+    "src": "/images/hero/hero-light.webp",
+    "svg": "/images/hero/hero-light.svg",
+    "alt": "Illustration: a content model woven like cloth on a loom, its threads running out to a website, an app and an AI agent",
+    "width": 1600,
+    "height": 1000,
+    "purpose": "Home page hero illustration"
+  },
+  {
+    "id": "features/content-modeling",
+    "theme": "light",
+    "src": "/images/features/content-modeling-light.webp",
+    "svg": "/images/features/content-modeling-light.svg",
+    "alt": "Illustration: a Product page type with typed fields, woven into a finished product entry",
+    "width": 1200,
+    "height": 800,
+    "purpose": "Feature illustration: Content modeling"
+  },
+  {
+    "id": "features/environments",
+    "theme": "light",
+    "src": "/images/features/environments-light.webp",
+    "svg": "/images/features/environments-light.svg",
+    "alt": "Illustration: one tenant with Development, Staging and Production environments, each with its own content and read and write keys",
+    "width": 1200,
+    "height": 800,
+    "purpose": "Feature illustration: Environments and multi-tenancy"
+  },
+  {
+    "id": "features/seo-aeo",
+    "theme": "light",
+    "src": "/images/features/seo-aeo-light.webp",
+    "svg": "/images/features/seo-aeo-light.svg",
+    "alt": "Illustration: a search result, an answer for AI assistants, a JSON-LD HowTo block and a share card, all from one entry",
+    "width": 1200,
+    "height": 800,
+    "purpose": "Feature illustration: SEO, AEO and JSON-LD"
+  },
+  {
+    "id": "features/forms-workflow",
+    "theme": "light",
+    "src": "/images/features/forms-workflow-light.webp",
+    "svg": "/images/features/forms-workflow-light.svg",
+    "alt": "Illustration: a contact form whose submissions land in an inbox board with New, In review and Done columns",
+    "width": 1200,
+    "height": 800,
+    "purpose": "Feature illustration: Forms and workflow"
+  },
+  {
+    "id": "features/export-backup",
+    "theme": "light",
+    "src": "/images/features/export-backup-light.webp",
+    "svg": "/images/features/export-backup-light.svg",
+    "alt": "Illustration: a production environment exported to a package file, imported into staging and kept as scheduled backups",
+    "width": 1200,
+    "height": 800,
+    "purpose": "Feature illustration: Export, backup and restore"
+  },
+  {
+    "id": "features/starters",
+    "theme": "light",
+    "src": "/images/features/starters-light.webp",
+    "svg": "/images/features/starters-light.svg",
+    "alt": "Illustration: the Loomwork content API feeding five starter sites: Next.js, Astro, Nuxt, SvelteKit and ASP.NET Core",
+    "width": 1200,
+    "height": 800,
+    "purpose": "Feature illustration: Starters and frameworks"
+  },
+  {
+    "id": "features/mcp-agents",
+    "theme": "light",
+    "src": "/images/features/mcp-agents-light.webp",
+    "svg": "/images/features/mcp-agents-light.svg",
+    "alt": "Illustration: an AI assistant using the Loomwork MCP server to draft content through the API, asking before it publishes",
+    "width": 1200,
+    "height": 800,
+    "purpose": "Feature illustration: MCP and AI agents"
+  },
+  {
+    "id": "features/open-source",
+    "theme": "light",
+    "src": "/images/features/open-source-light.webp",
+    "svg": "/images/features/open-source-light.svg",
+    "alt": "Illustration: the AGPL-3.0 server and MIT-licensed clients and starters, beside a branching commit history",
+    "width": 1200,
+    "height": 800,
+    "purpose": "Feature illustration: Open source licensing"
+  },
+  {
+    "id": "diagrams/architecture",
+    "theme": "light",
+    "src": "/images/diagrams/architecture-light.webp",
+    "svg": "/images/diagrams/architecture-light.svg",
+    "alt": "Architecture diagram: sites, editors, AI agents and integrations use the CMS API, Admin UI and MCP server; a worker processes jobs; data lives in PostgreSQL, Valkey and media storage",
+    "width": 1600,
+    "height": 1000,
+    "purpose": "Architecture diagram"
+  },
+  {
+    "id": "diagrams/forms-pipeline",
+    "theme": "light",
+    "src": "/images/diagrams/forms-pipeline-light.webp",
+    "svg": "/images/diagrams/forms-pipeline-light.svg",
+    "alt": "Diagram: a form submission is checked for spam, stored, then runs through a pipeline of branch, email, webhook, review and update steps, and appears in the inbox",
+    "width": 1600,
+    "height": 760,
+    "purpose": "Forms processing pipeline diagram"
+  },
+  {
+    "id": "how-it-works/step-1-run",
+    "theme": "light",
+    "src": "/images/how-it-works/step-1-run-light.webp",
+    "svg": "/images/how-it-works/step-1-run-light.svg",
+    "alt": "Step 1: run Loomwork locally with docker compose up; the API, Admin UI and a demo tenant start",
+    "width": 800,
+    "height": 560,
+    "purpose": "How it works: step 1, run"
+  },
+  {
+    "id": "how-it-works/step-2-model",
+    "theme": "light",
+    "src": "/images/how-it-works/step-2-model-light.webp",
+    "svg": "/images/how-it-works/step-2-model-light.svg",
+    "alt": "Step 2: model content as page types and collections with typed fields",
+    "width": 800,
+    "height": 560,
+    "purpose": "How it works: step 2, model"
+  },
+  {
+    "id": "how-it-works/step-3-write",
+    "theme": "light",
+    "src": "/images/how-it-works/step-3-write-light.webp",
+    "svg": "/images/how-it-works/step-3-write-light.svg",
+    "alt": "Step 3: editors write, review and publish in the Admin UI",
+    "width": 800,
+    "height": 560,
+    "purpose": "How it works: step 3, write"
+  },
+  {
+    "id": "how-it-works/step-4-deliver",
+    "theme": "light",
+    "src": "/images/how-it-works/step-4-deliver-light.webp",
+    "svg": "/images/how-it-works/step-4-deliver-light.svg",
+    "alt": "Step 4: sites fetch content with @loomwork/client or plain HTTP, or start from a framework starter",
+    "width": 800,
+    "height": 560,
+    "purpose": "How it works: step 4, deliver"
+  },
+  {
+    "id": "frameworks/next-js",
+    "theme": "light",
+    "src": "/images/frameworks/next-js-light.webp",
+    "svg": "/images/frameworks/next-js-light.svg",
+    "alt": "Next.js starter for Loomwork",
+    "width": 480,
+    "height": 160,
+    "purpose": "Framework badge (typographic, no logo): Next.js"
+  },
+  {
+    "id": "frameworks/astro",
+    "theme": "light",
+    "src": "/images/frameworks/astro-light.webp",
+    "svg": "/images/frameworks/astro-light.svg",
+    "alt": "Astro starter for Loomwork",
+    "width": 480,
+    "height": 160,
+    "purpose": "Framework badge (typographic, no logo): Astro"
+  },
+  {
+    "id": "frameworks/nuxt",
+    "theme": "light",
+    "src": "/images/frameworks/nuxt-light.webp",
+    "svg": "/images/frameworks/nuxt-light.svg",
+    "alt": "Nuxt starter for Loomwork",
+    "width": 480,
+    "height": 160,
+    "purpose": "Framework badge (typographic, no logo): Nuxt"
+  },
+  {
+    "id": "frameworks/sveltekit",
+    "theme": "light",
+    "src": "/images/frameworks/sveltekit-light.webp",
+    "svg": "/images/frameworks/sveltekit-light.svg",
+    "alt": "SvelteKit starter for Loomwork",
+    "width": 480,
+    "height": 160,
+    "purpose": "Framework badge (typographic, no logo): SvelteKit"
+  },
+  {
+    "id": "frameworks/asp-net-core",
+    "theme": "light",
+    "src": "/images/frameworks/asp-net-core-light.webp",
+    "svg": "/images/frameworks/asp-net-core-light.svg",
+    "alt": "ASP.NET Core starter for Loomwork",
+    "width": 480,
+    "height": 160,
+    "purpose": "Framework badge (typographic, no logo): ASP.NET Core"
+  },
+  {
+    "id": "hero/hero",
+    "theme": "dark",
+    "src": "/images/hero/hero-dark.webp",
+    "svg": "/images/hero/hero-dark.svg",
+    "alt": "Illustration: a content model woven like cloth on a loom, its threads running out to a website, an app and an AI agent",
+    "width": 1600,
+    "height": 1000,
+    "purpose": "Home page hero illustration"
+  },
+  {
+    "id": "features/content-modeling",
+    "theme": "dark",
+    "src": "/images/features/content-modeling-dark.webp",
+    "svg": "/images/features/content-modeling-dark.svg",
+    "alt": "Illustration: a Product page type with typed fields, woven into a finished product entry",
+    "width": 1200,
+    "height": 800,
+    "purpose": "Feature illustration: Content modeling"
+  },
+  {
+    "id": "features/environments",
+    "theme": "dark",
+    "src": "/images/features/environments-dark.webp",
+    "svg": "/images/features/environments-dark.svg",
+    "alt": "Illustration: one tenant with Development, Staging and Production environments, each with its own content and read and write keys",
+    "width": 1200,
+    "height": 800,
+    "purpose": "Feature illustration: Environments and multi-tenancy"
+  },
+  {
+    "id": "features/seo-aeo",
+    "theme": "dark",
+    "src": "/images/features/seo-aeo-dark.webp",
+    "svg": "/images/features/seo-aeo-dark.svg",
+    "alt": "Illustration: a search result, an answer for AI assistants, a JSON-LD HowTo block and a share card, all from one entry",
+    "width": 1200,
+    "height": 800,
+    "purpose": "Feature illustration: SEO, AEO and JSON-LD"
+  },
+  {
+    "id": "features/forms-workflow",
+    "theme": "dark",
+    "src": "/images/features/forms-workflow-dark.webp",
+    "svg": "/images/features/forms-workflow-dark.svg",
+    "alt": "Illustration: a contact form whose submissions land in an inbox board with New, In review and Done columns",
+    "width": 1200,
+    "height": 800,
+    "purpose": "Feature illustration: Forms and workflow"
+  },
+  {
+    "id": "features/export-backup",
+    "theme": "dark",
+    "src": "/images/features/export-backup-dark.webp",
+    "svg": "/images/features/export-backup-dark.svg",
+    "alt": "Illustration: a production environment exported to a package file, imported into staging and kept as scheduled backups",
+    "width": 1200,
+    "height": 800,
+    "purpose": "Feature illustration: Export, backup and restore"
+  },
+  {
+    "id": "features/starters",
+    "theme": "dark",
+    "src": "/images/features/starters-dark.webp",
+    "svg": "/images/features/starters-dark.svg",
+    "alt": "Illustration: the Loomwork content API feeding five starter sites: Next.js, Astro, Nuxt, SvelteKit and ASP.NET Core",
+    "width": 1200,
+    "height": 800,
+    "purpose": "Feature illustration: Starters and frameworks"
+  },
+  {
+    "id": "features/mcp-agents",
+    "theme": "dark",
+    "src": "/images/features/mcp-agents-dark.webp",
+    "svg": "/images/features/mcp-agents-dark.svg",
+    "alt": "Illustration: an AI assistant using the Loomwork MCP server to draft content through the API, asking before it publishes",
+    "width": 1200,
+    "height": 800,
+    "purpose": "Feature illustration: MCP and AI agents"
+  },
+  {
+    "id": "features/open-source",
+    "theme": "dark",
+    "src": "/images/features/open-source-dark.webp",
+    "svg": "/images/features/open-source-dark.svg",
+    "alt": "Illustration: the AGPL-3.0 server and MIT-licensed clients and starters, beside a branching commit history",
+    "width": 1200,
+    "height": 800,
+    "purpose": "Feature illustration: Open source licensing"
+  },
+  {
+    "id": "diagrams/architecture",
+    "theme": "dark",
+    "src": "/images/diagrams/architecture-dark.webp",
+    "svg": "/images/diagrams/architecture-dark.svg",
+    "alt": "Architecture diagram: sites, editors, AI agents and integrations use the CMS API, Admin UI and MCP server; a worker processes jobs; data lives in PostgreSQL, Valkey and media storage",
+    "width": 1600,
+    "height": 1000,
+    "purpose": "Architecture diagram"
+  },
+  {
+    "id": "diagrams/forms-pipeline",
+    "theme": "dark",
+    "src": "/images/diagrams/forms-pipeline-dark.webp",
+    "svg": "/images/diagrams/forms-pipeline-dark.svg",
+    "alt": "Diagram: a form submission is checked for spam, stored, then runs through a pipeline of branch, email, webhook, review and update steps, and appears in the inbox",
+    "width": 1600,
+    "height": 760,
+    "purpose": "Forms processing pipeline diagram"
+  },
+  {
+    "id": "how-it-works/step-1-run",
+    "theme": "dark",
+    "src": "/images/how-it-works/step-1-run-dark.webp",
+    "svg": "/images/how-it-works/step-1-run-dark.svg",
+    "alt": "Step 1: run Loomwork locally with docker compose up; the API, Admin UI and a demo tenant start",
+    "width": 800,
+    "height": 560,
+    "purpose": "How it works: step 1, run"
+  },
+  {
+    "id": "how-it-works/step-2-model",
+    "theme": "dark",
+    "src": "/images/how-it-works/step-2-model-dark.webp",
+    "svg": "/images/how-it-works/step-2-model-dark.svg",
+    "alt": "Step 2: model content as page types and collections with typed fields",
+    "width": 800,
+    "height": 560,
+    "purpose": "How it works: step 2, model"
+  },
+  {
+    "id": "how-it-works/step-3-write",
+    "theme": "dark",
+    "src": "/images/how-it-works/step-3-write-dark.webp",
+    "svg": "/images/how-it-works/step-3-write-dark.svg",
+    "alt": "Step 3: editors write, review and publish in the Admin UI",
+    "width": 800,
+    "height": 560,
+    "purpose": "How it works: step 3, write"
+  },
+  {
+    "id": "how-it-works/step-4-deliver",
+    "theme": "dark",
+    "src": "/images/how-it-works/step-4-deliver-dark.webp",
+    "svg": "/images/how-it-works/step-4-deliver-dark.svg",
+    "alt": "Step 4: sites fetch content with @loomwork/client or plain HTTP, or start from a framework starter",
+    "width": 800,
+    "height": 560,
+    "purpose": "How it works: step 4, deliver"
+  },
+  {
+    "id": "frameworks/next-js",
+    "theme": "dark",
+    "src": "/images/frameworks/next-js-dark.webp",
+    "svg": "/images/frameworks/next-js-dark.svg",
+    "alt": "Next.js starter for Loomwork",
+    "width": 480,
+    "height": 160,
+    "purpose": "Framework badge (typographic, no logo): Next.js"
+  },
+  {
+    "id": "frameworks/astro",
+    "theme": "dark",
+    "src": "/images/frameworks/astro-dark.webp",
+    "svg": "/images/frameworks/astro-dark.svg",
+    "alt": "Astro starter for Loomwork",
+    "width": 480,
+    "height": 160,
+    "purpose": "Framework badge (typographic, no logo): Astro"
+  },
+  {
+    "id": "frameworks/nuxt",
+    "theme": "dark",
+    "src": "/images/frameworks/nuxt-dark.webp",
+    "svg": "/images/frameworks/nuxt-dark.svg",
+    "alt": "Nuxt starter for Loomwork",
+    "width": 480,
+    "height": 160,
+    "purpose": "Framework badge (typographic, no logo): Nuxt"
+  },
+  {
+    "id": "frameworks/sveltekit",
+    "theme": "dark",
+    "src": "/images/frameworks/sveltekit-dark.webp",
+    "svg": "/images/frameworks/sveltekit-dark.svg",
+    "alt": "SvelteKit starter for Loomwork",
+    "width": 480,
+    "height": 160,
+    "purpose": "Framework badge (typographic, no logo): SvelteKit"
+  },
+  {
+    "id": "frameworks/asp-net-core",
+    "theme": "dark",
+    "src": "/images/frameworks/asp-net-core-dark.webp",
+    "svg": "/images/frameworks/asp-net-core-dark.svg",
+    "alt": "ASP.NET Core starter for Loomwork",
+    "width": 480,
+    "height": 160,
+    "purpose": "Framework badge (typographic, no logo): ASP.NET Core"
+  }
+]

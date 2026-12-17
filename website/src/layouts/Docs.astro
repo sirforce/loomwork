@@ -1,0 +1,287 @@
+---
+import Base from './Base.astro';
+import { DOCS_SIDEBAR, docsHref, repoFile } from '../lib/site';
+import { ogImagePath } from '../lib/pages';
+import { techArticle } from '../lib/jsonld';
+import { getCollection } from 'astro:content';
+
+interface Props {
+  id: string;
+  title: string;
+  description: string;
+  headings: { depth: number; slug: string; text: string }[];
+  updated?: Date;
+}
+const { id, title, description, headings, updated } = Astro.props;
+
+const all = await getCollection('docs');
+const byId = new Map(all.map((d) => [d.id, d]));
+const groups = DOCS_SIDEBAR.map((g) => ({
+  label: g.label,
+  items: g.items
+    .filter((i) => byId.has(i))
+    .map((i) => ({ id: i, href: docsHref(i), label: byId.get(i)!.data.nav ?? byId.get(i)!.data.title })),
+}));
+const flat = groups.flatMap((g) => g.items);
+const index = flat.findIndex((i) => i.id === id);
+const prev = index > 0 ? flat[index - 1] : undefined;
+const next = index >= 0 && index < flat.length - 1 ? flat[index + 1] : undefined;
+const group = groups.find((g) => g.items.some((i) => i.id === id));
+
+const path = docsHref(id);
+const trail = id === 'index' ? [{ name: 'Docs', path: '/docs/' }] : [{ name: 'Docs', path: '/docs/' }, { name: title, path }];
+const toc = headings.filter((h) => h.depth === 2);
+---
+<Base
+  title={id === 'index' ? 'Developer guide' : `${title} · Docs`}
+  description={description}
+  ogType="article"
+  section="Developer guide"
+  trail={trail}
+  modified={updated}
+  jsonLd={[techArticle({ title, description, path, image: ogImagePath(path), modified: updated })]}
+>
+  <link slot="head" rel="stylesheet" href="/pagefind/pagefind-ui.css" />
+  <div class="container docs">
+    <aside class="sidebar" aria-label="Documentation">
+      <div id="search" class="search" data-pagefind-ignore>
+        <noscript><p class="small">Search needs JavaScript. Every page is listed below.</p></noscript>
+      </div>
+      <details class="toc-mobile" open>
+        <summary>Guide contents</summary>
+        <nav aria-label="Guide">
+          {groups.map((g) => (
+            <div class="group">
+              <p class="group-label">{g.label}</p>
+              <ul>
+                {g.items.map((i) => (
+                  <li><a href={i.href} aria-current={i.id === id ? 'page' : undefined}>{i.label}</a></li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </nav>
+      </details>
+    </aside>
+
+    <article class="content">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="/">Home</a></li>
+          <li><a href="/docs/">Docs</a></li>
+          {group && id !== 'index' && <li aria-current="page">{group.label}</li>}
+        </ol>
+      </nav>
+      <div class="prose" data-pagefind-body data-lightbox-scope>
+        <h1 data-pagefind-meta="title">{title}</h1>
+        <p class="lead">{description}</p>
+        <slot />
+      </div>
+      <footer class="doc-foot">
+        <nav class="pager" aria-label="Previous and next pages">
+          {prev ? <a class="card" href={prev.href} rel="prev"><span>Previous</span>{prev.label}</a> : <span />}
+          {next && <a class="card next" href={next.href} rel="next"><span>Next</span>{next.label}</a>}
+        </nav>
+        <p class="edit">
+          <a href={repoFile(`website/src/content/docs/${id}.md`)} rel="noopener">Edit this page on GitHub</a>
+        </p>
+      </footer>
+    </article>
+
+    {toc.length > 1 && (
+      <nav class="onpage" aria-label="On this page">
+        <p class="group-label">On this page</p>
+        <ul>
+          {toc.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}
+        </ul>
+      </nav>
+    )}
+  </div>
+  <script is:inline>
+    // On small screens the guide contents start collapsed (open without JavaScript).
+    if (matchMedia('(max-width: 1023px)').matches) document.querySelector('.toc-mobile')?.removeAttribute('open');
+    // Pagefind search, loaded only when the docs are viewed with JavaScript.
+    (() => {
+      const el = document.getElementById('search');
+      if (!el) return;
+      const s = document.createElement('script');
+      s.src = '/pagefind/pagefind-ui.js';
+      s.onload = () => {
+        // eslint-disable-next-line no-undef
+        new PagefindUI({ element: '#search', showSubResults: true, showImages: false, resetStyles: false });
+      };
+      document.head.append(s);
+    })();
+  </script>
+</Base>
+<style>
+  .docs {
+    display: grid;
+    gap: 2rem;
+    padding-top: 2rem;
+    padding-bottom: 4rem;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  @media (min-width: 1024px) {
+    .docs {
+      grid-template-columns: 250px minmax(0, 1fr);
+    }
+  }
+  @media (min-width: 1280px) {
+    .docs {
+      grid-template-columns: 250px minmax(0, 1fr) 200px;
+    }
+  }
+  .sidebar {
+    font-size: 0.95rem;
+  }
+  @media (min-width: 1024px) {
+    .sidebar {
+      position: sticky;
+      top: 88px;
+      align-self: start;
+      max-height: calc(100vh - 104px);
+      overflow-y: auto;
+      padding-right: 0.5rem;
+    }
+  }
+  .toc-mobile summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .toc-mobile summary::after {
+    content: '▾';
+    margin-left: 0.4rem;
+    color: var(--text-muted);
+  }
+  .toc-mobile[open] summary::after {
+    content: '▴';
+  }
+  @media (min-width: 1024px) {
+    .toc-mobile summary {
+      display: none;
+    }
+  }
+  .search {
+    margin-bottom: 1rem;
+    --pagefind-ui-scale: 0.85;
+    --pagefind-ui-primary: var(--link);
+    --pagefind-ui-text: var(--text);
+    --pagefind-ui-background: var(--bg-raised);
+    --pagefind-ui-border: var(--border);
+    --pagefind-ui-tag: var(--bg-sunken);
+    --pagefind-ui-border-radius: 10px;
+    --pagefind-ui-font: var(--font-body);
+  }
+  .group-label {
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin: 1.2rem 0 0.3rem;
+  }
+  .group ul,
+  .onpage ul,
+  .crumbs ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .group a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 0.7rem;
+    border-radius: 8px;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .group a:hover {
+    background: var(--bg-sunken);
+  }
+  .group a[aria-current='page'] {
+    background: var(--bg-raised);
+    border: 1px solid var(--border);
+    font-weight: 600;
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+  .crumbs ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    margin-bottom: 1rem;
+  }
+  .crumbs li + li::before {
+    content: '/';
+    margin-right: 0.4rem;
+    color: var(--border);
+  }
+  .crumbs a {
+    color: var(--text-muted);
+  }
+  .onpage {
+    display: none;
+    font-size: 0.9rem;
+  }
+  @media (min-width: 1280px) {
+    .onpage {
+      display: block;
+      position: sticky;
+      top: 88px;
+      align-self: start;
+    }
+  }
+  .onpage .group-label {
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .onpage a {
+    display: block;
+    padding: 0.35rem 0;
+    color: var(--text-muted);
+    text-decoration: none;
+  }
+  .onpage a:hover {
+    color: var(--text);
+  }
+  .doc-foot {
+    max-width: 46rem;
+    margin-top: 3rem;
+  }
+  .pager {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+  .pager a {
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+    color: var(--text);
+    font-weight: 600;
+  }
+  .pager a span {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+  .pager .next {
+    text-align: right;
+    grid-column: 2;
+  }
+  .edit {
+    margin-top: 1.5rem;
+    font-size: 0.9rem;
+  }
+  .small {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+  }
+</style>

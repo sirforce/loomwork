@@ -1,0 +1,82 @@
+{
+  "page_types": [
+    {
+      "slug": "landing-page",
+      "name": "Landing page",
+      "schema": {
+        "fields": [
+          { "key": "headline", "name": "Headline", "type": "short_text", "required": true },
+          { "key": "intro", "name": "Intro", "type": "long_text" },
+          { "key": "body", "name": "Body", "type": "wysiwyg" },
+          { "key": "launch_date", "name": "Launch date", "type": "date" },
+          { "key": "rating", "name": "Rating", "type": "number" },
+          { "key": "featured", "name": "Featured", "type": "boolean", "required": true },
+          { "key": "theme", "name": "Theme", "type": "dropdown", "options": ["light", "dark"] },
+          { "key": "badges", "name": "Badges", "type": "dropdown", "multiple": true, "options": [{ "label": "New", "value": "new" }, { "label": "Sale", "value": "sale" }] },
+          { "key": "hero_image", "name": "Hero image", "type": "media" },
+          { "key": "gallery", "name": "Gallery", "type": "media", "multiple": true },
+          { "key": "parent", "name": "Parent page", "type": "reference", "reference_type": "page", "page_type": "landing-page" },
+          { "key": "related", "name": "Related pages", "type": "reference", "reference_type": "page", "multiple": true },
+          { "key": "faqs", "name": "FAQs", "type": "reference", "reference_type": "collection", "collection_key": "faqs", "multiple": true },
+          { "key": "steps", "name": "Steps", "type": "repeater", "fields": [
+            { "key": "title", "name": "Title", "type": "short_text", "required": true },
+            { "key": "icon", "name": "Icon", "type": "media" }
+          ] },
+          { "key": "cta", "name": "Call to action", "type": "component", "component": "cta_banner" },
+          { "key": "byline", "name": "Byline", "type": "component", "fields": [ { "key": "author", "type": "short_text" } ] },
+          { "key": "sections", "name": "Sections", "type": "component_picker", "components": ["rich_text", "cta_banner"] },
+          { "key": "legacy", "name": "Legacy */ value", "type": "color" }
+        ],
+        "components": {
+          "rich_text": { "name": "Rich text", "fields": [ { "key": "body", "name": "Body", "type": "wysiwyg", "required": true } ] },
+          "cta_banner": { "name": "CTA banner", "fields": [
+            { "key": "label", "name": "Label", "type": "short_text" },
+            { "key": "url", "name": "URL", "type": "short_text" }
+          ] }
+        }
+      }
+    },
+    {
+      "slug": "home",
+      "name": "Home",
+      "schema": { "fields": [ { "key": "title", "name": "Title", "type": "short_text", "required": true } ] }
+    }
+  ],
+  "collections": [
+    {
+      "key": "faqs",
+      "name": "FAQs",
+      "schema": {
+        "fields": [
+          { "key": "question", "name": "Question", "type": "short_text", "required": true },
+          { "key": "answer", "name": "Answer", "type": "wysiwyg", "required": true },
+          { "key": "order", "name": "Order", "type": "number" }
+        ]
+      }
+    },
+    { "key": "2024-awards", "name": "Awards", "schema": { "fields": [] } }
+  ],
+  "forms": [
+    {
+      "key": "quote-request",
+      "name": "Quote request",
+      "definition": {
+        "fields": [
+          { "key": "intro", "type": "statement", "text": "Tell us about your event" },
+          { "key": "name", "type": "name", "label": "Your name", "required": true },
+          { "key": "email", "type": "email", "label": "Email", "required": true },
+          { "key": "phone", "type": "phone", "label": "Phone" },
+          { "key": "guests", "type": "number", "label": "Guests", "required": true },
+          { "key": "event_type", "type": "single_choice", "label": "Event", "required": true, "options": [ { "value": "wedding", "label": "Wedding" }, { "value": "corporate", "label": "Corporate" } ] },
+          { "key": "extras", "type": "multi_choice", "label": "Extras", "options": [ { "value": "flowers", "label": "Flowers" }, { "value": "music", "label": "Music" } ] },
+          { "key": "budget", "type": "calculation", "formula": "{guests} * 45" },
+          { "key": "venue_address", "type": "address", "label": "Venue", "show_if": { "field": "event_type", "op": "eq", "value": "wedding" }, "required": true },
+          { "key": "floor_plan", "type": "file", "label": "Floor plan" },
+          { "key": "agree", "type": "consent", "label": "I agree", "required": true },
+          { "key": "utm_source", "type": "hidden" },
+          { "key": "internal_notes", "type": "long_text", "admin_only": true }
+        ]
+      }
+    }
+  ]
+}

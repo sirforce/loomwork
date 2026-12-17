@@ -1,0 +1,310 @@
+---
+/**
+ * One CMS section (see Sections.astro). Core section types (rich text, feature grid, stats, quote, call to action,
+ * FAQ list, image and text, gallery) plus the website's own: card grid, illustrated text, steps, code sample,
+ * collection list, plan, roadmap, link cards, "Try the CMS" and newsletter.
+ */
+import { Code } from 'astro:components';
+import Picture from './Picture.astro';
+import Button from './Button.astro';
+import TryCms from './TryCms.astro';
+import Newsletter from './Newsletter.astro';
+import FeatureList from './FeatureList.astro';
+import FrameworkList from './FrameworkList.astro';
+import DemoList from './DemoList.astro';
+import { lines, num, pic, str, type Section } from '../lib/cms/model';
+import { pickFaqs, type SectionData } from '../lib/cms/site';
+import { trackAttrs } from '../lib/cta';
+
+interface Props {
+  section: Section;
+  data: SectionData;
+  id: string;
+  alt: boolean;
+}
+const { section: s, data, id, alt } = Astro.props;
+const themes = { light: 'github-light', dark: 'github-dark-default' } as const;
+const LANGS: Record<string, string> = { ts: 'ts', js: 'js', bash: 'bash', csharp: 'csharp', json: 'json' };
+type F = Record<string, unknown>;
+const list = (v: unknown): F[] => (Array.isArray(v) ? (v as F[]) : []);
+const STAGES: Record<string, string> = { now: 'Now', next: 'Next', later: 'Later', done: 'Done' };
+const f = s.fields;
+const t = s.type;
+const heading = str(f.heading);
+const eyebrow = str(f.eyebrow);
+const intro = str(f.intro);
+const text = str(f.text);
+const body = str(f.body);
+const sectionClass = ['section', `sec-${t}`, { 'section-alt': alt }];
+const labelled = heading ? id : undefined;
+const image = pic(f);
+const collection = str(f.collection);
+const detailed = str(f.layout) === 'detailed';
+const limit = num(f.limit);
+const more = str(f.link_url) && str(f.link_label) ? { href: str(f.link_url)!, label: str(f.link_label)! } : null;
+const features = limit ? data.features.filter((x) => x.highlight).slice(0, limit) : data.features;
+const frameworks = limit ? data.frameworks.slice(0, limit) : data.frameworks;
+const demos = limit ? data.demos.slice(0, limit) : data.demos;
+const faqs = t === 'faq_list' ? pickFaqs(f.faqs, data.faqs) : [];
+const ctaUrl = str(f.cta_url);
+const ctaLabel = str(f.cta_label);
+const bg = str(f.background) ?? 'primary';
+const buttonUrl = str(f.button_url);
+const buttonLabel = str(f.button_label);
+const cols = str(f.columns) === '2' ? 'grid-2' : 'grid-3';
+const lang = (LANGS[str(f.language) ?? 'ts'] ?? 'ts') as 'ts';
+const isCards = t === 'card_grid' || t === 'feature_grid';
+const isIllustrated = t === 'illustrated_text' || t === 'image_text';
+const left = str(f.image_position) === 'left';
+---
+{t === 'try_cms' && <TryCms heading={heading ?? 'Try the CMS'} text={text} adminUrl={str(f.admin_url)} email={str(f.visitor_email)} id={id} />}
+{
+  t === 'newsletter' && (
+    <section class:list={sectionClass}>
+      <div class="container narrow">
+        <Newsletter heading={heading ?? 'Hear about new releases'} text={text} id={id} />
+      </div>
+    </section>
+  )
+}
+{
+  t === 'cta_banner' && (
+    <section class:list={['section', 'cta-banner', `cta-${bg}`]} aria-labelledby={labelled}>
+      <div class="container center">
+        {heading && <h2 id={id}>{heading}</h2>}
+        {text && <p class="lead">{text}</p>}
+        {buttonUrl && buttonLabel && <Button href={buttonUrl} variant={bg === 'dark' ? 'accent' : 'primary'}>{buttonLabel}</Button>}
+      </div>
+    </section>
+  )
+}
+{t === 'collection_list' && collection === 'features' && detailed && <FeatureList features={data.features} detailed startPlain={!alt} />}
+{
+  t === 'collection_list' && !(collection === 'features' && detailed) && (
+    <section class:list={sectionClass} aria-labelledby={labelled}>
+      <div class="container">
+        {eyebrow && <p class="eyebrow">{eyebrow}</p>}
+        {heading && <h2 id={id}>{heading}</h2>}
+        {intro && <p class="lead">{intro}</p>}
+        {collection === 'features' && <FeatureList features={features} />}
+        {collection === 'frameworks' && <FrameworkList frameworks={frameworks} detailed={detailed} />}
+        {collection === 'demos' && <DemoList demos={demos} detailed={detailed} />}
+        {more && (
+          <p class="more">
+            <a href={more.href} {...trackAttrs(more.href)}>{more.label} →</a>
+          </p>
+        )}
+      </div>
+    </section>
+  )
+}
+{
+  isCards && (
+    <section class:list={sectionClass} aria-labelledby={labelled}>
+      <div class="container">
+        {eyebrow && <p class="eyebrow">{eyebrow}</p>}
+        {heading && <h2 id={id}>{heading}</h2>}
+        {intro && <p class="lead">{intro}</p>}
+        <div class:list={['grid', cols, 'cards']}>
+          {list(f.items).map((c) => (
+            <div class="card">
+              <h3>
+                {str(c.title)} {str(c.badge) && c.badge !== 'none' && <span class="badge badge-soon">{str(c.badge)}</span>}
+              </h3>
+              {str(c.text) && <p>{str(c.text)}</p>}
+              {str(c.link_url) && (
+                <p>
+                  <a href={str(c.link_url)} {...trackAttrs(str(c.link_url))}>{str(c.link_label) ?? 'Learn more'} →</a>
+                </p>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+{
+  isIllustrated && (
+    <section class:list={sectionClass} aria-labelledby={labelled}>
+      <div class:list={['container', 'split', { 'split-left': left }]}>
+        <div>
+          {eyebrow && <p class="eyebrow">{eyebrow}</p>}
+          {heading && <h2 id={id}>{heading}</h2>}
+          {body && <div class="rich" set:html={body} />}
+          {ctaUrl && ctaLabel && <Button href={ctaUrl} variant="secondary">{ctaLabel}</Button>}
+        </div>
+        {image && <Picture pic={image} class="art" lightbox caption={heading} />}
+      </div>
+    </section>
+  )
+}
+{
+  t === 'steps' && (
+    <section class:list={sectionClass} aria-labelledby={labelled}>
+      <div class="container">
+        {eyebrow && <p class="eyebrow">{eyebrow}</p>}
+        {heading && <h2 id={id}>{heading}</h2>}
+        {intro && <p class="lead">{intro}</p>}
+        <ol class="steps" data-lightbox-group>
+          {list(f.items).map((st, n) => (
+            <li class="card step">
+              {pic(st) && <Picture pic={pic(st)!} class="step-art" lightbox caption={`Step ${n + 1}: ${str(st.title) ?? ''}`} />}
+              <p class="step-n">Step {n + 1}</p>
+              <h3>{str(st.title)}</h3>
+              {str(st.text) && <p>{str(st.text)}</p>}
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  )
+}
+{
+  t === 'code_sample' && (
+    <section class:list={sectionClass} aria-labelledby={labelled}>
+      <div class="container split">
+        <div>
+          {eyebrow && <p class="eyebrow">{eyebrow}</p>}
+          {heading && <h2 id={id}>{heading}</h2>}
+          {body && <div class="rich" set:html={body} />}
+          {ctaUrl && ctaLabel && <Button href={ctaUrl} variant="secondary">{ctaLabel}</Button>}
+        </div>
+        <div class="code">
+          <Code code={str(f.code) ?? ''} lang={lang} themes={themes} />
+        </div>
+      </div>
+    </section>
+  )
+}
+{
+  t === 'plan' && (
+    <section class:list={sectionClass}>
+      <div class="container">
+        <div class="plan card">
+          <h2 class="plan-name">{str(f.name)}</h2>
+          <p class="price">
+            <span class="amount">{str(f.price)}</span> <span class="per">{str(f.per)}</span>
+          </p>
+          <ul>
+            {lines(f.points).map((p) => <li>{p}</li>)}
+          </ul>
+          <div class="ctas">
+            {str(f.primary_url) && <Button href={str(f.primary_url)!}>{str(f.primary_label) ?? 'Get started'}</Button>}
+            {list(f.links).filter((l) => str(l.url)).map((l) => <Button href={str(l.url)!} variant="secondary">{str(l.label)}</Button>)}
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+{
+  t === 'faq_list' && (
+    <section class:list={sectionClass} aria-labelledby={labelled}>
+      <div class="container">
+        {heading && <h2 id={id}>{heading}</h2>}
+        {intro && <p class="lead">{intro}</p>}
+        <div class="faq">
+          {faqs.map((q) => (
+            <details id={q.slug}>
+              <summary>{q.question}</summary>
+              <div class="rich" set:html={q.html} />
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+{
+  t === 'roadmap_list' && (
+    <section class:list={sectionClass} aria-labelledby={labelled}>
+      <div class="container">
+        {heading && <h2 id={id}>{heading}</h2>}
+        {intro && <p class="lead">{intro}</p>}
+        <ul class="grid grid-3 roadmap">
+          {list(f.items).map((r) => (
+            <li class="card">
+              <p>
+                <span class:list={['badge', r.stage === 'done' ? 'badge-ok' : 'badge-soon']}>{STAGES[String(r.stage)] ?? str(r.stage)}</span>
+                {str(r.spec) && <span class="spec"> Spec {str(r.spec)}</span>}
+              </p>
+              <h3>{str(r.title)}</h3>
+              {str(r.summary) && <p>{str(r.summary)}</p>}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+{
+  t === 'link_cards' && (
+    <section class:list={sectionClass} aria-labelledby={labelled}>
+      <div class="container">
+        {heading && <h2 id={id}>{heading}</h2>}
+        {intro && <p class="lead">{intro}</p>}
+        <div class="grid grid-2 cards">
+          {list(f.items).map((c) => (
+            <div class="card">
+              <h3>{str(c.title)}</h3>
+              {str(c.text) && <p>{str(c.text)}</p>}
+              {str(c.url) && <Button href={str(c.url)!} variant="secondary">{str(c.label) ?? 'Open'}</Button>}
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+{
+  t === 'stats' && (
+    <section class:list={sectionClass} aria-labelledby={labelled}>
+      <div class="container">
+        {heading && <h2 id={id}>{heading}</h2>}
+        <dl class="stats">
+          {list(f.items).map((x) => (
+            <div>
+              <dt>{str(x.label)}</dt>
+              <dd>{str(x.value)}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </section>
+  )
+}
+{
+  t === 'quote' && (
+    <section class:list={sectionClass}>
+      <div class="container narrow">
+        <blockquote class="quote">
+          <p>{str(f.quote)}</p>
+          {str(f.attribution) && <footer>{str(f.attribution)}{str(f.role) && `, ${str(f.role)}`}</footer>}
+        </blockquote>
+      </div>
+    </section>
+  )
+}
+{
+  t === 'gallery' && (
+    <section class:list={sectionClass} aria-labelledby={labelled}>
+      <div class="container">
+        {heading && <h2 id={id}>{heading}</h2>}
+        <div class="grid grid-3" data-lightbox-group>
+          {(Array.isArray(f.images) ? (f.images as string[]) : []).map((src) => <Picture pic={{ light: src, dark: null, alt: str(f.caption) ?? '' }} lightbox />)}
+        </div>
+      </div>
+    </section>
+  )
+}
+{
+  t === 'rich_text' && (
+    <section class:list={sectionClass} aria-labelledby={labelled}>
+      <div class="container prose">
+        {heading && <h2 id={id}>{heading}</h2>}
+        <div class="rich" set:html={body ?? ''} />
+      </div>
+    </section>
+  )
+}

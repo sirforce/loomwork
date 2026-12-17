@@ -1,0 +1,54 @@
+---
+/**
+ * /roadmap/: the themes in progress (CMS landing page `roadmap`, a roadmap_list section) and every spec's status,
+ * read from the specs in the repository at build time.
+ */
+import { getCollection } from 'astro:content';
+import Landing from '../components/Landing.astro';
+import NotFound from '../components/NotFound.astro';
+import { loadRoute } from '../lib/cms/site';
+import { roadmapGroups, specInfo, type SpecInfo } from '../lib/specs';
+import { repoTree } from '../lib/site';
+
+const r = await loadRoute('/roadmap/');
+if (!r) Astro.response.status = 404;
+const specs = (await getCollection('specs')).map((e) => specInfo(e.id, e.body ?? '')).filter((s): s is SpecInfo => !!s);
+const groups = roadmapGroups(specs);
+const slug = (s: string) => s.toLowerCase().replace(/\s+/g, '-');
+---
+{
+  r ? (
+    <Landing page={r.page} data={r.data} path="/roadmap/">
+      <section slot="after" class="section" aria-labelledby="specs">
+        <div class="container">
+          <p class="eyebrow">Specifications</p>
+          <h2 id="specs">Every spec, and where it stands</h2>
+          <p class="lead">
+            Larger features start as a numbered spec in the <a href={repoTree('specs')} rel="noopener">specs folder</a>; implemented ones move to
+            <code>specs/implemented/</code>. This list is built from that folder.
+          </p>
+          {groups.map((g) => (
+            <div class="spec-group">
+              <h3 id={slug(g.status)}>
+                {g.status} <span class="badge">{g.specs.length}</span>
+              </h3>
+              <ul class="spec-list">
+                {g.specs.map((s) => (
+                  <li>
+                    <span class="spec-n">{s.number}</span>
+                    <span>
+                      <strong>{s.title}</strong>
+                      {s.summary && g.status !== 'Implemented' && <span class="muted"> {s.summary}</span>}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </section>
+    </Landing>
+  ) : (
+    <NotFound />
+  )
+}

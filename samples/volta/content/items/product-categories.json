@@ -1,0 +1,36 @@
+[
+  {
+    "id": "pre-order",
+    "fields": {
+      "title": "Pre-order",
+      "slug": "pre-order",
+      "description": "Reserve a Volta One with a refundable deposit, in your colour and frame size.",
+      "image": "media:hero-bike-ember.webp"
+    },
+    "seo": {
+      "title": "Pre-order the Volta One",
+      "description": "Reserve a Volta One with a refundable 150 USD deposit, in Ember, Graphite, Glacier or Moss and three frame sizes.",
+      "og_image": "media:og-pre-order.png",
+      "og_image_alt": "Pre-order: reserve a Volta One with a refundable deposit",
+      "twitter_card": "summary_large_image",
+      "schema_type": "CollectionPage"
+    }
+  },
+  {
+    "id": "accessories",
+    "fields": {
+      "title": "Accessories",
+      "slug": "accessories",
+      "description": "Panniers, locks, racks and chargers made to fit the Volta One.",
+      "image": "media:acc-pannier.png"
+    },
+    "seo": {
+      "title": "Accessories for the Volta One",
+      "description": "Panniers, a U-lock, a rear rack and a spare fast charger, made to fit the Volta One electric bike.",
+      "og_image": "media:acc-pannier.png",
+      "og_image_alt": "A charcoal commuter pannier with a roll-top flap",
+      "twitter_card": "summary_large_image",
+      "schema_type": "CollectionPage"
+    }
+  }
+]

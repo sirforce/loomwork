@@ -1,0 +1,131 @@
+{
+  "page_type": "brew-guide",
+  "title": "Inverted piston brewer",
+  "fields": {
+    "summary": "A piston brewer used upside down makes a sweet, concentrated cup in two and a half minutes, with no dripping through before you are ready. Good for travel, for one person and for bright single origins.",
+    "hero_image": "media:dripper-scale.jpg",
+    "hero_image_alt": "A brewer and glass server on a scale beside a window",
+    "method": "immersion",
+    "difficulty": "medium",
+    "total_minutes": 2,
+    "servings": 1,
+    "coffee_grams": 15,
+    "water_grams": 225,
+    "water_temp_c": 88,
+    "grind": "medium-fine",
+    "equipment": [
+      {
+        "item": "Piston brewer",
+        "note": "The kind with a plunger, a chamber and a screw-on filter cap"
+      },
+      {
+        "item": "Paper filter"
+      },
+      {
+        "item": "Burr grinder"
+      },
+      {
+        "item": "Scale with a timer"
+      },
+      {
+        "item": "Kettle"
+      },
+      {
+        "item": "Sturdy mug",
+        "note": "It needs to take the pressure of pressing"
+      }
+    ],
+    "steps": [
+      {
+        "title": "Heat the water",
+        "text": "Heat water to 88 °C. Cooler water than for pour-over keeps a short, concentrated brew sweet rather than harsh.",
+        "seconds": 60
+      },
+      {
+        "title": "Set up upside down",
+        "text": "Push the plunger into the chamber about 1 cm and stand the brewer on the plunger, open end up. Put a filter in the cap and rinse it with hot water.",
+        "seconds": 20
+      },
+      {
+        "title": "Add the coffee",
+        "text": "Grind 15 g medium-fine and pour it into the chamber. Put it on the scale and tare.",
+        "seconds": 20
+      },
+      {
+        "title": "Bloom",
+        "text": "Start the timer and pour 40 g of water. Stir three times to wet all the grounds and wait until 0:30.",
+        "seconds": 30
+      },
+      {
+        "title": "Fill and stir",
+        "text": "Pour to 225 g. Stir five times, front to back, and screw on the filter cap.",
+        "seconds": 20
+      },
+      {
+        "title": "Steep",
+        "text": "Let it steep until 1:30.",
+        "seconds": 40
+      },
+      {
+        "title": "Flip and press",
+        "text": "Put your mug upside down on the cap, then flip the brewer and mug together in one confident move. Press slowly and steadily for about 30 seconds, stopping when you hear a hiss.",
+        "seconds": 30
+      }
+    ],
+    "tips": "<p>If flipping makes you nervous, brew the right way up: the method is the same, but some water drips through during the steep. Put the brewer on the mug only when you are ready to press.</p><p>For a stronger cup to dilute with hot water or milk, use 18 g of coffee and stop at 150 g of water.</p>",
+    "recommended_coffees": [
+      "@products/nyeri-kiamuthi",
+      "@products/guji-highlands",
+      "@products/tarrazu-quebrada-alta"
+    ],
+    "related_guides": [
+      "@page/pour-over",
+      "@page/french-press",
+      "@page/espresso-at-home"
+    ]
+  },
+  "seo": {
+    "title": "Inverted piston brewer recipe | Ember & Oak",
+    "description": "Our inverted piston brewer recipe: 15 g coffee, 225 g water at 88 °C, 30-second bloom, steep to 1:30, flip and press for 30 seconds.",
+    "og_image": "media:dripper-scale.jpg",
+    "og_image_alt": "A brewer and glass server on a scale beside a window",
+    "twitter_card": "summary_large_image",
+    "focus_keyword": "inverted press coffee recipe",
+    "schema_type": "HowTo",
+    "answer": "For an inverted piston brewer, use 15 g of medium-fine coffee and 225 g of water at 88 °C. Bloom with 40 g for 30 seconds, fill to 225 g, stir and steep until 1:30. Flip onto your mug and press slowly for about 30 seconds. Total time is two and a half minutes.",
+    "howto": {
+      "name": "Inverted piston brewer",
+      "total_time": "PT2M30S",
+      "steps": [
+        {
+          "name": "Heat the water",
+          "text": "Heat water to 88 °C. Cooler water than for pour-over keeps a short, concentrated brew sweet rather than harsh."
+        },
+        {
+          "name": "Set up upside down",
+          "text": "Push the plunger into the chamber about 1 cm and stand the brewer on the plunger, open end up. Put a filter in the cap and rinse it with hot water."
+        },
+        {
+          "name": "Add the coffee",
+          "text": "Grind 15 g medium-fine and pour it into the chamber. Put it on the scale and tare."
+        },
+        {
+          "name": "Bloom",
+          "text": "Start the timer and pour 40 g of water. Stir three times to wet all the grounds and wait until 0:30."
+        },
+        {
+          "name": "Fill and stir",
+          "text": "Pour to 225 g. Stir five times, front to back, and screw on the filter cap."
+        },
+        {
+          "name": "Steep",
+          "text": "Let it steep until 1:30."
+        },
+        {
+          "name": "Flip and press",
+          "text": "Put your mug upside down on the cap, then flip the brewer and mug together in one confident move. Press slowly and steadily for about 30 seconds, stopping when you hear a hiss."
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "page_type": "landing-page",
+  "title": "FAQ",
+  "fields": {
+    "headline": "Questions about Relay, answered",
+    "subheadline": "Billing, security, setup, the mobile app, integrations and your data. If your question isn't here, our support team replies within a few hours on weekdays.",
+    "primary_cta_label": "Contact support",
+    "primary_cta_url": "/contact",
+    "secondary_cta_label": "Browse the guides",
+    "secondary_cta_url": "/guides",
+    "sections": [
+      { "type": "faq_list", "fields": { "heading": "Billing", "faqs": ["@faqs/is-there-a-free-plan", "@faqs/how-does-billing-work", "@faqs/can-i-change-plans"] } },
+      { "type": "faq_list", "fields": { "heading": "Security", "faqs": ["@faqs/where-is-my-data-stored", "@faqs/do-you-support-sso"] } },
+      { "type": "faq_list", "fields": { "heading": "Setup", "faqs": ["@faqs/how-long-does-setup-take", "@faqs/can-i-import-from-a-spreadsheet"] } },
+      { "type": "faq_list", "fields": { "heading": "Mobile app", "faqs": ["@faqs/do-staff-need-a-smartphone", "@faqs/does-the-app-work-offline"] } },
+      { "type": "faq_list", "fields": { "heading": "Integrations", "faqs": ["@faqs/does-relay-work-with-our-payroll", "@faqs/can-shifts-appear-in-my-calendar"] } },
+      { "type": "faq_list", "fields": { "heading": "Your data", "faqs": ["@faqs/can-we-export-our-data"] } },
+      {
+        "type": "cta_banner",
+        "fields": {
+          "heading": "Still have a question?",
+          "text": "Write to support@relayshifts.example or use the chat in the app.",
+          "button_label": "Contact us",
+          "button_url": "/contact",
+          "background": "light"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "FAQ: billing, security, setup and the app | Relay",
+    "description": "Answers about Relay's free plan and billing, data security, setup time, the mobile app, payroll and calendar integrations and data export.",
+    "og_image": "media:og-faq.png",
+    "og_image_alt": "Relay FAQ: questions about Relay, answered",
+    "twitter_card": "summary_large_image",
+    "schema_type": "FAQPage",
+    "answer": "Relay is free for up to 10 staff, and paid plans bill only for active users. Data is encrypted and hosted in the US or EU. Most teams publish their first schedule the day they sign up. Staff don't need a smartphone, the app works offline, and approved hours export to any payroll provider.",
+    "faq": [
+      { "question": "Is there a free plan?", "answer": "Yes. Relay Free covers one location with up to 10 staff, with no time limit and no card needed. Team and Business also have a 14-day free trial." },
+      { "question": "How does per-user billing work?", "answer": "You pay for active users: people who were scheduled, clocked in or signed in during the billing month. Archived staff and people who weren't scheduled that month aren't counted. Managers count as users." },
+      { "question": "Can I change plans or cancel at any time?", "answer": "Yes. Upgrades take effect immediately and are prorated. Downgrades and cancellations take effect at the end of the billing period, and cancelled accounts move to the Free plan." },
+      { "question": "Where is our data stored, and how is it protected?", "answer": "In the United States by default, or the European Union on Enterprise. Data is encrypted in transit and at rest, backed up every hour, and our controls are independently audited every year." },
+      { "question": "Do you support single sign-on?", "answer": "Yes. Business and Enterprise support SAML single sign-on, and Enterprise adds SCIM user provisioning. Staff without company email can sign in with a phone number and a one-time code." },
+      { "question": "How long does it take to get set up?", "answer": "Most teams publish their first schedule on the day they sign up. Multi-site rollouts usually take two to four weeks, one location at a time." },
+      { "question": "Can I import my team and schedule from a spreadsheet?", "answer": "Yes. Upload a spreadsheet of people with roles and pay rates, or paste an existing weekly schedule and Relay turns it into shifts." },
+      { "question": "Does every staff member need a smartphone?", "answer": "No. Staff can use Relay in a web browser or get their schedule by email or text message, and managers can print the week." },
+      { "question": "Does the mobile app work without signal?", "answer": "Yes. The app keeps four weeks of shifts on the phone and sends requests made offline when it reconnects." },
+      { "question": "Does Relay work with our payroll provider?", "answer": "On Business and Enterprise, Relay exports approved hours as a CSV mapped once to your payroll provider's columns and earning codes. A REST API is available for custom integrations." },
+      { "question": "Can shifts appear in our own calendar apps?", "answer": "Yes. On Team and above, everyone gets a private iCal feed of their shifts that works in any calendar app and updates when the schedule changes." },
+      { "question": "Can we export our data, and what happens if we leave?", "answer": "Admins can export people, schedules, timesheets, time off and the audit log as CSV on any plan. Closed accounts are kept for 30 days, then deleted from our systems and backups within 60 more days." }
+    ]
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "page_type": "landing-page",
+  "title": "Brew guides",
+  "fields": {
+    "headline": "Brew guides",
+    "subheadline": "Step-by-step recipes for seven ways to make coffee at home, with the ratios, temperatures and times our baristas use.",
+    "hero_image": "media:pour-over-kettle.jpg",
+    "hero_image_alt": "A thin stream of water poured onto coffee grounds in a paper filter",
+    "primary_cta_label": "Start with pour-over",
+    "primary_cta_url": "/brew-guides/pour-over",
+    "sections": [
+      {
+        "type": "guide_list",
+        "fields": {
+          "heading": "Filter and immersion",
+          "intro": "Clean, aromatic cups for every day.",
+          "guides": [
+            "@page/pour-over",
+            "@page/batch-brewer",
+            "@page/french-press",
+            "@page/inverted-press"
+          ]
+        }
+      },
+      {
+        "type": "guide_list",
+        "fields": {
+          "heading": "Strong and cold",
+          "guides": [
+            "@page/espresso-at-home",
+            "@page/stovetop-pot",
+            "@page/cold-brew"
+          ]
+        }
+      },
+      {
+        "type": "feature_grid",
+        "fields": {
+          "heading": "Four things that matter more than the brewer",
+          "columns": "4",
+          "items": [
+            {
+              "icon": "media:icon-globe.svg",
+              "title": "Fresh coffee",
+              "text": "Use beans within a month of the roast date, and grind just before you brew."
+            },
+            {
+              "icon": "media:icon-check.svg",
+              "title": "A scale",
+              "text": "Weigh coffee and water. A scoop of light roast weighs less than a scoop of dark."
+            },
+            {
+              "icon": "media:icon-clock.svg",
+              "title": "A good grinder",
+              "text": "An even grind matters more than any brewer. A burr grinder is the best upgrade you can buy.",
+              "link_url": "/journal/dial-in-espresso-at-home"
+            },
+            {
+              "icon": "media:icon-cup.svg",
+              "title": "Good water",
+              "text": "Filtered, not distilled. Coffee is 98% water.",
+              "link_url": "/journal/water-for-better-coffee"
+            }
+          ]
+        }
+      },
+      {
+        "type": "cta_banner",
+        "fields": {
+          "heading": "Need beans for your brewer?",
+          "text": "Every coffee page tells you which brewers it suits best.",
+          "button_label": "Shop coffee",
+          "button_url": "/shop",
+          "background": "dark"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Coffee brew guides with ratios and times | Ember & Oak",
+    "description": "Step-by-step guides for pour-over, French press, piston brewer, cold brew, stovetop pot, espresso and batch brewer, with exact numbers.",
+    "og_image": "media:og-brew-guides.png",
+    "og_image_alt": "Ember & Oak brew guides: better coffee at home, step by step",
+    "twitter_card": "summary_large_image",
+    "focus_keyword": "coffee brewing guide",
+    "schema_type": "CollectionPage",
+    "answer": "Ember & Oak publishes seven free brew guides: pour-over with a cone dripper, French press, inverted piston brewer, cold brew concentrate, stovetop pot, espresso at home and flat-bottom batch brewer. Each lists the coffee and water weights, water temperature, grind size and timed steps our baristas use."
+  }
+}

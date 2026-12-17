@@ -1,0 +1,245 @@
+/**
+ * Spec 050: one package format for full, selective and per-item export, importable anywhere.
+ */
+import { describe, it, expect, beforeEach } from 'vitest';
+import { prisma } from '../../src/shared/database/client.js';
+import { resetStorageDriver } from '../../src/shared/storage/index.js';
+import { exportPackage } from '../../src/modules/transfer/export.service.js';
+import { importPackage } from '../../src/modules/transfer/import.service.js';
+import { createOrganization, memoryStorage, seedRichContent } from './fixtures.js';
+
+/** Everything an environment holds, in comparable natural-key form. */
+async function snapshot(organizationId: string) {
+  const pages = await prisma.page.findMany({
+    where: { organizationId, deletedAt: null },
+    include: { pageType: true, versions: { orderBy: { locale: 'asc' } } },
+    orderBy: { slug: 'asc' },
+  });
+  const posts = await prisma.post.findMany({
+    where: { organizationId, deletedAt: null },
+    include: { author: true, categories: { include: { category: true } }, tags: { include: { tag: true } }, versions: true },
+    orderBy: { slug: 'asc' },
+  });
+  const items = await prisma.collectionItem.findMany({
+    where: { organizationId, deletedAt: null },
+    include: { collection: true, versions: true },
+    orderBy: { numericId: 'asc' },
+  });
+  return {
+    pages: pages.map((p) => ({
+      slug: p.slug, type: p.pageType?.slug ?? null, status: p.status,
+      versions: p.versions.map((v) => ({ locale: v.locale, title: v.title, fields: v.fields, isDraft: v.isDraft })),
+    })),
+    posts: posts.map((p) => ({
+      slug: p.slug, status: p.status, author: p.author.slug,
+      categories: p.categories.map((c) => c.category.slug), tags: p.tags.map((t) => t.tag.slug),
+      versions: p.versions.map((v) => ({ locale: v.locale, title: v.title, body: v.body, featuredImage: v.featuredImage })),
+    })),
+    items: items.map((i) => ({ collection: i.collection.key, status: i.status, fields: i.versions.map((v) => v.fields) })),
+    media: await prisma.media.count({ where: { organizationId, deletedAt: null } }),
+  };
+}
+
+describe('content transfer (database)', () => {
+  let source: string;
+  let target: string;
+  let storage: ReturnType<typeof memoryStorage>;
+  let heroUrl: string;
+
+  beforeEach(async () => {
+    storage = memoryStorage();
+    resetStorageDriver(storage.driver);
+    source = (await createOrganization('source')).id;
+    target = (await createOrganization('target')).id;
+    ({ heroUrl } = await seedRichContent(source, storage));
+  });
+
+  it('round-trips a full export into an empty environment', async () => {
+    const pkg = await exportPackage(source, { includeMedia: 'inline' });
+    expect(pkg).toMatchObject({ format: 'loomwork-package', version: 1, scope: { kind: 'full' } });
+
+    const report = await importPackage(target, pkg);
+    expect(report.created).toMatchObject({ pages: 2, posts: 1, collection_items: 2, media: 1, page_types: 1, collections: 1, authors: 1, categories: 1, tags: 2 });
+
+    const [a, b] = [await snapshot(source), await snapshot(target)];
+    // Media URLs differ (re-uploaded into the target's storage); compare with them normalised
+    const norm = (v: unknown) => JSON.parse(JSON.stringify(v).replaceAll(/http:\/\/blob\.test\/media\/[^"\\<]+/g, 'MEDIA'));
+    expect(norm(b)).toEqual(norm(a));
+  });
+
+  it('prepares storage before uploading media (fresh installs have no container yet)', async () => {
+    let ready = false;
+    const put = storage.driver.put;
+    storage.driver.ensureReady = async () => {
+      ready = true;
+    };
+    storage.driver.put = async (...args: Parameters<typeof put>) => {
+      if (!ready) throw new Error('The specified container does not exist.');
+      return put(...args);
+    };
+    await importPackage(target, await exportPackage(source, { includeMedia: 'inline' }));
+    expect(await prisma.media.count({ where: { organizationId: target } })).toBe(1);
+  });
+
+  it('re-uploads media and rewrites every URL to the copy', async () => {
+    await importPackage(target, await exportPackage(source, { includeMedia: 'inline' }));
+
+    const media = await prisma.media.findFirstOrThrow({ where: { organizationId: target } });
+    expect(media.url).not.toBe(heroUrl);
+    expect(storage.files.get(media.storageKey)?.body.toString()).toBe('PNGDATA');
+
+    const json = JSON.stringify(await snapshot(target));
+    expect(json).not.toContain(heroUrl);
+    expect(json).toContain(media.url);
+    const author = await prisma.author.findFirstOrThrow({ where: { organizationId: target } });
+    expect(author.profileImage).toBe(media.url);
+  });
+
+  it('exports a single item with what it depends on', async () => {
+    const pkg = await exportPackage(source, { items: ['post:cold-brew'], includeMedia: 'inline' });
+
+    expect(pkg.scope).toEqual({ kind: 'item', items: ['post:cold-brew'] });
+    expect(pkg.posts.map((p) => p.slug)).toEqual(['cold-brew']);
+    expect(pkg.authors.map((a) => a.slug)).toEqual(['jane']);
+    expect(pkg.categories.map((c) => c.slug)).toEqual(['guides']);
+    expect(pkg.tags.map((t) => t.slug)).toEqual(['coffee']);
+    expect(pkg.media).toHaveLength(1);
+    expect(pkg.pages).toEqual([]);
+
+    const report = await importPackage(target, pkg);
+    expect(report.created.posts).toBe(1);
+  });
+
+  it('exports a selection of whole types and items', async () => {
+    const pkg = await exportPackage(source, { items: ['page:landing-page/home', 'collections', 'collection_items'] });
+    expect(pkg.scope.kind).toBe('selection');
+    expect(pkg.pages.map((p) => p.slug)).toEqual(['home']);
+    expect(pkg.page_types.map((t) => t.slug)).toEqual(['landing-page']);
+    expect(pkg.collection_items).toHaveLength(2);
+    expect(pkg.posts).toEqual([]);
+  });
+
+  it('keeps collection item references working after renumbering', async () => {
+    await prisma.organization.update({ where: { id: target }, data: { collectionItemCounter: 40 } });
+    await importPackage(target, await exportPackage(source, {}));
+
+    const items = await prisma.collectionItem.findMany({ where: { organizationId: target }, include: { versions: true }, orderBy: { numericId: 'asc' } });
+    expect(items.map((i) => i.numericId)).toEqual([41, 42]);
+    expect((items[1]!.versions[0]!.fields as { related: number }).related).toBe(41);
+  });
+
+  it('remaps collection references nested in components, component pickers and repeaters', async () => {
+    const faq = await prisma.collection.findFirstOrThrow({ where: { organizationId: source, key: 'faq' } });
+    await prisma.pageType.create({
+      data: {
+        organizationId: source,
+        slug: 'help',
+        name: 'Help',
+        schema: {
+          fields: [
+            { key: 'sections', name: 'Sections', type: 'component_picker', components: ['faq_list'] },
+            { key: 'hero', name: 'Hero', type: 'component', component: 'faq_list' },
+            {
+              key: 'groups', name: 'Groups', type: 'repeater',
+              fields: [{ key: 'pick', name: 'Pick', type: 'reference', reference_type: 'collection', collection_key: 'faq' }],
+            },
+          ],
+          components: {
+            faq_list: {
+              name: 'FAQ list',
+              fields: [{ key: 'faqs', name: 'FAQs', type: 'reference', reference_type: 'collection', collection_key: 'faq', multiple: true }],
+            },
+          },
+        },
+      },
+    });
+    const helpType = await prisma.pageType.findFirstOrThrow({ where: { organizationId: source, slug: 'help' } });
+    await prisma.page.create({
+      data: {
+        organizationId: source, slug: 'help', status: 'PUBLISHED', pageTypeId: helpType.id,
+        versions: { create: [{ locale: 'en', versionNumber: 1, status: 'PUBLISHED', title: 'Help', isDraft: false, fields: {
+          sections: [{ type: 'faq_list', fields: { faqs: [1, 2] } }],
+          hero: { faqs: [2] },
+          groups: [{ pick: 1 }, { pick: 2 }],
+        } }] },
+      },
+    });
+    expect(faq).toBeTruthy();
+
+    await prisma.organization.update({ where: { id: target }, data: { collectionItemCounter: 40 } });
+    await importPackage(target, await exportPackage(source, {}));
+
+    const page = await prisma.page.findFirstOrThrow({ where: { organizationId: target, slug: 'help' }, include: { versions: true } });
+    expect(page.versions[0]!.fields).toEqual({
+      sections: [{ type: 'faq_list', fields: { faqs: [41, 42] } }],
+      hero: { faqs: [42] },
+      groups: [{ pick: 41 }, { pick: 42 }],
+    });
+  });
+
+  it('dry run reports without writing', async () => {
+    const report = await importPackage(target, await exportPackage(source, {}), { dryRun: true });
+    expect(report.created.pages).toBe(2);
+    expect(await prisma.page.count({ where: { organizationId: target } })).toBe(0);
+  });
+
+  it('merge updates existing content; skip_existing leaves it', async () => {
+    const pkg = await exportPackage(source, { items: ['page:landing-page/home'] });
+    await importPackage(target, pkg);
+    await prisma.pageVersion.updateMany({ where: { page: { organizationId: target } }, data: { title: 'Changed' } });
+
+    const skipped = await importPackage(target, pkg, { mode: 'skip_existing' });
+    expect(skipped.skipped.pages).toBe(1);
+    expect((await prisma.pageVersion.findFirstOrThrow({ where: { page: { organizationId: target }, locale: 'en' }, orderBy: { versionNumber: 'desc' } })).title).toBe('Changed');
+
+    const merged = await importPackage(target, pkg, { mode: 'merge' });
+    expect(merged.updated.pages).toBe(1);
+    expect((await prisma.pageVersion.findFirstOrThrow({ where: { page: { organizationId: target }, locale: 'en' }, orderBy: { versionNumber: 'desc' } })).title).toBe('Home');
+  });
+
+  it('replace restores the environment to the package', async () => {
+    const backup = await exportPackage(source, {});
+    await prisma.page.create({ data: { organizationId: source, slug: 'added-later', status: 'DRAFT' } });
+    await prisma.pageVersion.updateMany({ where: { page: { organizationId: source, slug: 'home' } }, data: { title: 'Broken' } });
+
+    const report = await importPackage(source, backup, { mode: 'replace' });
+    expect(report.deleted.pages).toBe(3);
+
+    const pages = await snapshot(source);
+    expect(pages.pages.map((p) => p.slug)).toEqual(['about', 'home']);
+    expect(pages.pages.find((p) => p.slug === 'home')!.versions[0]!.title).toBe('Home');
+  });
+
+  it("never exports or touches another organization's content", async () => {
+    const other = (await createOrganization('other')).id;
+    await prisma.page.create({ data: { organizationId: other, slug: 'secret', status: 'PUBLISHED' } });
+
+    const pkg = await exportPackage(source, {});
+    expect(pkg.pages.map((p) => p.slug)).not.toContain('secret');
+
+    await importPackage(target, pkg, { mode: 'replace' });
+    expect(await prisma.page.count({ where: { organizationId: other } })).toBe(1);
+  });
+
+  it('drops unknown site settings keys with a warning instead of failing the import', async () => {
+    const pkg = await exportPackage(source, {});
+    (pkg as unknown as { site: Record<string, unknown> }).site = { name: 'Ember & Oak', locales: ['en', 'fr'], color_scheme: 'warm' };
+
+    const report = await importPackage(target, pkg);
+
+    expect(report.warnings.join(' ')).toMatch(/Ignored unknown site setting "color_scheme"/);
+    expect(report.created.pages).toBe(2);
+  });
+
+  it('still rejects invalid site settings values', async () => {
+    const pkg = await exportPackage(source, {});
+    (pkg as unknown as { site: Record<string, unknown> }).site = { base_url: 'not a url' };
+    await expect(importPackage(target, pkg)).rejects.toMatchObject({ status: 422 });
+  });
+
+  it('rejects something that is not a Loomwork package', async () => {
+    const error = await importPackage(target, { format: 'nope' } as never).catch((e) => e);
+    expect(error).toMatchObject({ status: 422 });
+    expect(JSON.stringify(error.details)).toMatch(/Not a Loomwork package/);
+  });
+});

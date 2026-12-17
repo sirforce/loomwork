@@ -1,0 +1,10 @@
+---
+/** /built-with-loomwork/: the CMS landing page `built-with-loomwork` (loomwork-site): how this site dogfoods Loomwork. */
+import Landing from '../components/Landing.astro';
+import NotFound from '../components/NotFound.astro';
+import { loadRoute } from '../lib/cms/site';
+
+const r = await loadRoute('/built-with-loomwork/');
+if (!r) Astro.response.status = 404;
+---
+{r ? <Landing page={r.page} data={r.data} path="/built-with-loomwork/" /> : <NotFound />}

@@ -1,0 +1,26 @@
+{
+  "categories": [
+    { "slug": "customer-stories", "name": "Customer stories" },
+    { "slug": "product", "name": "Product" },
+    { "slug": "scheduling-tips", "name": "Scheduling tips" },
+    { "slug": "company", "name": "Company news" }
+  ],
+  "tags": [
+    { "slug": "healthcare", "name": "Healthcare" },
+    { "slug": "restaurants", "name": "Restaurants" },
+    { "slug": "retail", "name": "Retail" },
+    { "slug": "warehousing", "name": "Warehousing" },
+    { "slug": "shift-swaps", "name": "Shift swaps" },
+    { "slug": "open-shifts", "name": "Open shifts" },
+    { "slug": "availability", "name": "Availability" },
+    { "slug": "time-off", "name": "Time off" },
+    { "slug": "labor-costs", "name": "Labor costs" },
+    { "slug": "payroll", "name": "Payroll" },
+    { "slug": "mobile", "name": "Mobile app" },
+    { "slug": "multi-location", "name": "Multi-location" },
+    { "slug": "fairness", "name": "Fair scheduling" },
+    { "slug": "no-shows", "name": "No-shows" },
+    { "slug": "onboarding", "name": "Onboarding" },
+    { "slug": "release-notes", "name": "Release notes" }
+  ]
+}

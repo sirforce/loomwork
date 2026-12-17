@@ -1,0 +1,151 @@
+{
+  "page_type": "home",
+  "title": "Home",
+  "fields": {
+    "headline": "Seafood from the pier, vegetables from up the road",
+    "subheadline": "Harbor Table is a 64-seat restaurant on the working waterfront in Port Tamsin, Maine. We write the menu every afternoon around what the boats land and the farms pick.",
+    "hero_image": "media:harbor-sunset.jpg",
+    "hero_image_alt": "A wooden boat moored in the calm harbor at sunset",
+    "primary_cta_label": "Book a table",
+    "primary_cta_url": "/reservations",
+    "secondary_cta_label": "See the menu",
+    "secondary_cta_url": "/menu",
+    "announcement": "Clambake tickets go on sale January 15 at 9 am. Scallop season is open: crudo and seared scallops are back.",
+    "sections": [
+      {
+        "type": "feature_grid",
+        "fields": {
+          "heading": "How we cook",
+          "columns": "3",
+          "items": [
+            {
+              "icon": "media:icon-fish.svg",
+              "title": "Fish from the town pier",
+              "text": "Most of our fish is landed 200 meters from the kitchen by the Margaret Rose. The catch decides the menu, not the other way round.",
+              "link_url": "/suppliers"
+            },
+            {
+              "icon": "media:icon-leaf.svg",
+              "title": "Vegetables from farms we know",
+              "text": "Two farms within 30 km grow for us under contract, so the vegetable plates get as much thought as the fish.",
+              "link_url": "/suppliers"
+            },
+            {
+              "icon": "media:icon-heart.svg",
+              "title": "Bread and pie, every morning",
+              "text": "Owen bakes the sourdough at 4 am. Wren makes every pie, tart and cake on the menu the same day.",
+              "link_url": "/team"
+            }
+          ]
+        }
+      },
+      {
+        "type": "dish_highlight",
+        "fields": {
+          "heading": "On the menu this week",
+          "intro": "Scallop season runs until the end of March. After that, the first asparagus.",
+          "dishes": [
+            "@dishes/scallop-crudo",
+            "@dishes/seared-scallops",
+            "@dishes/squash-soup",
+            "@dishes/lemon-meringue-pie"
+          ],
+          "cta_label": "See the full menu",
+          "cta_url": "/menu"
+        }
+      },
+      {
+        "type": "image_text",
+        "fields": {
+          "heading": "A bait shed, then a restaurant",
+          "body": "<p>Harbor Table opened in 2016 in a shingled shed on Wharf Row that had stored bait and gear for sixty years. We kept the beams and the big doors to the water, and put the kitchen where the ice machine used to be.</p><p>The boats still tie up outside. On a calm evening you can watch the Margaret Rose come in while you eat what she caught that morning.</p>",
+          "image": "media:fishing-boats.jpg",
+          "image_alt": "Fishing boats tied up at the town dock in evening light",
+          "image_position": "left",
+          "cta_label": "Read our story",
+          "cta_url": "/our-story"
+        }
+      },
+      {
+        "type": "event_list",
+        "fields": {
+          "heading": "Coming up",
+          "intro": "Ticketed dinners, classes and our two big days on the wharf.",
+          "events": [
+            "@events/scallop-season-dinner-2027",
+            "@events/sourdough-class-2027",
+            "@events/oyster-and-cider-day-2027",
+            "@events/solstice-clambake-2027"
+          ],
+          "show_past": false,
+          "cta_label": "All events",
+          "cta_url": "/events"
+        }
+      },
+      {
+        "type": "stats",
+        "fields": {
+          "heading": "Harbor Table in numbers",
+          "items": [
+            {
+              "value": "200 m",
+              "label": "from the town pier to our kitchen"
+            },
+            {
+              "value": "5",
+              "label": "boats, farms and growers we buy from every week"
+            },
+            {
+              "value": "64",
+              "label": "seats, plus 12 at the bar"
+            },
+            {
+              "value": "2016",
+              "label": "the year we opened on Wharf Row"
+            }
+          ]
+        }
+      },
+      {
+        "type": "quote",
+        "fields": {
+          "quote": "Nadia is on the pier before we are tied up. She looks at every fish and she pays fair. That is the whole relationship, and it has lasted ten years.",
+          "attribution": "Lou Ellery",
+          "role": "Captain, F/V Margaret Rose",
+          "image": "media:lobster-traps-stack.jpg"
+        }
+      },
+      {
+        "type": "reservation_widget",
+        "fields": {
+          "heading": "Book a table",
+          "text": "Choose a date and time, and we will hold the table for 15 minutes past your booking. Tables by the window can be requested but not guaranteed.",
+          "booking_url": "https://harbortable.example/reservations#book",
+          "phone": "207-555-0148",
+          "party_size_max": 6,
+          "note": "For 7 or more, call us between 1 pm and 5 pm, Tuesday to Sunday. Bar seats are always walk-in."
+        }
+      },
+      {
+        "type": "cta_banner",
+        "fields": {
+          "heading": "Give someone dinner by the water",
+          "text": "Gift cards from $25, emailed straight away or posted for free. They never expire.",
+          "button_label": "Buy a gift card",
+          "button_url": "/gift-cards",
+          "background": "accent"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Harbor Table: seafood restaurant in Port Tamsin, ME",
+    "description": "Seasonal seafood and vegetables on the working waterfront in Port Tamsin, Maine. Dinner Tuesday to Sunday, Sunday brunch, raw bar and events.",
+    "og_image": "media:og-home.png",
+    "og_image_alt": "Harbor Table: seafood from the pier, vegetables from up the road",
+    "twitter_card": "summary_large_image",
+    "focus_keyword": "seafood restaurant Port Tamsin",
+    "schema_type": "WebPage",
+    "answer": "Harbor Table is a 64-seat seafood and vegetable restaurant at 14 Wharf Row on the working waterfront in Port Tamsin, Maine. The menu changes daily with fish landed at the town pier and vegetables from nearby farms. We serve dinner Tuesday to Sunday, brunch on Sunday, and run a raw bar from 4 pm."
+  }
+}

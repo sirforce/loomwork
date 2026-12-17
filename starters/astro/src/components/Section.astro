@@ -1,0 +1,189 @@
+---
+/**
+ * One component_picker entry. The 8 core components and the motion sections (spec 059) have their own layouts; any
+ * other is rendered from its fields.
+ */
+import { settingAttrs, type SectionView } from '@/lib/loomwork/content';
+import Button from './Button.astro';
+import Faqs from './Faqs.astro';
+import Fields from './Fields.astro';
+import Img from './Img.astro';
+import { wrapHtmlImages } from '@/lib/loomwork/lightbox';
+import Heading from './SectionHeading.astro';
+import DemoNotice from './DemoNotice.astro';
+import MotionSection from './MotionSection.astro';
+import { isMotionSection, type MotionSectionView } from '@/lib/loomwork/motion';
+import { socialLinksHtml } from '@/lib/loomwork/social';
+
+interface Props {
+  section: SectionView;
+}
+const { section: s } = Astro.props;
+---
+{
+  s.demoNotice && (
+    <div class="demo-noticed">
+      <div class="container">
+        <DemoNotice />
+      </div>
+    </div>
+  )
+}
+{isMotionSection(s.type) && <MotionSection section={s as MotionSectionView} />}
+{
+  s.type === 'rich_text' && (
+    <section class="section section--rich_text">
+      <div class="container container--narrow">
+        <Heading text={s.heading} />
+        <div class="prose" set:html={wrapHtmlImages(s.html)} />
+        {s.extra.length > 0 && <Fields fields={s.extra} level={3} />}
+      </div>
+    </section>
+  )
+}
+{
+  s.type === 'feature_grid' && (
+    <section class="section section--feature_grid">
+      <div class="container">
+        <Heading text={s.heading} intro={s.intro} />
+        <ul class={`features features--${s.columns}`} role="list">
+          {s.items.map((item) => (
+            <li class="feature">
+              {item.icon && <Img image={item.icon} sizes="48px" class="feature__icon" />}
+              <h3>{item.href ? <a href={item.href}>{item.title}</a> : item.title}</h3>
+              {item.text && <p>{item.text}</p>}
+            </li>
+          ))}
+        </ul>
+        {s.extra.length > 0 && <Fields fields={s.extra} level={3} />}
+      </div>
+    </section>
+  )
+}
+{
+  s.type === 'image_text' && (
+    <section class={`section section--image_text image-text--${s.position}`}>
+      <div class="container image-text">
+        {s.image && (
+          <div class="image-text__media">
+            <Img image={s.image} lightbox />
+          </div>
+        )}
+        <div class="image-text__body">
+          {s.heading && <h2>{s.heading}</h2>}
+          {s.html && <div class="prose" set:html={wrapHtmlImages(s.html)} />}
+          {s.cta && <Button link={s.cta} variant="secondary" />}
+          {s.extra.length > 0 && <Fields fields={s.extra} level={3} />}
+        </div>
+      </div>
+    </section>
+  )
+}
+{
+  s.type === 'gallery' && (
+    <section class="section section--gallery">
+      <div class="container">
+        <Heading text={s.heading} />
+        <figure>
+          <ul class="gallery" role="list" data-lightbox-group>
+            {s.images.map((image, i) => (
+              <li>
+                <Img image={image} sizes="(min-width: 1024px) 33vw, 50vw" lightbox={{ gallery: true, caption: s.captions[i] }} />
+              </li>
+            ))}
+          </ul>
+          {s.caption && <figcaption>{s.caption}</figcaption>}
+        </figure>
+        {s.extra.length > 0 && <Fields fields={s.extra} level={3} />}
+      </div>
+    </section>
+  )
+}
+{
+  s.type === 'stats' && (
+    <section class="section section--stats">
+      <div class="container">
+        <Heading text={s.heading} />
+        <dl class="stats">
+          {s.items.map((item) => (
+            <div class="stat">
+              <dt>{item.label}</dt>
+              <dd>{item.value}</dd>
+            </div>
+          ))}
+        </dl>
+        {s.extra.length > 0 && <Fields fields={s.extra} level={3} />}
+      </div>
+    </section>
+  )
+}
+{
+  s.type === 'quote' && (
+    <section class="section section--quote">
+      <figure class="container container--narrow quote">
+        <blockquote>
+          <p>{s.quote}</p>
+        </blockquote>
+        {(s.attribution || s.image) && (
+          <figcaption class="quote__by">
+            {s.image && <Img image={s.image} sizes="56px" class="avatar" />}
+            <span>
+              {s.attribution && <strong>{s.attribution}</strong>}
+              {s.role && <span class="muted">{s.role}</span>}
+            </span>
+          </figcaption>
+        )}
+      </figure>
+    </section>
+  )
+}
+{
+  s.type === 'cta_banner' && (
+    <section class={`section section--cta_banner cta--${s.background}`}>
+      <div class="container cta">
+        <div>
+          {s.heading && <h2>{s.heading}</h2>}
+          {s.text && <p>{s.text}</p>}
+        </div>
+        {s.button && <Button link={s.button} />}
+      </div>
+    </section>
+  )
+}
+{
+  s.type === 'faq_list' && (
+    <section class="section section--faq_list">
+      <div class="container container--narrow">
+        <Heading text={s.heading} intro={s.intro} />
+        <Faqs faqs={s.faqs} />
+        {s.extra.length > 0 && <Fields fields={s.extra} level={3} />}
+      </div>
+    </section>
+  )
+}
+{
+  s.type === 'social_links' && s.links.length > 0 && (
+    <section class="section section--social_links" id={s.anchor ?? undefined}>
+      <div class="container">
+        <Heading text={s.heading} intro={s.intro} />
+        <Fragment set:html={socialLinksHtml(s.links, { className: 'lw-social--section', label: s.heading ?? undefined })} />
+      </div>
+    </section>
+  )
+}
+{
+  s.type === 'generic' && (
+    <section class={`section section--generic section--${s.component}`} {...settingAttrs(s.settings)}>
+      <div class="container">
+        <Heading text={s.heading} intro={s.intro} eyebrow={s.eyebrow} />
+        <Fields fields={s.fields} level={3} bare={!!s.heading} />
+        {s.caption && <p class="section__caption">{s.caption}</p>}
+        {s.cta && (
+          <p>
+            <Button link={s.cta} variant="secondary" />
+          </p>
+        )}
+      </div>
+    </section>
+  )
+}

@@ -1,0 +1,87 @@
+{
+  "page_type": "contact-page",
+  "title": "Contact",
+  "fields": {
+    "headline": "Find us",
+    "intro": "We are on the town pier in Port Tamsin, next to the harbormaster's office. The phone is answered from 1 pm to 5 pm, Tuesday to Sunday; email any time.",
+    "email": "hello@harbortable.example",
+    "phone": "207-555-0148",
+    "address": "14 Wharf Row\nPort Tamsin, ME 04599",
+    "hours": "Tuesday to Thursday: 5 pm to 9:30 pm\nFriday and Saturday: 5 pm to 10 pm\nSunday: brunch 10 am to 2 pm, dinner 5 pm to 9 pm\nMonday: closed\nBar opens at 4 pm, Tuesday to Saturday",
+    "directions_url": "https://maps.example/place/harbor-table-port-tamsin",
+    "getting_here": "The town lot on Wharf Row, 100 meters west, is free after 5 pm and on Sundays. In summer, overflow parking is at the school on Ferry Street. One accessible space is outside our door, and the dining room and restrooms are step-free. The summer harbor shuttle stops at the pier every 20 minutes.",
+    "map_image": "media:map-port-tamsin.png",
+    "map_image_alt": "Illustrated map of Port Tamsin harbor showing Harbor Table at 14 Wharf Row beside the town pier",
+    "form_heading": "Send us a note",
+    "form_intro": "For bookings of 6 or fewer, please use the reservations page. For anything else, write here and we will reply within two working days.",
+    "form_topics": [
+      "Large group booking",
+      "Private dining",
+      "Events and tickets",
+      "Gift cards",
+      "Press",
+      "Jobs",
+      "Something else"
+    ],
+    "sections": [
+      {
+        "type": "hours_table",
+        "fields": {
+          "heading": "Hours",
+          "rows": [
+            {
+              "days": "Tuesday to Thursday",
+              "hours": "5 pm to 9:30 pm",
+              "note": "Bar and raw bar from 4 pm"
+            },
+            {
+              "days": "Friday and Saturday",
+              "hours": "5 pm to 10 pm",
+              "note": "Bar and raw bar from 4 pm"
+            },
+            {
+              "days": "Sunday",
+              "hours": "10 am to 2 pm, then 5 pm to 9 pm",
+              "note": "Brunch, then dinner"
+            },
+            {
+              "days": "Monday",
+              "hours": "Closed",
+              "note": "The kitchen goes fishing"
+            }
+          ]
+        }
+      },
+      {
+        "type": "image_text",
+        "fields": {
+          "heading": "Get our newsletter",
+          "body": "<p>One email a month: what is coming onto the menu, event tickets before they go on general sale, and the odd recipe. No more than that.</p>",
+          "image": "media:lighthouse-dusk.jpg",
+          "image_alt": "The harbor breakwater and lighthouse at dusk",
+          "image_position": "right",
+          "cta_label": "Sign up",
+          "cta_url": "/contact#newsletter"
+        }
+      },
+      {
+        "type": "faq_list",
+        "fields": {
+          "heading": "Getting here",
+          "faqs": [
+            "@faqs/parking",
+            "@faqs/dogs"
+          ]
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Contact and directions | Harbor Table, Port Tamsin",
+    "description": "Harbor Table, 14 Wharf Row, Port Tamsin, ME 04599. Phone 207-555-0148. Hours, parking, accessibility and how to reach us.",
+    "og_image": "media:og-contact.png",
+    "og_image_alt": "Harbor Table: 14 Wharf Row, Port Tamsin, Maine",
+    "schema_type": "ContactPage",
+    "answer": "Harbor Table is at 14 Wharf Row, Port Tamsin, ME 04599, on the town pier next to the harbormaster. Call 207-555-0148 from 1 to 5 pm, Tuesday to Sunday, or email hello@harbortable.example. Parking in the town lot is free after 5 pm, and the dining room is step-free."
+  }
+}

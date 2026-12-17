@@ -1,0 +1,30 @@
+# Loomwork job worker on Fly.io, built from deploy/images/release.Dockerfile.
+# Its release command migrates the content and admin databases before each
+# deploy of this app, so deploy it first (see README).
+#
+#   fly deploy . --config deploy/fly/worker.fly.toml --dockerfile deploy/images/release.Dockerfile
+app = "loomwork-worker"
+primary_region = "iad"
+
+[deploy]
+  release_command = "loomwork-release migrate"
+
+[env]
+  NODE_ENV = "production"
+  LOG_LEVEL = "info"
+  STORAGE_DRIVER = "s3"
+  S3_REGION = "auto"
+  # Used by `fly ssh console -C "loomwork-release bootstrap"`
+  CMS_API_URL = "http://loomwork-api.internal:3800"
+  NEXT_PUBLIC_APP_URL = "https://loomwork-admin.fly.dev"
+  BETTER_AUTH_URL = "https://loomwork-admin.fly.dev"
+  ADMIN_PUBLIC_URL = "https://loomwork-admin.fly.dev"
+
+# Secrets: the API's (DATABASE_URL, REDIS_URL, JWT_SECRET, PROVISIONING_SECRET,
+# COMMERCE_SECRET_KEY, S3_*) plus ADMIN_DATABASE_URL, BETTER_AUTH_SECRET, KEY_ENCRYPTION_SECRET,
+# LOOMWORK_ADMIN_EMAIL (bootstrap)
+
+# No [http_service] / [[services]]: the worker takes no traffic
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "1gb"

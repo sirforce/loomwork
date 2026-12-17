@@ -1,0 +1,73 @@
+{
+  "page_type": "landing-page",
+  "title": "Community and contributing",
+  "fields": {
+    "eyebrow": "Community",
+    "headline": "Built in the open",
+    "subheadline": "Loomwork is open source (AGPL-3.0, with MIT clients and starters) and developed on GitHub. Issues, ideas, docs fixes and code are all welcome.",
+    "sections": [
+      {
+        "type": "link_cards",
+        "fields": {
+          "items": [
+            {
+              "title": "Report a bug or ask a question",
+              "text": "Open an issue with the templates provided. Include what you expected, what happened, and how to reproduce it.",
+              "url": "https://github.com/sirforce/loomwork/issues",
+              "label": "GitHub issues"
+            },
+            {
+              "title": "Contribute code or docs",
+              "text": "Read the contributing guide first: tests first, permissive dependencies only, specs for larger features, conventional commits.",
+              "url": "https://github.com/sirforce/loomwork/blob/main/CONTRIBUTING.md",
+              "label": "CONTRIBUTING.md"
+            },
+            {
+              "title": "Code of conduct",
+              "text": "Everyone taking part is expected to follow it, in issues, pull requests and anywhere else the project meets.",
+              "url": "https://github.com/sirforce/loomwork/blob/main/CODE_OF_CONDUCT.md",
+              "label": "CODE_OF_CONDUCT.md"
+            },
+            {
+              "title": "Report a vulnerability",
+              "text": "Please report security problems privately through GitHub security advisories, never in a public issue.",
+              "url": "https://github.com/sirforce/loomwork/blob/main/SECURITY.md",
+              "label": "SECURITY.md"
+            }
+          ]
+        }
+      },
+      {
+        "type": "rich_text",
+        "fields": {
+          "heading": "How changes are made",
+          "body": "<ol><li><strong>Start with an issue</strong> for anything bigger than a small fix, so the approach can be agreed first.</li><li><strong>Write a failing test</strong>, then the code that makes it pass.</li><li><strong>Sign the contributor agreement</strong> with your first pull request.</li><li><strong>Keep dependencies permissive.</strong> MIT, Apache-2.0, BSD or ISC; the license audit runs in CI.</li><li><strong>Add a changelog entry</strong> and use conventional commit messages.</li><li><strong>Open a pull request.</strong> CI runs type checks, unit and database tests and the license audit.</li></ol><p>New to the codebase? The <a href=\"/docs/contributing/\">contributing page in the guide</a> has the setup commands.</p>"
+        }
+      },
+      {
+        "type": "newsletter",
+        "fields": {
+          "heading": "Hear about new releases",
+          "text": "A short email a few times a year, when there is a release worth reading about."
+        }
+      },
+      {
+        "type": "cta_banner",
+        "fields": {
+          "heading": "Star Loomwork on GitHub",
+          "text": "Stars help other developers find the project.",
+          "button_label": "Star on GitHub",
+          "button_url": "https://github.com/sirforce/loomwork",
+          "background": "dark"
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Community and contributing | Loomwork",
+    "description": "How to report bugs, suggest features, report security issues privately and contribute code to Loomwork, an open-source project (AGPL-3.0 and MIT).",
+    "og_image": "media:og-default.png",
+    "og_image_alt": "Community and contributing: Loomwork",
+    "schema_type": "WebPage"
+  }
+}

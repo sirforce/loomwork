@@ -1,0 +1,34 @@
+{
+  "name": "Wayfarer Journal",
+  "wordmark": "Wayfarer",
+  "tagline": "Slow, honest travel writing from the places worth the journey",
+  "og_subtitle": "Stories, destination guides and day-by-day itineraries",
+  "domain": "wayfarerjournal.example",
+  "mark": "compass",
+  "font": "serif",
+  "colors": { "primary": "#1F4E5F", "accent": "#D9803F", "background": "#F6F1E7", "ink": "#1C2426" },
+  "og_cards": [
+    { "file": "og-home.png", "kicker": "Wayfarer Journal", "title": "Slow, honest travel writing from the places worth the journey", "subtitle": "Stories, destination guides and day-by-day itineraries" },
+    { "file": "og-about.png", "kicker": "About Wayfarer Journal", "title": "Reader-funded. No press trips. We pay our own way.", "subtitle": "An independent travel magazine since 2016" },
+    { "file": "og-destinations.png", "kicker": "Destinations", "title": "Fourteen places we keep going back to", "subtitle": "Seasons, costs, getting there and what to skip" },
+    { "file": "og-itineraries.png", "kicker": "Itineraries", "title": "Day-by-day routes we have walked, driven and ridden", "subtitle": "Tested on the ground, with honest distances" },
+    { "file": "og-newsletter.png", "kicker": "The Wayfarer Dispatch", "title": "One good story and one useful thing, every other Thursday", "subtitle": "Free. No sponsored content. Unsubscribe any time." },
+    { "file": "og-write-for-us.png", "kicker": "Write for us", "title": "We pay for stories only you could write", "subtitle": "Pitch guidelines for writers and photographers" },
+    { "file": "og-faq.png", "kicker": "Questions", "title": "How we work, how to pitch and how to plan", "subtitle": "Answers from the Wayfarer Journal editors" },
+    { "file": "og-contact.png", "kicker": "Contact", "title": "Write to the editors", "subtitle": "Pitches, corrections, partnerships and reader questions" }
+  ],
+  "avatars": [
+    { "file": "avatar-tova-lindqvist.png", "initials": "TL", "alt": "Monogram avatar for Tova Lindqvist" },
+    { "file": "avatar-joel-marchetti.png", "initials": "JM", "alt": "Monogram avatar for Joel Marchetti" },
+    { "file": "avatar-anjali-mercer.png", "initials": "AM", "alt": "Monogram avatar for Anjali Mercer" },
+    { "file": "avatar-callum-ferris.png", "initials": "CF", "alt": "Monogram avatar for Callum Ferris" }
+  ],
+  "icons": [
+    { "file": "icon-compass.svg", "glyph": "compass", "alt": "Compass icon" },
+    { "file": "icon-pen.svg", "glyph": "pen", "alt": "Pen icon" },
+    { "file": "icon-camera.svg", "glyph": "camera", "alt": "Camera icon" },
+    { "file": "icon-pin.svg", "glyph": "pin", "alt": "Map pin icon" },
+    { "file": "icon-inbox.svg", "glyph": "inbox", "alt": "Inbox icon" },
+    { "file": "icon-heart.svg", "glyph": "heart", "alt": "Heart icon" }
+  ]
+}

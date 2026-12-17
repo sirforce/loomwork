@@ -1,0 +1,21 @@
+---
+/**
+ * Newsletter sign-up (spec 055 §5): the CMS form `newsletter`, stored in the CMS and routed to info@loomwork.link.
+ * The markup starts from a built-in email-only definition (so prerendered pages need no CMS at build time); the
+ * form controller loads the published definition from /api/forms/newsletter when the page opens.
+ */
+import CmsForm from './CmsForm.astro';
+import { NEWSLETTER_FALLBACK } from '../lib/forms';
+interface Props {
+  heading?: string;
+  text?: string | null;
+  id: string;
+  compact?: boolean;
+}
+const { heading = 'Hear about new releases', text = null, id, compact = false } = Astro.props;
+---
+<section class:list={['newsletter', { 'newsletter--compact': compact }]} aria-labelledby={`${id}-h`}>
+  <h2 id={`${id}-h`}>{heading}</h2>
+  {text && <p>{text}</p>}
+  <CmsForm form={NEWSLETTER_FALLBACK} submitLabel="Subscribe" idPrefix={`lw-${id}`} />
+</section>

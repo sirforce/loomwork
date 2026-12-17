@@ -1,0 +1,45 @@
+{
+  "page_type": "landing-page",
+  "title": "Recent work",
+  "fields": {
+    "headline": "Recent work",
+    "subheadline": "A barn wedding, a rooftop launch, a yacht club birthday and a warehouse night: what each one needed, and how it sounded.",
+    "hero_image": "media:work-kiln-warehouse-night.jpg",
+    "hero_image_alt": "Still from the short film of a warehouse night at Kiln Street",
+    "sections": [
+      {
+        "type": "case_studies",
+        "fields": {
+          "heading": "Short films",
+          "anchor": "films",
+          "studies": [
+            "@case-studies/wrenfield-barn-wedding",
+            "@case-studies/ninth-pier-launch",
+            "@case-studies/halyard-yacht-club",
+            "@case-studies/kiln-warehouse-night"
+          ]
+        }
+      },
+      {
+        "type": "testimonials",
+        "fields": {
+          "heading": "From the people who booked",
+          "testimonials": [
+            "@testimonials/mara-and-tobi",
+            "@testimonials/ines-okafor",
+            "@testimonials/dev-calloway",
+            "@testimonials/priya-santangelo",
+            "@testimonials/lantern-works"
+          ]
+        }
+      }
+    ]
+  },
+  "seo": {
+    "title": "Recent work | Halcyon Hart",
+    "description": "Short films from four Halcyon Hart nights: a barn wedding, a rooftop product launch, a yacht club birthday and a warehouse party.",
+    "og_image": "media:og-work.png",
+    "og_image_alt": "Halcyon Hart recent work",
+    "schema_type": "CollectionPage"
+  }
+}

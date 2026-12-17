@@ -1,0 +1,42 @@
+---
+/** Light/dark toggle. The initial theme is set by an inline script in <head> (no flash). */
+---
+<button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to dark theme" title="Toggle light and dark theme">
+  <svg class="icon-sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+  <svg class="icon-moon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
+</button>
+<script is:inline>
+  (() => {
+    const root = document.documentElement;
+    const sync = (btn) => {
+      const dark = root.dataset.theme === 'dark';
+      btn.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+      btn.setAttribute('aria-pressed', String(dark));
+    };
+    document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+      sync(btn);
+      btn.addEventListener('click', () => {
+        const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+        root.dataset.theme = next;
+        try { localStorage.setItem('lw-theme', next); } catch {}
+        document.querySelectorAll('[data-theme-toggle]').forEach(sync);
+      });
+    });
+  })();
+</script>
+<style>
+  .theme-toggle {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg-raised);
+    color: var(--text);
+    cursor: pointer;
+  }
+  .icon-moon { display: none; }
+  :global(:root[data-theme='dark']) .icon-moon { display: block; }
+  :global(:root[data-theme='dark']) .icon-sun { display: none; }
+</style>

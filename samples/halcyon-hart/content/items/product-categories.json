@@ -1,0 +1,18 @@
+[
+  {
+    "id": "music-and-gifts",
+    "fields": {
+      "title": "Music and gifts",
+      "slug": "music-and-gifts",
+      "description": "A limited record of the summer mixes, and vouchers to give someone a night with Halcyon Hart.",
+      "image": "media:gallery-golden-hour.jpg"
+    },
+    "seo": {
+      "title": "Music and gifts | Halcyon Hart",
+      "description": "A limited record of the summer mixes, and vouchers to give someone a night with Halcyon Hart. Fictional, for the demo shop.",
+      "og_image": "media:gallery-golden-hour.jpg",
+      "og_image_alt": "Dancers in amber light",
+      "schema_type": "CollectionPage"
+    }
+  }
+]

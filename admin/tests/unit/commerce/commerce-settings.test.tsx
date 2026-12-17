@@ -1,0 +1,145 @@
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { CommerceSettings } from '@/components/commerce/commerce-settings';
+import { mockFetch, bodyOf } from '../forms/helpers';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+const settings = (over: Record<string, unknown> = {}) => ({
+  data: {
+    test_only: true,
+    catalog: { installed: true, missing: [] },
+    providers: [
+      {
+        provider: 'stripe',
+        enabled: true,
+        mode: 'test',
+        credentials: { secret_key: { set: true, last4: '1234' }, webhook_secret: { set: false } },
+        webhook_url: 'https://api.example.com/v2/commerce/webhooks/stripe/env_abc',
+      },
+      { provider: 'paypal', enabled: false, mode: 'test', credentials: {}, webhook_url: 'https://api.example.com/v2/commerce/webhooks/paypal/env_abc' },
+    ],
+    ...over,
+  },
+});
+
+const card = (name: string) => screen.getByRole('region', { name });
+
+describe('Settings → Commerce', () => {
+  it('shows one card per provider and the test-only banner', async () => {
+    mockFetch({ 'GET /api/commerce/settings': settings() });
+    render(<CommerceSettings />);
+    expect(await screen.findByRole('region', { name: 'Stripe' })).toBeTruthy();
+    for (const name of ['PayPal', 'Shopify', 'Amazon Pay']) expect(card(name)).toBeTruthy();
+    expect(screen.getByText('Test-only environment')).toBeTruthy();
+    // Live mode is disabled with an explanation
+    const live = within(card('Stripe')).getByRole('radio', { name: /live/i });
+    expect((live as HTMLInputElement).disabled).toBe(true);
+    expect(within(card('Stripe')).getAllByText(/refuses live credentials/i).length).toBeGreaterThan(0);
+  });
+
+  it('shows credential status, never values, with write-only inputs', async () => {
+    mockFetch({ 'GET /api/commerce/settings': settings() });
+    render(<CommerceSettings />);
+    const stripe = await screen.findByRole('region', { name: 'Stripe' });
+    expect(within(stripe).getByText(/configured · ends with 1234/i)).toBeTruthy();
+    expect(within(stripe).getAllByText(/not set/i).length).toBeGreaterThan(0);
+    // Password inputs only appear when replacing; none holds a value
+    fireEvent.click(within(stripe).getByRole('button', { name: /replace secret key/i }));
+    const input = within(stripe).getByLabelText(/new secret key/i) as HTMLInputElement;
+    expect(input.type).toBe('password');
+    expect(input.value).toBe('');
+    expect(input.getAttribute('autocomplete')).toBe('off');
+  });
+
+  it('saves a replaced credential and forgets the typed value', async () => {
+    const f = mockFetch({
+      'GET /api/commerce/settings': settings(),
+      'PATCH /api/commerce/providers/stripe': {
+        data: { provider: 'stripe', enabled: true, mode: 'test', credentials: { secret_key: { set: true, last4: '9999' }, webhook_secret: { set: false } } },
+      },
+    });
+    render(<CommerceSettings />);
+    const stripe = await screen.findByRole('region', { name: 'Stripe' });
+    fireEvent.click(within(stripe).getByRole('button', { name: /replace secret key/i }));
+    fireEvent.change(within(stripe).getByLabelText(/new secret key/i), { target: { value: 'sk_test_abc9999' } });
+    fireEvent.click(within(stripe).getByRole('button', { name: /save secret key/i }));
+    await waitFor(() => expect(within(stripe).getByText(/ends with 9999/i)).toBeTruthy());
+    const patch = f.mock.calls.find((c) => (c[1] as RequestInit)?.method === 'PATCH')!;
+    expect(bodyOf(patch)).toEqual({ credentials: { secret_key: 'sk_test_abc9999' } });
+    expect(within(stripe).queryByLabelText(/new secret key/i)).toBeNull();
+    expect(document.body.innerHTML).not.toContain('sk_test_abc9999');
+  });
+
+  it('clears a credential after confirmation', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const f = mockFetch({ 'GET /api/commerce/settings': settings(), 'PATCH /api/commerce/providers/stripe': null });
+    render(<CommerceSettings />);
+    const stripe = await screen.findByRole('region', { name: 'Stripe' });
+    fireEvent.click(within(stripe).getByRole('button', { name: /clear secret key/i }));
+    await waitFor(() => expect(f.mock.calls.some((c) => (c[1] as RequestInit)?.method === 'PATCH')).toBe(true));
+    const patch = f.mock.calls.find((c) => (c[1] as RequestInit)?.method === 'PATCH')!;
+    expect(bodyOf(patch)).toEqual({ credentials: { secret_key: null } });
+  });
+
+  it('enables a provider', async () => {
+    const f = mockFetch({ 'GET /api/commerce/settings': settings(), 'PATCH /api/commerce/providers/paypal': null });
+    render(<CommerceSettings />);
+    const paypal = await screen.findByRole('region', { name: 'PayPal' });
+    fireEvent.click(within(paypal).getByRole('switch', { name: /enable paypal/i }));
+    await waitFor(() => expect(f.mock.calls.some((c) => (c[1] as RequestInit)?.method === 'PATCH')).toBe(true));
+    expect(bodyOf(f.mock.calls.find((c) => (c[1] as RequestInit)?.method === 'PATCH')!)).toEqual({ enabled: true });
+  });
+
+  it('shows the webhook URL with a copy button and the events to subscribe', async () => {
+    const writeText = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    mockFetch({ 'GET /api/commerce/settings': settings() });
+    render(<CommerceSettings />);
+    const stripe = await screen.findByRole('region', { name: 'Stripe' });
+    expect((within(stripe).getByRole('textbox', { name: /webhook url/i }) as HTMLInputElement).value).toBe('https://api.example.com/v2/commerce/webhooks/stripe/env_abc');
+    fireEvent.click(within(stripe).getByRole('button', { name: /copy webhook url/i }));
+    expect(writeText).toHaveBeenCalledWith('https://api.example.com/v2/commerce/webhooks/stripe/env_abc');
+    expect(within(stripe).getByText('checkout.session.completed')).toBeTruthy();
+    expect(within(stripe).getByText('charge.refunded')).toBeTruthy();
+    // Dashboard links open in a new tab
+    const link = within(stripe).getByRole('link', { name: /api keys/i });
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toContain('noopener');
+  });
+
+  it('runs a connection test and shows the result', async () => {
+    mockFetch({
+      'GET /api/commerce/settings': settings(),
+      'POST /api/commerce/providers/stripe/test': { data: { ok: true, message: 'Connected to Stripe (test mode)' } },
+    });
+    render(<CommerceSettings />);
+    const stripe = await screen.findByRole('region', { name: 'Stripe' });
+    fireEvent.click(within(stripe).getByRole('button', { name: /test connection/i }));
+    expect(await within(stripe).findByText('Connected to Stripe (test mode)')).toBeTruthy();
+  });
+
+  it('offers to install the commerce catalog when its collections are missing', async () => {
+    let installed = false;
+    const f = mockFetch({
+      'GET /api/commerce/settings': () => settings({ catalog: { installed, missing: installed ? [] : ['products', 'product_categories'] } }),
+      'POST /api/commerce/catalog/install': () => {
+        installed = true;
+        return { data: { installed: true } };
+      },
+    });
+    render(<CommerceSettings />);
+    fireEvent.click(await screen.findByRole('button', { name: /install commerce catalog/i }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: /install commerce catalog/i })).toBeNull());
+    expect(f.mock.calls.some((c) => String(c[0]).endsWith('/catalog/install'))).toBe(true);
+  });
+
+  it('explains when the user lacks the admin role', async () => {
+    mockFetch({ 'GET /api/commerce/settings': () => new Response(JSON.stringify({ error: 'Requires ADMIN role or higher' }), { status: 403 }) });
+    render(<CommerceSettings />);
+    expect(await screen.findByText(/admin role/i)).toBeTruthy();
+  });
+});

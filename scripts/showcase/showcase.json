@@ -1,0 +1,156 @@
+{
+  "$comment": "The loomwork.link showcase (specs 052, 058, 059): one tenant per site, each site reading its tenant's Production environment. Read by pnpm showcase:provision, showcase:reset and showcase:check. Optional sets (built in parallel) are skipped when their sample package is missing.",
+  "domain": "loomwork.link",
+  "hosts": {
+    "website": "www.loomwork.link",
+    "api": "api.loomwork.link",
+    "admin": "cms.loomwork.link",
+    "media": "media.loomwork.link"
+  },
+  "forms_notify_to": "info@loomwork.link",
+  "visitor": {
+    "email": "demo@loomwork.link",
+    "name": "Demo visitor",
+    "password_env": "SHOWCASE_VISITOR_PASSWORD"
+  },
+  "retention_days": {
+    "form_submissions_days": 7,
+    "test_orders_days": 7
+  },
+  "tenants": [
+    {
+      "slug": "loomwork",
+      "name": "Loomwork",
+      "set": "loomwork-site",
+      "host": "www.loomwork.link",
+      "service": "website",
+      "starter": "website",
+      "site_id": "www",
+      "local_port": 4500,
+      "demo": false,
+      "optional": true,
+      "brand": {
+        "primary": "#3A3FD4",
+        "accent": "#21C29E"
+      }
+    },
+    {
+      "slug": "ember-and-oak",
+      "name": "Ember & Oak",
+      "set": "ember-and-oak",
+      "host": "coffee.loomwork.link",
+      "service": "site-coffee",
+      "starter": "nextjs",
+      "site_id": "coffee",
+      "local_port": 4501,
+      "demo": true,
+      "commerce": true,
+      "brand": {
+        "primary": "#6B2A1A",
+        "accent": "#E39B3C"
+      }
+    },
+    {
+      "slug": "wayfarer-journal",
+      "name": "Wayfarer Journal",
+      "set": "wayfarer-journal",
+      "host": "travel.loomwork.link",
+      "service": "site-travel",
+      "starter": "astro",
+      "site_id": "travel",
+      "local_port": 4502,
+      "demo": true,
+      "commerce": true,
+      "brand": {
+        "primary": "#1F4E5F",
+        "accent": "#D9803F"
+      }
+    },
+    {
+      "slug": "harbor-table",
+      "name": "Harbor Table",
+      "set": "harbor-table",
+      "host": "restaurant.loomwork.link",
+      "service": "site-restaurant",
+      "starter": "nuxt",
+      "site_id": "restaurant",
+      "local_port": 4503,
+      "demo": true,
+      "commerce": true,
+      "brand": {
+        "primary": "#1D3F55",
+        "accent": "#E0844A"
+      }
+    },
+    {
+      "slug": "relay",
+      "name": "Relay",
+      "set": "relay",
+      "host": "saas.loomwork.link",
+      "service": "site-saas",
+      "starter": "sveltekit",
+      "site_id": "saas",
+      "local_port": 4504,
+      "demo": true,
+      "commerce": true,
+      "brand": {
+        "primary": "#3A3FD4",
+        "accent": "#21C29E"
+      }
+    },
+    {
+      "slug": "northlight-studio",
+      "name": "Northlight Studio",
+      "set": "northlight-studio",
+      "host": "agency.loomwork.link",
+      "service": "site-agency",
+      "starter": "aspnetcore",
+      "site_id": "agency",
+      "local_port": 4505,
+      "demo": true,
+      "commerce": true,
+      "brand": {
+        "primary": "#17233F",
+        "accent": "#FF7A45"
+      }
+    },
+    {
+      "slug": "halcyon-hart",
+      "name": "Halcyon Hart",
+      "set": "halcyon-hart",
+      "host": "dj.loomwork.link",
+      "service": "site-dj",
+      "starter": "sveltekit",
+      "site_id": "dj",
+      "local_port": 4506,
+      "demo": true,
+      "optional": true,
+      "brand": {
+        "primary": "#1B1033",
+        "accent": "#FF3D7F"
+      }
+    },
+    {
+      "slug": "volta",
+      "name": "Volta",
+      "set": "volta",
+      "host": "launch.loomwork.link",
+      "service": "site-launch",
+      "starter": "astro",
+      "site_id": "launch",
+      "local_port": 4507,
+      "demo": true,
+      "optional": true,
+      "brand": {
+        "primary": "#0B0F14",
+        "accent": "#C6FF3D"
+      }
+    }
+  ],
+  "local": {
+    "project": "loomwork-showcase",
+    "api_port": 3970,
+    "admin_port": 3971,
+    "azurite_port": 10170
+  }
+}

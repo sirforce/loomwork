@@ -1,0 +1,28 @@
+@* Analytics, start of <body>: GTM's noscript fallback (after consent only) and the cookie banner, shown when a
+   provider that sets cookies (GA4, GTM) is on and the visitor hasn't chosen yet. The banner works without
+   JavaScript (it posts to /consent); "Cookie settings" in the footer reopens it. *@
+@using Loomwork.Starter.Analytics
+@using Loomwork.Starter.Demo
+@inject StarterOptions Options
+@{
+    var analytics = Options.Analytics;
+    var consent = Consent.Read(Context.Request);
+}
+@if (consent == Consent.Accepted)
+{
+    foreach (var p in analytics.Providers)
+    {
+        if (p.NoScriptHtml is { } noscript) { @Html.Raw(noscript) }
+    }
+}
+@if (analytics.ConsentRequired)
+{
+    var names = string.Join(" and ", analytics.Providers.Where(p => p.NeedsConsent).Select(p => p.Name));
+    <section class="consent" id="consent-banner" aria-labelledby="consent-title" data-consent-banner hidden="@(consent is not null)">
+        <div class="container consent__inner">
+            <h2 id="consent-title" class="consent__title">Analytics cookies</h2>
+            <p>We'd like to use @names to see how this site is used. They set cookies only if you accept, and you can change your mind at any time. <a href="/privacy#cookies">Privacy</a></p>
+            @Html.Raw(SitePages.ConsentForm(Context.Request.Path + Context.Request.QueryString, "consent"))
+        </div>
+    </section>
+}
