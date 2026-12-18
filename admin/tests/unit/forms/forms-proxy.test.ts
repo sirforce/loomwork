@@ -65,7 +65,7 @@ describe('forms proxy route', () => {
 
     checkPermission.mockResolvedValue({ allowed: false, role: 'VIEWER', reason: 'Requires EDITOR role or higher' });
     const res = await PATCH(
-      new NextRequest('http://localhost/api/forms/f1', { method: 'PATCH', body: '{"name":"x"}', headers: { 'content-type': 'application/json' } }),
+      new NextRequest('http://localhost/api/forms/f1', { method: 'PATCH', body: '{"name":"x"}', headers: { 'content-type': 'application/json', 'x-loomwork-environment': 'e-1' } }),
       ctx(['f1'])
     );
     expect(res.status).toBe(403);
@@ -75,14 +75,14 @@ describe('forms proxy route', () => {
 
   it('requires an admin to delete a form', async () => {
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
-    const res = await DELETE(new NextRequest('http://localhost/api/forms/f1', { method: 'DELETE' }), ctx(['f1']));
+    const res = await DELETE(new NextRequest('http://localhost/api/forms/f1', { method: 'DELETE', headers: { 'x-loomwork-environment': 'e-1' } }), ctx(['f1']));
     expect(res.status).toBe(204);
     expect(checkPermission).toHaveBeenLastCalledWith('u-1', 't-1', 'e-1', 'ADMIN');
   });
 
   it('forwards JSON bodies', async () => {
     await POST(
-      new NextRequest('http://localhost/api/forms/submissions/s1/review', { method: 'POST', body: '{"decision":"approve"}', headers: { 'content-type': 'application/json' } }),
+      new NextRequest('http://localhost/api/forms/submissions/s1/review', { method: 'POST', body: '{"decision":"approve"}', headers: { 'content-type': 'application/json', 'x-loomwork-environment': 'e-1' } }),
       ctx(['submissions', 's1', 'review'])
     );
     const [url, init] = fetchMock.mock.calls[0]!;

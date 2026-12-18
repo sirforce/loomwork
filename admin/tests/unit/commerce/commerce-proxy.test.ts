@@ -23,7 +23,7 @@ import { requiredCommerceRole } from '../../../src/lib/commerce/proxy-rules';
 
 const ctx = (path?: string[]) => ({ params: Promise.resolve(path ? { path } : {}) });
 const jsonReq = (url: string, method: string, body: unknown) =>
-  new NextRequest(url, { method, body: JSON.stringify(body), headers: { 'content-type': 'application/json' } });
+  new NextRequest(url, { method, body: JSON.stringify(body), headers: { 'content-type': 'application/json', 'x-loomwork-environment': 'e-1' } });
 
 describe('commerce proxy route', () => {
   const fetchMock = vi.fn();

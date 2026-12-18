@@ -7,6 +7,7 @@
  * page, post and collection item at its real URL) plus the paths in the site's navigation menus.
  */
 import { bannerErrorsFromResponse, mergeBannersIntoSite, normalizeBannerPath, type SiteBanner } from './model';
+import { proxyFetch } from '@/lib/proxy-fetch';
 
 const SITE = '/api/cms/admin/seo/site/';
 const LOCALES = '/api/cms/admin/locales/';
@@ -53,7 +54,7 @@ export function navigationPaths(site: StoredSite): string[] {
 
 export const bannersApi = {
   async getSite(): Promise<StoredSite> {
-    const res = await fetch(SITE, { headers: { 'Content-Type': 'application/json' } });
+    const res = await proxyFetch(SITE, { headers: { 'Content-Type': 'application/json' } });
     const body = (await readJson(res)) as { data?: StoredSite };
     if (!res.ok) throw new BannerSaveError(res.status, bannerErrorsFromResponse(body));
     return body.data ?? {};
@@ -62,7 +63,7 @@ export const bannersApi = {
   /** Save the banners into the current site settings, keeping every other key. Returns the saved site. */
   async saveBanners(banners: readonly SiteBanner[]): Promise<StoredSite> {
     const current = await bannersApi.getSite();
-    const res = await fetch(SITE, {
+    const res = await proxyFetch(SITE, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(mergeBannersIntoSite(current, banners)),
@@ -75,7 +76,7 @@ export const bannersApi = {
   /** The environment's locales; empty when they can't be read. */
   async getLocales(): Promise<{ locales: string[]; defaultLocale: string | null }> {
     try {
-      const res = await fetch(LOCALES, { headers: { 'Content-Type': 'application/json' } });
+      const res = await proxyFetch(LOCALES, { headers: { 'Content-Type': 'application/json' } });
       if (!res.ok) return { locales: [], defaultLocale: null };
       const body = (await readJson(res)) as { data?: { locales?: unknown; default_locale?: unknown } };
       const locales = Array.isArray(body.data?.locales) ? body.data!.locales.filter((l): l is string => typeof l === 'string') : [];
@@ -89,7 +90,7 @@ export const bannersApi = {
   async getSitemapPaths(): Promise<string[]> {
     const text = async (url: string) => {
       try {
-        const res = await fetch(url);
+        const res = await proxyFetch(url);
         return res.ok ? await res.text() : '';
       } catch {
         return '';

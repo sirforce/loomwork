@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { FileText, BookOpen, Database, Image as ImageIcon } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { proxyFetch } from '@/lib/proxy-fetch';
 
 interface Overview {
   counts: {
@@ -51,7 +52,7 @@ export function DashboardOverview({ retryDelayMs = 800 }: { retryDelayMs?: numbe
     let timer: ReturnType<typeof setTimeout> | undefined;
 
     const load = (attempt: number) => {
-      fetch('/api/cms/admin/overview/')
+      proxyFetch('/api/cms/admin/overview/')
         .then(async (res) => {
           const body = await res.json().catch(() => ({}));
           if (cancelled) return;

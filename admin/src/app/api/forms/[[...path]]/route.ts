@@ -11,6 +11,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { headers } from 'next/headers';
 import { auth } from '@/lib/auth';
 import { getActiveEnvironmentApiKey } from '@/lib/active-environment';
+import { checkProxyEnvironment } from '@/lib/proxy-environment';
 import { checkPermission } from '@/lib/permissions';
 import { isDemoVisitor, maskHeaders, visitorBlockReason } from '@/lib/demo-visitor';
 import { requiredRole } from '@/lib/forms/proxy-rules';
@@ -41,6 +42,10 @@ async function proxy(request: NextRequest, ctx: Params, method: string) {
     const visitor = await isDemoVisitor(session.user.id);
     const blocked = visitor ? visitorBlockReason('forms', method, path) : null;
     if (blocked) return NextResponse.json({ error: blocked }, { status: 403 });
+
+    // The page names the environment it shows; another tab may have switched the session since (409, recorded)
+    const refused = await checkProxyEnvironment(request, method, 'forms', path, env);
+    if (refused) return refused;
 
     const role = requiredRole(method, path);
     const permission = await checkPermission(session.user.id, env.tenantId, env.environmentId, role);

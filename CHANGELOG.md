@@ -121,6 +121,9 @@ When implementing specifications:
 - **Fixed:** form review and mention emails link to the response in the Admin (`/open/<environment>/content/forms/<form>/entries/<response>`); sign-in returns to `callbackUrl` when it is a path on this site.
 - **Added:** the orders search also matches an exact SKU on any order line.
 
+- **Fixed:** with two Admin tabs open, a change made in a tab showing one tenant could be saved to the tenant another tab had switched to. Requests to `/api/cms`, `/api/commerce` and `/api/forms` now name the environment the page shows (`X-Loomwork-Environment`); the proxies refuse a mismatch, and any write naming none, with `409 ENVIRONMENT_CHANGED` before anything reaches the API, and record `admin.environment_mismatch` (denied). A dialog explains it and offers Reload (never automatic).
+- **Added:** Settings → Commerce says a disabled provider isn't offered at checkout, and a successful connection test of a disabled provider offers "Enable <provider> now".
+
 #### Spec 061 - Notification banners
 
 - **The `site.banners` site setting:** up to 10 ordered banners. Each has:

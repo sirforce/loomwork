@@ -99,11 +99,13 @@ test.describe('Loomwork Admin UI', () => {
   });
 
   test('uploads media to storage and serves it', async ({ page }) => {
-    await useEnvironment(page, 'Development');
+    const { environmentId } = await useEnvironment(page, 'Development');
     // A 1×1 PNG
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
     const res = await page.request.post('/api/cms/media/', {
       multipart: { file: { name: 'pixel.png', mimeType: 'image/png', buffer: png } },
+      // Writes through the proxies name the environment they are for
+      headers: { 'X-Loomwork-Environment': environmentId },
     });
     expect(res.status()).toBe(201);
     const { data } = await res.json();

@@ -37,6 +37,7 @@ import { DeleteConfirmDialog } from '@/components/shared/delete-confirm-dialog';
 import { MediaCreditsForm } from '@/components/media/media-credits-form';
 import { mediaCreditsAccess, type MediaCredits } from '@/lib/media/credits';
 import { useSession } from '@/lib/auth-client';
+import { proxyFetch } from '@/lib/proxy-fetch';
 
 interface MediaAsset {
   id: string;
@@ -131,7 +132,7 @@ export default function MediaLibraryPage() {
 
   async function saveCredits(asset: MediaAsset, patch: MediaCredits) {
     if (!cmsApiUrl) return;
-    const response = await fetch(`${cmsApiUrl}/media/${asset.id}/`, {
+    const response = await proxyFetch(`${cmsApiUrl}/media/${asset.id}/`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(patch),
@@ -160,7 +161,7 @@ export default function MediaLibraryPage() {
       if (search) params.set('search', search);
       if (typeFilter !== 'all') params.set('type', typeFilter);
 
-      const response = await fetch(`${apiUrl}/media/?${params}`, {
+      const response = await proxyFetch(`${apiUrl}/media/?${params}`, {
         credentials: 'include',
       });
 
@@ -194,7 +195,7 @@ export default function MediaLibraryPage() {
       const formData = new FormData();
       formData.append('file', file);
 
-      const response = await fetch(`${cmsApiUrl}/media/`, {
+      const response = await proxyFetch(`${cmsApiUrl}/media/`, {
         method: 'POST',
         credentials: 'include',
         body: formData,
@@ -219,7 +220,7 @@ export default function MediaLibraryPage() {
 
     setUploading(true);
     try {
-      const response = await fetch(`${cmsApiUrl}/media/`, {
+      const response = await proxyFetch(`${cmsApiUrl}/media/`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -245,7 +246,7 @@ export default function MediaLibraryPage() {
     if (!cmsApiUrl || !deleteAsset) return;
 
     try {
-      const response = await fetch(`${cmsApiUrl}/media/${deleteAsset.id}/`, {
+      const response = await proxyFetch(`${cmsApiUrl}/media/${deleteAsset.id}/`, {
         method: 'DELETE',
         credentials: 'include',
       });

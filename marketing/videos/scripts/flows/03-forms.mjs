@@ -5,7 +5,7 @@
  * The field added in the builder is undone on camera; nothing is published.
  */
 import { ADMIN_URL, SITE } from '../lib/config.mjs';
-import { useTenant } from '../lib/session.mjs';
+import { envHeaders, useTenant } from '../lib/session.mjs';
 
 export const video = {
   id: '03',
@@ -20,7 +20,7 @@ const NAME = 'Marketing demo';
 const EMAIL = 'marketing-demo@example.com';
 
 export async function record({ rec, page, api }) {
-  await useTenant(api, 'harbor-table');
+  const { environmentId } = await useTenant(api, 'harbor-table');
   const form = (await (await api.get('/api/forms?page_size=100')).json()).data.find((f) => f.key === 'catering-inquiry');
   const base = `${ADMIN_URL}/content/forms/${form.id}`;
   // The builder saves its working draft as you edit (and normalises it): put the exact original back afterwards
@@ -150,7 +150,7 @@ export async function record({ rec, page, api }) {
     h4.end();
   } finally {
     await rec.offCamera(async () => {
-      const r = await api.patch(`/api/forms/${form.id}/`, { data: { definition: original } });
+      const r = await api.patch(`/api/forms/${form.id}/`, { data: { definition: original }, headers: envHeaders(environmentId) });
       if (!r.ok()) console.error(`restore form definition: HTTP ${r.status()}`);
     });
   }

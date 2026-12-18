@@ -13,11 +13,11 @@ const API_DIR = path.join(ROOT, 'src/app/api');
 /** Routes whose events are recorded elsewhere, with the reason. */
 const RECORDED_ELSEWHERE: Record<string, string> = {
   'src/app/api/cms/[...path]/route.ts':
-    'Content proxy: the CMS API records every mutation, naming the person from X-Loomwork-Actor',
+    'Content proxy: the CMS API records every mutation, naming the person from X-Loomwork-Actor; refusals for another environment are recorded by lib/proxy-environment (admin.environment_mismatch)',
   'src/app/api/forms/[[...path]]/route.ts':
-    'Forms proxy: the CMS API records every forms mutation (spec 053 routes are in its audit route map), naming the person from X-Loomwork-Actor',
+    'Forms proxy: the CMS API records every forms mutation (spec 053 routes are in its audit route map), naming the person from X-Loomwork-Actor; refusals for another environment are recorded by lib/proxy-environment (admin.environment_mismatch)',
   'src/app/api/commerce/[[...path]]/route.ts':
-    'Commerce proxy: the CMS API records every commerce mutation, naming the person from X-Loomwork-Actor',
+    'Commerce proxy: the CMS API records every commerce mutation, naming the person from X-Loomwork-Actor; refusals for another environment are recorded by lib/proxy-environment (admin.environment_mismatch)',
   'src/app/api/auth/[...all]/route.ts': 'BetterAuth: sign-in, sign-out, passwords and verification are recorded by the hooks in src/lib/auth.ts',
 };
 

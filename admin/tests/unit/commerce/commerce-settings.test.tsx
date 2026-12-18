@@ -122,6 +122,52 @@ describe('Settings → Commerce', () => {
     expect(await within(stripe).findByText('Connected to Stripe (test mode)')).toBeTruthy();
   });
 
+  it('says plainly that a disabled provider is not offered at checkout', async () => {
+    mockFetch({ 'GET /api/commerce/settings': settings() });
+    render(<CommerceSettings />);
+    const paypal = await screen.findByRole('region', { name: 'PayPal' });
+    expect(within(paypal).getByText(/Disabled: checkout doesn’t offer PayPal until you turn it on/)).toBeTruthy();
+    // An enabled provider has no such line
+    expect(within(card('Stripe')).queryByText(/checkout doesn’t offer/)).toBeNull();
+  });
+
+  it('offers to enable a disabled provider once its connection test succeeds', async () => {
+    const f = mockFetch({
+      'GET /api/commerce/settings': settings(),
+      'POST /api/commerce/providers/paypal/test': { data: { ok: true, message: 'Connected to PayPal (sandbox)' } },
+      'PATCH /api/commerce/providers/paypal': null,
+    });
+    render(<CommerceSettings />);
+    const paypal = await screen.findByRole('region', { name: 'PayPal' });
+    expect(within(paypal).queryByRole('button', { name: /enable paypal now/i })).toBeNull();
+    fireEvent.click(within(paypal).getByRole('button', { name: /test connection/i }));
+    expect(await within(paypal).findByText('Connected to PayPal (sandbox)')).toBeTruthy();
+    const enable = within(paypal).getByRole('button', { name: /enable paypal now/i });
+    expect(enable.className).toContain('min-h-[44px]');
+    fireEvent.click(enable);
+    await waitFor(() => expect(f.mock.calls.some((c) => (c[1] as RequestInit)?.method === 'PATCH')).toBe(true));
+    expect(bodyOf(f.mock.calls.find((c) => (c[1] as RequestInit)?.method === 'PATCH')!)).toEqual({ enabled: true });
+    await waitFor(() => expect(within(paypal).queryByRole('button', { name: /enable paypal now/i })).toBeNull());
+    expect((within(paypal).getByRole('switch', { name: /enable paypal/i }) as HTMLElement).getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('does not offer to enable after a failed test, or when already enabled', async () => {
+    mockFetch({
+      'GET /api/commerce/settings': settings(),
+      'POST /api/commerce/providers/paypal/test': { data: { ok: false, message: 'Invalid client id' } },
+      'POST /api/commerce/providers/stripe/test': { data: { ok: true, message: 'Connected to Stripe (test mode)' } },
+    });
+    render(<CommerceSettings />);
+    const paypal = await screen.findByRole('region', { name: 'PayPal' });
+    fireEvent.click(within(paypal).getByRole('button', { name: /test connection/i }));
+    expect(await within(paypal).findByText('Invalid client id')).toBeTruthy();
+    expect(within(paypal).queryByRole('button', { name: /enable paypal now/i })).toBeNull();
+    const stripe = card('Stripe');
+    fireEvent.click(within(stripe).getByRole('button', { name: /test connection/i }));
+    expect(await within(stripe).findByText('Connected to Stripe (test mode)')).toBeTruthy();
+    expect(within(stripe).queryByRole('button', { name: /enable stripe now/i })).toBeNull();
+  });
+
   it('offers to install the commerce catalog when its collections are missing', async () => {
     let installed = false;
     const f = mockFetch({

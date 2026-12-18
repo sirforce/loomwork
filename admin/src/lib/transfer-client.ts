@@ -2,6 +2,7 @@
  * Browser client for content export, import and backups (spec 050), through the
  * Admin UI's CMS proxy, so everything applies to the active environment.
  */
+import { proxyFetch } from '@/lib/proxy-fetch';
 
 export type ImportMode = 'merge' | 'skip_existing' | 'replace';
 export type KindCounts = Record<string, number>;
@@ -31,7 +32,7 @@ export type LoomworkPackage = Record<string, any>;
 const BASE = '/api/cms/admin';
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE}${path}`, {
+  const res = await proxyFetch(`${BASE}${path}`, {
     ...init,
     headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
   });

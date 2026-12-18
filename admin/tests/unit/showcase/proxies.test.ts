@@ -26,7 +26,7 @@ import * as commerce from '../../../src/app/api/commerce/[[...path]]/route';
 import { cmsRequiredRole } from '../../../src/lib/cms-proxy-rules';
 
 const ctx = (path: string[]) => ({ params: Promise.resolve({ path }) });
-const req = (url: string, method = 'GET') => new NextRequest(`http://localhost${url}`, { method, ...(method !== 'GET' && { body: '{}', headers: { 'content-type': 'application/json' } }) });
+const req = (url: string, method = 'GET') => new NextRequest(`http://localhost${url}`, { method, ...(method !== 'GET' && { body: '{}', headers: { 'content-type': 'application/json', 'x-loomwork-environment': 'e-1' } }) });
 const sentHeaders = (fetchMock: ReturnType<typeof vi.fn>) => new Headers((fetchMock.mock.calls[0]![1] as RequestInit).headers);
 
 describe('proxies for the demo visitor', () => {

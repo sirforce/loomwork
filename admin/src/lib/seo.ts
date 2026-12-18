@@ -3,6 +3,7 @@
  * client for the CMS API's SEO routes (through the CMS proxy, so everything
  * applies to the active environment).
  */
+import { proxyFetch } from '@/lib/proxy-fetch';
 
 // =============================================================================
 // Types (mirror the API)
@@ -266,7 +267,7 @@ export function formatApiError(body: Record<string, unknown>, status: number): s
 }
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`/api/cms${path}`, {
+  const res = await proxyFetch(`/api/cms${path}`, {
     ...init,
     headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
   });

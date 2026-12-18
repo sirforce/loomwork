@@ -6,7 +6,7 @@
  */
 import { resolve } from 'node:path';
 import { ADMIN_URL, SITE, REPO_ROOT } from '../lib/config.mjs';
-import { useTenant } from '../lib/session.mjs';
+import { envHeaders, useTenant } from '../lib/session.mjs';
 
 export const video = {
   id: '06',
@@ -20,7 +20,7 @@ export const video = {
 const FILE = resolve(REPO_ROOT, 'samples/wayfarer-journal/media/lofoten-reine.jpg');
 
 export async function record({ rec, page, api }) {
-  await useTenant(api, 'wayfarer-journal');
+  const { environmentId } = await useTenant(api, 'wayfarer-journal');
   const listMine = async () => {
     const all = [];
     for (let p = 1; p < 20; p++) {
@@ -99,7 +99,7 @@ export async function record({ rec, page, api }) {
     await rec.offCamera(async () => {
       for (const m of await listMine()) {
         if (before.has(m.id)) continue;
-        const r = await api.delete(`/api/cms/media/${m.id}/`);
+        const r = await api.delete(`/api/cms/media/${m.id}/`, { headers: envHeaders(environmentId) });
         if (!r.ok()) console.error(`delete uploaded media ${m.id}: HTTP ${r.status()}`);
       }
     });

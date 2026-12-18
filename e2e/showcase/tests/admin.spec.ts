@@ -158,7 +158,13 @@ test('super admin: create, open (draft) and delete a test post', async ({ page }
   } finally {
     // Leave nothing behind, whatever failed above
     const left = await page.request.get(`${ADMIN_URL}/api/cms/posts/${slug}/?preview=1`).catch(() => null);
-    if (left?.ok()) await page.request.delete(`${ADMIN_URL}/api/cms/posts/${slug}/`).catch(() => {});
+    if (left?.ok()) {
+      // The proxies refuse writes that don't name the environment (X-Loomwork-Environment)
+      const env = (await (await page.request.get(`${ADMIN_URL}/api/session/context`)).json().catch(() => null))?.environment?.id;
+      await page.request
+        .delete(`${ADMIN_URL}/api/cms/posts/${slug}/`, { headers: env ? { 'X-Loomwork-Environment': env } : {} })
+        .catch(() => {});
+    }
   }
 });
 

@@ -94,15 +94,22 @@ export function ProviderCard({
             </CardTitle>
             <CardDescription>{info.description}</CardDescription>
           </div>
-          <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm font-medium">
-            <Switch
-              checked={settings.enabled}
-              disabled={saving}
-              aria-label={`Enable ${info.name}`}
-              onCheckedChange={(enabled) => void save({ enabled }, `${info.name} ${enabled ? 'enabled' : 'disabled'}`)}
-            />
-            {settings.enabled ? 'Enabled' : 'Disabled'}
-          </label>
+          <div className="flex flex-col items-end">
+            <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm font-medium">
+              <Switch
+                checked={settings.enabled}
+                disabled={saving}
+                aria-label={`Enable ${info.name}`}
+                onCheckedChange={(enabled) => void save({ enabled }, `${info.name} ${enabled ? 'enabled' : 'disabled'}`)}
+              />
+              {settings.enabled ? 'Enabled' : 'Disabled'}
+            </label>
+            {!settings.enabled && (
+              <p className="max-w-[16rem] text-right text-xs text-amber-700 dark:text-amber-400">
+                Disabled: checkout doesn’t offer {info.name} until you turn it on.
+              </p>
+            )}
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant={settings.mode === 'live' ? 'default' : 'secondary'}>{settings.mode === 'live' ? 'Live mode' : 'Test mode'}</Badge>
@@ -190,6 +197,20 @@ export function ProviderCard({
                   {result.ok ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /> : <XCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />}
                   <span>{result.message}</span>
                 </p>
+              )}
+              {result?.ok && !settings.enabled && (
+                <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-sm dark:border-amber-800 dark:bg-amber-950/40">
+                  <span>The connection works, but {info.name} is still disabled. Enable {info.name} now?</span>
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="min-h-[44px]"
+                    disabled={saving}
+                    onClick={() => void save({ enabled: true }, `${info.name} enabled`)}
+                  >
+                    Enable {info.name} now
+                  </Button>
+                </div>
               )}
             </div>
             <p className="text-xs text-muted-foreground">{info.testHelp}</p>

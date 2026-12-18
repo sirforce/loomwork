@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import { useSession, signOut } from '@/lib/auth-client';
 import { Sidebar } from '@/components/layout/sidebar';
 import { Header } from '@/components/layout/header';
@@ -10,6 +10,8 @@ import { TenantProvider } from '@/lib/tenant-context';
 import { ScopeRemount } from '@/components/layout/scope-remount';
 import { ThemeSync } from '@/components/providers';
 import { ViewerAccessProvider } from '@/lib/viewer-access';
+import { setDisplayedEnvironment } from '@/lib/proxy-fetch';
+import { EnvironmentChangedNotice } from '@/components/layout/environment-changed-notice';
 import type { SessionContext, TenantRole, EnvironmentType } from '@/types';
 
 interface ActiveContext {
@@ -24,6 +26,7 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const { data: session, isPending } = useSession();
   const [activeContext, setActiveContext] = useState<ActiveContext>({
     tenant: null,
@@ -38,25 +41,44 @@ export default function DashboardLayout({
     }
   }, [isPending, session, router]);
 
+  /**
+   * Show the session's tenant and environment. Requests through the proxies name the environment shown here
+   * (lib/proxy-fetch), so it is set before the page re-renders with it.
+   */
+  const showContext = useCallback((data: ActiveContext) => {
+    setDisplayedEnvironment(data.environment?.id ?? null);
+    setActiveContext({ tenant: data.tenant, environment: data.environment, role: data.role });
+  }, []);
+
   // Fetch active tenant/environment context
+  const userId = session?.user?.id;
   useEffect(() => {
-    if (session?.user) {
-      fetch('/api/session/context')
+    if (userId) {
+      fetch('/api/session/context', { cache: 'no-store' })
         .then((res) => res.ok ? res.json() : null)
         .then((data) => {
-          if (data) {
-            setActiveContext({
-              tenant: data.tenant,
-              environment: data.environment,
-              role: data.role,
-            });
-          }
+          if (data) showContext(data);
         })
         .catch(() => {
           // Context not available - user needs to select tenant
         });
     }
-  }, [session?.user]);
+  }, [userId, showContext]);
+
+  // A /t/<tenant>/e/<environment> link selects its environment on the server; this tab then shows that one
+  const deepLink = pathname?.match(/^\/t\/[^/]+\/e\/[^/]+/)?.[0] ?? null;
+  useEffect(() => {
+    if (!userId || !deepLink) return;
+    fetch('/api/session/context', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data) showContext(data);
+      })
+      .catch(() => {});
+  }, [userId, deepLink, showContext]);
+
+  // Pages outside this layout show no environment: their requests name none
+  useEffect(() => () => setDisplayedEnvironment(null), []);
 
   // Build session context from auth session + active context
   const sessionContext: SessionContext | null = session?.user ? {
@@ -82,15 +104,16 @@ export default function DashboardLayout({
   };
 
   const handleEnvironmentChange = async (environment: { id: string; name: string; slug: string; type: EnvironmentType; color: string | null }) => {
+    setDisplayedEnvironment(environment.id);
     setActiveContext((prev) => ({
       ...prev,
       environment,
     }));
     // The role can differ per environment: reload the whole context from the server.
     try {
-      const res = await fetch('/api/session/context');
+      const res = await fetch('/api/session/context', { cache: 'no-store' });
       const data = res.ok ? await res.json() : null;
-      if (data) setActiveContext({ tenant: data.tenant, environment: data.environment, role: data.role });
+      if (data) showContext(data);
     } catch {
       // Keep the optimistic environment; the next navigation reloads the context.
     }
@@ -124,6 +147,16 @@ export default function DashboardLayout({
       } : null}
     >
       <ThemeSync />
+      <EnvironmentChangedNotice
+        displayed={
+          activeContext.environment
+            ? {
+                environmentId: activeContext.environment.id,
+                label: [activeContext.tenant?.name, activeContext.environment.name].filter(Boolean).join(' / '),
+              }
+            : null
+        }
+      />
       <div className="flex h-screen">
         <Sidebar
           role={sessionContext?.role}

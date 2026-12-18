@@ -46,6 +46,12 @@ export async function useTenant(api, slug, environment = 'Production') {
   return { tenant: t, environmentId: env.id };
 }
 
+/**
+ * Headers for a write through the Admin proxies: they refuse writes that don't name the environment the caller
+ * means (X-Loomwork-Environment), so a switch in another tab or browser can't redirect them.
+ */
+export const envHeaders = (environmentId) => ({ 'X-Loomwork-Environment': environmentId });
+
 export async function restoreActive(api, saved) {
   if (!saved?.tenantId) return;
   await api.post('/api/session/switch', { data: { tenantId: saved.tenantId, environmentId: saved.environmentId } });

@@ -6,6 +6,7 @@
  */
 
 import type { ResolvedSeo, SeoFields } from './seo';
+import { proxyFetch } from '@/lib/proxy-fetch';
 
 export interface ListParams {
   page?: number;
@@ -230,7 +231,7 @@ class CMSApiClient {
     path: string,
     options: RequestInit = {}
   ): Promise<T> {
-    const response = await fetch(`${this.baseUrl}${path}`, {
+    const response = await proxyFetch(`${this.baseUrl}${path}`, {
       ...options,
       headers: {
         'Content-Type': 'application/json',

@@ -3,7 +3,7 @@
  * share preview, save, and see the Next.js site update. The original headline is put back afterwards.
  */
 import { ADMIN_URL, SITE } from '../lib/config.mjs';
-import { useTenant } from '../lib/session.mjs';
+import { envHeaders, useTenant } from '../lib/session.mjs';
 
 export const video = {
   id: '01',
@@ -19,7 +19,7 @@ const SLUG = 'wholesale';
 const NEW_HEADLINE = 'Fresh-roasted coffee and a trainer who comes to your café';
 
 export async function record({ rec, page, api }) {
-  await useTenant(api, 'ember-and-oak');
+  const { environmentId } = await useTenant(api, 'ember-and-oak');
   const original = (await (await api.get(`/api/cms/pages/${TYPE}/${SLUG}/`)).json()).data;
   try {
     await rec.goto(`${ADMIN_URL}/content/pages`);
@@ -89,7 +89,7 @@ export async function record({ rec, page, api }) {
   } finally {
     await rec.offCamera(async () => {
       // Put the original content back exactly as it was
-      const r = await api.patch(`/api/cms/pages/${TYPE}/${SLUG}/`, { data: { fields: original.fields, seo: original.seo_fields ?? {} } });
+      const r = await api.patch(`/api/cms/pages/${TYPE}/${SLUG}/`, { data: { fields: original.fields, seo: original.seo_fields ?? {} }, headers: envHeaders(environmentId) });
       if (!r.ok()) console.error(`restore ${SLUG}: HTTP ${r.status()}`);
     });
   }

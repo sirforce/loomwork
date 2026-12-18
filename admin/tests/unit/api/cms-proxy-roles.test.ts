@@ -33,7 +33,7 @@ import { GET, POST, PUT, PATCH, DELETE } from '../../../src/app/api/cms/[...path
 
 const params = (path: string[]) => ({ params: Promise.resolve({ path }) });
 const json = (method: string, url: string, body: unknown) =>
-  new NextRequest(`http://localhost:3801${url}`, { method, body: JSON.stringify(body), headers: { 'content-type': 'application/json' } });
+  new NextRequest(`http://localhost:3801${url}`, { method, body: JSON.stringify(body), headers: { 'content-type': 'application/json', 'x-loomwork-environment': 'e-1' } });
 
 const stored = {
   name: 'Ember',
@@ -70,7 +70,7 @@ describe('CMS proxy: roles', () => {
   });
 
   it('refuses Editors forms deletion and commerce settings through the content proxy', async () => {
-    expect((await DELETE(new NextRequest('http://localhost:3801/api/cms/admin/forms/f1/', { method: 'DELETE' }), params(['admin', 'forms', 'f1']))).status).toBe(403);
+    expect((await DELETE(new NextRequest('http://localhost:3801/api/cms/admin/forms/f1/', { method: 'DELETE', headers: { 'x-loomwork-environment': 'e-1' } }), params(['admin', 'forms', 'f1']))).status).toBe(403);
     expect((await PATCH(json('PATCH', '/api/cms/admin/commerce/providers/stripe/', { mode: 'live' }), params(['admin', 'commerce', 'providers', 'stripe']))).status).toBe(403);
     expect(fetchMock).not.toHaveBeenCalled();
   });

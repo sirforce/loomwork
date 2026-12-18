@@ -5,6 +5,7 @@
  * object, so a save re-reads it and changes only `theme`.
  */
 import { mergeThemeIntoSite, themeErrorsFromResponse, type SiteTheme, type ThemeForm, type ThemeServerErrors } from './model';
+import { proxyFetch } from '@/lib/proxy-fetch';
 
 const SITE = '/api/cms/admin/seo/site/';
 
@@ -22,7 +23,7 @@ async function readJson(res: Response): Promise<unknown> {
 
 export const themeApi = {
   async getSite(): Promise<StoredSite> {
-    const res = await fetch(SITE, { headers: { 'Content-Type': 'application/json' } });
+    const res = await proxyFetch(SITE, { headers: { 'Content-Type': 'application/json' } });
     const body = (await readJson(res)) as { data?: StoredSite };
     if (!res.ok) throw new ThemeSaveError(res.status, themeErrorsFromResponse(body));
     return body.data ?? {};
@@ -31,7 +32,7 @@ export const themeApi = {
   /** Save the theme into the current site settings, keeping every other key. Returns the saved site. */
   async saveTheme(form: ThemeForm): Promise<StoredSite> {
     const current = await themeApi.getSite();
-    const res = await fetch(SITE, {
+    const res = await proxyFetch(SITE, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(mergeThemeIntoSite(current, form)),

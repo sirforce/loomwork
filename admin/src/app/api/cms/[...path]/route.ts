@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
 import { headers } from 'next/headers';
 import { getActiveEnvironmentApiKey } from '@/lib/active-environment';
+import { checkProxyEnvironment } from '@/lib/proxy-environment';
 import { checkPermission } from '@/lib/permissions';
 import { cmsRequiredRole, editorMaySaveSite, isSiteSettingsWrite } from '@/lib/cms-proxy-rules';
 import { isDemoVisitor, maskHeaders, visitorBlockReason } from '@/lib/demo-visitor';
@@ -81,6 +82,10 @@ async function handleProxy(
     const visitor = await isDemoVisitor(session.user.id);
     const blocked = visitor ? visitorBlockReason('cms', method, path) : null;
     if (blocked) return NextResponse.json({ error: blocked }, { status: 403 });
+
+    // The page names the environment it shows; another tab may have switched the session since (409, recorded)
+    const refused = await checkProxyEnvironment(request, method, 'cms', path, envContext);
+    if (refused) return refused;
 
     // Get body for non-GET requests
     // Forward raw bytes so multipart uploads (binary files) survive intact

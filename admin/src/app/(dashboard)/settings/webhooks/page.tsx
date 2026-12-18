@@ -18,6 +18,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { DeleteConfirmDialog } from '@/components/shared/delete-confirm-dialog';
+import { proxyFetch } from '@/lib/proxy-fetch';
 
 interface Webhook {
   id: string;
@@ -72,7 +73,7 @@ export default function WebhooksPage() {
   async function fetchWebhooks(apiUrl: string) {
     try {
       setLoading(true);
-      const response = await fetch(`${apiUrl}/admin/webhooks`, {
+      const response = await proxyFetch(`${apiUrl}/admin/webhooks`, {
         credentials: 'include',
       });
 
@@ -106,7 +107,7 @@ export default function WebhooksPage() {
 
     setCreating(true);
     try {
-      const response = await fetch(`${cmsApiUrl}/admin/webhooks`, {
+      const response = await proxyFetch(`${cmsApiUrl}/admin/webhooks`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -136,7 +137,7 @@ export default function WebhooksPage() {
     if (!cmsApiUrl || !deleteWebhook) return;
 
     try {
-      const response = await fetch(`${cmsApiUrl}/admin/webhooks/${deleteWebhook.id}`, {
+      const response = await proxyFetch(`${cmsApiUrl}/admin/webhooks/${deleteWebhook.id}`, {
         method: 'DELETE',
         credentials: 'include',
       });
@@ -157,7 +158,7 @@ export default function WebhooksPage() {
     if (!cmsApiUrl) return;
 
     try {
-      const response = await fetch(`${cmsApiUrl}/admin/webhooks/${webhook.id}`, {
+      const response = await proxyFetch(`${cmsApiUrl}/admin/webhooks/${webhook.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -179,7 +180,7 @@ export default function WebhooksPage() {
 
     setTestingId(webhook.id);
     try {
-      const response = await fetch(`${cmsApiUrl}/admin/webhooks/${webhook.id}/test`, {
+      const response = await proxyFetch(`${cmsApiUrl}/admin/webhooks/${webhook.id}/test`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -205,7 +206,7 @@ export default function WebhooksPage() {
     setSelectedWebhook(webhook);
     setLoadingDeliveries(true);
     try {
-      const response = await fetch(`${cmsApiUrl}/admin/webhooks/${webhook.id}/deliveries`, {
+      const response = await proxyFetch(`${cmsApiUrl}/admin/webhooks/${webhook.id}/deliveries`, {
         credentials: 'include',
       });
 

@@ -22,6 +22,7 @@ import type {
   SubmissionFilters,
   SubmissionPatch,
 } from './types';
+import { proxyFetch } from '@/lib/proxy-fetch';
 
 export const FORMS_PROXY = '/api/forms';
 
@@ -189,7 +190,7 @@ export function toReport(o: Json): FormReport {
 export const proxyUrl = (path: string) => `${FORMS_PROXY}${path.replace(/\/+(\?|$)/, '$1')}`;
 
 async function request<T = unknown>(path: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(proxyUrl(path), {
+  const res = await proxyFetch(proxyUrl(path), {
     ...init,
     headers: { 'Content-Type': 'application/json', ...(init.headers ?? {}) },
   });

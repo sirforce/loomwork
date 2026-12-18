@@ -9,7 +9,7 @@
  * demo would leave rows behind. Editing and restoring leaves nothing.
  */
 import { ADMIN_URL, SITE } from '../lib/config.mjs';
-import { useTenant } from '../lib/session.mjs';
+import { envHeaders, useTenant } from '../lib/session.mjs';
 
 export const video = {
   id: '02',
@@ -25,7 +25,7 @@ const TITLE = 'Decaf, done properly';
 const ALT = 'Green coffee drying on raised beds before it is decaffeinated';
 
 export async function record({ rec, page, api }) {
-  await useTenant(api, 'ember-and-oak');
+  const { environmentId } = await useTenant(api, 'ember-and-oak');
   const original = (await (await api.get(`/api/cms/posts/${SLUG}/`)).json()).data;
   const media = (await (await api.get('/api/cms/posts/washed-natural-honey/')).json()).data.featured_image;
   // The media URL is the stack's own address: blur it on screen
@@ -133,6 +133,7 @@ export async function record({ rec, page, api }) {
           featured_image_alt: original.featured_image_alt,
           seo: original.seo_fields ?? {},
         },
+        headers: envHeaders(environmentId),
       });
       if (!r.ok()) console.error(`restore ${SLUG}: HTTP ${r.status()} ${await r.text()}`);
     });

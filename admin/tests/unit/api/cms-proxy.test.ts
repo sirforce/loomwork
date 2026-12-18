@@ -69,7 +69,7 @@ describe('CMS proxy route', () => {
   it('forwards multipart uploads with their original content type and bytes', async () => {
     const form = new FormData();
     form.append('file', new Blob([new Uint8Array([0, 255, 1, 254])], { type: 'image/png' }), 'a.png');
-    const req = new NextRequest('http://localhost:3801/api/cms/media/', { method: 'POST', body: form });
+    const req = new NextRequest('http://localhost:3801/api/cms/media/', { method: 'POST', body: form, headers: { 'x-loomwork-environment': 'e-1' } });
     const sentType = req.headers.get('content-type')!;
 
     await POST(req, params(['media']));
@@ -88,7 +88,7 @@ describe('CMS proxy route', () => {
     const req = new NextRequest('http://localhost:3801/api/cms/media/', {
       method: 'POST',
       body: JSON.stringify({ url: 'https://example.com/a.png' }),
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', 'x-loomwork-environment': 'e-1' },
     });
     await POST(req, params(['media']));
 
@@ -116,7 +116,7 @@ describe('CMS proxy route', () => {
 
   it('passes through 204 No Content responses', async () => {
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
-    const req = new NextRequest('http://localhost:3801/api/cms/admin/webhooks/w1', { method: 'DELETE' });
+    const req = new NextRequest('http://localhost:3801/api/cms/admin/webhooks/w1', { method: 'DELETE', headers: { 'x-loomwork-environment': 'e-1' } });
     const res = await DELETE(req, params(['admin', 'webhooks', 'w1']));
 
     expect(res.status).toBe(204);
@@ -151,7 +151,7 @@ describe('CMS proxy route', () => {
     const req = new NextRequest('http://localhost:3801/api/cms/pages/landing/home/', {
       method: 'POST',
       body: '{}',
-      headers: { 'content-type': 'application/json', 'x-loomwork-actor': 'mallory@example.com' },
+      headers: { 'content-type': 'application/json', 'x-loomwork-actor': 'mallory@example.com', 'x-loomwork-environment': 'e-1' },
     });
     await POST(req, params(['pages', 'landing', 'home']));
     const fwd = new Headers((fetchMock.mock.calls[0][1] as RequestInit).headers);
