@@ -70,6 +70,8 @@ COMMERCE_TEST_ONLY=false      # true refuses live payment keys (demos)
 MCP_ENABLED=false             # true serves the MCP server at /mcp
 STORAGE_DRIVER=s3
 S3_ENDPOINT=...  S3_REGION=auto  S3_BUCKET=...  S3_PUBLIC_URL=...
+# Also set S3_PUBLIC_URL (or AZURE_STORAGE_PUBLIC_URL) on the admin service: its image reads it at build time for the
+# Content-Security-Policy, so the media library can show files from that host.
 S3_ACCESS_KEY_ID=...  S3_SECRET_ACCESS_KEY=...
 # Optional nightly content package backups (private bucket; off until set)
 # BACKUP_S3_ENDPOINT=... BACKUP_S3_BUCKET=... BACKUP_S3_REGION=auto

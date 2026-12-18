@@ -481,7 +481,7 @@ reference variables.
 | `S3_ENDPOINT` | `https://<account-id>.r2.cloudflarestorage.com` | |
 | `S3_REGION` | `auto` | |
 | `S3_BUCKET` | `loomwork-media` | |
-| `S3_PUBLIC_URL` | `https://media.loomwork.link` | |
+| `S3_PUBLIC_URL` | `https://media.loomwork.link`. Set it on `admin` as well as `api` and `worker`: the Admin UI's Content-Security-Policy is fixed when its image is built, and without it media shows as broken images | |
 | `S3_ACCESS_KEY_ID` | media R2 token | secret |
 | `S3_SECRET_ACCESS_KEY` | media R2 token | secret |
 | `RESEND_API_KEY` | Resend key (sending domain updates.brentferree.com) | secret |

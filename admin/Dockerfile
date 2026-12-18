@@ -54,8 +54,14 @@ USER root
 ARG NEXT_PUBLIC_APP_URL=http://localhost:3801
 # Where users get this build's source (AGPL-3.0 section 13); set it for a modified version
 ARG NEXT_PUBLIC_LOOMWORK_SOURCE_URL=
+# Public address of the media storage (the API's S3_PUBLIC_URL or AZURE_STORAGE_PUBLIC_URL). The Admin UI's
+# Content-Security-Policy and image hosts are fixed at build time; without this, media from another host is blocked.
+ARG S3_PUBLIC_URL=
+ARG AZURE_STORAGE_PUBLIC_URL=
 ENV NEXT_PUBLIC_APP_URL=${NEXT_PUBLIC_APP_URL} \
     NEXT_PUBLIC_LOOMWORK_SOURCE_URL=${NEXT_PUBLIC_LOOMWORK_SOURCE_URL} \
+    S3_PUBLIC_URL=${S3_PUBLIC_URL} \
+    AZURE_STORAGE_PUBLIC_URL=${AZURE_STORAGE_PUBLIC_URL} \
     NEXT_OUTPUT=standalone
 # Route modules construct the Prisma client at import time; no connection is made
 RUN DATABASE_URL=postgresql://build:build@localhost:5432/build node_modules/.bin/next build

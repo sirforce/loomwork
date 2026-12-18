@@ -105,6 +105,9 @@ x-admin-build: &admin-build
     NEXT_PUBLIC_APP_URL: ${ADMIN_PUBLIC_URL:-http://localhost:${ADMIN_PORT:-3801}}
     # AGPL-3.0 section 13: where users get this build's source. Set it if you modify Loomwork.
     NEXT_PUBLIC_LOOMWORK_SOURCE_URL: ${LOOMWORK_SOURCE_URL:-}
+    # Media host for the Admin UI's Content-Security-Policy (fixed at build time)
+    S3_PUBLIC_URL: ${S3_PUBLIC_URL:-}
+    AZURE_STORAGE_PUBLIC_URL: ${AZURE_STORAGE_PUBLIC_URL:-http://localhost:${AZURITE_BLOB_PORT:-10000}/devstoreaccount1/media}
 
 services:
   # ---------------------------------------------------------------------------
