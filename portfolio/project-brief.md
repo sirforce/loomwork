@@ -1,7 +1,8 @@
 # Loomwork: project brief
 
-Measured 18 December 2026 on `main`, the day after Loomwork went live. This refreshes the 17 December brief
-after two security reviews and a day of hardening; section 11 lists what changed.
+Measured 18 December 2026 (evening) on `main`, the day after Loomwork went live. This refreshes the earlier
+18 December brief after the backup work and a rehearsal of the new-user path before the first package publish;
+section 11 lists what changed.
 
 ## 1. Summary
 
@@ -12,8 +13,9 @@ after two security reviews and a day of hardening; section 11 lists what changed
   its own development, staging and production environments.
 - **Version:** 0.1.0 (API, Admin UI, client libraries); no tagged releases yet
 - **Status:** open source and live. The server is AGPL-3.0 with a commercial license available; the client
-  libraries, starter kits and samples are MIT. The website and seven demo sites run on Railway. Packages are not
-  yet published to npm or NuGet.
+  libraries, starter kits and samples are MIT. The website and seven demo sites run on Railway. The npm packages
+  are ready under the `@loomwork-cms` scope and were rehearsed against a private registry; they are not yet
+  published to npm or NuGet.
 - **Tagline:** "Weave your content. Ship it anywhere."
 - **Links:**
   - Website: https://www.loomwork.link (itself built on Loomwork; `loomwork.link` redirects there)
@@ -128,6 +130,19 @@ an audit trail.
 **Back up and move content**
 - One package format for full backups, selective exports and single items, importable anywhere (merge, skip or
   replace, with a dry run); nightly backups to a private bucket; a sample-content gallery with a dry run
+- **Backups that can be trusted:** every backup has checksums per section and per media file, and can be verified
+  before anything is changed; a damaged backup is refused, or restored without its damaged parts on request
+- **Complete backups:** version history, schedules, settings and integrations as well as content. Orders, form
+  submissions and secrets are only ever written encrypted, with a password that is never stored; nightly backups
+  can include them too, encrypted so that only that password opens them
+- **Careful restore:** a preview first, the environment's name typed to confirm, and an automatic safety backup
+  kept seven days so a mistaken restore can be reversed
+- **Restore single items:** browse a backup by kind, search it, see which items differ from what is live, pick
+  any number and restore just those. Built for large sites: searched and paged on the server
+- **Into another environment, nothing crosses by accident:** webhooks arrive switched off, payment keys and
+  personal data stay behind unless chosen one at a time, orders come only as marked copies that nothing can act
+  on, and a webhook is not switched on while another environment still calls the same address
+- A payment provider cannot be switched on until it is confirmed to know that environment's webhook address
 
 **Not usable yet**
 - Version history and scheduling exist in the API but have no Admin UI yet. Approval workflows, preview links
@@ -137,16 +152,18 @@ an audit trail.
 
 | | |
 |---|---|
-| Code | About 298,000 lines in 1,954 files: TypeScript 229,521, CSS 21,941, JavaScript 19,607, C# 15,371, Astro 4,187, Vue 2,353, Svelte 2,329, SQL 1,709, Shell 627, Razor 504 |
-| Of which tests | 81,119 lines |
-| Tests run | **6,019 passed, 0 failed**, 18 Dec 2026, across 13 suites: API 1,412, Admin UI 1,275, Nuxt 629, SvelteKit 626, ASP.NET Core 517, Next.js 414, Astro 332, website 331, samples 256, MCP 77, scripts 65, forms 56, client 29. Another **203** tests run against a real PostgreSQL database and Redis |
+| Code | About 306,000 lines in 2,011 files: TypeScript 237,238, CSS 21,941, JavaScript 19,723, C# 15,371, Astro 4,187, Vue 2,353, Svelte 2,329, SQL 1,724, Shell 690, Razor 504 |
+| Of which tests | 84,147 lines |
+| Tests run | **6,222 passed, 0 failed**, 18 Dec 2026, across 15 suites: API 1,454, Admin UI 1,353, Nuxt 629, SvelteKit 626, ASP.NET Core 517, Next.js 414, Astro 332, website 331, samples 256, MCP 81, scripts 67, create-loomwork-site 62, forms 56, client 29, CLI 15; plus 282 tests against a real database and 7 Admin browser tests |
 | End-to-end | 9,720 browser checks per showcase run (Playwright, all eight sites and the Admin UI); last run 17 Dec, no failures |
-| Dependency audit | **0 critical and 0 high** advisories in production dependencies on 18 Dec (10 critical and 137 high on the morning of the 17th); a licence audit admits only permissive licences |
+| Dependency audit | **0 critical and 0 high** advisories in production dependencies on 18 Dec (10 critical and 137 high on the morning of the 17th), and in every starter kit installed on its own; a licence audit admits only permissive licences |
+| Image scan | Built images went from 1 critical and 37 high advisories each to **0 critical** and 3 high (operating-system fixes not yet published), 18 Dec |
+| New-user rehearsal | 5 starter kits x npm, pnpm and Yarn: all 13 combinations install, build, serve a page and pass their own tests, from a private registry, 18 Dec |
 | Live Lighthouse | Measured 17 Dec, not repeated since: accessibility, best practices and SEO 100 on all eight sites; desktop performance 99-100; mobile performance 87-100 |
-| Commits | 609, first commit 30 Jan 2026 |
+| Commits | 654, first commit 30 Jan 2026 |
 | Specifications | 50 implemented, 4 open |
 | Releases | None tagged (0.1.0) |
-| Documentation | 275 files, 47,492 lines (specs, developer guide, READMEs, runbooks, launch kit) |
+| Documentation | 277 files, 48,081 lines (specs, developer guide, READMEs, runbooks, launch kit) |
 
 Lines are physical lines in git-tracked files by extension, with dependency and build folders left out; the
 test counts are from actual runs on 18 December 2026, not a count of test functions.
@@ -244,6 +261,22 @@ Basis: `portfolio/process-learnings.md`, written while the showcase was reviewed
   - *A security fix can break the product.* A new cross-origin guard refused the Admin UI's own saves behind
     the proxy, and a tightened image policy hid the media library. Each was reported by using the live product
     and fixed within the hour.
+  - *Walk a stranger's first ten minutes before you publish.* With more than six thousand tests passing, a
+    rehearsal of the new-user path (packages published to a private registry, every starter kit scaffolded into
+    an empty folder and installed with three package managers, a fresh clone started with the one command in the
+    quick start) found eleven defects none of those tests could see. `npm install` failed in every JavaScript
+    kit; a new project's own tests failed; the first command in the quick start did not start the product; the
+    package name belonged to someone else. All fixed the same day, before anything was published. The full
+    account, with a table of what was found and why it had been invisible, is the last section of
+    `portfolio/process-learnings.md`.
+  - *A slow test is a finding.* The Admin UI rebuilt every page a moment after it loaded, losing anything typed
+    in that moment and loading everything twice. The browser tests found it; after the fix the same suite ran
+    in about 8 seconds instead of 2 minutes 24.
+  - *When two places hold the same list, one is wrong.* The payment setup page listed three events to subscribe
+    to and the server needed five. The page now shows the server's own list and a test compares them.
+  - *Verify the path, not the description of the path.* A deploy broke one Admin page for about twenty minutes
+    because the notes said database changes were applied automatically and they were not. They are now, proven
+    by a deploy that showed it.
   - *Ask where settings went, not only whether they were saved.* A report that one environment showed
     another's payment keys turned out to be the tenant switcher landing in Development. The audit log showed
     exactly which saves went where.
@@ -382,15 +415,36 @@ best current view of the demos.
 - **Housekeeping:** the repository went from 123 branches and 60 worktrees to `main` plus one working branch;
   GitHub Actions run only when started by hand.
 
+### Update, 18 December (evening): backups, and the rehearsal before publishing
+
+- **Backups and restore were rebuilt** (spec 064): checksums and Verify, complete backups, encrypted personal data
+  and secrets with a password that is never stored, a careful restore with a typed confirmation and a safety
+  backup, restoring single items from a large backup, and rules for what may cross into another environment.
+  See "Back up and move content" in section 3.
+- **A rehearsal of the new-user path before the first publish** found and fixed eleven defects that 6,222 passing
+  tests could not see. This is the most shareable story of the day: see the new entries in section 7 and the
+  last section of `portfolio/process-learnings.md`, which is written to be quoted (what was done, a table of
+  what it found and why nobody had noticed, what to take from it, and what went wrong on our side).
+- **Hardened images:** a scan of the built images led to removing the package manager from every running image;
+  critical advisories per image went from 1 to 0 and high from 37 to 3.
+- **Package names:** the npm scope is `@loomwork-cms` (the shorter name was taken by an unrelated project a month
+  earlier). Still not published; say "ready to publish", not "available on npm".
+- **Numbers:** code from about 298,000 to about 306,000 lines; tests run from 6,019 to 6,222; database tests
+  from 203 to 282; commits from 609 to 654.
+- **Fixed for people using the Admin UI:** dialogs now fit the window (the restore dialog's buttons had fallen
+  below the bottom of a laptop screen), and pages no longer reload themselves once after opening.
+
 ### Messages the numbers support
 
 Short, checkable claims for the project page or launch posts:
 
 - "Reviewed twice the day after launch; every finding fixed and deployed within a day."
-- "6,019 tests and 203 database tests pass; 9,720 browser checks per end-to-end run."
+- "6,222 tests and 282 database tests pass; 9,720 browser checks per end-to-end run."
+- "Before publishing, every starter kit was installed, built, run and tested from scratch with npm, pnpm and
+  Yarn: 13 combinations, all passing. The rehearsal found 11 defects that 6,222 passing tests could not."
 - "No critical or high advisories in production dependencies" (dated 18 December 2026; it will drift).
 - "Seven demo sites on five frameworks, plus the website, all running on the product."
-- "About 298,000 lines, 609 commits, 50 specifications implemented."
+- "About 306,000 lines, 654 commits, 50 specifications implemented."
 
 ## 12. Not for the public page
 
@@ -398,6 +452,11 @@ Short, checkable claims for the project page or launch posts:
   Keep it at that level: what kind of problem, that it was found and fixed, and what was learned. No request
   recipes, header names or step-by-step detail, and nothing from the private notes in `internal/`. One fix has
   not been watched on production yet (the signed audit actor needs someone to save something in the Admin UI).
+- **Packages:** not published yet. The npm organisation still has to be created and the publish run by Brent
+  (two-factor codes); the ASP.NET Core kit needs the .NET client on NuGet first. Don't write install commands
+  as if they work today.
+- **Backups and restore:** describe what the product does, not how environments are told apart or how the
+  encryption is keyed; that detail stays in the repository's docs.
 - **Workflow, scheduling, preview links and bulk operations** exist in the API only (spec 051); don't show them
   as working.
 - **Demo checkout** works on every demo store, in test mode only (see section 11). Never suggest real money can

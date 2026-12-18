@@ -113,3 +113,85 @@ no localhost run could, because they only appear behind a TLS-terminating proxy 
   An implementor can hold their own site to the bar the demos meet, on their own devices, before they deploy.
 - **The product is used to build itself.** www.loomwork.link runs on Loomwork. Its own Lighthouse and
   accessibility findings were fixed in the shared code, which improved every starter at the same time.
+
+## Before the first publish: walking a stranger's first ten minutes
+
+Written on 18 December 2026, the day after launch, before anything was published to a package registry.
+
+Every test passed: more than six thousand of them. The question that mattered was a different one: **what does a
+person who has never seen this project hit in their first ten minutes?** Nobody had walked that path. So it was
+walked, on purpose, with nothing assumed.
+
+### The rehearsal
+
+1. **Publish to a registry nobody else can see.** A private registry ran on the development machine. The five
+   packages were packed exactly as the public registry would receive them and published there. Publishing to the
+   real registry is permanent; a rehearsal costs nothing.
+2. **Do what the documentation says, in an empty folder.** Scaffold a site with each of the five starter kits.
+   Install it with npm, with pnpm and with Yarn. Build it. Start it and ask for a page. Run the tests it came with.
+   Thirteen combinations, each from nothing.
+3. **Clone the repository fresh and type the first command in the quick start.** Then sign in with what it prints,
+   make a key, import a sample site, and point a newly scaffolded site at it.
+4. **Use the tools the way a curious person does:** run them with `--help`, with no settings, with a wrong key,
+   against a server that is not there.
+5. **Look at what actually ships.** Lint the packed files, scan the built images, scan the whole public history
+   for secrets, audit each kit installed on its own.
+
+### What it found
+
+None of this was visible to the test suite. All of it was fixed the same day.
+
+| What a new user would have met | Why the project never noticed |
+|---|---|
+| `npm install` failed in every JavaScript kit | The repository uses pnpm. The test runner's version crashed the npm that ships with the current Node. |
+| A new project's own tests failed, a hundred at a time | The kits' tests read sample data that only exists in the repository. They were copied into projects where they could only fail. |
+| The first command in the quick start did not start the product | A setting passed as an empty value was rejected instead of being treated as not set. |
+| The quick start said "copy the read key". It cannot be copied | A key's value is shown once, when it is made. The author already had keys. |
+| The package name belonged to somebody else | The scope had been taken a month earlier by an unrelated project. Found before publishing, not after. |
+| TypeScript users on CommonJS got the wrong types | The packages shipped the right files and pointed at the wrong ones. |
+| One tool printed nothing for `--help` and waited forever | It was written for a program to start, not a person. |
+| One kit was vulnerable only outside the repository | The patched versions were pinned at the repository root, which a new project does not have. |
+| Each image carried 1 critical and 37 high advisories | Nearly all were inside a package manager that the running service never uses. Removing it left none critical. |
+| The payment setup page listed three events; the server needed five | The list lived in two places. The page was followed faithfully and the setup was incomplete. |
+| Typing in the first moment after a page loaded was thrown away | The admin rebuilt every page once, just after it loaded. It also loaded everything twice. |
+
+The last one came from the browser tests, and it came with a second signal: after the fix the same suite ran in
+8 seconds instead of 2 minutes 24. **A slow test is a finding.** The slowness had been the product, not the test.
+
+### What I would tell someone doing this
+
+- **Test the thing people get, not the place you built it.** A workspace quietly supplies what a stranger will not
+  have: pinned versions, links between packages, dependencies another package happened to install. The only way
+  to see the difference is to leave the workspace.
+- **Follow your own instructions literally.** Each time you need to know something that is not on the page, that
+  is a defect in the page. The author is the worst person to notice, and the cheapest one to send.
+- **Rehearse anything you cannot undo.** A private registry turned a permanent act into a repeatable one. It was
+  rebuilt three times that afternoon as fixes went in.
+- **Let every fix leave a check behind.** The kit audit now also proves npm can install each kit. A test reads the
+  one-command configuration and proves the server accepts every setting it passes empty. Another compares the
+  setup page's list with the server's. A new project is checked to contain no test that needs the repository.
+- **When two places hold the same list, one of them is wrong.** Derive one from the other, or compare them in a
+  test. Do not rely on remembering.
+- **Scan what you ship, not only what you depend on.** The dependency audit was clean while the images were not.
+- **Say what you did not verify.** Each report that day ended with what had not been tested in a browser. Several
+  of the defects above were found by going back to exactly those items.
+
+### What went wrong on my side, and what it taught
+
+- A deploy broke one admin page for about twenty minutes. The deployment notes said database changes were applied
+  automatically; they were not. **Verify the path, not the description of the path.** It is automatic now, and
+  proven by a deploy that showed it happening.
+- Building and scanning nine images at once stopped the container engine on the development machine, and took the
+  local demo stack with it. The remaining heavy steps ran one at a time.
+- A bulk rename touched four images whose embedded descriptions contained the old name. The sample tests caught
+  it; the images were restored and re-stamped properly.
+
+### The numbers from that afternoon
+
+- 5 kits, 3 package managers, 13 combinations: install, build, serve a page, pass their own tests.
+- 11 defects found on the new-user path and fixed; 0 found by the 6,222 tests that were already passing.
+- Images: from 1 critical and 37 high advisories each to 0 critical and 3 high (operating-system fixes not yet
+  published).
+- Public history scanned for secrets: 101 pattern matches, 0 real.
+- Browser suite: 2 minutes 24 seconds to 8 seconds, as a side effect of a fix.
+

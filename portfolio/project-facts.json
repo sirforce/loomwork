@@ -1,19 +1,19 @@
 {
   "repository": "cms",
-  "branch": "main",
-  "head": "fbac0ae",
+  "branch": "feat/launch-live-demos",
+  "head": "28090cf2",
   "uncommitted_changes": true,
   "measured_on": "2026-12-18",
-  "commits": 609,
+  "commits": 654,
   "first_commit": "2026-01-30",
   "last_commit": "2026-12-18",
   "active_days": 4,
   "code": {
     "TypeScript": {
-      "files": 1511,
-      "lines": 229521,
-      "test_files": 434,
-      "test_lines": 71575
+      "files": 1561,
+      "lines": 237238,
+      "test_files": 460,
+      "test_lines": 74579
     },
     "CSS": {
       "files": 26,
@@ -22,10 +22,10 @@
       "test_lines": 0
     },
     "JavaScript": {
-      "files": 116,
-      "lines": 19607,
-      "test_files": 18,
-      "test_lines": 3370
+      "files": 118,
+      "lines": 19723,
+      "test_files": 19,
+      "test_lines": 3394
     },
     "C#": {
       "files": 89,
@@ -40,14 +40,14 @@
       "test_lines": 0
     },
     "SQL": {
-      "files": 16,
-      "lines": 1709,
+      "files": 20,
+      "lines": 1724,
       "test_files": 0,
       "test_lines": 0
     },
     "Shell": {
-      "files": 12,
-      "lines": 627,
+      "files": 13,
+      "lines": 690,
       "test_files": 0,
       "test_lines": 0
     },
@@ -59,14 +59,14 @@
     }
   },
   "code_total": {
-    "files": 1849,
-    "lines": 292975,
-    "of_which_tests": 81119
+    "files": 1906,
+    "lines": 300886,
+    "of_which_tests": 84147
   },
   "tests": {
     "TypeScript": {
-      "files": 409,
-      "cases": 4448,
+      "files": 434,
+      "cases": 4651,
       "ui_files": 1,
       "ui_cases": 10
     },
@@ -77,19 +77,19 @@
       "ui_cases": 0
     },
     "JavaScript": {
-      "files": 17,
-      "cases": 223,
+      "files": 18,
+      "cases": 225,
       "ui_files": 0,
       "ui_cases": 0
     }
   },
   "tests_total": {
-    "unit_cases": 4945,
+    "unit_cases": 5150,
     "ui_cases": 10
   },
   "docs": {
-    "files": 275,
-    "lines": 47492
+    "files": 277,
+    "lines": 48081
   },
   "changelog": {
     "file": "CHANGELOG.md",
@@ -113,29 +113,6 @@
       "files": 9,
       "lines": 504
     }
-  },
-  "test_run": {
-    "date": "2026-12-18",
-    "passed": 6019,
-    "failed": 0,
-    "suites": {
-      "api": 1412,
-      "admin": 1275,
-      "nuxt": 629,
-      "sveltekit": 626,
-      "aspnetcore": 517,
-      "nextjs": 414,
-      "astro": 332,
-      "website": 331,
-      "samples": 256,
-      "mcp": 77,
-      "scripts": 65,
-      "forms": 56,
-      "client": 29
-    },
-    "database_tests": 203,
-    "e2e_checks_per_run": 9720,
-    "e2e_last_run": "2026-12-17"
   },
   "lighthouse_live": {
     "date": "2026-12-17",
@@ -177,16 +154,11 @@
     "measured_on": "2026-12-17",
     "note": "not measured again after 18 Dec changes"
   },
-  "specs": {
-    "implemented": 50,
-    "open": 4
-  },
   "platforms": [
     "Web (self-hosted server: Node.js, PostgreSQL, Redis/Valkey)",
     "Docker",
     "Railway"
   ],
-  "status": "Open source (AGPL-3.0 server, MIT clients/starters), live on Railway since 2026-12-17; packages not yet on npm/NuGet",
   "links": {
     "website": "https://www.loomwork.link",
     "source": "https://github.com/sirforce/loomwork",
@@ -205,25 +177,6 @@
     "portfolio_page": "https://brentferree.com/loomwork"
   },
   "videos": "marketing/videos/ (8 videos, 16:9/1:1/9:16, posters, captions)",
-  "dependency_audit": {
-    "date": "2026-12-18",
-    "scope": "production dependencies (pnpm audit --prod)",
-    "critical": 0,
-    "high": 0,
-    "moderate": 13,
-    "low": 2,
-    "before": {
-      "date": "2026-12-17",
-      "critical": 10,
-      "high": 137
-    }
-  },
-  "security_reviews": {
-    "count": 2,
-    "date": "2026-12-18",
-    "findings_open": 0,
-    "note": "all code findings fixed and deployed; details are private"
-  },
   "demo_checkout_test_mode": [
     "coffee",
     "travel",
@@ -233,5 +186,116 @@
     "dj",
     "launch",
     "www"
-  ]
+  ],
+  "test_run": {
+    "date": "2026-12-18",
+    "passed": 6222,
+    "failed": 0,
+    "suites": {
+      "api": 1454,
+      "admin": 1353,
+      "nuxt": 629,
+      "sveltekit": 626,
+      "aspnetcore": 517,
+      "nextjs": 414,
+      "astro": 332,
+      "website": 331,
+      "samples": 256,
+      "mcp": 81,
+      "scripts": 67,
+      "create_loomwork_site": 62,
+      "forms": 56,
+      "client": 29,
+      "cli": 15
+    },
+    "database_tests": 282,
+    "admin_browser_tests": 7,
+    "e2e_checks_per_run": 9720,
+    "e2e_last_run": "2026-12-17"
+  },
+  "specs": {
+    "implemented": 50,
+    "in_progress": [
+      "064 complete backups, verification and careful restore (built and live; kept open)"
+    ],
+    "open": 4
+  },
+  "status": "Open source (AGPL-3.0 server, MIT clients/starters), live on Railway since 2026-12-17; npm packages prepared under the @loomwork-cms scope and rehearsed against a private registry, not yet published; NuGet not yet published",
+  "dependency_audit": {
+    "date": "2026-12-18",
+    "scope": "production dependencies (pnpm audit --prod)",
+    "critical": 0,
+    "high": 0,
+    "moderate": 11,
+    "low": 2,
+    "before": {
+      "date": "2026-12-17",
+      "critical": 10,
+      "high": 137
+    },
+    "starter_kits_standalone": {
+      "date": "2026-12-18",
+      "critical": 0,
+      "high": 0,
+      "moderate": 3,
+      "note": "each kit installed on its own, without the repository pins; the 3 moderate are one advisory reached through Astro"
+    }
+  },
+  "security_reviews": {
+    "count": 2,
+    "date": "2026-12-18",
+    "findings_open": 0,
+    "note": "all code findings fixed and deployed; details are private"
+  },
+  "image_scan": {
+    "date": "2026-12-18",
+    "tool": "Trivy",
+    "before": {
+      "critical_per_node_image": 1,
+      "high_per_node_image": 37
+    },
+    "after": {
+      "critical": 0,
+      "high_per_node_image": 3,
+      "note": "what remains is operating-system packages whose fixes are not published yet"
+    }
+  },
+  "secret_scan": {
+    "date": "2026-12-18",
+    "tool": "gitleaks",
+    "scope": "full history of the public repository",
+    "real_secrets_found": 0
+  },
+  "pre_publish_rehearsal": {
+    "date": "2026-12-18",
+    "kits": 5,
+    "package_managers": [
+      "npm",
+      "pnpm",
+      "Yarn"
+    ],
+    "combinations_passing": 13,
+    "steps": [
+      "scaffold",
+      "install",
+      "build",
+      "serve a page",
+      "run the project's own tests"
+    ],
+    "defects_found_and_fixed": 11
+  },
+  "packages": {
+    "npm_scope": "@loomwork-cms",
+    "npm": [
+      "@loomwork-cms/client",
+      "@loomwork-cms/forms",
+      "@loomwork-cms/mcp",
+      "@loomwork-cms/cli",
+      "create-loomwork-site"
+    ],
+    "nuget": [
+      "Loomwork.Client"
+    ],
+    "published": false
+  }
 }
