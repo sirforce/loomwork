@@ -72,6 +72,17 @@ export function transformPackageJson(text: string, options: { name: string; vers
     if (pkg[key]) pkg[key] = rewriteWorkspaceDeps(pkg[key] as Record<string, string>, options.versions);
   }
   if (pkg.scripts) pkg.scripts = stripRepoScripts(pkg.scripts as Record<string, string>);
+
+  // Patched versions of packages a starter's dependencies bring in. Inside the repository the root package pins
+  // them; a project made from the starter has no such root, so the pins travel with it, for every package manager.
+  const patched = (pkg.loomwork as { overrides?: Record<string, string> } | undefined)?.overrides;
+  delete pkg.loomwork;
+  if (patched && Object.keys(patched).length) {
+    const byName = Object.fromEntries(Object.entries(patched).map(([selector, version]) => [selector.replace(/(?!^)@[^@/]*$/, ''), version]));
+    pkg.overrides = { ...(pkg.overrides as Record<string, string> | undefined), ...byName };
+    pkg.resolutions = { ...(pkg.resolutions as Record<string, string> | undefined), ...byName };
+    pkg.pnpm = { ...(pkg.pnpm as Json | undefined), overrides: { ...((pkg.pnpm as { overrides?: Record<string, string> } | undefined)?.overrides), ...patched } };
+  }
   return JSON.stringify(pkg, null, 2) + '\n';
 }
 

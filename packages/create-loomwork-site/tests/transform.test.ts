@@ -26,6 +26,24 @@ describe('dependency rewriting', () => {
     expect(() => rewriteWorkspaceDeps({ '@loomwork/unknown': 'workspace:*' }, versions)).toThrow(/@loomwork\/unknown/);
   });
 
+  it('turns a starter\'s patched versions into overrides the new project\'s package manager applies', () => {
+    // Inside the repository the root pins these; a project made from a starter has no such root
+    const pkg = JSON.parse(
+      transformPackageJson(
+        JSON.stringify({ name: '@loomwork/starter-nuxt', dependencies: { nuxt: '^4.0.0' }, loomwork: { overrides: { 'tar@<8.0.2': '^8.0.2', 'minimatch@>=7.0.0 <11.0.1': '^11.0.1' } } }),
+        { name: 'my-site', versions }
+      )
+    );
+    expect(pkg.pnpm.overrides).toEqual({ 'tar@<8.0.2': '^8.0.2', 'minimatch@>=7.0.0 <11.0.1': '^11.0.1' });
+    // npm and Yarn take a plain name
+    expect(pkg.overrides).toEqual({ tar: '^8.0.2', minimatch: '^11.0.1' });
+    expect(pkg.resolutions).toEqual({ tar: '^8.0.2', minimatch: '^11.0.1' });
+    expect(pkg).not.toHaveProperty('loomwork');
+    // A starter with nothing to patch gets no such fields
+    const plain = JSON.parse(transformPackageJson(JSON.stringify({ name: 'x', dependencies: {} }), { name: 'my-site', versions }));
+    for (const key of ['overrides', 'pnpm', 'resolutions', 'loomwork']) expect(plain).not.toHaveProperty(key);
+  });
+
   it('rewrites dependencies and devDependencies, renames the package and drops repo-only scripts', () => {
     const pkg = JSON.parse(
       transformPackageJson(
