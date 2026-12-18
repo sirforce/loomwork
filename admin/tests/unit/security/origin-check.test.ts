@@ -40,3 +40,33 @@ describe('allowMutatingApiRequest', () => {
     expect(allowMutatingApiRequest(req({ method: 'GET', origin: 'https://evil.example' }))).toEqual({ ok: true });
   });
 });
+
+describe('allowMutatingApiRequest behind a proxy', () => {
+  // Behind a TLS-terminating proxy the server sees its internal address (http://0.0.0.0:8080), not the public one
+  const proxied = (origin: string, extra: Record<string, string> = {}) => {
+    const headers = new Headers({ origin, 'content-type': 'application/json', ...extra });
+    return { method: 'POST', nextUrl: { origin: 'http://0.0.0.0:8080', pathname: '/api/cms/admin/forms/' }, headers };
+  };
+  const env = { NEXT_PUBLIC_APP_URL: 'https://cms.example.com' };
+
+  it('allows the configured public origin', () => {
+    expect(allowMutatingApiRequest(proxied('https://cms.example.com'), env)).toEqual({ ok: true });
+    expect(allowMutatingApiRequest(proxied('https://cms.example.com'), { BETTER_AUTH_URL: 'https://cms.example.com/' })).toEqual({ ok: true });
+    expect(allowMutatingApiRequest(proxied('https://cms.example.com'), { ADMIN_PUBLIC_URL: 'https://cms.example.com' })).toEqual({ ok: true });
+  });
+
+  it('still refuses other origins, sibling subdomains included', () => {
+    expect(allowMutatingApiRequest(proxied('https://evil.example'), env)).toMatchObject({ ok: false, status: 403 });
+    expect(allowMutatingApiRequest(proxied('https://coffee.example.com'), env)).toMatchObject({ ok: false, status: 403 });
+    expect(allowMutatingApiRequest(proxied('http://cms.example.com'), env)).toMatchObject({ ok: false, status: 403 });
+  });
+
+  it('does not trust forwarded headers a caller could send', () => {
+    const r = proxied('https://evil.example', { 'x-forwarded-host': 'evil.example', 'x-forwarded-proto': 'https', host: 'evil.example' });
+    expect(allowMutatingApiRequest(r, env)).toMatchObject({ ok: false, status: 403 });
+  });
+
+  it('refuses when no public origin is configured and the origins differ', () => {
+    expect(allowMutatingApiRequest(proxied('https://cms.example.com'), {})).toMatchObject({ ok: false, status: 403 });
+  });
+});

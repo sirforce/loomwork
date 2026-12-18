@@ -89,6 +89,7 @@ When implementing specifications:
 
 
 #### Launch follow-ups
+- Admin: the cross-origin guard on `/api/*` also accepts the configured public address (`NEXT_PUBLIC_APP_URL`, `BETTER_AUTH_URL`, `ADMIN_PUBLIC_URL`). Behind a TLS-terminating proxy the server sees its internal address, so every save was refused with "Cross-origin request refused".
 - SvelteKit starter: `sanitize-html` is a devDependency, so adapter-node bundles it into the server; the Docker image (which carries no `node_modules`) crashed at start with it under `dependencies`.
 - Railway runbook: two proxy hops, `TRUST_PROXY=2` on the API and `LOOMWORK_TRUSTED_PROXY_HOPS=2` on the sites (measured; with 1 the audit log recorded a Railway proxy address for every caller).
 - Admin: the form entry view puts `'use client'` before its imports again (the production build refused the file).

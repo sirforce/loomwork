@@ -2,6 +2,10 @@
  * Cross-origin guard for custom Admin API routes. BetterAuth already checks Origin on /api/auth/*.
  * SameSite=Lax alone still sends cookies from sibling subdomains of the same registrable domain.
  *
+ * Behind a TLS-terminating proxy the server sees its internal address, so the Origin is also accepted when it
+ * equals the configured public address (NEXT_PUBLIC_APP_URL, BETTER_AUTH_URL or ADMIN_PUBLIC_URL). Forwarded
+ * headers are not consulted: a caller can send them.
+ *
  * Mutating methods need a same-origin Origin (or Sec-Fetch-Site: same-origin / none for same-tab
  * navigations and non-browser clients), and a JSON Content-Type when a body is expected.
  */
@@ -11,12 +15,35 @@ export function isAuthApiPath(pathname: string): boolean {
   return pathname === '/api/auth' || pathname.startsWith('/api/auth/');
 }
 
+type OriginEnv = Record<string, string | undefined>;
+
+/** Origins of the Admin UI's configured public addresses. */
+function publicOrigins(env: OriginEnv): string[] {
+  const out: string[] = [];
+  for (const value of [env.NEXT_PUBLIC_APP_URL, env.BETTER_AUTH_URL, env.ADMIN_PUBLIC_URL]) {
+    if (!value) continue;
+    try {
+      out.push(new URL(value).origin);
+    } catch {
+      // not a URL: ignore
+    }
+  }
+  return out;
+}
+
 /** Whether a mutating /api request (outside BetterAuth) may proceed. */
-export function allowMutatingApiRequest(request: {
-  method: string;
-  nextUrl: { origin: string; pathname: string };
-  headers: Headers;
-}): { ok: true } | { ok: false; status: number; error: string } {
+export function allowMutatingApiRequest(
+  request: {
+    method: string;
+    nextUrl: { origin: string; pathname: string };
+    headers: Headers;
+  },
+  env: OriginEnv = {
+    NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
+    BETTER_AUTH_URL: process.env.BETTER_AUTH_URL,
+    ADMIN_PUBLIC_URL: process.env.ADMIN_PUBLIC_URL,
+  }
+): { ok: true } | { ok: false; status: number; error: string } {
   const method = request.method.toUpperCase();
   if (!MUTATING.has(method)) return { ok: true };
   if (!request.nextUrl.pathname.startsWith('/api/')) return { ok: true };
@@ -32,7 +59,7 @@ export function allowMutatingApiRequest(request: {
     } catch {
       return { ok: false, status: 403, error: 'Invalid Origin' };
     }
-    if (requestOrigin !== request.nextUrl.origin) {
+    if (requestOrigin !== request.nextUrl.origin && !publicOrigins(env).includes(requestOrigin)) {
       return { ok: false, status: 403, error: 'Cross-origin request refused' };
     }
   } else if (fetchSite && fetchSite !== 'same-origin' && fetchSite !== 'none') {
