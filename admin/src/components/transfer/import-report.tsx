@@ -34,8 +34,8 @@ export function ImportReportView({ report }: { report: ImportReport }) {
     <div className="space-y-3 text-sm">
       <p className="text-muted-foreground">
         {report.dry_run ? 'Preview: nothing has been changed yet.' : 'Done.'} Mode: <strong>{report.mode.replace('_', ' ')}</strong>
-        {report.relation === 'other' && (report.sections?.length ?? 0) > 0 && (
-          <span data-testid="relation"> · This package comes from another environment, so nothing that belongs to that environment alone is carried over.</span>
+        {(report.relation === 'other' || report.relation === 'tenant') && (report.sections?.length ?? 0) > 0 && (
+          <span data-testid="relation"> · This package comes from another environment, so nothing that belongs to that environment alone is carried over{report.opted?.length ? `, except the ${report.opted.length} ${report.opted.length === 1 ? 'thing' : 'things'} you chose` : ''}.</span>
         )}
       </p>
       {report.safety_backup && (

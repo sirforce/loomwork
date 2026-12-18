@@ -16,6 +16,14 @@ function key(env: NodeJS.ProcessEnv = process.env): Buffer {
   return createHash('sha256').update(secret).digest();
 }
 
+/**
+ * A name for this installation that is the same wherever its key is the same, and gives nothing of the key away.
+ * A backup carries it (spec 064 §7.4): keys sealed elsewhere cannot be opened here.
+ */
+export function installationFingerprint(env?: NodeJS.ProcessEnv): string {
+  return createHash('sha256').update('loomwork-installation:').update(key(env)).digest('hex').slice(0, 16);
+}
+
 export function seal(plaintext: string, env?: NodeJS.ProcessEnv): string {
   const iv = randomBytes(12);
   const cipher = createCipheriv('aes-256-gcm', key(env), iv);

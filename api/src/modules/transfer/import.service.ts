@@ -30,6 +30,8 @@ import {
 import { verifyPackage } from './manifest.js';
 import { restoreCompleteSections } from './complete.js';
 import { decryptSections } from './package-crypto.js';
+import { crossEnvironmentOptions, parseOptIn } from './cross-environment.js';
+import { installationFingerprint } from '../commerce/secret-box.js';
 
 export interface ImportOptions {
   mode?: ImportMode | undefined;
@@ -44,6 +46,11 @@ export interface ImportOptions {
    * rest is imported. Used to derive the key, then dropped: never stored, logged or returned.
    */
   password?: string | undefined;
+  /**
+   * Spec 064 §7.3: what to carry over from another environment of the same tenant, one item at a time (see
+   * cross-environment.ts). Only a Replace restore from a sibling environment uses it.
+   */
+  optIn?: unknown;
   /** update_media only: text replacements applied in place to all content (see update-media.service.ts) */
   replaceText?: Array<{ from: string; to: string }> | undefined;
 }
@@ -193,6 +200,8 @@ export async function importPackage(
   validatePackage(input);
   const mode: ImportMode = options.mode ?? 'merge';
   const dryRun = options.dryRun === true;
+  // Choices that are not choices are refused before anything is read or written
+  const optIn = parseOptIn(options.optIn);
   // Spec 064: check the package against its manifest before anything is read from it
   const { pkg: checked, verification, warnings: damageWarnings } = checkedPackage(input, options.allowDamaged === true);
   input = checked;
@@ -230,9 +239,14 @@ export async function importPackage(
     ...Object.fromEntries(CONTENT_KINDS.map((k) => [k, input[k] ?? []])),
   } as LoomworkPackage;
 
-  const target = await prisma.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { slug: true } });
+  const target = await prisma.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { slug: true, tenantExternalId: true } });
   const sameEnvironment = pkg.source?.slug === target.slug;
-  report.relation = sameEnvironment ? 'same' : 'other';
+  // A sibling: another environment of the same tenant, backed up on this installation (spec 064 §7.3). Anything
+  // else is another tenant or installation (§7.4), where nothing that belongs to the source can be asked for.
+  const from = input.manifest?.source;
+  const sibling = !sameEnvironment && !!from?.tenant_id && from.tenant_id === target.tenantExternalId && from.installation === installationFingerprint();
+  report.relation = sameEnvironment ? 'same' : sibling ? 'tenant' : 'other';
+  if (sibling && mode === 'replace') report.options = crossEnvironmentOptions(input, sensitive, encryptedNames);
 
   // --- Media files (outside the transaction: storage is not transactional) -------
   const urlMap = new Map<string, string>();
@@ -548,7 +562,7 @@ export async function importPackage(
       tx,
       organizationId,
       { ...withoutHistory, ...(history && content.history && { history: content.history }) },
-      { mode, same: sameEnvironment, replacing, refMaps, encrypted: encryptedNames, sensitive },
+      { mode, same: sameEnvironment, sibling, optIn, replacing, refMaps, encrypted: encryptedNames, sensitive },
       report
     );
   };

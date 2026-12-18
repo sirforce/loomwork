@@ -214,7 +214,7 @@ export function OrdersList() {
                     <div className="flex flex-wrap gap-1">
                       <OrderStatusBadge status={o.status} />
                       <FulfillmentBadge status={o.fulfillmentStatus} />
-                      {o.testMode && <TestBadge />}
+                      {o.imported ? <TestBadge label="Imported copy" /> : o.testMode && <TestBadge />}
                     </div>
                   </TableCell>
                   <TableCell className="hidden align-top md:table-cell">{providerName(o.provider)}</TableCell>

@@ -90,6 +90,8 @@ export interface OrderSummary {
   name: string | null;
   itemCount: number;
   testMode: boolean;
+  /** Copied from another environment by a restore (spec 064 §7.3): a record only, nothing can act on it */
+  imported?: boolean;
   createdAt: string;
   updatedAt: string | null;
 }

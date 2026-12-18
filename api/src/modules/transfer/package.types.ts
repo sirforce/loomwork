@@ -6,6 +6,7 @@
 import type { SeoFields, SiteSettings } from '../seo/seo.types.js';
 
 import type { EncryptedSection, PackageEncryption } from './package-crypto.js';
+import type { CrossEnvironmentOptions } from './cross-environment.js';
 
 export const PACKAGE_FORMAT = 'loomwork-package';
 /** Version 1 is the plain content package (spec 050). Version 2 adds a manifest with checksums (spec 064). */
@@ -115,7 +116,8 @@ export interface ManifestSection {
 /** What a version 2 package says about itself, so it can be verified before anything is changed (spec 064 §4). */
 export interface PackageManifest {
   created_at: string;
-  source: { name: string; slug: string; environment_id?: string | null };
+  /** `installation` and `tenant_id` (spec 064 §7.3, §7.4) tell a sibling environment from another tenant's or installation's */
+  source: { name: string; slug: string; environment_id?: string | null; tenant_id?: string | null; installation?: string };
   /** Keyed by content kind, plus `site` when the package has site settings */
   sections: Record<string, ManifestSection>;
   /** Files that are in the package (inline media), by their bytes */
@@ -234,7 +236,8 @@ export interface PackageIntegrations {
 }
 
 /** Where a package comes from, seen from the environment it is restored into (spec 064 §7.2 to 7.4). */
-export type SourceRelation = 'same' | 'other';
+/** `tenant`: another environment of the same tenant on this installation. `other`: another tenant or installation. */
+export type SourceRelation = 'same' | 'tenant' | 'other';
 
 export interface SectionOutcome {
   name: ExtraSection | (typeof ENCRYPTED_SECTIONS)[number];
@@ -295,6 +298,10 @@ export interface ImportReport {
   to_finish?: string[];
   /** Spec 064 §5: the package has encrypted sections and no password was given; the hint is the person's own */
   encryption?: { hint: string | null; sections: string[] };
+  /** Spec 064 §7.3: what can be carried over from a sibling environment when asked for, one item at a time */
+  options?: CrossEnvironmentOptions;
+  /** Spec 064 §7.3: what was carried over because it was asked for */
+  opted?: string[];
   /** Spec 064 §7.5: how many items were picked, when only picked items were restored */
   picked?: number;
   /** Spec 064 §7.1: the backup of the target made just before a Replace restore */

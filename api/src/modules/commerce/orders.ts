@@ -12,6 +12,12 @@ import type { WebhookEventString } from '../webhooks/webhooks.types.js';
 import { csvCell } from '../forms/csv.js';
 import { PRODUCTS_KEY } from './catalog-template.js';
 
+/** An order copied in from another environment by a restore (spec 064 §7.3). */
+export const isImportedOrder = (order: { providerData?: unknown }): boolean => {
+  const d = order.providerData;
+  return typeof d === 'object' && d !== null && !Array.isArray(d) && (d as Record<string, unknown>).imported === true;
+};
+
 export type OrderStatus = 'pending' | 'paid' | 'failed' | 'canceled' | 'refunded';
 export const ORDER_STATUSES: OrderStatus[] = ['pending', 'paid', 'failed', 'canceled', 'refunded'];
 export const FULFILLMENT_STATUSES = ['unfulfilled', 'fulfilled', 'returned'] as const;
@@ -55,6 +61,8 @@ const webhooks = new WebhooksService();
 export function orderPayload(order: Order) {
   return {
     id: order.id,
+    /** Copied from another environment by a restore (spec 064 §7.3): a record, nothing can act on it */
+    imported: isImportedOrder(order),
     status: order.status,
     fulfillment_status: order.fulfillmentStatus,
     provider: order.provider,
@@ -73,6 +81,7 @@ export function orderPayload(order: Order) {
 
 /** Queue an order webhook; never fails the caller and never waits long for the queue. */
 export async function emitOrderWebhook(order: Order, event: WebhookEventString): Promise<void> {
+  if (isImportedOrder(order)) return;
   let timer: NodeJS.Timeout | undefined;
   try {
     await Promise.race([
@@ -165,6 +174,8 @@ export async function transitionOrder(orderId: string, to: OrderStatus, actor: s
     const [locked] = await tx.$queryRaw<Array<{ status: string }>>`SELECT status FROM "Order" WHERE id = ${orderId} FOR UPDATE`;
     if (!locked || !canTransition(locked.status, to)) return null;
     const current = await tx.order.findUniqueOrThrow({ where: { id: orderId } });
+    // A copy made by a restore from another environment (spec 064 §7.3) is a record, not a transaction
+    if (isImportedOrder(current)) return null;
     const order = await tx.order.update({
       where: { id: orderId },
       data: {
@@ -335,6 +346,8 @@ export function formatOrder(order: Order, ctx: FormatContext = {}) {
   const lines = (Array.isArray(order.lines) ? order.lines : []) as unknown as OrderLine[];
   return {
     id: order.id,
+    /** Copied from another environment by a restore (spec 064 §7.3): a record, nothing can act on it */
+    imported: isImportedOrder(order),
     status: order.status,
     fulfillment_status: order.fulfillmentStatus,
     provider: order.provider,
@@ -442,6 +455,9 @@ export async function updateOrder(organizationId: string, id: string, body: unkn
   const input = r.data;
   const data: Prisma.OrderUpdateInput = {};
   const events: Array<{ type: string; data: Record<string, unknown> }> = [];
+  if (input.fulfillment_status && input.fulfillment_status !== order.fulfillmentStatus && isImportedOrder(order)) {
+    throw ApiError.validationError({ fulfillment_status: ['This order was copied from another environment by a restore. It is a record only: it cannot be fulfilled, refunded or changed.'] });
+  }
   if (input.fulfillment_status && input.fulfillment_status !== order.fulfillmentStatus) {
     data.fulfillmentStatus = input.fulfillment_status;
     events.push({ type: 'fulfillment_changed', data: { from: order.fulfillmentStatus, to: input.fulfillment_status } });

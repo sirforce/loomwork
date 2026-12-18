@@ -10,6 +10,7 @@ import type { LoomworkPackage, ImportReport, VerifyReport } from './package.type
 import { verifyPackage } from './manifest.js';
 import '../../shared/audit/request-augment.js';
 import { MAX_PICK, PICKABLE_KINDS, packageContents } from './contents.js';
+import { rememberTenant } from './tenant-link.js';
 
 /** Audit metadata for imports and restores (spec 056): counts only. */
 function reportCounts(report: ImportReport | undefined): Record<string, unknown> {
@@ -68,6 +69,12 @@ const importOptions = z.object({
   safety_backup: z.boolean().optional(),
   /** Spec 064 §5: the password of a package with encrypted sections; without it they are skipped */
   password: z.string().max(1024).optional(),
+  /**
+   * Spec 064 §7.3: what to carry over from another environment of the same tenant, one item at a time:
+   * `webhooks` (by id: `active`, `secret`), `provider_keys` (provider -> fields), `orders: "marked_copy"`,
+   * `form_submissions`. The preview's `options` lists what can be chosen.
+   */
+  opt_in: z.record(z.string(), z.unknown()).optional(),
   /** Spec 064 §7.5: restore only these items (selectors from the contents listing), with what they need */
   items: z.array(z.string().min(1).max(600)).max(MAX_PICK).optional(),
 });
@@ -93,6 +100,7 @@ const restoreMeta = (report: ImportReport, pkg?: LoomworkPackage) => ({
   ...(report.to_finish?.length && { to_finish: report.to_finish.length }),
   ...(report.safety_backup && { safety_backup: report.safety_backup.id }),
   ...(report.picked !== undefined && { picked: report.picked }),
+  ...(report.opted?.length && { opted: report.opted }),
   ...(report.encryption && { encrypted_sections_skipped: report.encryption.sections }),
 });
 
@@ -113,7 +121,9 @@ function parse<T>(schema: z.ZodType<T>, body: unknown): T {
   return result.data;
 }
 
-const writeAccess = adminAuth(['OWNER', 'ADMIN']);
+// The Admin UI vouches for the environment's tenant on these routes (spec 064 §7.3); it is remembered once known
+const access = adminAuth(['OWNER', 'ADMIN']);
+const writeAccess = Array.isArray(access) ? [...access, rememberTenant] : [access, rememberTenant];
 const filename = (slug: string, kind: string) =>
   `loomwork-${slug}-${kind}-${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
 
@@ -141,6 +151,7 @@ export async function transferRoutes(fastify: FastifyInstance): Promise<void> {
         safetyBackup: body.safety_backup,
         password: body.password,
         items: body.items,
+        optIn: body.opt_in,
         ...(body.replace_text && { replaceText: body.replace_text }),
       }, source);
       request.auditContext = { metadata: { ...reportCounts(report), ...restoreMeta(report, pkg), ...damageMeta(report.verification, body.allow_damaged), fields: ['package'] } };
@@ -188,7 +199,7 @@ export async function transferRoutes(fastify: FastifyInstance): Promise<void> {
       const { date } = request.params;
       if (!isValidNightlyDate(date)) throw ApiError.validationError({ date: ['Expected a date as YYYY-MM-DD'] });
       const body = parse(importOptions, request.body);
-      const report = await restoreNightlyBackup(request.user!.organizationId, date, { mode: body.mode, dryRun: body.dry_run, allowDamaged: body.allow_damaged, safetyBackup: body.safety_backup, password: body.password, items: body.items });
+      const report = await restoreNightlyBackup(request.user!.organizationId, date, { mode: body.mode, dryRun: body.dry_run, allowDamaged: body.allow_damaged, safetyBackup: body.safety_backup, password: body.password, items: body.items, optIn: body.opt_in });
       request.auditContext = { metadata: { ...reportCounts(report), ...restoreMeta(report), ...damageMeta(report.verification, body.allow_damaged) } };
       return { data: report };
     });
@@ -209,7 +220,7 @@ export async function transferRoutes(fastify: FastifyInstance): Promise<void> {
   fastify.post<{ Params: { id: string } }>('/backups/:id/restore/', { preHandler: writeAccess, schema: { tags: ['Admin Transfer'], summary: 'Restore a backup' } },
     async (request) => {
       const body = parse(importOptions, request.body);
-      const report = await restoreBackup(request.user!.organizationId, request.params.id, { mode: body.mode, dryRun: body.dry_run, allowDamaged: body.allow_damaged, safetyBackup: body.safety_backup, password: body.password, items: body.items });
+      const report = await restoreBackup(request.user!.organizationId, request.params.id, { mode: body.mode, dryRun: body.dry_run, allowDamaged: body.allow_damaged, safetyBackup: body.safety_backup, password: body.password, items: body.items, optIn: body.opt_in });
       request.auditContext = { metadata: { ...reportCounts(report), ...restoreMeta(report), ...damageMeta(report.verification, body.allow_damaged) } };
       return { data: report };
     });

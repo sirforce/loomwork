@@ -23,6 +23,7 @@ model Organization {
   settings              Json     @default("{}") // Locales, default locale, etc.
   collectionItemCounter Int      @default(0) // Counter for numeric IDs
   auditRetention        String   @default("forever") // Spec 056: 30d, 60d, 90d, 180d, 365d, 730d or forever
+  tenantExternalId      String? // Admin UI tenant id (spec 064 §7.3): tells a sibling environment from another tenant's
   backupKey             Json? // Spec 064 §8: public key, salt and hint of the backup password. Never the password.
   createdAt             DateTime @default(now())
   updatedAt             DateTime @updatedAt
@@ -53,6 +54,8 @@ model Organization {
   commerceCredentials CommerceCredential[]
 
   @@index([slug])
+
+  @@index([tenantExternalId])
 }
 
 model User {

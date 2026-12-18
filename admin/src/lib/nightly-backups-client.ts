@@ -2,7 +2,7 @@
  * Browser client for nightly backups (spec 058 §5), through the Admin's
  * tenant/environment routes (owners and super admins only).
  */
-import { contentsQueryString, type ContentsQuery, type ContentsResult, type ImportMode, type ImportReport, type VerifyReport } from '@/lib/transfer-client';
+import { contentsQueryString, type ContentsQuery, type ContentsResult, type ImportMode, type ImportReport, type OptIn, type VerifyReport } from '@/lib/transfer-client';
 
 export interface NightlyBackup {
   key: string;
@@ -34,12 +34,12 @@ export async function restoreNightlyBackup(
   tenantId: string,
   environmentId: string,
   date: string,
-  options: { dryRun?: boolean; mode?: ImportMode; items?: string[]; password?: string } = {}
+  options: { dryRun?: boolean; mode?: ImportMode; items?: string[]; password?: string; optIn?: OptIn } = {}
 ): Promise<ImportReport> {
   const res = await fetch(`${base(tenantId, environmentId)}/${encodeURIComponent(date)}/restore`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ dryRun: options.dryRun === true, ...(options.mode && { mode: options.mode }), ...(options.items && { items: options.items }), ...(options.password && { password: options.password }) }),
+    body: JSON.stringify({ dryRun: options.dryRun === true, ...(options.mode && { mode: options.mode }), ...(options.items && { items: options.items }), ...(options.password && { password: options.password }), ...(options.optIn && { optIn: options.optIn }) }),
   });
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw errorOf(body, res.status);

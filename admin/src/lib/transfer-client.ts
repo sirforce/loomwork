@@ -19,6 +19,23 @@ export interface VerifyReport {
   damaged: string[];
 }
 
+/** Spec 064 §7.3: what a preview offers when a backup comes from another environment of the same tenant. */
+export interface CrossEnvironmentOptions {
+  needs_password: boolean;
+  webhooks: Array<{ id: string; name: string; url: string; was_active: boolean; has_secret: boolean; secret_in_backup: boolean }>;
+  provider_keys: Array<{ provider: string; mode: string; live: boolean; fields: Array<{ field: string; hint: string }>; never: string[]; blocked: string | null }>;
+  orders: { count: number } | null;
+  form_submissions: { count: number } | null;
+}
+
+/** The choices, one item at a time. Nothing is carried over that is not in here. */
+export interface OptIn {
+  webhooks?: Record<string, { active?: boolean; secret?: boolean }>;
+  provider_keys?: Record<string, string[]>;
+  orders?: 'marked_copy';
+  form_submissions?: boolean;
+}
+
 /** A package that does not match its checksums: nothing was changed. Carries what is damaged. */
 export class PackageDamagedError extends Error {
   constructor(message: string, public readonly verification: VerifyReport) {
@@ -32,8 +49,12 @@ export interface ImportReport {
   mode: ImportMode;
   /** Present when the package was checked against its manifest */
   verification?: VerifyReport;
-  /** `same`: the package was made in this environment (spec 064 §7) */
-  relation?: 'same' | 'other';
+  /** `same`: made in this environment. `tenant`: another environment of this tenant. `other`: another tenant or installation. */
+  relation?: 'same' | 'tenant' | 'other';
+  /** What can be carried over from a sibling environment when chosen (spec 064 §7.3) */
+  options?: CrossEnvironmentOptions;
+  /** What was carried over because it was chosen */
+  opted?: string[];
   /** What happened to the sections only a backup has */
   sections?: Array<{ name: string; outcome: 'restored' | 'skipped'; detail: string }>;
   /** What a person still has to do by hand */
@@ -102,12 +123,12 @@ export function exportContent(options: { items?: string[]; includeMedia?: 'inlin
 }
 
 /** `allowDamaged`: leave out every damaged section and file, and import the rest (spec 064). */
-export async function previewImport(pkg: LoomworkPackage, mode: ImportMode, allowDamaged = false, password = ''): Promise<ImportReport> {
-  return (await post<{ data: ImportReport }>('/import/', { package: pkg, mode, dry_run: true, ...(allowDamaged && { allow_damaged: true }), ...(password && { password }) })).data;
+export async function previewImport(pkg: LoomworkPackage, mode: ImportMode, allowDamaged = false, password = '', optIn?: OptIn): Promise<ImportReport> {
+  return (await post<{ data: ImportReport }>('/import/', { package: pkg, mode, dry_run: true, ...(allowDamaged && { allow_damaged: true }), ...(password && { password }), ...(optIn && { opt_in: optIn }) })).data;
 }
 
-export async function runImport(pkg: LoomworkPackage, mode: ImportMode, allowDamaged = false, password = ''): Promise<ImportReport> {
-  return (await post<{ data: ImportReport }>('/import/', { package: pkg, mode, dry_run: false, ...(allowDamaged && { allow_damaged: true }), ...(password && { password }) })).data;
+export async function runImport(pkg: LoomworkPackage, mode: ImportMode, allowDamaged = false, password = '', optIn?: OptIn): Promise<ImportReport> {
+  return (await post<{ data: ImportReport }>('/import/', { package: pkg, mode, dry_run: false, ...(allowDamaged && { allow_damaged: true }), ...(password && { password }), ...(optIn && { opt_in: optIn }) })).data;
 }
 
 /** Check a package file against its manifest. Changes nothing. */
@@ -141,7 +162,7 @@ export async function createBackup(options: {
   ).data;
 }
 
-export async function restoreBackup(id: string, options: { mode?: ImportMode; dryRun?: boolean; allowDamaged?: boolean; password?: string; items?: string[] }): Promise<ImportReport> {
+export async function restoreBackup(id: string, options: { mode?: ImportMode; dryRun?: boolean; allowDamaged?: boolean; password?: string; items?: string[]; optIn?: OptIn }): Promise<ImportReport> {
   return (
     await post<{ data: ImportReport }>(`/backups/${encodeURIComponent(id)}/restore/`, {
       ...(options.mode && { mode: options.mode }),
@@ -149,6 +170,7 @@ export async function restoreBackup(id: string, options: { mode?: ImportMode; dr
       ...(options.allowDamaged && { allow_damaged: true }),
       ...(options.password && { password: options.password }),
       ...(options.items && { items: options.items }),
+      ...(options.optIn && { opt_in: options.optIn }),
     })
   ).data;
 }

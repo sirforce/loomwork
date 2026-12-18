@@ -150,13 +150,20 @@ export function OrderDetail({ id }: { id: string }) {
           <h1 className="text-2xl font-bold">Order {orderLabel(order).slice(1)}</h1>
           <OrderStatusBadge status={order.status} />
           <FulfillmentBadge status={order.fulfillmentStatus} />
-          {order.testMode && <TestBadge label="Test mode" />}
+          {order.imported ? <TestBadge label="Imported copy" /> : order.testMode && <TestBadge label="Test mode" />}
         </div>
         <p className="text-sm text-muted-foreground">
           Placed {formatDate(order.createdAt)}
           {order.paidAt && ` · paid ${formatDate(order.paidAt)}`} · {providerName(order.provider)}
         </p>
-        {order.testMode && <p className="text-sm text-muted-foreground">Paid in the provider’s test mode: no real money moved.</p>}
+        {order.imported ? (
+          <p className="text-sm text-muted-foreground" data-testid="imported-order">
+            Copied from another environment by a restore. It is a record only: it has no link to the payment provider and cannot be fulfilled,
+            refunded or changed here.
+          </p>
+        ) : (
+          order.testMode && <p className="text-sm text-muted-foreground">Paid in the provider’s test mode: no real money moved.</p>
+        )}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">
@@ -235,7 +242,7 @@ export function OrderDetail({ id }: { id: string }) {
             <CardContent className="space-y-2">
               <label className="block space-y-1 text-sm">
                 <span className="font-medium">Fulfilment status</span>
-                <NativeSelect className="h-11" value={order.fulfillmentStatus} disabled={savingFulfillment} onChange={(e) => void setFulfillment(e.target.value as FulfillmentStatus)}>
+                <NativeSelect className="h-11" value={order.fulfillmentStatus} disabled={savingFulfillment || order.imported === true} onChange={(e) => void setFulfillment(e.target.value as FulfillmentStatus)}>
                   {FULFILLMENT_STATUSES.map((s) => (
                     <option key={s} value={s}>
                       {humanize(s)}

@@ -21,3 +21,24 @@ export function actorHeaders(
   const mac = createHmac('sha256', secret).update(`actor:${t}:${actor}`).digest('hex');
   return { 'X-Loomwork-Actor': actor, 'X-Loomwork-Actor-Signature': `t=${t},v1=${mac}` };
 }
+
+/**
+ * Headers that tell the CMS API which tenant an environment belongs to (spec 064 §7.3): `X-Loomwork-Tenant` and
+ * its signature, an HMAC over the tenant and the environment with `PROVISIONING_SECRET`. The API remembers it,
+ * so a restore can tell another environment of the same tenant from another tenant's.
+ *
+ * Signature: `t=<unix seconds>,v1=<hex HMAC-SHA256 of "tenant:<t>:<tenant id>:<environment id>">`, five minutes.
+ */
+export function tenantHeaders(
+  tenantId: string | null | undefined,
+  environmentId: string | null | undefined,
+  env: Record<string, string | undefined> = process.env,
+  now: number = Date.now()
+): Record<string, string> {
+  if (!tenantId || !environmentId) return {};
+  const secret = env.PROVISIONING_SECRET;
+  if (!secret) return { 'X-Loomwork-Tenant': tenantId };
+  const t = Math.floor(now / 1000);
+  const mac = createHmac('sha256', secret).update(`tenant:${t}:${tenantId}:${environmentId}`).digest('hex');
+  return { 'X-Loomwork-Tenant': tenantId, 'X-Loomwork-Tenant-Signature': `t=${t},v1=${mac}` };
+}

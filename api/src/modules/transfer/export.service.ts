@@ -15,6 +15,7 @@ import {
   type Status,
 } from './package.types.js';
 import { sealPackage } from './manifest.js';
+import { installationFingerprint } from '../commerce/secret-box.js';
 import { exportCompleteSections } from './complete.js';
 import { exportPersonal, exportSecrets } from './sensitive.js';
 import { encryptSections, encryptSectionsToKey, type BackupKey, type PackageEncryption } from './package-crypto.js';
@@ -114,7 +115,7 @@ function collectStrings(value: unknown, out: string[] = []): string[] {
  * items, or a single item, always with what the selected content depends on.
  */
 export async function exportPackage(organizationId: string, options: ExportOptions = {}): Promise<LoomworkPackage> {
-  const org = await prisma.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { name: true, slug: true, externalId: true } });
+  const org = await prisma.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { name: true, slug: true, externalId: true, tenantExternalId: true } });
   const full = !options.items || options.items.length === 0;
   const sel = full ? null : parseSelection(options.items!);
   const scopeKind: ScopeKind = full
@@ -339,5 +340,5 @@ export async function exportPackage(organizationId: string, options: ExportOptio
   } else if (options.password) {
     throw ApiError.validationError({ password: ['A password is only used for a backup that holds personal data or secrets. Choose that level, or leave the password out'] });
   }
-  return sealPackage(pkg, { environmentId: org.externalId, ...(encryption && { encryption }) });
+  return sealPackage(pkg, { environmentId: org.externalId, tenantId: org.tenantExternalId, installation: installationFingerprint(), ...(encryption && { encryption }) });
 }

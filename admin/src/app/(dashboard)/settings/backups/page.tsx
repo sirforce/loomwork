@@ -23,6 +23,7 @@ import { NightlyBackups } from '@/components/transfer/nightly-backups';
 import { DamageNotice, VerificationLine } from '@/components/transfer/verification';
 import { RestoreConfirmation, deletedTotal } from '@/components/transfer/restore-confirmation';
 import { RestorePicker } from '@/components/transfer/restore-picker';
+import { CrossEnvironmentChoices, hasChoices } from '@/components/transfer/cross-environment-choices';
 import { BackupLevelFields, RestorePasswordField, emptySecret, passwordProblem, type BackupSecret } from '@/components/transfer/backup-password';
 import {
   backupDownloadUrl,
@@ -43,6 +44,8 @@ import {
   verifyPackageFile,
   type VerifyReport,
   backupContents,
+  type CrossEnvironmentOptions,
+  type OptIn,
 } from '@/lib/transfer-client';
 import { useTenant } from '@/lib/tenant-context';
 
@@ -131,6 +134,10 @@ export default function BackupsPage() {
   const [restoreDone, setRestoreDone] = useState<ImportReport | null>(null);
   // Granular restore (spec 064 §7.5): the backup being browsed
   const [pickFrom, setPickFrom] = useState<BackupSummary | null>(null);
+  // Spec 064 §7.3: a package from another environment of this tenant. What the last preview offered, and what is ticked.
+  const [crossOptions, setCrossOptions] = useState<CrossEnvironmentOptions | null>(null);
+  const [optIn, setOptIn] = useState<OptIn>({});
+  const chosen = hasChoices(optIn) ? optIn : undefined;
   const tenantName = currentTenant?.name ?? '';
   const production = currentEnvironment?.type === 'PRODUCTION';
 
@@ -360,6 +367,8 @@ export default function BackupsPage() {
                 setImportReport(null);
                 setError(null);
                 setImportCheck(null);
+                setCrossOptions(null);
+                setOptIn({});
                 setRestorePassword('');
                 setDamage(null);
                 setSkipDamaged(false);
@@ -394,7 +403,7 @@ export default function BackupsPage() {
                     action="import"
                   />
                 )}
-                <RadioGroup value={importMode} onValueChange={(v) => { setImportMode(v as ImportMode); setImportReport(null); setConfirmed(false); }}>
+                <RadioGroup value={importMode} onValueChange={(v) => { setImportMode(v as ImportMode); setImportReport(null); setConfirmed(false); setCrossOptions(null); setOptIn({}); }}>
                   {MODES.map((m) => (
                     <label key={m.value} className="flex items-start gap-2 text-sm">
                       <RadioGroupItem value={m.value} className="mt-0.5" />
@@ -409,7 +418,13 @@ export default function BackupsPage() {
                   <Button
                     variant="outline"
                     disabled={busy !== null}
-                    onClick={() => guard('preview', async () => setImportReport(await previewImport(importPkg, importMode, skipDamaged, restorePassword)))}
+                    onClick={() =>
+                      guard('preview', async () => {
+                        const report = await previewImport(importPkg, importMode, skipDamaged, restorePassword, chosen);
+                        setImportReport(report);
+                        setCrossOptions(report.options ?? null);
+                      })
+                    }
                   >
                     {busy === 'preview' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                     Preview
@@ -419,7 +434,9 @@ export default function BackupsPage() {
                     variant={importMode === 'replace' ? 'destructive' : 'default'}
                     onClick={() =>
                       guard('import', async () => {
-                        setImportReport(await runImport(importPkg, importMode, skipDamaged, restorePassword));
+                        setImportReport(await runImport(importPkg, importMode, skipDamaged, restorePassword, chosen));
+                        setCrossOptions(null);
+                        setOptIn({});
                         setRestorePassword('');
                         await refresh();
                       })
@@ -431,6 +448,23 @@ export default function BackupsPage() {
                 </div>
                 {importPkg.manifest?.encryption && (
                   <RestorePasswordField hint={importPkg.manifest.encryption.hint} sections={importPkg.manifest.encryption.sections} value={restorePassword} onChange={(v) => { setRestorePassword(v); setImportReport(null); setConfirmed(false); }} />
+                )}
+                {crossOptions && importMode === 'replace' && (
+                  <div className="space-y-2">
+                    <CrossEnvironmentChoices
+                      options={crossOptions}
+                      value={optIn}
+                      sourceName={importPkg.source?.name ?? 'another environment'}
+                      envName={envName}
+                      onChange={(next) => {
+                        setOptIn(next);
+                        // What was previewed is no longer what would happen: preview again before importing
+                        setImportReport(null);
+                        setConfirmed(false);
+                      }}
+                    />
+                    {!importReport && <p className="text-sm text-muted-foreground" data-testid="choices-stale">Your choices changed. Preview again to see what will happen.</p>}
+                  </div>
                 )}
                 {importMode === 'replace' && importReport?.dry_run && (
                   <RestoreConfirmation envName={envName} tenantName={tenantName} production={production} deleted={deletedTotal(importReport)} onReadyChange={setConfirmed} />

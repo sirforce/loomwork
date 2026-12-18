@@ -167,7 +167,7 @@ Personal data and secrets are restored **only into the environment the backup ca
 environment's orders, submissions and secrets are replaced by the backup's. Nothing is sent or charged: no email,
 no webhook, no call to a payment provider. The safety backup made first is then encrypted with the same password,
 so the orders being replaced are not lost. Into any other environment both sections are skipped, with or without
-the password.
+the password, unless single items are chosen between environments of the same tenant (see below).
 
 | Route | Purpose |
 |-------|---------|
@@ -178,6 +178,37 @@ the password.
 | `DELETE /v2/admin/backups/{id}/` | Delete a backup |
 
 In the Admin UI, **Settings → Backups** does the same, and shows what each backup holds.
+
+### Into another environment of the same tenant: choosing what crosses
+
+Download a backup from one environment and import it into another of the same tenant with **Replace**, and the
+preview lists what belongs to the source environment alone. None of it is carried over unless you tick it, one
+item at a time, each with its own warning:
+
+| Choice | What it does |
+|--------|--------------|
+| A webhook: **switch it on** | That one webhook is active in the target. A webhook that had a signing secret is only switched on when it has one here |
+| A webhook: **copy its signing secret** | That one webhook gets the secret it had. Needs the backup password |
+| A payment provider key, **one field at a time** | Copies that field into the target's settings for the provider, keeping what the target already has. The provider is not switched on. Refused when the key does not fit: another mode, or a live key on a test-only installation. The provider's own webhook signing secret is **never** copied: each environment has its own address at the provider |
+| **Orders as marked copies** | Each order is copied as an imported test order: no link to the payment provider, and it cannot be fulfilled, refunded or changed, so nothing can act on it. Never copied twice |
+| **Form submissions** | Copied, attached to the same form here, with a notice that personal data was copied. Never copied twice |
+
+Keys, orders and submissions are in the encrypted part of a backup, so those choices need the backup password.
+
+```bash
+# The preview's "options" lists what can be chosen
+curl -X POST "$LOOMWORK_API_URL/v2/admin/import/" -H "Authorization: Bearer $LOOMWORK_WRITE_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d "{ \"package\": $(cat backup.json), \"mode\": \"replace\", \"dry_run\": true, \"password\": \"…\" }"
+# Then send the choices
+#   "opt_in": { "webhooks": { "<id>": { "active": true, "secret": true } },
+#               "provider_keys": { "stripe": ["secret_key"] },
+#               "orders": "marked_copy", "form_submissions": true }
+```
+
+The report's `opted` lists what was carried over, and the audit log records it. **Between tenants or
+installations none of this is offered**: personal data and secrets never cross, whatever is asked. The API knows
+two environments belong to one tenant because the Admin UI vouches for it, signed, on the requests it makes.
 
 ### Restoring single items
 
@@ -225,17 +256,17 @@ A restore in `replace` mode returns the environment to the package. It always go
 6. **Report.** `sections` says what happened to history, schedules, settings and integrations; `to_finish` lists
    what is left for a person to do.
 
-Where the package comes from decides what is restored (`relation` in the report):
+Where the package comes from decides what is restored. `relation` in the report is `same` (this environment), `tenant` (another environment of the same tenant, on the same installation) or `other` (another tenant or installation):
 
-| | Into the environment it came from (`same`) | Into another environment (`other`) |
+| | Into the environment it came from (`same`) | Into another environment (`tenant`, `other`) |
 |---|---|---|
 | Content, media, schedules | Restored. Collection items keep their numbers | Restored. Collection items get new numbers; references are rewritten |
 | Version history | Restored | Not copied: the copy starts from the latest versions |
 | Settings | Restored | Restored; the site address stays the target's own |
 | Webhooks | Set back; ones added since are removed. A webhook that had been deleted comes back switched off if it had a signing secret, because the backup does not hold it | Added **switched off** (their addresses are the source's sites). The target's own webhooks are kept |
 | Payment providers | Switched on or off as in the backup, when the keys are still there | Not touched |
-| Orders, form submissions (`personal`) | Replaced by the backup's, with the password | Never copied |
-| Signing secrets, provider keys (`secrets`) | Put back, with the password | Never copied |
+| Orders, form submissions (`personal`) | Replaced by the backup's, with the password | Not copied, unless chosen between environments of one tenant (below) |
+| Signing secrets, provider keys (`secrets`) | Put back, with the password | Not copied, unless chosen one at a time between environments of one tenant; a provider's webhook signing secret never |
 
 Three things a restore never does: shorten a retention period (the next clean-up would delete data; the longer
 period is kept and listed under `to_finish`), change the audit log retention (a tenant setting), or invent a

@@ -15,6 +15,7 @@
 import type { Prisma, ContentType, ScheduleStatus, ScheduleType, VersionStatus, WebhookEvent } from '@prisma/client';
 import { prisma } from '../../shared/database/client.js';
 import { canOpenSealed, restorePersonal, type PersonalSection, type SecretsSection } from './sensitive.js';
+import { copyOrdersMarked, copyProviderKeys, copySubmissions, webhookOptionId, type OptIn } from './cross-environment.js';
 import type {
   ContentKind,
   ImportMode,
@@ -164,6 +165,10 @@ export interface RestoreContext {
   mode: ImportMode;
   /** The package was made in this environment */
   same: boolean;
+  /** The package was made in another environment of the same tenant, on this installation (spec 064 §7.3) */
+  sibling?: boolean;
+  /** What was asked to be carried over from a sibling environment */
+  optIn?: OptIn;
   /** The kinds a Replace restore emptied and refilled */
   replacing: Set<ContentKind>;
   /** collection key -> package ref -> numeric id here */
@@ -334,7 +339,11 @@ export async function restoreCompleteSections(tx: Tx, organizationId: string, pk
   }
 
   // Secrets are applied with the integrations they belong to, and only where they came from
-  const secrets = ctx.same && isObj(ctx.sensitive?.secrets) ? (ctx.sensitive!.secrets as unknown as SecretsSection) : null;
+  // Choices count only between sibling environments
+  const optIn: OptIn = ctx.sibling ? (ctx.optIn ?? {}) : {};
+  const opted: string[] = [];
+  const available = isObj(ctx.sensitive?.secrets) ? (ctx.sensitive!.secrets as unknown as SecretsSection) : null;
+  const secrets = ctx.same || ctx.sibling ? available : null;
   const webhookSecret = new Map((Array.isArray(secrets?.webhooks) ? secrets!.webhooks : []).filter((w) => typeof w?.secret === 'string').map((w) => [`${w.url}\n${w.name}`, w.secret]));
   const providerSecret = new Map((Array.isArray(secrets?.payment_providers) ? secrets!.payment_providers : []).filter((p) => typeof p?.provider === 'string').map((p) => [p.provider, p]));
   let secretsRestored = 0;
@@ -373,11 +382,27 @@ export async function restoreCompleteSections(tx: Tx, organizationId: string, pk
           if (known) secretsRestored++;
           else if (w.has_secret) needSecret.push(w.name);
         }
-      } else if (!match) {
-        // Another environment: the address is the source's site, so the copy does not call it until someone says so
-        await tx.webhook.create({ data: { organizationId, name: w.name, url: w.url, events, isActive: false, includeAnswers: w.include_answers === true } });
-        created++;
-        off++;
+      } else {
+        // Another environment: the address is the source's site, so the copy does not call it until someone says
+        // so. Between sibling environments someone can: this webhook switched on, this webhook given its secret.
+        const choice = optIn.webhooks?.[webhookOptionId(w)];
+        const known = choice?.secret ? webhookSecret.get(keyOf(w)) : undefined;
+        if (choice?.secret && !known) toFinish.push(`Webhook "${w.name}": its signing secret was asked for but is not in this package${ctx.sensitive ? '' : ' without the password'}.`);
+        const row = match ?? (await tx.webhook.create({ data: { organizationId, name: w.name, url: w.url, events, isActive: false, includeAnswers: w.include_answers === true } }));
+        if (!match) created++;
+        if (known) {
+          await tx.webhook.update({ where: { id: row.id }, data: { secret: known } });
+          secretsRestored++;
+          opted.push(`webhook:${webhookOptionId(w)}:secret`);
+        }
+        const hasSecret = !!(known ?? row.secret);
+        if (choice?.active && (hasSecret || !w.has_secret)) {
+          await tx.webhook.update({ where: { id: row.id }, data: { isActive: true } });
+          opted.push(`webhook:${webhookOptionId(w)}:active`);
+        } else {
+          if (choice?.active) toFinish.push(`Webhook "${w.name}" was not switched on: it has no signing secret here, and the site it calls checks one. Choose its secret too, or set one under Settings → Webhooks.`);
+          if (!match || !row.isActive) off += match ? 0 : 1;
+        }
       }
     }
     let removed = 0;
@@ -393,13 +418,19 @@ export async function restoreCompleteSections(tx: Tx, organizationId: string, pk
       toFinish.push(`${plural(off, 'webhook is', 'webhooks are')} switched off: ${off === 1 ? 'its address belongs' : 'their addresses belong'} to the environment the package came from. Check each address and signing secret under Settings → Webhooks, then switch it on.`);
     }
 
+    // Provider keys asked for between sibling environments, one field at a time
+    if (ctx.sibling && optIn.provider_keys) {
+      const copied = await copyProviderKeys(tx, organizationId, optIn, secrets, toFinish);
+      secretsRestored += copied.length;
+      opted.push(...copied.map((c) => `provider_key:${c}`));
+    }
     const providers = Array.isArray(pkg.integrations.payment_providers) ? pkg.integrations.payment_providers : [];
     const have = new Map((await tx.commerceCredential.findMany({ where: { organizationId }, select: { id: true, provider: true, mode: true, enabled: true } })).map((c) => [c.provider, c]));
     let providersSet = 0;
     for (const p of providers) {
       if (typeof p?.provider !== 'string') continue;
       let mine = have.get(p.provider);
-      const stored = providerSecret.get(p.provider);
+      const stored = ctx.same ? providerSecret.get(p.provider) : undefined;
       if (stored) {
         // The keys as this installation sealed them: written back only if it can still open them
         if (canOpenSealed(stored.sealed)) {
@@ -412,6 +443,7 @@ export async function restoreCompleteSections(tx: Tx, organizationId: string, pk
         toFinish.push(`The stored keys of payment provider ${p.provider} cannot be read by this installation (its key-encryption secret is not the one the backup was made with). Enter the keys again under Settings → Commerce.`);
         if (!mine) continue;
       }
+      if (!mine && opted.some((o) => o.startsWith(`provider_key:${p.provider}:`))) continue;
       if (!mine) {
         toFinish.push(`Payment provider ${p.provider} is not set up here and needs this environment's own keys (Settings → Commerce). ${ctx.same ? 'A backup of this level holds no keys.' : 'Keys are not copied between environments.'}`);
       } else if (ctx.same) {
@@ -436,18 +468,45 @@ export async function restoreCompleteSections(tx: Tx, organizationId: string, pk
     });
   }
   // --- Personal data and secrets (spec 064 §5, §7.2 to 7.4) -------------------------
-  const elsewhere = 'It belongs to the environment it came from and was not copied here.';
   const locked = 'Encrypted. Give the password this backup was made with to restore it; everything else was restored without it.';
+  const elsewhere = ctx.sibling
+    ? 'It belongs to the environment it came from and was not copied here. It can be chosen, one item at a time.'
+    : 'It belongs to the environment it came from, which is in another tenant or installation, and cannot be copied here.';
+  const personal = isObj(ctx.sensitive?.personal) ? (ctx.sensitive!.personal as unknown as PersonalSection) : null;
   if (sealed.includes('personal')) {
-    if (!ctx.same) sections.push({ name: 'personal', outcome: 'skipped', detail: `Orders and form submissions: ${elsewhere}` });
-    else if (!ctx.sensitive) sections.push({ name: 'personal', outcome: 'skipped', detail: locked });
-    else if (isObj(ctx.sensitive.personal)) {
-      sections.push({ name: 'personal', outcome: 'restored', detail: await restorePersonal(tx, organizationId, ctx.sensitive.personal as unknown as PersonalSection) });
+    if (ctx.same) {
+      if (!ctx.sensitive) sections.push({ name: 'personal', outcome: 'skipped', detail: locked });
+      else if (personal) sections.push({ name: 'personal', outcome: 'restored', detail: await restorePersonal(tx, organizationId, personal) });
+    } else if (ctx.sibling && (optIn.orders || optIn.form_submissions)) {
+      if (!personal) sections.push({ name: 'personal', outcome: 'skipped', detail: locked });
+      else {
+        const done: string[] = [];
+        const from = pkg.source?.slug ?? 'another environment';
+        if (optIn.orders === 'marked_copy') {
+          done.push(await copyOrdersMarked(tx, organizationId, personal, from));
+          opted.push('orders:marked_copy');
+        }
+        if (optIn.form_submissions) {
+          const result = await copySubmissions(tx, organizationId, personal, from);
+          done.push(result.detail);
+          opted.push('form_submissions');
+          if (result.copied) toFinish.push(`Personal data was copied into this environment: ${plural(result.copied, 'form submission')} from ${from}. Whoever can see this environment's inbox can now see them; the retention set here applies to them.`);
+        }
+        sections.push({ name: 'personal', outcome: 'restored', detail: done.join(' ') });
+      }
+    } else {
+      sections.push({ name: 'personal', outcome: 'skipped', detail: `Orders and form submissions: ${elsewhere}` });
     }
   }
   if (sealed.includes('secrets')) {
-    if (!ctx.same) sections.push({ name: 'secrets', outcome: 'skipped', detail: `Signing secrets and provider keys: ${elsewhere}` });
-    else if (!ctx.sensitive) sections.push({ name: 'secrets', outcome: 'skipped', detail: locked });
-    else if (secrets) sections.push({ name: 'secrets', outcome: 'restored', detail: `${plural(secretsRestored, 'signing secret or set of provider keys', 'signing secrets and sets of provider keys')} put back.` });
+    if (ctx.same) {
+      if (!ctx.sensitive) sections.push({ name: 'secrets', outcome: 'skipped', detail: locked });
+      else if (secrets) sections.push({ name: 'secrets', outcome: 'restored', detail: `${plural(secretsRestored, 'signing secret or set of provider keys', 'signing secrets and sets of provider keys')} put back.` });
+    } else if (ctx.sibling && secretsRestored > 0) {
+      sections.push({ name: 'secrets', outcome: 'restored', detail: `Only what was chosen: ${plural(secretsRestored, 'secret or key')}. Everything else stayed behind.` });
+    } else {
+      sections.push({ name: 'secrets', outcome: 'skipped', detail: `Signing secrets and provider keys: ${elsewhere}` });
+    }
   }
+  if (opted.length) report.opted = opted;
 }

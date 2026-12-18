@@ -170,6 +170,7 @@ export function toOrderSummary(o: Json): OrderSummary {
     name: str(o.name),
     itemCount: num(pick(o, 'item_count', 'itemCount'), lines.reduce((n, l) => n + num(l.quantity, 1), 0)),
     testMode: Boolean(pick(o, 'test_mode', 'testMode')),
+    imported: pick(o, 'imported') === true,
     createdAt: String(pick(o, 'created_at', 'createdAt') ?? ''),
     updatedAt: str(pick(o, 'updated_at', 'updatedAt')),
   };

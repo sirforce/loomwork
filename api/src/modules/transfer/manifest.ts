@@ -74,10 +74,19 @@ const mediaFiles = (pkg: LoomworkPackage) =>
 const manifestDigest = (m: Omit<PackageManifest, 'package_sha256'>) => sha256(canonicalJson(m));
 
 /** Turn a package into a version 2 package with its manifest. The content is not changed. */
-export function sealPackage(pkg: LoomworkPackage, source: { environmentId?: string | null; encryption?: PackageEncryption }): LoomworkPackage {
+export function sealPackage(
+  pkg: LoomworkPackage,
+  source: { environmentId?: string | null; tenantId?: string | null; installation?: string; encryption?: PackageEncryption }
+): LoomworkPackage {
   const body: Omit<PackageManifest, 'package_sha256'> = {
     created_at: pkg.exported_at,
-    source: { name: pkg.source.name, slug: pkg.source.slug, ...(source.environmentId !== undefined && { environment_id: source.environmentId }) },
+    source: {
+      name: pkg.source.name,
+      slug: pkg.source.slug,
+      ...(source.environmentId !== undefined && { environment_id: source.environmentId }),
+      ...(source.tenantId && { tenant_id: source.tenantId }),
+      ...(source.installation && { installation: source.installation }),
+    },
     sections: sectionsOf(pkg),
     media: mediaFiles(pkg),
     not_included: NOT_INCLUDED,

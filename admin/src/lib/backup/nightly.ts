@@ -3,7 +3,8 @@
  * lists and restores them through the API with the environment's write key.
  */
 import { getProxyKey } from '@/lib/environment-keys';
-import { actorHeaders } from '@/lib/actor-headers';
+import { actorHeaders, tenantHeaders } from '@/lib/actor-headers';
+import { prisma } from '@/lib/db';
 
 export const NIGHTLY_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -25,12 +26,14 @@ export async function nightlyApi(
 ): Promise<NightlyApiResult | null> {
   const key = await getProxyKey(environmentId, 'WRITE');
   if (!key) return null;
+  const environment = await prisma.environment.findUnique({ where: { id: environmentId }, select: { tenantId: true } }).catch(() => null);
   const res = await fetch(`${apiUrl()}/v2/admin/backups/nightly/${path}`, {
     method,
     headers: {
       Authorization: `Bearer ${key}`,
       ...(options.body !== undefined && { 'Content-Type': 'application/json' }),
       ...actorHeaders(options.actor),
+      ...tenantHeaders(environment?.tenantId, environmentId),
     },
     ...(options.body !== undefined && { body: JSON.stringify(options.body) }),
     cache: 'no-store',

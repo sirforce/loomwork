@@ -234,10 +234,17 @@ Assumed unless changed:
 3. **Part one done 18 December:** encryption with a backup password; `personal` and `secrets` sections; restore
    into the environment they came from; always skipped anywhere else. The safety backup of such a restore is
    encrypted with the same password.
-   **Still to do (part two):** the per-item opt-ins of 7.3 for another environment of the same tenant (orders as
-   marked copies, form submissions with a notice, one provider key or webhook secret at a time), and telling
-   another tenant or installation apart (7.4). Until then nothing sensitive crosses environments at all, which is
-   the safe side of every row in the 7.3 table.
+   **Part two done 18 December:** the per-item opt-ins of 7.3 between environments of one tenant, and 7.4.
+   - A sibling is a package whose manifest names this installation (a fingerprint of the key-encryption secret)
+     and the tenant the target belongs to. The Admin UI vouches for an environment's tenant with a signed header
+     and the API remembers it; an environment whose tenant is not known is treated as another tenant.
+   - Choices travel as `opt_in` and are listed by the preview as `options`. They apply to a Replace restore only.
+   - Provider keys: one field at a time, merged into the target's own settings, the provider left off; "payment
+     providers: mode and non-secret fields restored" from the table is not done, because no provider has a
+     non-secret field worth copying without its key.
+   - Orders and submissions are added beside the target's own (never replacing them) and never copied twice.
+   - In the Admin UI the choices are on the Import card: stored and nightly backups always belong to the
+     environment that shows them.
 4. **Done 18 December.** Nightly backups encrypted to the backup password's public key (section 8). The public
    key is kept in the tenant's settings and on each environment's organization. An environment added later gets
    the key when the password is next set (not yet pushed at provisioning).
