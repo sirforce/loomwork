@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Archive, Download, Loader2, RotateCcw, Trash2, Upload } from 'lucide-react';
+import { Archive, Download, Loader2, RotateCcw, ShieldCheck, Trash2, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { ImportReportView } from '@/components/transfer/import-report';
 import { NightlyBackups } from '@/components/transfer/nightly-backups';
+import { DamageNotice, VerificationLine } from '@/components/transfer/verification';
 import {
   backupDownloadUrl,
   createBackup,
@@ -34,6 +35,10 @@ import {
   type ImportMode,
   type ImportReport,
   type LoomworkPackage,
+  PackageDamagedError,
+  verifyBackup,
+  verifyPackageFile,
+  type VerifyReport,
 } from '@/lib/transfer-client';
 import { useTenant } from '@/lib/tenant-context';
 
@@ -102,6 +107,12 @@ export default function BackupsPage() {
   const [importMode, setImportMode] = useState<ImportMode>('merge');
   const [importReport, setImportReport] = useState<ImportReport | null>(null);
 
+  // Checksums (spec 064): what each check found, and a damaged package waiting for a decision
+  const [verified, setVerified] = useState<Record<string, VerifyReport>>({});
+  const [importCheck, setImportCheck] = useState<VerifyReport | null>(null);
+  const [damage, setDamage] = useState<{ where: 'import' | 'restore'; report: VerifyReport } | null>(null);
+  const [skipDamaged, setSkipDamaged] = useState(false);
+
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
@@ -124,7 +135,9 @@ export default function BackupsPage() {
     try {
       await fn();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong');
+      // A damaged package is not an error to dismiss: it is shown with what is damaged and a choice
+      if (e instanceof PackageDamagedError) setDamage({ where: key.includes('restore') || key.startsWith('preview-') ? 'restore' : 'import', report: e.verification });
+      else setError(e instanceof Error ? e.message : 'Something went wrong');
     } finally {
       setBusy(null);
     }
@@ -190,6 +203,7 @@ export default function BackupsPage() {
                       {countsLine(b.counts)} · {formatBytes(b.size)}
                       {b.includes_media ? ' · media included' : ''}
                     </p>
+                    {verified[b.id] && <VerificationLine report={verified[b.id]!} />}
                   </div>
                   <div className="flex gap-2">
                     <Button variant="outline" size="sm" asChild>
@@ -201,8 +215,18 @@ export default function BackupsPage() {
                       variant="outline"
                       size="sm"
                       disabled={busy !== null}
+                      onClick={() => guard(`verify-${b.id}`, async () => setVerified({ ...verified, [b.id]: await verifyBackup(b.id) }))}
+                    >
+                      {busy === `verify-${b.id}` ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <ShieldCheck className="mr-1 h-4 w-4" />} Verify
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={busy !== null}
                       onClick={() =>
                         guard(`preview-${b.id}`, async () => {
+                          setDamage(null);
+                          setSkipDamaged(false);
                           setRestoreTarget(b);
                           setRestorePreview(await restoreBackup(b.id, { dryRun: true }));
                         })
@@ -295,9 +319,15 @@ export default function BackupsPage() {
                 if (!file) return;
                 setImportReport(null);
                 setError(null);
+                setImportCheck(null);
+                setDamage(null);
+                setSkipDamaged(false);
                 try {
-                  setImportPkg(JSON.parse(await file.text()));
+                  const pkg = JSON.parse(await file.text());
+                  setImportPkg(pkg);
                   setImportName(file.name);
+                  // Check it straight away: a damaged file is known before anything else is decided
+                  verifyPackageFile(pkg).then(setImportCheck).catch(() => setImportCheck(null));
                 } catch {
                   setImportPkg(null);
                   setError(`${file.name} is not valid JSON`);
@@ -314,6 +344,15 @@ export default function BackupsPage() {
                   <strong>{importName}</strong>
                   {importPkg.source?.name && <span className="text-muted-foreground"> · from {importPkg.source.name}</span>}
                 </p>
+                {importCheck && (importCheck.ok || !importCheck.verifiable) && <VerificationLine report={importCheck} />}
+                {(damage?.where === 'import' || (importCheck && !importCheck.ok)) && (
+                  <DamageNotice
+                    report={damage?.where === 'import' ? damage.report : importCheck!}
+                    skip={skipDamaged}
+                    onSkipChange={(v) => { setSkipDamaged(v); setImportReport(null); }}
+                    action="import"
+                  />
+                )}
                 <RadioGroup value={importMode} onValueChange={(v) => { setImportMode(v as ImportMode); setImportReport(null); }}>
                   {MODES.map((m) => (
                     <label key={m.value} className="flex items-start gap-2 text-sm">
@@ -329,7 +368,7 @@ export default function BackupsPage() {
                   <Button
                     variant="outline"
                     disabled={busy !== null}
-                    onClick={() => guard('preview', async () => setImportReport(await previewImport(importPkg, importMode)))}
+                    onClick={() => guard('preview', async () => setImportReport(await previewImport(importPkg, importMode, skipDamaged)))}
                   >
                     {busy === 'preview' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                     Preview
@@ -339,7 +378,7 @@ export default function BackupsPage() {
                     variant={importMode === 'replace' ? 'destructive' : 'default'}
                     onClick={() =>
                       guard('import', async () => {
-                        setImportReport(await runImport(importPkg, importMode));
+                        setImportReport(await runImport(importPkg, importMode, skipDamaged));
                         await refresh();
                       })
                     }
@@ -365,15 +404,30 @@ export default function BackupsPage() {
               Content created since then will be deleted.
             </AlertDialogDescription>
           </AlertDialogHeader>
+          {restorePreview?.verification && <VerificationLine report={restorePreview.verification} />}
+          {damage?.where === 'restore' && (
+            <DamageNotice
+              report={damage.report}
+              skip={skipDamaged}
+              onSkipChange={(v) => {
+                setSkipDamaged(v);
+                // The preview has to be made again for what will really be restored
+                if (v && restoreTarget) guard(`preview-${restoreTarget.id}`, async () => setRestorePreview(await restoreBackup(restoreTarget.id, { dryRun: true, allowDamaged: true })));
+                else setRestorePreview(null);
+              }}
+              action="restore"
+            />
+          )}
           {restorePreview && <ImportReportView report={restorePreview} />}
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={!restorePreview}
               onClick={() =>
                 restoreTarget &&
                 guard('restore', async () => {
-                  await restoreBackup(restoreTarget.id, {});
+                  await restoreBackup(restoreTarget.id, { allowDamaged: skipDamaged });
                   setRestoreTarget(null);
                   setRestorePreview(null);
                 })

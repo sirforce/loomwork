@@ -6,7 +6,6 @@ import { getStoredSite } from '../seo/site.service.js';
 import type { SeoFields } from '../seo/seo.types.js';
 import {
   PACKAGE_FORMAT,
-  PACKAGE_VERSION,
   CONTENT_KINDS,
   type ContentKind,
   type LoomworkPackage,
@@ -15,6 +14,7 @@ import {
   type ScopeKind,
   type Status,
 } from './package.types.js';
+import { sealPackage } from './manifest.js';
 
 export interface ExportOptions {
   /** Selection (spec 050); omit for a full export. */
@@ -89,7 +89,7 @@ function collectStrings(value: unknown, out: string[] = []): string[] {
  * items, or a single item, always with what the selected content depends on.
  */
 export async function exportPackage(organizationId: string, options: ExportOptions = {}): Promise<LoomworkPackage> {
-  const org = await prisma.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { name: true, slug: true } });
+  const org = await prisma.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { name: true, slug: true, externalId: true } });
   const full = !options.items || options.items.length === 0;
   const sel = full ? null : parseSelection(options.items!);
   const scopeKind: ScopeKind = full
@@ -168,7 +168,8 @@ export async function exportPackage(organizationId: string, options: ExportOptio
 
   const pkg: LoomworkPackage = {
     format: PACKAGE_FORMAT,
-    version: PACKAGE_VERSION,
+    // Sealed as version 2, with its manifest, once everything is in (spec 064)
+    version: 1,
     exported_at: new Date().toISOString(),
     source: { name: org.name, slug: org.slug },
     scope: full ? { kind: 'full' } : { kind: scopeKind, items: options.items! },
@@ -294,5 +295,5 @@ export async function exportPackage(organizationId: string, options: ExportOptio
     })
   );
 
-  return pkg;
+  return sealPackage(pkg, { environmentId: org.externalId });
 }

@@ -16,7 +16,8 @@ import { remapFieldReferences } from './remap-references.js';
 import { updateMediaFromPackage } from './update-media.service.js';
 import {
   PACKAGE_FORMAT,
-  PACKAGE_VERSION,
+  READABLE_PACKAGE_VERSIONS,
+  type VerifyReport,
   CONTENT_KINDS,
   collectionReferenceFields,
   emptyCounts,
@@ -26,10 +27,16 @@ import {
   type LoomworkPackage,
   type Status,
 } from './package.types.js';
+import { verifyPackage } from './manifest.js';
 
 export interface ImportOptions {
   mode?: ImportMode | undefined;
   dryRun?: boolean | undefined;
+  /**
+   * Spec 064: import a package that fails its checksums anyway, leaving out every damaged section and file.
+   * Without it a damaged package is refused (422 PACKAGE_DAMAGED) and nothing is changed.
+   */
+  allowDamaged?: boolean | undefined;
   /** update_media only: text replacements applied in place to all content (see update-media.service.ts) */
   replaceText?: Array<{ from: string; to: string }> | undefined;
 }
@@ -49,14 +56,57 @@ function validatePackage(pkg: unknown): asserts pkg is LoomworkPackage {
   if (!p || p.format !== PACKAGE_FORMAT) {
     throw ApiError.validationError({ package: ['Not a Loomwork package (format must be "loomwork-package")'] });
   }
-  if (p.version !== PACKAGE_VERSION) {
-    throw ApiError.validationError({ package: [`Unsupported package version ${String(p.version)}; this server reads version ${PACKAGE_VERSION}`] });
+  if (!(READABLE_PACKAGE_VERSIONS as readonly unknown[]).includes(p.version)) {
+    throw ApiError.validationError({ package: [`Unsupported package version ${String(p.version)}; this server reads versions ${READABLE_PACKAGE_VERSIONS.join(' and ')}`] });
   }
   for (const kind of CONTENT_KINDS) {
     if (p[kind] !== undefined && !Array.isArray(p[kind])) {
       throw ApiError.validationError({ package: [`"${kind}" must be a list`] });
     }
   }
+}
+
+/**
+ * The package as it may be imported (spec 064 §4). A package that verifies, or has no checksums (version 1), is
+ * returned as it is. A damaged one is refused, unless `allowDamaged`: then every damaged section is emptied and
+ * every damaged file dropped, so nothing damaged is half-applied, and each is named in the warnings.
+ */
+export function checkedPackage(
+  input: LoomworkPackage,
+  allowDamaged: boolean
+): { pkg: LoomworkPackage; verification: VerifyReport; warnings: string[] } {
+  const verification = verifyPackage(input);
+  if (verification.ok) return { pkg: input, verification, warnings: [] };
+  if (!allowDamaged) {
+    const what = [
+      ...(verification.manifest_ok ? [] : ['the manifest']),
+      ...verification.damaged.filter((d) => d !== 'manifest'),
+      ...(verification.media.damaged.length ? [`${verification.media.damaged.length} media file(s)`] : []),
+    ];
+    throw new ApiError({
+      status: 422,
+      code: 'PACKAGE_DAMAGED',
+      message: `This package does not match its checksums (${what.join(', ')}). Nothing was changed.`,
+      details: { verification },
+    });
+  }
+  if (!input.manifest) {
+    throw ApiError.validationError({ package: ['This package has no manifest, so its parts cannot be told apart from damage. It cannot be imported.'] });
+  }
+  const warnings: string[] = [];
+  const pkg = { ...input } as LoomworkPackage & Record<string, unknown>;
+  if (!verification.manifest_ok) warnings.push('The manifest itself does not match its checksum: the sections were still checked one by one against it.');
+  for (const name of verification.damaged) {
+    if (name === 'site') delete pkg.site;
+    else pkg[name] = [];
+    warnings.push(`Skipped "${name}": it does not match its checksum.`);
+  }
+  if (verification.media.damaged.length) {
+    const bad = new Set(verification.media.damaged);
+    pkg.media = (pkg.media ?? []).filter((m) => !bad.has(m.filename) && !bad.has(m.ref));
+    for (const name of verification.media.damaged) warnings.push(`Skipped media file "${name}": it does not match its checksum.`);
+  }
+  return { pkg, verification, warnings };
 }
 
 /**
@@ -126,13 +176,20 @@ async function deleteKinds(tx: Tx, organizationId: string, kinds: Set<ContentKin
  */
 export async function importPackage(
   organizationId: string,
-  input: LoomworkPackage,
+  original: LoomworkPackage,
   options: ImportOptions = {}
 ): Promise<ImportReport> {
+  let input = original;
   validatePackage(input);
   const mode: ImportMode = options.mode ?? 'merge';
   const dryRun = options.dryRun === true;
-  if (mode === 'update_media') return updateMediaFromPackage(organizationId, { ...input, media: input.media ?? [] }, dryRun, options.replaceText ?? []);
+  // Spec 064: check the package against its manifest before anything is read from it
+  const { pkg: checked, verification, warnings: damageWarnings } = checkedPackage(input, options.allowDamaged === true);
+  input = checked;
+  if (mode === 'update_media') {
+    const updated = await updateMediaFromPackage(organizationId, { ...input, media: input.media ?? [] }, dryRun, options.replaceText ?? []);
+    return { ...updated, ...(verification.verifiable && { verification }), warnings: [...damageWarnings, ...updated.warnings] };
+  }
   const report: ImportReport = {
     dry_run: dryRun,
     mode,
@@ -140,7 +197,8 @@ export async function importPackage(
     updated: emptyCounts(),
     skipped: emptyCounts(),
     deleted: emptyCounts(),
-    warnings: [],
+    warnings: [...damageWarnings],
+    ...(verification.verifiable && { verification }),
   };
   const site = cleanSite(input.site, report.warnings);
   const pkg: LoomworkPackage = {

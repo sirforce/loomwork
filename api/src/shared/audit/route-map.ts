@@ -133,6 +133,7 @@ export const AUDIT_ROUTES: Record<string, AuditRouteSpec> = {
   // Admin: data (export, import, backups)
   'POST /v2/admin/export/': r('data.exported', 'package'),
   'POST /v2/admin/import/': r('data.imported', 'package'),
+  'POST /v2/admin/verify/': r('data.package.verified', 'package'),
   'POST /v2/admin/backups/': r('data.backup.created', 'backup'),
   'GET /v2/admin/backups/:id/': r('data.backup.downloaded', 'backup', 'id'),
   'POST /v2/admin/backups/:id/restore/': r('data.backup.restored', 'backup', 'id'),

@@ -6,6 +6,8 @@ import { prisma } from '../../src/shared/database/client.js';
 import { resetStorageDriver } from '../../src/shared/storage/index.js';
 import { exportPackage } from '../../src/modules/transfer/export.service.js';
 import { importPackage } from '../../src/modules/transfer/import.service.js';
+import { unsealPackage, verifyPackage } from '../../src/modules/transfer/manifest.js';
+import { createBackup, getBackupPackage, restoreBackup } from '../../src/modules/transfer/backup.service.js';
 import { createOrganization, memoryStorage, seedRichContent, TINY_PNG } from './fixtures.js';
 
 /** Everything an environment holds, in comparable natural-key form. */
@@ -56,7 +58,8 @@ describe('content transfer (database)', () => {
 
   it('round-trips a full export into an empty environment', async () => {
     const pkg = await exportPackage(source, { includeMedia: 'inline' });
-    expect(pkg).toMatchObject({ format: 'loomwork-package', version: 1, scope: { kind: 'full' } });
+    expect(pkg).toMatchObject({ format: 'loomwork-package', version: 2, scope: { kind: 'full' } });
+    expect(verifyPackage(pkg)).toMatchObject({ ok: true, verifiable: true });
 
     const report = await importPackage(target, pkg);
     expect(report.created).toMatchObject({ pages: 2, posts: 1, collection_items: 2, media: 1, page_types: 1, collections: 1, authors: 1, categories: 1, tags: 2 });
@@ -263,7 +266,7 @@ describe('content transfer (database)', () => {
   });
 
   it('drops unknown site settings keys with a warning instead of failing the import', async () => {
-    const pkg = await exportPackage(source, {});
+    const pkg = unsealPackage(await exportPackage(source, {}));
     (pkg as unknown as { site: Record<string, unknown> }).site = { name: 'Ember & Oak', locales: ['en', 'fr'], color_scheme: 'warm' };
 
     const report = await importPackage(target, pkg);
@@ -283,4 +286,72 @@ describe('content transfer (database)', () => {
     expect(error).toMatchObject({ status: 422 });
     expect(JSON.stringify(error.details)).toMatch(/Not a Loomwork package/);
   });
+
+  describe('checksums (spec 064)', () => {
+    /** What a file goes through between export and import. */
+    const fromFile = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+    // Media URLs differ after an import (re-uploaded into the target's storage)
+    const norm = (v: unknown) => JSON.parse(JSON.stringify(v).replaceAll(/http:\/\/blob\.test\/media\/[^"\\<]+/g, 'MEDIA'));
+
+    it('an export verifies, also after a round trip through a file, and the import report says it was checked', async () => {
+      const pkg = fromFile(await exportPackage(source, { includeMedia: 'inline' }));
+      expect(verifyPackage(pkg)).toMatchObject({ ok: true, verifiable: true, damaged: [], media: { damaged: [] } });
+      expect(pkg.manifest!.source.slug).toBe('source');
+      const report = await importPackage(target, pkg);
+      expect(report.verification).toMatchObject({ ok: true });
+      expect(norm(await snapshot(target))).toEqual(norm(await snapshot(source)));
+    });
+
+    it('refuses a damaged package and changes nothing', async () => {
+      const pkg = fromFile(await exportPackage(source, { includeMedia: 'inline' }));
+      pkg.pages[0]!.versions[0]!.title = 'Changed in the file';
+      const before = await snapshot(target);
+      await expect(importPackage(target, pkg)).rejects.toMatchObject({ status: 422, code: 'PACKAGE_DAMAGED' });
+      await expect(importPackage(target, pkg, { dryRun: true })).rejects.toMatchObject({ code: 'PACKAGE_DAMAGED' });
+      expect(await snapshot(target)).toEqual(before);
+    });
+
+    it('with the override, the damaged section is left out whole and the rest is imported', async () => {
+      const pkg = fromFile(await exportPackage(source, { includeMedia: 'inline' }));
+      pkg.posts[0]!.versions[0]!.title = 'Changed in the file';
+      const report = await importPackage(target, pkg, { allowDamaged: true });
+      expect(report.verification).toMatchObject({ ok: false, damaged: ['posts'] });
+      expect(report.warnings.join(' ')).toMatch(/Skipped "posts"/);
+      const after = await snapshot(target);
+      expect(after.posts).toEqual([]);
+      expect(norm(after.pages)).toEqual(norm((await snapshot(source)).pages));
+    });
+
+    it('a damaged media file is left out, with the override; without it nothing is imported', async () => {
+      const pkg = fromFile(await exportPackage(source, { includeMedia: 'inline' }));
+      const file = pkg.media.find((m) => m.data)!;
+      file.data = Buffer.from('not the file that was exported').toString('base64');
+      await expect(importPackage(target, pkg)).rejects.toMatchObject({ code: 'PACKAGE_DAMAGED' });
+      const report = await importPackage(target, pkg, { allowDamaged: true });
+      expect(report.warnings.join(' ')).toContain(`Skipped media file "${file.filename}"`);
+      expect((await snapshot(target)).media).toBe((await snapshot(source)).media - 1);
+    });
+
+    it('a package without a manifest (version 1, or edited by hand) is imported unchecked, as before', async () => {
+      const pkg = unsealPackage(fromFile(await exportPackage(source, { includeMedia: 'inline' })));
+      pkg.pages[0]!.versions[0]!.title = 'Edited by hand';
+      const report = await importPackage(target, pkg);
+      expect(report.verification).toBeUndefined();
+      expect((await snapshot(target)).pages[0]!.versions[0]!.title).toBe('Edited by hand');
+    });
+
+    it('a stored backup verifies and restores; a version 2 package with its manifest removed is refused', async () => {
+      const backup = await createBackup(source, { includeMedia: true });
+      const stored = await getBackupPackage(source, backup.id);
+      expect(verifyPackage(stored)).toMatchObject({ ok: true, verifiable: true });
+      const report = await restoreBackup(source, backup.id, { dryRun: true });
+      expect(report.verification).toMatchObject({ ok: true });
+
+      const stripped = { ...fromFile(stored) };
+      delete stripped.manifest;
+      await expect(importPackage(target, stripped)).rejects.toMatchObject({ code: 'PACKAGE_DAMAGED' });
+      await expect(importPackage(target, stripped, { allowDamaged: true })).rejects.toMatchObject({ status: 422 });
+    });
+  });
 });
+

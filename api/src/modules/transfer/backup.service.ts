@@ -70,7 +70,7 @@ export async function getBackupPackage(organizationId: string, id: string): Prom
 /** Restore a backup. Defaults to replace mode: the environment returns to the backup's state. */
 export async function restoreBackup(organizationId: string, id: string, options: ImportOptions): Promise<ImportReport> {
   const pkg = await getBackupPackage(organizationId, id);
-  return importPackage(organizationId, pkg, { mode: options.mode ?? 'replace', dryRun: options.dryRun });
+  return importPackage(organizationId, pkg, { mode: options.mode ?? 'replace', dryRun: options.dryRun, allowDamaged: options.allowDamaged });
 }
 
 export async function deleteBackup(organizationId: string, id: string): Promise<void> {

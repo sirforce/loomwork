@@ -64,6 +64,8 @@ const table: Row[] = [
   ['POST', 'admin/backups/b1/restore', 'ADMIN'],
   ['POST', 'admin/export', 'ADMIN'],
   ['POST', 'admin/import', 'ADMIN'],
+  ['POST', 'admin/verify', 'ADMIN'],
+  ['GET', 'admin/backups/b1/verify', 'ADMIN'],
   ['GET', 'admin/audit', 'ADMIN'],
   ['GET', 'admin/audit/export.csv', 'ADMIN'],
 

@@ -5,8 +5,9 @@ import { ApiError } from '../../shared/errors/api-error.js';
 import { exportPackage } from './export.service.js';
 import { importPackage } from './import.service.js';
 import { createBackup, listBackups, getBackupPackage, restoreBackup, deleteBackup } from './backup.service.js';
-import { listNightlyBackups, restoreNightlyBackup, isValidNightlyDate } from './nightly.service.js';
-import type { LoomworkPackage, ImportReport } from './package.types.js';
+import { listNightlyBackups, restoreNightlyBackup, getNightlyPackage, isValidNightlyDate } from './nightly.service.js';
+import type { LoomworkPackage, ImportReport, VerifyReport } from './package.types.js';
+import { verifyPackage } from './manifest.js';
 import '../../shared/audit/request-augment.js';
 
 /** Audit metadata for imports and restores (spec 056): counts only. */
@@ -47,7 +48,14 @@ const exportBody = z.object({
 const importOptions = z.object({
   mode: z.enum(['merge', 'skip_existing', 'replace']).optional(),
   dry_run: z.boolean().optional(),
+  /** Spec 064: import a package that fails its checksums, leaving out every damaged section and file */
+  allow_damaged: z.boolean().optional(),
 });
+const verifyBody = z.object({ package: z.record(z.string(), z.unknown()) });
+
+/** What the audit log keeps about a check that found damage, or an import that went ahead despite it. */
+const damageMeta = (v: VerifyReport | undefined, allowed: boolean | undefined) =>
+  v && !v.ok ? { damaged: [...v.damaged, ...(v.media.damaged.length ? [`media_files:${v.media.damaged.length}`] : [])], ...(allowed && { override: 'damaged_parts_skipped' }) } : {};
 /** Imports also take `update_media` (refresh existing media files and their references only); restores don't. */
 const importBody = importOptions.extend({
   mode: z.enum(['merge', 'skip_existing', 'replace', 'update_media']).optional(),
@@ -84,9 +92,19 @@ export async function transferRoutes(fastify: FastifyInstance): Promise<void> {
       const report = await importPackage(request.user!.organizationId, body.package as unknown as LoomworkPackage, {
         mode: body.mode,
         dryRun: body.dry_run,
+        allowDamaged: body.allow_damaged,
         ...(body.replace_text && { replaceText: body.replace_text }),
       });
-      request.auditContext = { metadata: { ...reportCounts(report), fields: ['package'] } };
+      request.auditContext = { metadata: { ...reportCounts(report), ...damageMeta(report.verification, body.allow_damaged), fields: ['package'] } };
+      return { data: report };
+    });
+
+  // Spec 064 §4: check a package against its manifest. Changes nothing.
+  fastify.post('/verify/', { preHandler: writeAccess, bodyLimit: importLimit, schema: { tags: ['Admin Transfer'], summary: 'Verify a Loomwork package', description: 'Checks every section and media file of a package against the checksums in its manifest (spec 064) and reports per section. Nothing is imported or changed. A version 1 package has no checksums: `verifiable` is false.' } },
+    async (request) => {
+      const body = parse(verifyBody, request.body);
+      const report = verifyPackage(body.package as unknown as LoomworkPackage);
+      request.auditContext = { metadata: { ok: report.ok, verifiable: report.verifiable, ...damageMeta(report, false) } };
       return { data: report };
     });
 
@@ -112,10 +130,13 @@ export async function transferRoutes(fastify: FastifyInstance): Promise<void> {
       const { date } = request.params;
       if (!isValidNightlyDate(date)) throw ApiError.validationError({ date: ['Expected a date as YYYY-MM-DD'] });
       const body = parse(importOptions, request.body);
-      const report = await restoreNightlyBackup(request.user!.organizationId, date, { mode: body.mode, dryRun: body.dry_run });
-      request.auditContext = { metadata: reportCounts(report) };
+      const report = await restoreNightlyBackup(request.user!.organizationId, date, { mode: body.mode, dryRun: body.dry_run, allowDamaged: body.allow_damaged });
+      request.auditContext = { metadata: { ...reportCounts(report), ...damageMeta(report.verification, body.allow_damaged) } };
       return { data: report };
     });
+
+  fastify.get<{ Params: { date: string } }>('/backups/nightly/:date/verify/', { preHandler: writeAccess, schema: { tags: ['Admin Transfer'], summary: 'Verify a nightly backup', description: 'Reads the nightly backup and checks it against its manifest (spec 064). Changes nothing.' } },
+    async (request) => ({ data: verifyPackage(await getNightlyPackage(request.user!.organizationId, request.params.date)) }));
 
   fastify.get<{ Params: { id: string } }>('/backups/:id/', { preHandler: writeAccess, schema: { tags: ['Admin Transfer'], summary: 'Download a backup package' } },
     async (request, reply) => {
@@ -127,10 +148,13 @@ export async function transferRoutes(fastify: FastifyInstance): Promise<void> {
   fastify.post<{ Params: { id: string } }>('/backups/:id/restore/', { preHandler: writeAccess, schema: { tags: ['Admin Transfer'], summary: 'Restore a backup' } },
     async (request) => {
       const body = parse(importOptions, request.body);
-      const report = await restoreBackup(request.user!.organizationId, request.params.id, { mode: body.mode, dryRun: body.dry_run });
-      request.auditContext = { metadata: reportCounts(report) };
+      const report = await restoreBackup(request.user!.organizationId, request.params.id, { mode: body.mode, dryRun: body.dry_run, allowDamaged: body.allow_damaged });
+      request.auditContext = { metadata: { ...reportCounts(report), ...damageMeta(report.verification, body.allow_damaged) } };
       return { data: report };
     });
+
+  fastify.get<{ Params: { id: string } }>('/backups/:id/verify/', { preHandler: writeAccess, schema: { tags: ['Admin Transfer'], summary: 'Verify a backup', description: 'Reads the stored backup and checks it against its manifest (spec 064). Changes nothing.' } },
+    async (request) => ({ data: verifyPackage(await getBackupPackage(request.user!.organizationId, request.params.id)) }));
 
   fastify.delete<{ Params: { id: string } }>('/backups/:id/', { preHandler: writeAccess, schema: { tags: ['Admin Transfer'], summary: 'Delete a backup' } },
     async (request, reply) => {

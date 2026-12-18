@@ -2,7 +2,7 @@
 title: Backups, export and import
 nav: Backups, export, import
 description: The portable Loomwork package format, full, selective and per-item export, import modes and dry runs, and stored backups with restore.
-updated: 2026-12-16
+updated: 2026-12-18
 ---
 
 Loomwork uses one portable format for exports, backups and sample content. Anything you export can be imported anywhere: back into the same environment (a restore), into another environment (promoting Development to Staging), or into another installation (a migration).
@@ -14,9 +14,10 @@ A package is one JSON document:
 ```json
 {
   "format": "loomwork-package",
-  "version": 1,
+  "version": 2,
   "exported_at": "2026-12-16T10:00:00.000Z",
   "source": { "name": "Acme / Production", "slug": "acme-production" },
+  "manifest": { "sections": { "pages": { "items": 16, "bytes": 48213, "sha256": "…" } }, "media": [], "package_sha256": "…" },
   "scope": { "kind": "full", "items": [] },
   "page_types": [],
   "collections": [],
@@ -34,6 +35,33 @@ A package is one JSON document:
 - Each item includes its latest version per locale, draft and published (not the full history).
 - **Media** is either `inline` (file contents base64-encoded in the package) or `reference` (URLs only).
 - **Webhooks and API keys are never exported.** They're secrets and belong to one environment.
+- **Version 2** packages carry a manifest with checksums (below). **Version 1** packages, which have none, are still
+  read: sample content packs and anything written by a tool or by hand are version 1.
+
+## Checksums and Verify
+
+Every package Loomwork writes has a manifest: a SHA-256 checksum for each section (`pages`, `posts`, `media`, …),
+one for each media file in the package, and one over the manifest itself. A file that was cut off in a download or
+damaged in storage is so found before anything is changed, and reported by section.
+
+- **Verify** checks a package and changes nothing. In the Admin UI: the **Verify** button beside each backup and
+  each nightly backup, and automatically when you choose a file to import.
+
+  ```bash
+  curl -X POST "$LOOMWORK_API_URL/v2/admin/verify/" \
+    -H "Authorization: Bearer $LOOMWORK_WRITE_TOKEN" -H "Content-Type: application/json" \
+    -d "{ \"package\": $(cat backup.json) }"
+  curl "$LOOMWORK_API_URL/v2/admin/backups/<id>/verify/" -H "Authorization: Bearer $LOOMWORK_WRITE_TOKEN"
+  ```
+
+- **Import and restore verify first.** A damaged package is refused with `422 PACKAGE_DAMAGED`, the damaged
+  sections are named in `details.verification`, and nothing is changed, also on a dry run.
+- **Override:** send `allow_damaged: true` (in the Admin UI, tick "Leave out the damaged parts") to import the
+  rest. Each damaged section is skipped whole and each damaged file dropped, never half-applied; the report's
+  warnings name them and the audit log records the override.
+- A checksum shows damage. It does not prove who made the file: anyone who can edit a file can recompute it.
+- **Editing a package by hand:** an edited version 2 package no longer matches its checksums. Remove `manifest`
+  and set `version` to `1`; it is then imported unchecked, as before.
 
 ## Export
 

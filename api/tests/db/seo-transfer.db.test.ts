@@ -5,6 +5,8 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { prisma } from '../../src/shared/database/client.js';
 import { resetStorageDriver } from '../../src/shared/storage/index.js';
 import { exportPackage } from '../../src/modules/transfer/export.service.js';
+// These tests edit packages by hand, which only a package without a manifest allows (spec 064)
+import { unsealPackage } from '../../src/modules/transfer/manifest.js';
 import { importPackage } from '../../src/modules/transfer/import.service.js';
 import { createOrganization, memoryStorage, seedRichContent } from './fixtures.js';
 
@@ -34,7 +36,7 @@ describe('SEO in packages (database)', () => {
   });
 
   it('exports seo, site settings and redirects', async () => {
-    const pkg = await exportPackage(source, {});
+    const pkg = unsealPackage(await exportPackage(source, {}));
     expect(pkg.pages.find((p) => p.slug === 'home')!.versions.find((v) => v.locale === 'en')!.seo).toMatchObject({ title: 'Home | Ember' });
     expect(pkg.posts[0]!.versions[0]!.seo).toEqual({ answer: 'Steep cold.' });
     expect(pkg.collection_items.find((i) => i.ref === 1)!.versions[0]!.seo).toEqual({ noindex: true });
@@ -46,7 +48,7 @@ describe('SEO in packages (database)', () => {
   });
 
   it('round-trips seo, rewriting media URLs inside it', async () => {
-    const pkg = await exportPackage(source, { includeMedia: 'inline' });
+    const pkg = unsealPackage(await exportPackage(source, { includeMedia: 'inline' }));
     const report = await importPackage(target, pkg);
     expect(report.created.redirects).toBe(2);
 
@@ -68,7 +70,7 @@ describe('SEO in packages (database)', () => {
       where: { id: target },
       data: { settings: { locales: ['en', 'fr'], site: { base_url: 'https://staging.example', noindex: true, twitter_site: '@t' } } },
     });
-    await importPackage(target, await exportPackage(source, {}));
+    await importPackage(target, unsealPackage(await exportPackage(source, {})));
     const settings = (await prisma.organization.findUniqueOrThrow({ where: { id: target } })).settings as Record<string, unknown>;
     expect(settings.locales).toEqual(['en', 'fr']);
     expect(settings.site).toMatchObject({ name: 'Ember', base_url: 'https://staging.example', noindex: true, twitter_site: '@t' });
@@ -76,7 +78,7 @@ describe('SEO in packages (database)', () => {
 
   it('updates existing redirects on merge and leaves them on skip_existing', async () => {
     await prisma.redirect.create({ data: { organizationId: target, from: '/old', to: '/elsewhere', status: 302 } });
-    const pkg = await exportPackage(source, {});
+    const pkg = unsealPackage(await exportPackage(source, {}));
 
     const skipped = await importPackage(target, pkg, { mode: 'skip_existing' });
     expect(skipped.skipped.redirects).toBe(1);
@@ -88,15 +90,15 @@ describe('SEO in packages (database)', () => {
   });
 
   it('selection exports leave site and redirects out unless asked for', async () => {
-    const pkg = await exportPackage(source, { items: ['post:cold-brew'] });
+    const pkg = unsealPackage(await exportPackage(source, { items: ['post:cold-brew'] }));
     expect(pkg.site).toBeUndefined();
     expect(pkg.redirects).toEqual([]);
-    const withRedirects = await exportPackage(source, { items: ['redirects'] });
+    const withRedirects = unsealPackage(await exportPackage(source, { items: ['redirects'] }));
     expect(withRedirects.redirects).toHaveLength(2);
   });
 
   it('still imports packages made before spec 039', async () => {
-    const pkg = await exportPackage(source, {}) as unknown as Record<string, unknown>;
+    const pkg = unsealPackage(await exportPackage(source, {})) as unknown as Record<string, unknown>;
     delete pkg.site;
     delete pkg.redirects;
     for (const p of pkg.pages as Array<{ versions: Array<Record<string, unknown>> }>) for (const v of p.versions) delete v.seo;

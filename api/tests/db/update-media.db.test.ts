@@ -11,6 +11,8 @@ vi.mock('../../src/jobs/webhooks/webhook.queue.js', () => ({ getWebhookQueue: ()
 import { prisma } from '../../src/shared/database/client.js';
 import { resetStorageDriver } from '../../src/shared/storage/index.js';
 import { exportPackage } from '../../src/modules/transfer/export.service.js';
+// These tests edit packages by hand, which only a package without a manifest allows (spec 064)
+import { unsealPackage } from '../../src/modules/transfer/manifest.js';
 import { importPackage } from '../../src/modules/transfer/import.service.js';
 import { saveSite } from '../../src/modules/seo/site.service.js';
 import type { LoomworkPackage } from '../../src/modules/transfer/package.types.js';
@@ -55,7 +57,7 @@ describe('import mode update_media (database)', () => {
       },
     });
 
-    pkg = await exportPackage(source, { includeMedia: 'inline' });
+    pkg = unsealPackage(await exportPackage(source, { includeMedia: 'inline' }));
     // The environment as provisioned from the package, plus things that happened since
     await importPackage(target, pkg);
     oldUrl = (await prisma.media.findFirstOrThrow({ where: { organizationId: target, filename: 'hero.png' } })).url;

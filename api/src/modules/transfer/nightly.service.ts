@@ -188,5 +188,18 @@ export async function restoreNightlyBackup(
   const body = await bucket.get(key);
   if (!body) throw ApiError.notFound('Nightly backup', date);
   const pkg = JSON.parse(gunzipSync(body).toString('utf8')) as LoomworkPackage;
-  return importPackage(organizationId, pkg, { mode: options.mode ?? 'replace', dryRun: options.dryRun });
+  return importPackage(organizationId, pkg, { mode: options.mode ?? 'replace', dryRun: options.dryRun, allowDamaged: options.allowDamaged });
+}
+
+/** The package of a nightly backup, for checking it (spec 064). */
+export async function getNightlyPackage(
+  organizationId: string,
+  date: string,
+  bucket: BackupBucket | null = getBackupBucket()
+): Promise<LoomworkPackage> {
+  if (!isValidNightlyDate(date)) throw ApiError.validationError({ date: ['Expected a date as YYYY-MM-DD'] });
+  if (!bucket) throw ApiError.conflict('Nightly backups are not configured');
+  const body = await bucket.get(nightlyKey(await prefixFor(organizationId), date));
+  if (!body) throw ApiError.notFound('Nightly backup', date);
+  return JSON.parse(gunzipSync(body).toString('utf8')) as LoomworkPackage;
 }

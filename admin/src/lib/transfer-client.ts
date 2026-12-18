@@ -7,9 +7,31 @@ import { proxyFetch } from '@/lib/proxy-fetch';
 export type ImportMode = 'merge' | 'skip_existing' | 'replace';
 export type KindCounts = Record<string, number>;
 
+/** The result of checking a package against the checksums in its manifest (spec 064). */
+export interface VerifyReport {
+  ok: boolean;
+  /** false for a version 1 package: it has no checksums to check against */
+  verifiable: boolean;
+  version: number;
+  manifest_ok: boolean;
+  sections: Array<{ name: string; items: number; status: 'ok' | 'mismatch' | 'missing' }>;
+  media: { files: number; checked: number; damaged: string[] };
+  damaged: string[];
+}
+
+/** A package that does not match its checksums: nothing was changed. Carries what is damaged. */
+export class PackageDamagedError extends Error {
+  constructor(message: string, public readonly verification: VerifyReport) {
+    super(message);
+    this.name = 'PackageDamagedError';
+  }
+}
+
 export interface ImportReport {
   dry_run: boolean;
   mode: ImportMode;
+  /** Present when the package was checked against its manifest */
+  verification?: VerifyReport;
   created: KindCounts;
   updated: KindCounts;
   skipped: KindCounts;
@@ -39,6 +61,9 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   if (res.status === 204) return undefined as T;
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
+    if (body.code === 'PACKAGE_DAMAGED' && body.details?.verification) {
+      throw new PackageDamagedError(body.message ?? 'This package does not match its checksums.', body.details.verification as VerifyReport);
+    }
     const details = body.details ? Object.values(body.details).flat().join('; ') : '';
     throw new Error(details || body.error || body.message || `Request failed (${res.status})`);
   }
@@ -54,12 +79,23 @@ export function exportContent(options: { items?: string[]; includeMedia?: 'inlin
   });
 }
 
-export async function previewImport(pkg: LoomworkPackage, mode: ImportMode): Promise<ImportReport> {
-  return (await post<{ data: ImportReport }>('/import/', { package: pkg, mode, dry_run: true })).data;
+/** `allowDamaged`: leave out every damaged section and file, and import the rest (spec 064). */
+export async function previewImport(pkg: LoomworkPackage, mode: ImportMode, allowDamaged = false): Promise<ImportReport> {
+  return (await post<{ data: ImportReport }>('/import/', { package: pkg, mode, dry_run: true, ...(allowDamaged && { allow_damaged: true }) })).data;
 }
 
-export async function runImport(pkg: LoomworkPackage, mode: ImportMode): Promise<ImportReport> {
-  return (await post<{ data: ImportReport }>('/import/', { package: pkg, mode, dry_run: false })).data;
+export async function runImport(pkg: LoomworkPackage, mode: ImportMode, allowDamaged = false): Promise<ImportReport> {
+  return (await post<{ data: ImportReport }>('/import/', { package: pkg, mode, dry_run: false, ...(allowDamaged && { allow_damaged: true }) })).data;
+}
+
+/** Check a package file against its manifest. Changes nothing. */
+export async function verifyPackageFile(pkg: LoomworkPackage): Promise<VerifyReport> {
+  return (await post<{ data: VerifyReport }>('/verify/', { package: pkg })).data;
+}
+
+/** Check a stored backup against its manifest. Changes nothing. */
+export async function verifyBackup(id: string): Promise<VerifyReport> {
+  return (await call<{ data: VerifyReport }>(`/backups/${encodeURIComponent(id)}/verify/`)).data;
 }
 
 export async function listBackups(): Promise<BackupSummary[]> {
@@ -75,11 +111,12 @@ export async function createBackup(options: { label?: string; includeMedia?: boo
   ).data;
 }
 
-export async function restoreBackup(id: string, options: { mode?: ImportMode; dryRun?: boolean }): Promise<ImportReport> {
+export async function restoreBackup(id: string, options: { mode?: ImportMode; dryRun?: boolean; allowDamaged?: boolean }): Promise<ImportReport> {
   return (
     await post<{ data: ImportReport }>(`/backups/${encodeURIComponent(id)}/restore/`, {
       ...(options.mode && { mode: options.mode }),
       ...(options.dryRun !== undefined && { dry_run: options.dryRun }),
+      ...(options.allowDamaged && { allow_damaged: true }),
     })
   ).data;
 }

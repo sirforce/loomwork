@@ -70,5 +70,17 @@ describe('NightlyBackups (spec 058 §5)', () => {
     expect(screen.queryByText(/4\.1 MB/)).toBeNull();
     expect(String(fetchMock.mock.calls[1]![0])).toContain('/environments/dev/');
   });
+
+  it('verifies a backup against its checksums without restoring anything (spec 064)', async () => {
+    const ok = { ok: true, verifiable: true, version: 2, manifest_ok: true, sections: [{ name: 'pages', items: 2, status: 'ok' }], media: { files: 3, checked: 3, damaged: [] }, damaged: [] };
+    fetchMock
+      .mockResolvedValueOnce(json({ configured: true, data: [{ key: 'acme/production/2026-12-18.loomwork.json.gz', date: '2026-12-18', size: 2048 }] }))
+      .mockResolvedValueOnce(json({ data: ok }));
+    render(<NightlyBackups tenantId="t-1" environmentId="e-1" envName="Production" />);
+    fireEvent.click(await screen.findByRole('button', { name: /Verify/ }));
+    expect((await screen.findByTestId('verification')).textContent).toBe('Verified: 1 sections and 3 media files match their checksums.');
+    expect(String(fetchMock.mock.calls[1]![0])).toBe('/api/tenants/t-1/environments/e-1/backups/nightly/2026-12-18/verify');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
 });
 

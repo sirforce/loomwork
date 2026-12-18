@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CalendarClock, Loader2, RotateCcw } from 'lucide-react';
+import { CalendarClock, Loader2, RotateCcw, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -15,8 +15,10 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { ImportReportView } from '@/components/transfer/import-report';
-import { listNightlyBackups, restoreNightlyBackup, type NightlyBackup, type NightlyList } from '@/lib/nightly-backups-client';
+import { listNightlyBackups, restoreNightlyBackup, verifyNightlyBackup, type NightlyBackup, type NightlyList } from '@/lib/nightly-backups-client';
 import type { ImportReport } from '@/lib/transfer-client';
+import { VerificationLine } from '@/components/transfer/verification';
+import type { VerifyReport } from '@/lib/transfer-client';
 
 function formatBytes(n: number) {
   if (n < 1024) return `${n} B`;
@@ -36,6 +38,7 @@ export function NightlyBackups({ tenantId, environmentId, envName }: { tenantId:
   const [target, setTarget] = useState<NightlyBackup | null>(null);
   const [preview, setPreview] = useState<ImportReport | null>(null);
   const [restored, setRestored] = useState<string | null>(null);
+  const [verified, setVerified] = useState<Record<string, VerifyReport>>({});
 
   // Only the newest request may fill the list: after a switch an older answer (another environment's backups)
   // can arrive last, and Restore acts on what the list shows
@@ -56,10 +59,24 @@ export function NightlyBackups({ tenantId, environmentId, envName }: { tenantId:
   useEffect(() => {
     setList(null);
     setRestored(null);
+    setVerified({});
     refresh();
   }, [refresh]);
 
   if (list && !list.allowed) return null;
+
+  async function verify(b: NightlyBackup) {
+    setBusy(`verify-${b.date}`);
+    setError(null);
+    try {
+      const report = await verifyNightlyBackup(tenantId, environmentId, b.date);
+      setVerified((v) => ({ ...v, [b.date]: report }));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not verify the backup');
+    } finally {
+      setBusy(null);
+    }
+  }
 
   async function previewRestore(b: NightlyBackup) {
     setBusy(`preview-${b.date}`);
@@ -118,11 +135,18 @@ export function NightlyBackups({ tenantId, environmentId, envName }: { tenantId:
                 <div className="min-w-0">
                   <p className="font-medium">{b.date}</p>
                   <p className="text-xs text-muted-foreground">{formatBytes(b.size)} · media included</p>
+                  {verified[b.date] && <VerificationLine report={verified[b.date]!} />}
                 </div>
-                <Button variant="outline" size="sm" disabled={busy !== null} onClick={() => previewRestore(b)}>
-                  {busy === `preview-${b.date}` ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <RotateCcw className="mr-1 h-4 w-4" />}
-                  Restore
-                </Button>
+                <div className="flex gap-2">
+                  <Button variant="outline" size="sm" disabled={busy !== null} onClick={() => verify(b)}>
+                    {busy === `verify-${b.date}` ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <ShieldCheck className="mr-1 h-4 w-4" />}
+                    Verify
+                  </Button>
+                  <Button variant="outline" size="sm" disabled={busy !== null} onClick={() => previewRestore(b)}>
+                    {busy === `preview-${b.date}` ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <RotateCcw className="mr-1 h-4 w-4" />}
+                    Restore
+                  </Button>
+                </div>
               </li>
             ))}
           </ul>

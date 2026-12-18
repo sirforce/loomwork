@@ -2,7 +2,7 @@
  * Browser client for nightly backups (spec 058 §5), through the Admin's
  * tenant/environment routes (owners and super admins only).
  */
-import type { ImportMode, ImportReport } from '@/lib/transfer-client';
+import type { ImportMode, ImportReport, VerifyReport } from '@/lib/transfer-client';
 
 export interface NightlyBackup {
   key: string;
@@ -44,4 +44,12 @@ export async function restoreNightlyBackup(
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw errorOf(body, res.status);
   return body.data as ImportReport;
+}
+
+/** Check a nightly backup against its manifest (spec 064). Changes nothing. */
+export async function verifyNightlyBackup(tenantId: string, environmentId: string, date: string): Promise<VerifyReport> {
+  const res = await fetch(`${base(tenantId, environmentId)}/${encodeURIComponent(date)}/verify`);
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw errorOf(body, res.status);
+  return body.data as VerifyReport;
 }

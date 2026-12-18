@@ -89,6 +89,10 @@ When implementing specifications:
 
 
 #### Launch follow-ups
+- Spec 064, step 1 (checksums and Verify):
+  - Packages are written as **version 2**: a manifest with a SHA-256 checksum per section and per media file, and one over the manifest. Version 1 packages (sample packs, tools, hand-edited files) are read as before.
+  - **Verify** checks a package without changing anything: `POST /v2/admin/verify/`, `GET /v2/admin/backups/:id/verify/`, `GET /v2/admin/backups/nightly/:date/verify/`; in the Admin UI a Verify button on each backup and nightly backup, and automatically on a file chosen for import.
+  - Import and restore verify first. A damaged package is refused (`422 PACKAGE_DAMAGED`, nothing changed, also on a dry run) and names what is damaged. `allow_damaged: true` imports the rest, skipping each damaged section whole; the Admin UI asks first, and the audit log records it.
 - Admin: after a switch, pages get the new tenant and environment in their first render (the tenant context lagged one render behind the layout), and the Nightly backups card ignores an out-of-date answer. The card could show the previous environment's backups, with Restore acting on them.
 - Admin: pages that read the active tenant and environment from the tenant context follow a switch. The context copied them once, so after switching environment the Backups page still named the previous one ("Import into Production" while in Development), and its Nightly backups card listed, and would have restored, the previous environment's backups. Commerce, banners and other screens that key reloads on the environment id were affected the same way.
 - Editing published content (pages, posts, collection items):

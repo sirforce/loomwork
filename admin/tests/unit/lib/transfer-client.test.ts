@@ -64,4 +64,40 @@ describe('transfer-client', () => {
       'loomwork-acme-production-item-2026-12-17.json'
     );
   });
+
+  describe('checksums (spec 064)', () => {
+    const verification = { ok: false, verifiable: true, version: 2, manifest_ok: true, sections: [], media: { files: 0, checked: 0, damaged: [] }, damaged: ['posts'] };
+
+    it('a damaged package is its own kind of error, carrying what is damaged', async () => {
+      const { PackageDamagedError } = await import('../../../src/lib/transfer-client');
+      fetchMock.mockResolvedValueOnce(
+        new Response(JSON.stringify({ status: 422, code: 'PACKAGE_DAMAGED', message: 'This package does not match its checksums (posts). Nothing was changed.', details: { verification } }), { status: 422 })
+      );
+      const err = await previewImport({ format: 'loomwork-package' }, 'merge').catch((e) => e);
+      expect(err).toBeInstanceOf(PackageDamagedError);
+      expect(err.verification.damaged).toEqual(['posts']);
+      expect(err.message).toContain('Nothing was changed');
+    });
+
+    it('only sends the override when asked to leave out the damaged parts', async () => {
+      await previewImport({ format: 'loomwork-package' }, 'merge');
+      expect(JSON.parse(call(0).init.body)).not.toHaveProperty('allow_damaged');
+      await runImport({ format: 'loomwork-package' }, 'merge', true);
+      expect(JSON.parse(call(1).init.body)).toMatchObject({ dry_run: false, allow_damaged: true });
+      await restoreBackup('b1', { dryRun: true, allowDamaged: true });
+      expect(JSON.parse(call(2).init.body)).toEqual({ dry_run: true, allow_damaged: true });
+    });
+
+    it('verifies a file and a stored backup without changing anything', async () => {
+      const { verifyPackageFile, verifyBackup } = await import('../../../src/lib/transfer-client');
+      // A new Response each time: a body can be read once
+      fetchMock.mockImplementation(async () => new Response(JSON.stringify({ data: { ...verification, ok: true, damaged: [] } }), { status: 200 }));
+      expect((await verifyPackageFile({ format: 'loomwork-package' })).ok).toBe(true);
+      expect(call(0).url).toBe('/api/cms/admin/verify/');
+      expect((await verifyBackup('b 1')).ok).toBe(true);
+      expect(call(1).url).toBe('/api/cms/admin/backups/b%201/verify/');
+      expect(call(1).init.method ?? 'GET').toBe('GET');
+    });
+  });
 });
+

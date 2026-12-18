@@ -204,7 +204,9 @@ Assumed unless changed:
 
 ## 10. Order of work
 
-1. Format version 2, manifest and checksums; Verify; reading version 1 (no behaviour change for existing files).
+1. **Done 18 December.** Format version 2, manifest and checksums; Verify; reading version 1 (no behaviour
+   change for existing files). The manifest's sections are the content kinds (`pages`, `posts`, …) and `site`,
+   so a damaged kind is named and skipped by itself.
 2. Settings, integrations, version history and schedules in backups; the restore steps of 7.1 with the typed
    confirmation and the safety backup.
 3. Encryption; personal data and secrets; the cross-environment rules of 7.3 and 7.4.

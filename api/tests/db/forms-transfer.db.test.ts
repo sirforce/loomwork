@@ -3,6 +3,8 @@ import { describe, it, expect } from 'vitest';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../../src/shared/database/client.js';
 import { exportPackage } from '../../src/modules/transfer/export.service.js';
+// These tests edit packages by hand, which only a package without a manifest allows (spec 064)
+import { unsealPackage } from '../../src/modules/transfer/manifest.js';
 import { importPackage } from '../../src/modules/transfer/import.service.js';
 import { createBackup, restoreBackup } from '../../src/modules/transfer/backup.service.js';
 import { createOrganization } from './fixtures.js';
@@ -32,7 +34,7 @@ describe('forms in transfer (database)', () => {
   it('exports forms with their published version and never submissions', async () => {
     const org = await createOrganization('src');
     await seedForms(org.id);
-    const pkg = await exportPackage(org.id);
+    const pkg = unsealPackage(await exportPackage(org.id));
     expect(pkg.forms).toEqual([
       {
         key: 'contact',
@@ -46,15 +48,15 @@ describe('forms in transfer (database)', () => {
       { key: 'draft-form', name: 'Draft', description: null, status: 'draft', definition: def('X'), settings: {}, published: null },
     ]);
     expect(JSON.stringify(pkg)).not.toContain('ada@example.com');
-    const sel = await exportPackage(org.id, { items: ['form:contact'] });
+    const sel = unsealPackage(await exportPackage(org.id, { items: ['form:contact'] }));
     expect(sel.forms.map((f) => f.key)).toEqual(['contact']);
-    expect((await exportPackage(org.id, { items: ['pages'] })).forms).toEqual([]);
+    expect((unsealPackage(await exportPackage(org.id, { items: ['pages'] }))).forms).toEqual([]);
   });
 
   it('imports into another environment: published forms are live there, and merge updates them', async () => {
     const src = await createOrganization('a');
     await seedForms(src.id);
-    const pkg = await exportPackage(src.id);
+    const pkg = unsealPackage(await exportPackage(src.id));
     const dst = await createOrganization('b');
     const report = await importPackage(dst.id, pkg);
     expect(report.created.forms).toBe(2);
@@ -77,7 +79,7 @@ describe('forms in transfer (database)', () => {
 
   it('warns about invalid settings or definitions instead of failing', async () => {
     const src = await createOrganization('c');
-    const pkg = await exportPackage(src.id);
+    const pkg = unsealPackage(await exportPackage(src.id));
     const report = await importPackage(src.id, {
       ...pkg,
       forms: [{ key: 'bad', name: 'Bad', description: null, status: 'published', definition: { fields: [{ key: 'a', type: 'single_choice' }] }, settings: { nope: 1 }, published: { version: 1, definition: { fields: [{ key: 'a', type: 'single_choice' }] } } }],
