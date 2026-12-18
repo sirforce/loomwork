@@ -61,6 +61,8 @@ export interface PostListItem {
  */
 export interface PostDetail extends Omit<PostListItem, 'author'> {
   body: string;
+  /** Preview only: the post is published and its newest version is a draft that is not live yet */
+  has_unpublished_changes?: boolean;
   locale?: string;
   locale_fallback?: boolean;
   requested_locale?: string;

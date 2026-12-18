@@ -25,6 +25,8 @@ export default function CollectionItemEditorPage() {
   const [item, setItem] = useState<CollectionItem | null>(null);
   const [fields, setFields] = useState<Record<string, unknown>>({});
   const [seo, setSeo] = useState<SeoFields>({});
+  const [status, setStatus] = useState<'draft' | 'published'>('published');
+  const [hasUnpublishedChanges, setHasUnpublishedChanges] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -54,6 +56,8 @@ export default function CollectionItemEditorPage() {
       const { meta, ...itemFields } = data;
       setFields(itemFields);
       setSeo(meta.seo_fields ?? {});
+      setStatus(meta.status ?? 'published');
+      setHasUnpublishedChanges(meta.has_unpublished_changes === true);
     } catch (err) {
       console.error('Failed to fetch item:', err);
       setError('Failed to load item.');
@@ -64,11 +68,13 @@ export default function CollectionItemEditorPage() {
 
   async function handleSave(dataToSave: { fields: Record<string, unknown>; seo: SeoFields }) {
     try {
+      // Always a draft version: Publish is the only action that changes what is live
       await cmsApi.updateCollectionItem(collectionKey, itemId, {
         status: 'draft',
         fields: dataToSave.fields,
         seo: cleanSeo(dataToSave.seo),
       });
+      if (status === 'published') setHasUnpublishedChanges(true);
     } catch (err) {
       console.error('Failed to save:', err);
       throw err;
@@ -79,6 +85,40 @@ export default function CollectionItemEditorPage() {
     debounceMs: 3000,
     enabled: !loading,
   });
+
+  async function handlePublish() {
+    setSaving(true);
+    try {
+      await cmsApi.updateCollectionItem(collectionKey, itemId, {
+        status: 'published',
+        fields,
+        seo: cleanSeo(seo),
+      });
+      setStatus('published');
+      setHasUnpublishedChanges(false);
+      await fetchItem();
+    } catch (err) {
+      console.error('Failed to publish:', err);
+      setError('Failed to publish item.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleUnpublish() {
+    setSaving(true);
+    try {
+      await cmsApi.updateCollectionItem(collectionKey, itemId, { status: 'draft' });
+      setStatus('draft');
+      setHasUnpublishedChanges(false);
+      await fetchItem();
+    } catch (err) {
+      console.error('Failed to unpublish:', err);
+      setError('Failed to unpublish item.');
+    } finally {
+      setSaving(false);
+    }
+  }
 
   async function handleDelete() {
     setSaving(true);
@@ -185,6 +225,24 @@ export default function CollectionItemEditorPage() {
               <Save className="h-4 w-4 mr-2" />
               Save
             </Button>
+            <Badge variant={status === 'published' ? 'default' : 'secondary'} data-testid="item-status">
+              {status}
+            </Badge>
+            {hasUnpublishedChanges && status === 'published' && (
+              <span className="rounded-md bg-amber-100 px-2 py-1 text-xs font-medium text-amber-900 dark:bg-amber-950 dark:text-amber-100" data-testid="unpublished-changes">
+                Unpublished changes
+              </span>
+            )}
+            {(status === 'draft' || hasUnpublishedChanges) && (
+              <Button onClick={handlePublish} disabled={saving || autoSave.status === 'saving'}>
+                {status === 'draft' ? 'Publish' : 'Publish changes'}
+              </Button>
+            )}
+            {status === 'published' && (
+              <Button variant="outline" onClick={handleUnpublish} disabled={saving}>
+                Unpublish
+              </Button>
+            )}
             <Button
               variant="destructive"
               onClick={() => setDeleteOpen(true)}

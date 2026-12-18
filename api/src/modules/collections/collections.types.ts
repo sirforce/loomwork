@@ -67,6 +67,10 @@ export interface CollectionItemResponse {
     locale?: string;
     locale_fallback?: boolean;
     requested_locale?: string;
+    /** Preview only: `published` or `draft` */
+    status?: 'published' | 'draft';
+    /** Preview only: the item is published and its newest version is a draft that is not live yet */
+    has_unpublished_changes?: boolean;
     /** In meta so it can't collide with a collection field named "seo" (spec 039). */
     seo?: ResolvedSeo;
     seo_fields?: SeoFields | null;

@@ -92,6 +92,8 @@ export default function PostEditorPage() {
         seo: data.seo_fields ?? {},
       });
       setStatus(data.status);
+      // A draft saved earlier is still waiting: say so after a reload too
+      setHasUnpublishedChanges(data.has_unpublished_changes === true);
     } catch (err) {
       console.error('Failed to fetch post:', err);
       setError('Failed to load post.');
@@ -298,11 +300,12 @@ export default function PostEditorPage() {
                 Unpublished changes
               </span>
             )}
-            {status === 'draft' ? (
-              <Button onClick={handlePublish} disabled={saving}>
-                Publish
+            {(status === 'draft' || hasUnpublishedChanges) && (
+              <Button onClick={handlePublish} disabled={saving || autoSave.status === 'saving'}>
+                {status === 'draft' ? 'Publish' : 'Publish changes'}
               </Button>
-            ) : (
+            )}
+            {status === 'published' && (
               <Button variant="outline" onClick={handleUnpublish} disabled={saving}>
                 Unpublish
               </Button>

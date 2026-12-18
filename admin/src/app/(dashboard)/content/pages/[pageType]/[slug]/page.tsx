@@ -47,6 +47,8 @@ export default function PageEditorPage() {
       setFields(data.fields || {});
       setSeo(data.seo_fields ?? {});
       setStatus(data.status || (data.published ? 'published' : 'draft'));
+      // A draft saved earlier is still waiting: say so after a reload too
+      setHasUnpublishedChanges(data.has_unpublished_changes === true);
     } catch (err) {
       console.error('Failed to fetch page:', err);
       setError('Failed to load page.');
@@ -220,11 +222,12 @@ export default function PageEditorPage() {
                 Unpublished changes
               </span>
             )}
-            {status === 'draft' ? (
-              <Button onClick={handlePublish} disabled={saving}>
-                Publish
+            {(status === 'draft' || hasUnpublishedChanges) && (
+              <Button onClick={handlePublish} disabled={saving || autoSave.status === 'saving'}>
+                {status === 'draft' ? 'Publish' : 'Publish changes'}
               </Button>
-            ) : (
+            )}
+            {status === 'published' && (
               <Button variant="outline" onClick={handleUnpublish} disabled={saving}>
                 Unpublish
               </Button>

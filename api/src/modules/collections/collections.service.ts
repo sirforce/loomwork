@@ -19,6 +19,7 @@ import { loadSeoContext } from '../seo/site.service.js';
 import { withMedia } from '../seo/seo-media.js';
 import { itemSubject, localesById, resolveSubject } from '../seo/seo-items.js';
 import { parseSeoInput, seoData } from '../seo/seo-write.js';
+import { sameAsLatest } from '../versions/same-as-latest.js';
 
 export class CollectionsService {
   /**
@@ -138,6 +139,11 @@ export class CollectionsService {
       } as CollectionItemWithVersions);
 
       response.meta.locale = version.locale;
+      // The editor (preview) needs the item's status, and whether what it shows is a draft over a live item
+      if (preview) {
+        response.meta.status = item.status === 'PUBLISHED' ? 'published' : 'draft';
+        response.meta.has_unpublished_changes = item.status === 'PUBLISHED' && version.isDraft === true;
+      }
       if (!requestedVersion && fallbackVersion) {
         response.meta.locale_fallback = true;
         response.meta.requested_locale = locale;
@@ -383,6 +389,9 @@ export class CollectionsService {
           newFields
         );
 
+        // Nothing changed and the version is already in this state: no new version (autosave, repeated Save)
+        if (sameAsLatest(existingVersion, changedFields, seo, versionStatus, effectiveStatus === 'draft')) continue;
+
         // Get next version number
         const nextVersionNumber = await versionsService.getNextVersionNumber(
           'collection_item',
@@ -437,6 +446,9 @@ export class CollectionsService {
         existingFields,
         newFields
       );
+
+      // Nothing changed and the version is already in this state: no new version (autosave, repeated Save)
+      if (sameAsLatest(existingVersion, changedFields, seo, versionStatus, effectiveStatus === 'draft')) return;
 
       // Get next version number
       const nextVersionNumber = await versionsService.getNextVersionNumber(

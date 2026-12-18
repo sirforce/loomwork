@@ -82,6 +82,35 @@ describe('PostsService (database)', () => {
     await service.update(orgId, 'other', { slug: 'old', locale: 'en' });
     expect((await service.get(orgId, 'old', 'en')).data.title).toBe('Other');
   });
+
+  describe('draft changes on a published post', () => {
+    const versions = () => prisma.postVersion.findMany({ orderBy: { versionNumber: 'asc' } });
+    beforeEach(async () => { await post('live', 'Live title'); });
+
+    it('tells the editor about unpublished changes, and stops once they are published', async () => {
+      expect((await service.get(orgId, 'live', 'en', { preview: true })).data.has_unpublished_changes).toBe(false);
+
+      await service.update(orgId, 'live', { title: 'Edited title', status: 'draft', locale: 'en' });
+      expect((await service.get(orgId, 'live', 'en', { preview: true })).data.has_unpublished_changes).toBe(true);
+      const live = (await service.get(orgId, 'live', 'en')).data;
+      expect(live.title).toBe('Live title');
+      expect('has_unpublished_changes' in live).toBe(false);
+
+      await service.update(orgId, 'live', { title: 'Edited title', status: 'published', locale: 'en' });
+      expect((await service.get(orgId, 'live', 'en', { preview: true })).data.has_unpublished_changes).toBe(false);
+      expect((await service.get(orgId, 'live', 'en')).data.title).toBe('Edited title');
+    });
+
+    it('a save that changes nothing records no new version', async () => {
+      await service.update(orgId, 'live', { title: 'Edited title', status: 'draft', locale: 'en' });
+      expect(await versions()).toHaveLength(2);
+      await service.update(orgId, 'live', { title: 'Edited title', status: 'draft', locale: 'en' });
+      await service.update(orgId, 'live', { title: 'Edited title', body: '<p>Live title body text</p>', status: 'draft', locale: 'en' });
+      expect(await versions()).toHaveLength(2);
+      await service.update(orgId, 'live', { title: 'Edited title', status: 'published', locale: 'en' });
+      expect(await versions()).toHaveLength(3);
+    });
+  });
 });
 
 describe('PagesService slugs (database)', () => {

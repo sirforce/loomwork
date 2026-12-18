@@ -102,6 +102,8 @@ export interface PageResponse {
   requested_locale?: string;
   seo?: ResolvedSeo;
   seo_fields?: SeoFields | null;
+  /** Preview only: the page is published and its newest version is a draft that is not live yet */
+  has_unpublished_changes?: boolean;
 }
 
 /**

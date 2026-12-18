@@ -46,7 +46,7 @@ The [API reference](/docs/api-reference/) built into every API server lists ever
 | `page_size` | `10` | Items per page, 1 to 100 |
 | `locale` | `en` | Locale to return; falls back to the environment's default locale |
 | `levels` | `2` | Reference expansion depth, 1 to 5 (pages and collections) |
-| `preview` | off | `preview=1` returns drafts; requires a write key (see [Preview mode](/docs/preview/)) |
+| `preview` | off | `preview=1` returns drafts; requires a write key (see [Preview mode](/docs/preview/)). Responses then also say whether a published item has a newer draft: `has_unpublished_changes` on a page or post, `meta.status` and `meta.has_unpublished_changes` on collection items |
 | `order` | | Sort, for example `-published` or `fields.date` (pages and collections) |
 | `fields.<key>` | | Filter pages by a field value, for example `fields.industry=Retail` |
 

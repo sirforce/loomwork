@@ -59,6 +59,8 @@ export default function CollectionItemsPage() {
       const response = await cmsApi.listCollectionItems(collectionKey, {
         page: currentPage,
         page_size: pageSize,
+        // The editor's list: draft items too
+        preview: 1,
       });
       setItems(response.data);
       setTotalCount(response.meta.count);

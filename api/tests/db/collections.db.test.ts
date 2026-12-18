@@ -34,4 +34,39 @@ describe('collection item lists (database)', () => {
     expect(last.data.faqs).toHaveLength(1);
     expect(last.meta.next_page).toBeNull();
   });
+
+  describe('draft changes on a published item', () => {
+    const list = async (preview: boolean) =>
+      (await service.list(orgId, ['faqs'], { page: 1, pageSize: 10, locale: 'en', preview } as never)).data.faqs as Array<{ meta: Record<string, unknown>; q?: string }>;
+    const one = async (preview: boolean) => (await list(preview)).find((i) => i.meta.id === 1)!;
+    const versions = () => prisma.collectionItemVersion.findMany({ where: { collectionItem: { numericId: 1 } }, orderBy: { versionNumber: 'asc' } });
+
+    it('gives the editor each item\'s status and whether it has unpublished changes', async () => {
+      const before = await list(true);
+      expect(before.find((i) => i.meta.id === 1)!.meta).toMatchObject({ status: 'published', has_unpublished_changes: false });
+      expect(before.find((i) => i.meta.id === 6)!.meta).toMatchObject({ status: 'draft', has_unpublished_changes: false });
+
+      await service.update(orgId, 'faqs', 1, { status: 'draft', fields: { q: 'Edited' } } as never, 'PATCH');
+      expect((await one(true)).meta).toMatchObject({ status: 'published', has_unpublished_changes: true });
+      expect((await one(true)).q).toBe('Edited');
+      // Published readers see the live version and no editor-only fields
+      const live = await one(false);
+      expect(live.q).toBe('Q1');
+      expect('status' in live.meta || 'has_unpublished_changes' in live.meta).toBe(false);
+
+      await service.update(orgId, 'faqs', 1, { status: 'published', fields: { q: 'Edited' } } as never, 'PATCH');
+      expect((await one(true)).meta).toMatchObject({ status: 'published', has_unpublished_changes: false });
+      expect((await one(false)).q).toBe('Edited');
+    });
+
+    it('a save that changes nothing records no new version', async () => {
+      await service.update(orgId, 'faqs', 1, { status: 'draft', fields: { q: 'Edited' } } as never, 'PATCH');
+      expect(await versions()).toHaveLength(2);
+      await service.update(orgId, 'faqs', 1, { status: 'draft', fields: { q: 'Edited' } } as never, 'PATCH');
+      await service.update(orgId, 'faqs', 1, { status: 'draft', fields: { q: 'Edited' }, seo: {} } as never, 'PATCH');
+      expect(await versions()).toHaveLength(2);
+      await service.update(orgId, 'faqs', 1, { status: 'published', fields: { q: 'Edited' } } as never, 'PATCH');
+      expect(await versions()).toHaveLength(3);
+    });
+  });
 });

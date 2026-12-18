@@ -23,6 +23,7 @@ import { withMedia } from '../seo/seo-media.js';
 import { localesById, postSubject, resolveSubject, type SeoSubject } from '../seo/seo-items.js';
 import { entryMarkdown } from '../seo/seo.service.js';
 import { parseSeoInput, redirectSlugChange, seoData } from '../seo/seo-write.js';
+import { sameAsLatest } from '../versions/same-as-latest.js';
 
 export class PostsService {
   /** The SEO inputs behind each response that carries seo, for Markdown output. */
@@ -168,6 +169,12 @@ export class PostsService {
     const data = formatPostDetail(post as never, locale, defaultLocale);
     if (!data) {
       throw ApiError.notFound('Post not found');
+    }
+
+    // The editor (preview) is told when what it shows is a draft over a live post
+    if (preview) {
+      const shown = post.versions.find((v) => v.locale === (data.locale ?? locale));
+      data.has_unpublished_changes = post.status === 'PUBLISHED' && shown?.isDraft === true;
     }
 
     if (options.seo) {
@@ -596,16 +603,19 @@ export class PostsService {
     // Detect changes
     const { changedFields, changeSummary } = versionsService.detectChanges(oldData, newData);
 
+    // Determine version status
+    const newStatus = draftOverLive ? 'draft' : (status ?? (post.status === 'PUBLISHED' ? 'published' : 'draft'));
+    const versionStatus: VersionStatus = newStatus === 'published' ? 'PUBLISHED' : 'DRAFT';
+
+    // Nothing changed and the version is already in this state: no new version (autosave, repeated Save)
+    const recordVersion = !sameAsLatest(currentVersion, changedFields, seo, versionStatus, newStatus !== 'published');
+    if (recordVersion) {
     // Get next version number
     const nextVersionNumber = await versionsService.getNextVersionNumber(
       'post',
       post.id,
       locale
     );
-
-    // Determine version status
-    const newStatus = draftOverLive ? 'draft' : (status ?? (post.status === 'PUBLISHED' ? 'published' : 'draft'));
-    const versionStatus: VersionStatus = newStatus === 'published' ? 'PUBLISHED' : 'DRAFT';
 
     // Mark previous published version as superseded if publishing
     if (versionStatus === 'PUBLISHED' && currentVersion?.status === 'PUBLISHED') {
@@ -640,6 +650,7 @@ export class PostsService {
         isDraft: newStatus !== 'published',
       },
     });
+    }
 
     // Handle categories update
     if (categories !== undefined) {

@@ -89,6 +89,10 @@ When implementing specifications:
 
 
 #### Launch follow-ups
+- Editing published content (pages, posts, collection items):
+  - The editors say "Unpublished changes" for as long as a draft is waiting, also after a reload, and have a **Publish changes** button. Before, the notice was lost on reload and a published page or post with a draft had no way to publish it.
+  - The collection item editor has a status, **Publish**, **Publish changes** and **Unpublish**. Since autosave began writing drafts it had none, so edits to items (products, menu items, FAQs) could not go live from the Admin UI. It and the collection list now read drafts too.
+  - API: reads with `preview=1` report `has_unpublished_changes` on a page and a post, and `meta.status` and `meta.has_unpublished_changes` on collection items. A save that changes nothing no longer records a version (autosave and repeated Save used to add "No changes" versions).
 - Security: no high or critical advisories are left in production dependencies (`pnpm audit --prod`: 83 high before). Overrides raise about twenty transitive packages to patched releases (`minimatch`, `brace-expansion`, `fast-uri`, `postcss`, `hono`, `ws`, `lodash`, `markdown-it`, `tar` 8 and others). Direct upgrades: `zod` 4 in the API and the Admin UI (`z.record()` now names its key type), `bcrypt` 6 (no `node-pre-gyp`), `@bull-board` 9, Tiptap 3.35. The Admin UI's unused `resend` package is removed (email goes through Resend's HTTP API). Prisma stays at 7.3 in the Admin UI: the newer CLI brings in `elkjs` (EPL-2.0).
 - Starters: shop tiles in the bordered and elevated card styles have inner spacing for their text, the image runs to the card's edges, and a note on a tile sits at the bottom; the text used to touch the border.
 - Admin: switching tenant keeps the kind of environment you are in (Production stays Production), falling back to the tenant's default. It used to pick the default or the first environment created, which for most tenants is Development, so settings meant for Production were saved there.

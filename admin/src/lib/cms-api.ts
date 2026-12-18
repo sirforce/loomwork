@@ -35,6 +35,8 @@ export interface Page {
   published: string | null;
   fields: Record<string, unknown>;
   status?: 'draft' | 'published';
+  /** Editor reads only: published, with a newer draft that is not live yet */
+  has_unpublished_changes?: boolean;
   /** Resolved SEO block and raw values (spec 039) */
   seo?: ResolvedSeo;
   seo_fields?: SeoFields | null;
@@ -63,6 +65,8 @@ export interface Post {
   seo_title: string;
   meta_description: string;
   status: 'draft' | 'published';
+  /** Editor reads only: published, with a newer draft that is not live yet */
+  has_unpublished_changes?: boolean;
   created: string;
   updated: string;
   published: string | null;
@@ -113,6 +117,10 @@ export interface Collection {
 export interface CollectionItem {
   meta: {
     id: number;
+    /** Editor reads (preview) only */
+    status?: 'draft' | 'published';
+    /** Editor reads only: published, with a newer draft that is not live yet */
+    has_unpublished_changes?: boolean;
     /** Resolved SEO block and raw values (spec 039) */
     seo?: ResolvedSeo;
     seo_fields?: SeoFields | null;
@@ -466,9 +474,10 @@ class CMSApiClient {
     collectionKey: string,
     itemId: number
   ): Promise<CollectionItem> {
-    // The CMS API has no single-item read route, so page through the list
+    // The CMS API has no single-item read route, so page through the list. The editor's view: drafts too,
+    // and the newest version of each item (preview uses the write key).
     for (let page: number | null = 1; page; ) {
-      const res = await this.listCollectionItems(collectionKey, { page, page_size: 100 });
+      const res = await this.listCollectionItems(collectionKey, { page, page_size: 100, preview: 1 });
       const item = res.data.find((i) => i.meta.id === itemId);
       if (item) return item;
       page = res.meta.next_page;

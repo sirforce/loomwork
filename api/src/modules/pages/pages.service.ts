@@ -23,6 +23,7 @@ import { withMedia } from '../seo/seo-media.js';
 import { localesById, pageSubject, resolveSubject, type SeoSubject } from '../seo/seo-items.js';
 import { entryMarkdown } from '../seo/seo.service.js';
 import { parseSeoInput, redirectSlugChange, seoData } from '../seo/seo-write.js';
+import { sameAsLatest } from '../versions/same-as-latest.js';
 
 /** API status ('draft' | 'published') to the database enum. */
 function toDbStatus(status: 'draft' | 'published'): ContentStatus {
@@ -293,6 +294,11 @@ export class PagesService {
     if (usedFallback) {
       response.locale_fallback = true;
       response.requested_locale = locale;
+    }
+
+    // The editor (preview) is told when what it shows is a draft over a live page
+    if (preview) {
+      response.has_unpublished_changes = page.status === ContentStatus.PUBLISHED && page.versions[0]?.isDraft === true;
     }
 
     if (options.seo) {
@@ -640,6 +646,9 @@ export class PagesService {
           mergedFields
         );
 
+        // Nothing changed and the version is already in this state: no new version (autosave, repeated Save)
+        if (sameAsLatest(existingVersion, changedFields, seo, versionStatus, newStatus === 'draft')) continue;
+
         // Get next version number
         const nextVersionNumber = await versionsService.getNextVersionNumber(
           'page',
@@ -691,6 +700,9 @@ export class PagesService {
         existingFields,
         mergedFields
       );
+
+      // Nothing changed and the version is already in this state: no new version (autosave, repeated Save)
+      if (sameAsLatest(existingVersion, changedFields, seo, versionStatus, newStatus === 'draft')) return;
 
       // Get next version number
       const nextVersionNumber = await versionsService.getNextVersionNumber(
