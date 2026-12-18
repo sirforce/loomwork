@@ -7,6 +7,8 @@ declare global {
       lang?: string;
       /** The site's theme (spec 060), set by the root layout load; its attributes go on <html>. */
       theme?: import('#lib/loomwork/theme-head').ThemeHead;
+      /** Soft status for pages that render chrome with a not-found body (hooks rewrites the response). */
+      httpStatus?: number;
     }
   }
 }

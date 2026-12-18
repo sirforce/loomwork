@@ -16,7 +16,10 @@ import { getWebhookQueue } from './webhooks/webhook.queue.js';
 import { getDeadLetterQueue } from './dead-letter/dead-letter.queue.js';
 
 /**
- * Register Bull Board monitoring UI with Fastify
+ * Register Bull Board monitoring UI with Fastify.
+ *
+ * Not mounted by the API by default: the board has no authentication.
+ * Call this only behind a reverse proxy that requires auth, or do not call it.
  */
 export async function registerQueueMonitoring(
   app: FastifyInstance,

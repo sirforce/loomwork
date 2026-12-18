@@ -637,12 +637,16 @@ describe('submit route', () => {
 
   it('passes on the visitor (address and browser), so the API rate-limits and records them, not the site server', async () => {
     const submit = vi.fn(async (_key: string, _body: unknown, _visitor?: unknown) => ({ received: true }));
-    const h: Record<string, string> = { 'x-forwarded-for': '203.0.113.9, 10.0.0.1', 'user-agent': 'Mozilla/5.0 Firefox/128.0' };
+    // Right-most XFF hop (default trusted proxy hops = 1); the left-most is client-controlled and must not win.
+    const h: Record<string, string> = { 'x-forwarded-for': '198.51.100.1, 203.0.113.9', 'user-agent': 'Mozilla/5.0 Firefox/128.0' };
     const visitor = formVisitor((k) => h[k]);
     expect(visitor).toEqual({ visitorIp: '203.0.113.9', visitorUserAgent: 'Mozilla/5.0 Firefox/128.0' });
     await submitForm({ submit }, 'contact', { answers: { name: 'Ada' } }, visitor);
     expect(submit.mock.calls[0]![2]).toEqual(visitor);
     expect(formVisitor((k) => ({ 'x-forwarded-for': '<script>' })[k])).toEqual({});
+    expect(formVisitor((k) => ({ 'cf-connecting-ip': '198.51.100.9', 'x-forwarded-for': '203.0.113.9' })[k])).toEqual({
+      visitorIp: '203.0.113.9',
+    });
   });
 
   it('rejects bad keys and bodies without calling the API', async () => {

@@ -147,11 +147,12 @@ export async function schedulingRoutes(fastify: FastifyInstance): Promise<void> 
    * Get schedule for content
    */
   fastify.get<{ Params: { contentType: string; contentId: string } }>('/:contentType/:contentId/schedule/', {
-    preHandler: apiAuth('READ'),
+    preHandler: apiAuth('WRITE'),
     schema: {
       tags: ['Scheduling'],
       summary: 'Get content schedule',
-      security: [{ apiKeyQuery: [] }, { bearerAuth: [] }],
+      description: 'Needs a write key: schedules describe unpublished content.',
+      security: [{ bearerAuth: [] }],
       params: {
         type: 'object',
         required: ['contentType', 'contentId'],
@@ -234,11 +235,12 @@ export async function schedulesListRoutes(fastify: FastifyInstance): Promise<voi
    * List all scheduled content
    */
   fastify.get('/', {
-    preHandler: apiAuth('READ'),
+    preHandler: apiAuth('WRITE'),
     schema: {
       tags: ['Scheduling'],
       summary: 'List scheduled content',
-      security: [{ apiKeyQuery: [] }, { bearerAuth: [] }],
+      description: 'Needs a write key: the list includes titles of unpublished content.',
+      security: [{ bearerAuth: [] }],
       querystring: {
         type: 'object',
         properties: {

@@ -550,10 +550,19 @@ describe('form routes', () => {
   });
 
   it('forwards the visitor address and browser for rate limits and spam checks', () => {
+    // Right-most XFF hop (default trusted hops = 1): not the client-spoofable left entry
     const h: Record<string, string> = { 'x-forwarded-for': '203.0.113.9, 10.0.0.1', 'user-agent': 'UA' };
-    // The visitor's browser in its own header: the API stores it with the entry (the request's User-Agent is the server's)
-    expect(forwardHeaders((k) => h[k])).toEqual({ 'X-Forwarded-For': '203.0.113.9', 'User-Agent': 'UA', 'X-Loomwork-Visitor-User-Agent': 'UA' });
+    expect(forwardHeaders((k) => h[k])).toEqual({
+      'X-Loomwork-Visitor-IP': '10.0.0.1',
+      'X-Forwarded-For': '10.0.0.1',
+      'User-Agent': 'UA',
+      'X-Loomwork-Visitor-User-Agent': 'UA',
+    });
     expect(forwardHeaders((k) => ({ 'x-forwarded-for': '<script>' })[k])).toEqual({});
+    // CF-Connecting-IP is ignored unless LOOMWORK_TRUST_CF_CONNECTING_IP is set
+    expect(forwardHeaders((k) => ({ 'cf-connecting-ip': '198.51.100.1', 'x-forwarded-for': '203.0.113.9' })[k])['X-Loomwork-Visitor-IP']).toBe(
+      '203.0.113.9'
+    );
   });
 });
 

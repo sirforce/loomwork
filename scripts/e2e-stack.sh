@@ -3,6 +3,8 @@
 #
 # Uses its own compose project and ports, so it never touches a running dev
 # stack or its data. Tears everything down afterwards (unless KEEP_STACK=1).
+# Local use only: ports bind to 127.0.0.1; the stack uses the compose file's
+# built-in default secrets (ALLOW_INSECURE_DEFAULT_SECRETS=true).
 #
 #   scripts/e2e-stack.sh            # build, start, test, tear down
 #   KEEP_STACK=1 scripts/e2e-stack.sh
@@ -16,6 +18,13 @@ export ADMIN_PORT=${E2E_ADMIN_PORT:-3951}
 export CONTENT_DB_PORT=5590 ADMIN_DB_PORT=5591 REDIS_PORT=6490 AZURITE_BLOB_PORT=10150
 export LOOMWORK_ADMIN_EMAIL=e2e-admin@loomwork.local
 export LOOMWORK_ADMIN_PASSWORD=${E2E_ADMIN_PASSWORD:-e2e-password-not-secret-123}
+# Local-only stack: the root compose file's built-in secrets, and the opt-in that lets
+# the API and Admin UI start with them. Bind ports to this machine only (compose default).
+export ALLOW_INSECURE_DEFAULT_SECRETS=${ALLOW_INSECURE_DEFAULT_SECRETS:-true}
+export BIND_ADDRESS=${BIND_ADDRESS:-127.0.0.1}
+# Bootstrap creates the admin through the BetterAuth server API, not the public sign-up
+# endpoint, so the Admin UI can stay invite-only.
+export ADMIN_SIGNUP=${ADMIN_SIGNUP:-invite}
 
 cleanup() {
   if [ "${KEEP_STACK:-0}" != "1" ]; then

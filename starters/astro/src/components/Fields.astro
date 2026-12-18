@@ -46,8 +46,8 @@ const Self = Astro.self;
   }
   {
     long.map((f) => (
-      <section class={`field field--${f.kind}`} aria-label={f.kind === 'sections' ? f.label : undefined}>
-        {f.kind !== 'sections' && <H class="field__label">{f.label}</H>}
+      <section class={`field field--${f.kind}`} aria-label={f.kind === 'sections' ? f.label || undefined : undefined}>
+        {f.kind !== 'sections' && f.label ? <H class="field__label">{f.label}</H> : null}
         {f.kind === 'text' && <p class="field__text">{f.text}</p>}
         {f.kind === 'html' && <div class="prose" set:html={wrapHtmlImages(f.html)} />}
         {f.kind === 'image' && !f.caption && <Img image={f.image} lightbox />}

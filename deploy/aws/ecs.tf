@@ -79,6 +79,8 @@ locals {
     { name = "ADMIN_PUBLIC_URL", value = local.admin_url },
     # The ALB is one proxy hop: real client IPs for rate limits and audit logs
     { name = "TRUST_PROXY", value = "1" },
+    # Legacy /v2/admin/auth login routes stay off; /metrics is 404 unless METRICS_TOKEN is set
+    { name = "LEGACY_ADMIN_AUTH", value = "false" },
     { name = "COMMERCE_TEST_ONLY", value = tostring(var.commerce_test_only) },
     { name = "MCP_ENABLED", value = tostring(var.mcp_enabled) },
     { name = "RATE_LIMIT_MAX", value = tostring(var.rate_limit_max) },
@@ -103,6 +105,8 @@ locals {
     { name = "CMS_API_URL", value = local.private_api_url },
     { name = "NEXT_PUBLIC_APP_URL", value = local.admin_url },
     { name = "BETTER_AUTH_URL", value = local.admin_url },
+    # Invitation-only by default; set ADMIN_SIGNUP=open only when anyone may register
+    { name = "ADMIN_SIGNUP", value = "invite" },
     { name = "EMAIL_PROVIDER", value = "console" },
     { name = "ENABLE_GOOGLE_AUTH", value = var.google_client_id != "" ? "true" : "false" },
     ], var.google_client_id != "" ? [

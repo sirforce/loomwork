@@ -95,13 +95,19 @@ export async function seoPublicRoutes(fastify: FastifyInstance): Promise<void> {
         tags,
         security,
         summary: 'Active redirects; with ?path= returns the match for that path (and counts a hit)',
-        querystring: { type: 'object', properties: { path: { type: 'string' } } },
+        querystring: {
+          type: 'object',
+          properties: { path: { type: 'string', maxLength: 2048 } },
+        },
       },
     },
     async (request) => {
       const { path } = request.query as { path?: string };
       const organizationId = request.organization!.id;
       if (path !== undefined) {
+        if (path.length > 2048) {
+          throw new ApiError({ status: 400, code: 'BAD_REQUEST', message: 'path must be at most 2048 characters' });
+        }
         const match = await lookupRedirect(organizationId, path);
         if (!match) {
           throw new ApiError({ status: 404, code: 'NOT_FOUND', message: `No redirect matches the path '${path}'` });

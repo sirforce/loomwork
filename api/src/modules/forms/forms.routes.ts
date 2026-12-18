@@ -11,7 +11,6 @@
  *
  * Admin (write key): /v2/admin/forms/...      forms, versions, templates, inbox, pipeline, reports and exports
  */
-import { isIP } from 'node:net';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { apiAuth } from '../../shared/middleware/api-auth.js';
 import { ApiError } from '../../shared/errors/api-error.js';
@@ -61,55 +60,37 @@ import {
   testPipeline,
   updateSubmission,
 } from './inbox.service.js';
+import {
+  assertVisitorLimits,
+  clientIp,
+  clientUserAgent,
+  DRAFTS_SHARED_LIMIT,
+  DRAFTS_VISITOR_LIMIT,
+  EVENTS_SHARED_LIMIT,
+  EVENTS_VISITOR_LIMIT,
+  FORMS_SHARED_LIMIT,
+  FORMS_VISITOR_LIMIT,
+  shouldRefundLimit,
+  UPLOADS_SHARED_LIMIT,
+  UPLOADS_VISITOR_LIMIT,
+} from './visitor.js';
 
-export const FORMS_RATE_LIMIT = { max: 5, timeWindow: 10 * 60 * 1000 };
-const EVENTS_RATE_LIMIT = { max: 120, timeWindow: 10 * 60 * 1000 };
-const DRAFTS_RATE_LIMIT = { max: 30, timeWindow: 10 * 60 * 1000 };
-const UPLOADS_RATE_LIMIT = { max: 20, timeWindow: 10 * 60 * 1000 };
-
-const keyOf = (req: FastifyRequest) => {
-  const q = req.query as Record<string, unknown> | undefined;
-  return (q?.auth_token as string | undefined) ?? req.headers.authorization ?? '';
-};
-
-/**
- * The visitor's IP for public form endpoints. Sites submit server-to-server with their server-held key and forward
- * the visitor's address in X-Forwarded-For, so for a request that carries an API key the left-most valid IP in that
- * header is used (garbage falls back); otherwise, and without the header, `request.ip`. Used for the per-visitor
- * rate limits and Turnstile's remoteip. The global API rate limit is unchanged.
- */
-export function clientIp(req: FastifyRequest): string {
-  if (!keyOf(req)) return req.ip;
-  const header = req.headers['x-forwarded-for'];
-  const value = Array.isArray(header) ? header.join(',') : header;
-  if (!value) return req.ip;
-  for (const part of value.split(',')) {
-    const candidate = part.trim().replace(/^\[(.*)\]$/, '$1');
-    if (candidate && isIP(candidate)) return candidate;
-  }
-  return req.ip;
-}
-
-/** The header sites use to pass on the visitor's browser when they submit server-to-server. */
-export const VISITOR_USER_AGENT_HEADER = 'x-loomwork-visitor-user-agent';
-
-/**
- * The visitor's browser for stored submissions, drafts and partial entries. Sites submit server-to-server with
- * their server-held key, so the request's own User-Agent is the site server's (e.g. "node"); they pass on the
- * visitor's in X-Loomwork-Visitor-User-Agent, which counts only on requests that carry an API key (like
- * X-Forwarded-For). Up to 500 characters.
- */
-export function clientUserAgent(req: FastifyRequest): string | undefined {
-  const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)?.trim() || undefined;
-  const forwarded = keyOf(req) ? one(req.headers[VISITOR_USER_AGENT_HEADER]) : undefined;
-  return (forwarded ?? one(req.headers['user-agent']))?.slice(0, 500);
-}
-
-/** Rate-limit key: the visitor's IP and the environment's key (so environments don't share a budget). */
-const perIpAndKey = (prefix: string) => (req: FastifyRequest) => `${prefix}:${clientIp(req)}:${keyOf(req).slice(-16)}`;
+export {
+  clientIp,
+  clientUserAgent,
+  VISITOR_USER_AGENT_HEADER,
+  resetVisitorLimits,
+  FORMS_VISITOR_LIMIT as FORMS_RATE_LIMIT,
+} from './visitor.js';
 
 const publicSecurity = [{ apiKeyQuery: [] }, { bearerAuth: [] }];
 const adminSecurity = [{ bearerAuth: [] }, { apiKeyQuery: [] }];
+
+const dual = (visitor: { max: number; timeWindow: number }, shared: { max: number; timeWindow: number }) => ({
+  visitorMax: visitor.max,
+  sharedMax: shared.max,
+  timeWindow: visitor.timeWindow,
+});
 
 function checkKey(key: string) {
   if (!FORM_KEY.test(key)) throw ApiError.badRequest('Form key must be 1-40 lowercase letters, digits or dashes');
@@ -140,12 +121,17 @@ export async function formsPublicRoutes(fastify: FastifyInstance): Promise<void>
     '/:form/events/',
     {
       preHandler: apiAuth('READ'),
-      config: { rateLimit: { ...EVENTS_RATE_LIMIT, keyGenerator: perIpAndKey('form-events') } },
       schema: { tags, security: publicSecurity, summary: 'Count a form view or start', description: 'Body `{ "type": "view" | "start" }`. Increments today\'s counters; nothing personal is stored. Returns 202.' },
     },
     async (request, reply) => {
       checkKey(request.params.form);
-      await recordFunnelEvent(request.organization!.id, request.params.form, request.body);
+      const ticket = assertVisitorLimits(request, `form-events:${request.params.form}`, dual(EVENTS_VISITOR_LIMIT, EVENTS_SHARED_LIMIT));
+      try {
+        await recordFunnelEvent(request.organization!.id, request.params.form, request.body);
+      } catch (err) {
+        if (shouldRefundLimit(err)) ticket.refund();
+        throw err;
+      }
       return reply.status(202).send({ data: { received: true } });
     }
   );
@@ -154,42 +140,48 @@ export async function formsPublicRoutes(fastify: FastifyInstance): Promise<void>
     '/:form/submissions/',
     {
       preHandler: apiAuth('READ'),
-      config: { rateLimit: { ...FORMS_RATE_LIMIT, keyGenerator: perIpAndKey('forms') } },
       schema: {
         tags,
         security: publicSecurity,
         summary: 'Submit a form',
         description:
-          'Builder forms: `{ answers, hidden?, page_url?, started_token?, turnstile_token?, website?, resume_token? }`, validated against the published version; 202 with the ending to show. Errors: 422 VALIDATION_ERROR (details.errors by field), 403 TURNSTILE_FAILED, 409 FORM_CLOSED, 429 RATE_LIMITED (5 per visitor per 10 minutes). For a key with no published form, the plain contact body of spec 052 (`name`, `email`, `message`, `fields`) is accepted. Sites submitting server-to-server should forward the visitor\'s address in `X-Forwarded-For` and browser in `X-Loomwork-Visitor-User-Agent`: for requests with an API key, the left-most valid IP is the visitor (for the rate limit and Turnstile\'s remoteip) and that browser is stored with the entry; otherwise the connection\'s address and User-Agent are used.',
+          'Builder forms: `{ answers, hidden?, page_url?, started_token?, turnstile_token?, website?, resume_token? }`, validated against the published version; 202 with the ending to show. Errors: 422 VALIDATION_ERROR (details.errors by field), 403 TURNSTILE_FAILED, 409 FORM_CLOSED, 429 RATE_LIMITED (5 per visitor per 10 minutes, and 60 per form per key). For a key with no published form, only the built-in `contact` key accepts the plain contact body of spec 052. Sites submitting server-to-server should send the visitor\'s address in `X-Loomwork-Visitor-IP` (one IP; preferred) or `X-Forwarded-For`, and the browser in `X-Loomwork-Visitor-User-Agent`.',
       },
     },
     async (request, reply) => {
       const { form } = request.params;
       checkKey(form);
-      const orgId = request.organization!.id;
-      const ctx = { ip: clientIp(request), userAgent: clientUserAgent(request) };
-      const found = await findPublishedForm(orgId, form);
+      const ticket = assertVisitorLimits(request, `forms:${form}`, dual(FORMS_VISITOR_LIMIT, FORMS_SHARED_LIMIT));
+      try {
+        const orgId = request.organization!.id;
+        const ctx = { ip: clientIp(request), userAgent: clientUserAgent(request) };
+        const found = await findPublishedForm(orgId, form);
 
-      if (found) {
-        const body = isAnswersBody(request.body) ? request.body : legacyToAnswers((request.body ?? {}) as Record<string, unknown>);
-        const result = await submitAnswers(orgId, found, body, ctx);
-        return reply.status(202).send({ data: result });
-      }
-      if (isAnswersBody(request.body)) throw ApiError.notFound('Form', form);
-
-      // Spec 052: the plain contact body, for a key with no published form
-      const parsed = parseSubmission(request.body);
-      if (!parsed.success) throw ApiError.validationError(parsed.errors);
-      if (parsed.honeypot) return reply.status(202).send({ data: { received: true } });
-      const secret = process.env.TURNSTILE_SECRET_KEY;
-      if (secret) {
-        const human = await verifyTurnstile({ secret, token: parsed.data.turnstile_token, ip: clientIp(request) });
-        if (!human) {
-          throw new ApiError({ status: 403, code: 'TURNSTILE_FAILED', message: 'The spam check did not pass. Please try again.' });
+        if (found) {
+          const body = isAnswersBody(request.body) ? request.body : legacyToAnswers((request.body ?? {}) as Record<string, unknown>);
+          const result = await submitAnswers(orgId, found, body, ctx);
+          return reply.status(202).send({ data: result });
         }
+        if (isAnswersBody(request.body)) throw ApiError.notFound('Form', form);
+
+        // Spec 052: the plain contact body, only for the built-in `contact` key with no published form (L7)
+        if (form !== 'contact') throw ApiError.notFound('Form', form);
+        const parsed = parseSubmission(request.body);
+        if (!parsed.success) throw ApiError.validationError(parsed.errors);
+        if (parsed.honeypot) return reply.status(202).send({ data: { received: true } });
+        const secret = process.env.TURNSTILE_SECRET_KEY;
+        if (secret) {
+          const human = await verifyTurnstile({ secret, token: parsed.data.turnstile_token, ip: clientIp(request) });
+          if (!human) {
+            throw new ApiError({ status: 403, code: 'TURNSTILE_FAILED', message: 'The spam check did not pass. Please try again.' });
+          }
+        }
+        await submitForm(orgId, form, parsed.data, { userAgent: clientUserAgent(request) });
+        return reply.status(202).send({ data: { received: true } });
+      } catch (err) {
+        if (shouldRefundLimit(err)) ticket.refund();
+        throw err;
       }
-      await submitForm(orgId, form, parsed.data, { userAgent: clientUserAgent(request) });
-      return reply.status(202).send({ data: { received: true } });
     }
   );
 
@@ -199,7 +191,6 @@ export async function formsPublicRoutes(fastify: FastifyInstance): Promise<void>
     '/:form/files/',
     {
       preHandler: apiAuth('READ'),
-      config: { rateLimit: { ...UPLOADS_RATE_LIMIT, keyGenerator: perIpAndKey('form-files') } },
       schema: {
         tags,
         security: publicSecurity,
@@ -211,20 +202,26 @@ export async function formsPublicRoutes(fastify: FastifyInstance): Promise<void>
     },
     async (request, reply) => {
       checkKey(request.params.form);
-      const found = await findPublishedForm(request.organization!.id, request.params.form);
-      if (!found) throw ApiError.notFound('Form', request.params.form);
-      if (!request.isMultipart()) throw ApiError.badRequest('Send the file as multipart/form-data');
-      const data = await request.file();
-      if (!data) throw ApiError.validationError({ file: ['No file'] });
-      const buffer = await data.toBuffer().catch(() => {
-        throw ApiError.validationError({ file: ['Files can be up to 10 MB'] });
-      });
-      const fieldValue = (data.fields.field as { value?: string } | undefined)?.value;
-      const uploaded = await storeUpload(request.organization!.id, found.form.id, publicDefinition(found.definition), request.query.field ?? fieldValue, {
-        filename: data.filename,
-        buffer,
-      });
-      return reply.status(201).send({ data: uploaded });
+      const ticket = assertVisitorLimits(request, `form-files:${request.params.form}`, dual(UPLOADS_VISITOR_LIMIT, UPLOADS_SHARED_LIMIT));
+      try {
+        const found = await findPublishedForm(request.organization!.id, request.params.form);
+        if (!found) throw ApiError.notFound('Form', request.params.form);
+        if (!request.isMultipart()) throw ApiError.badRequest('Send the file as multipart/form-data');
+        const data = await request.file();
+        if (!data) throw ApiError.validationError({ file: ['No file'] });
+        const buffer = await data.toBuffer().catch(() => {
+          throw ApiError.validationError({ file: ['Files can be up to 10 MB'] });
+        });
+        const fieldValue = (data.fields.field as { value?: string } | undefined)?.value;
+        const uploaded = await storeUpload(request.organization!.id, found.form.id, publicDefinition(found.definition), request.query.field ?? fieldValue, {
+          filename: data.filename,
+          buffer,
+        });
+        return reply.status(201).send({ data: uploaded });
+      } catch (err) {
+        if (shouldRefundLimit(err)) ticket.refund();
+        throw err;
+      }
     }
   );
 
@@ -232,21 +229,26 @@ export async function formsPublicRoutes(fastify: FastifyInstance): Promise<void>
     '/:form/drafts/',
     {
       preHandler: apiAuth('READ'),
-      config: { rateLimit: { ...DRAFTS_RATE_LIMIT, keyGenerator: perIpAndKey('form-drafts') } },
       schema: {
         tags,
         security: publicSecurity,
         summary: 'Save answers to continue later',
         description:
-          'Body `{ answers, hidden?, step?, resume_token?, email?, consent?, resume_url? }`. Returns `{ resume_token, expires_at }` (30 days); 201 for a new draft, 200 when `resume_token` updated one. With partial entries on, progress is also kept as a partial entry editors can see. With `email`, `consent: true` and `resume_url`, the resume link is emailed. Needs save_and_continue or partial_entries in the form settings.',
+          'Body `{ answers, hidden?, step?, resume_token?, email?, consent?, resume_url? }`. Returns `{ resume_token, expires_at }` (30 days); 201 for a new draft, 200 when `resume_token` updated one. With partial entries on, progress is also kept as a partial entry editors can see. With `email`, `consent: true` and a same-origin `resume_url` (matching the environment site base URL), the resume link is emailed. Needs save_and_continue or partial_entries in the form settings.',
       },
     },
     async (request, reply) => {
       checkKey(request.params.form);
-      const found = await findPublishedForm(request.organization!.id, request.params.form);
-      if (!found) throw ApiError.notFound('Form', request.params.form);
-      const r = await saveDraft(request.organization!.id, found, request.body, { ip: clientIp(request), userAgent: clientUserAgent(request) });
-      return reply.status(r.created ? 201 : 200).send({ data: r.data });
+      const ticket = assertVisitorLimits(request, `form-drafts:${request.params.form}`, dual(DRAFTS_VISITOR_LIMIT, DRAFTS_SHARED_LIMIT));
+      try {
+        const found = await findPublishedForm(request.organization!.id, request.params.form);
+        if (!found) throw ApiError.notFound('Form', request.params.form);
+        const r = await saveDraft(request.organization!.id, found, request.body, { ip: clientIp(request), userAgent: clientUserAgent(request) });
+        return reply.status(r.created ? 201 : 200).send({ data: r.data });
+      } catch (err) {
+        if (shouldRefundLimit(err)) ticket.refund();
+        throw err;
+      }
     }
   );
 
@@ -254,11 +256,11 @@ export async function formsPublicRoutes(fastify: FastifyInstance): Promise<void>
     '/:form/drafts/:token/',
     {
       preHandler: apiAuth('READ'),
-      config: { rateLimit: { ...DRAFTS_RATE_LIMIT, keyGenerator: perIpAndKey('form-drafts-get') } },
       schema: { tags, security: publicSecurity, summary: 'Resume a saved draft', description: 'Returns `{ answers, hidden, step, expires_at }`, or 404 when the token is unknown or expired.' },
     },
     async (request) => {
       checkKey(request.params.form);
+      assertVisitorLimits(request, `form-drafts-get:${request.params.form}`, dual(DRAFTS_VISITOR_LIMIT, DRAFTS_SHARED_LIMIT));
       return getDraft(request.organization!.id, request.params.form, request.params.token);
     }
   );

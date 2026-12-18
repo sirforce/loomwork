@@ -5,19 +5,24 @@
  */
 type Tok = { t: 'num'; v: number } | { t: 'ref'; v: string } | { t: 'id'; v: string } | { t: 'op'; v: string };
 
-const FUNCS: Record<string, (...a: number[]) => number> = {
-  min: (...a) => Math.min(...a),
-  max: (...a) => Math.max(...a),
-  abs: (a) => Math.abs(a!),
-  ceil: (a) => Math.ceil(a!),
-  floor: (a) => Math.floor(a!),
-  round: (a, p = 0) => {
-    const f = 10 ** Math.max(0, Math.min(10, Math.trunc(p)));
-    return Math.round(a! * f) / f;
-  },
-};
+export const FORMULA_MAX = 500;
 
+const FUNCS = new Map<string, (...a: number[]) => number>([
+  ['min', (...a) => Math.min(...a)],
+  ['max', (...a) => Math.max(...a)],
+  ['abs', (a) => Math.abs(a!)],
+  ['ceil', (a) => Math.ceil(a!)],
+  ['floor', (a) => Math.floor(a!)],
+  [
+    'round',
+    (a, p = 0) => {
+      const f = 10 ** Math.max(0, Math.min(10, Math.trunc(p)));
+      return Math.round(a! * f) / f;
+    },
+  ],
+]);
 export function tokenize(src: string): Tok[] {
+  if (src.length > FORMULA_MAX) throw new Error(`Formula longer than ${FORMULA_MAX} characters`);
   const out: Tok[] = [];
   let i = 0;
   while (i < src.length) {
@@ -91,7 +96,7 @@ export function parseFormula(src: string): (values: Record<string, unknown>) => 
       };
     }
     if (t.t === 'id') {
-      const fn = FUNCS[t.v];
+      const fn = FUNCS.get(t.v);
       if (!fn) throw new Error(`Unknown function "${t.v}"`);
       eat('(');
       const args: Node[] = [];

@@ -24,6 +24,7 @@ import {
   type FormState,
   type SiteForm,
 } from './forms';
+import { validateStep } from '@loomwork/forms';
 
 export interface MountOptions extends FormHtmlOptions {
   /** Base of the site's form routes (default `/api/forms`). */
@@ -222,6 +223,23 @@ export function mountForm(root: HTMLElement, initial: SiteForm, opts: MountOptio
     sync();
   }
 
+  /** Inline validation on blur: show this field's error next to it (aria-describedby already points at it). */
+  function onBlur(e: Event) {
+    const t = e.target as HTMLElement;
+    const key = t.dataset?.lwInput;
+    if (!key) return;
+    const f = fieldByKey().get(key);
+    if (!f) return;
+    state = setAnswer(state, key, readValue(root, f));
+    const stepErrors = validateStep(state.def, currentStep(state), state.answers, state.hidden);
+    const message = stepErrors[key];
+    const errors = { ...state.errors };
+    if (message) errors[key] = message;
+    else delete errors[key];
+    state = { ...state, errors };
+    sync();
+  }
+
   async function onSubmit(e: Event) {
     e.preventDefault();
     if (busy || form.settings.closed) return;
@@ -306,6 +324,7 @@ export function mountForm(root: HTMLElement, initial: SiteForm, opts: MountOptio
   }
   root.addEventListener('input', onInput, { signal: ac.signal });
   root.addEventListener('change', onInput, { signal: ac.signal });
+  root.addEventListener('focusout', onBlur, { signal: ac.signal });
   root.addEventListener('submit', onSubmit, { signal: ac.signal });
   root.addEventListener('click', onClick, { signal: ac.signal });
 

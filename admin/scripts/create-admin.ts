@@ -124,6 +124,10 @@ async function main() {
         'Content-Type': 'application/json',
         // BetterAuth rejects requests without a trusted Origin (CSRF protection)
         Origin: ADMIN_URL,
+        // Invite-only sign-up: the provisioning secret marks this as a bootstrap create
+        ...(process.env.PROVISIONING_SECRET?.trim()
+          ? { 'x-loomwork-bootstrap-signup': process.env.PROVISIONING_SECRET.trim() }
+          : {}),
       },
       body: JSON.stringify({
         email,

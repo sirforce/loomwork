@@ -80,11 +80,13 @@ public sealed class FormSubmitter(LoomworkClient client, ILogger<FormSubmitter> 
     public Task<SubmitOutcome> SubmitAsync(string key, FormSubmission body, FormVisitor? visitor, CancellationToken ct) =>
         Send(() => client.Forms.SubmitAsync(key, body, visitor, ct));
 
-    /// <summary>The visitor behind a request: their address (from a proxy's headers, else the connection) and browser.</summary>
+    /// <summary>The visitor behind a request: IP from <see cref="Security.VisitorIp"/> and their browser.</summary>
     public static FormVisitor VisitorOf(HttpContext ctx)
     {
-        var forward = Commerce.CommerceHandlers.ForwardHeaders(ctx);
-        return new FormVisitor(forward.GetValueOrDefault("X-Forwarded-For"), forward.GetValueOrDefault("User-Agent"));
+        var options = ctx.RequestServices?.GetService<Cms.StarterOptions>() ?? new Cms.StarterOptions();
+        var forward = Security.VisitorIp.ForwardHeaders(ctx, options);
+        return new FormVisitor(forward.GetValueOrDefault(Security.VisitorIp.HeaderName) ?? forward.GetValueOrDefault("X-Forwarded-For"),
+            forward.GetValueOrDefault("User-Agent"));
     }
 
     /// <summary>Records a view or a start; failures are logged and never shown.</summary>

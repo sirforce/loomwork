@@ -2,10 +2,12 @@ import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { prisma } from './db';
 import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
-import { createRateLimiter, visitorAuthGuard, VISITOR_SESSION_BLOCKED } from './demo-visitor-auth';
+import { createRateLimiter, visitorAuthGuard, visitorMayCall } from './demo-visitor-auth';
 import { audit } from './audit/audit-service';
 import { authAuditEvent, accountLinkedEvent, requestContextFromHeaders, type AuthAuditEntry } from './audit/auth-events';
 import { authEmailOptions } from './email/auth-emails';
+import { refuseSignup, refuseUserCreate, emailSendingConfigured } from './signup-mode';
+import { normalizeEmail } from './team';
 
 /** Spec 056: write an auth event; never let auditing break sign-in. */
 function recordAuthEvent(entry: AuthAuditEntry | null, headers: Headers | undefined): void {
@@ -44,9 +46,10 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 12,
-    // Stays off: accounts made before email worked (and by bootstrap) may be unverified, and
-    // requiring verification would lock them out. Sign-ups get a verification email regardless.
-    requireEmailVerification: false,
+    // When Resend is configured, new sign-ups must verify before sign-in. Bootstrap marks the
+    // super admin verified. Existing unverified accounts can still request a verification email.
+    requireEmailVerification: emailSendingConfigured(),
+    revokeSessionsOnPasswordReset: true,
     ...authEmailOptions.emailAndPassword,
   },
 
@@ -58,6 +61,17 @@ export const auth = betterAuth({
     google: {
       clientId: process.env.GOOGLE_CLIENT_ID || '',
       clientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
+    },
+  },
+
+  // Do not implicitly link Google onto an existing password account. Linking while signed in
+  // still works; Google must report a verified email that matches (BetterAuth's default for
+  // non-trusted providers). New Google accounts still go through the invite check in hooks.
+  account: {
+    accountLinking: {
+      enabled: true,
+      disableImplicitLinking: true,
+      trustedProviders: [],
     },
   },
 
@@ -106,10 +120,10 @@ export const auth = betterAuth({
   // Spec 056: audit sign-in, sign-out, passwords, verification and OAuth links
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
-      // Spec 058: the read-only demo visitor is rate-limited and can't change its account
-      const sessionUser = VISITOR_SESSION_BLOCKED.has(ctx.path)
-        ? (await getSessionFromCtx(ctx).catch(() => null))?.user.id
-        : undefined;
+      // Spec 058: the read-only demo visitor is rate-limited and may only call the allowlisted endpoints
+      const sessionUser = visitorMayCall(ctx.path)
+        ? undefined
+        : (await getSessionFromCtx(ctx).catch(() => null))?.user.id;
       const refusal = await visitorAuthGuard(
         { path: ctx.path, body: ctx.body, headers: ctx.headers, userId: sessionUser },
         {
@@ -119,6 +133,13 @@ export const auth = betterAuth({
         }
       );
       if (refusal) throw new APIError(refusal.status, { message: refusal.message });
+
+      // Invite-only sign-up (email). Google first-time accounts are gated in databaseHooks.user.create.
+      if (ctx.path === '/sign-up/email') {
+        const email = normalizeEmail(String((ctx.body as { email?: unknown } | undefined)?.email ?? ''));
+        const blocked = await refuseSignup(email || undefined, ctx.headers);
+        if (blocked) throw new APIError(blocked.status, { message: blocked.message });
+      }
 
       // Sign-out ends the session, so record it while the session still exists
       if (ctx.path !== '/sign-out') return;
@@ -141,6 +162,20 @@ export const auth = betterAuth({
     }),
   },
   databaseHooks: {
+    user: {
+      create: {
+        before: async (user) => {
+          // OAuth (and any other) account creation: invite mode needs a pending invite for the email.
+          // Email sign-up is already checked in the before hook (including the bootstrap header).
+          const email = normalizeEmail(user.email ?? '');
+          const blocked = await refuseUserCreate(email || undefined);
+          if (blocked) {
+            throw new APIError(blocked.status, { message: blocked.message });
+          }
+          return { data: user };
+        },
+      },
+    },
     account: {
       create: {
         after: async (account) => {

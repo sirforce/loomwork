@@ -25,14 +25,14 @@
       {
         "type": "streaming_embeds",
         "fields": {
-          "heading": "Also on Spotify and Mixcloud",
+          "heading": "Streaming (demo)",
           "anchor": "listen",
-          "intro": "Playlists for every theme night on Spotify, and full-length sets on Mixcloud.",
-          "spotify_url": "https://open.spotify.com/playlist/0000000000000000000000",
-          "spotify_profile_url": "https://open.spotify.com/playlist/0000000000000000000000",
-          "mixcloud_url": "https://www.mixcloud.com/halcyon-hart-example/sunset-session-example/",
-          "mixcloud_profile_url": "https://www.mixcloud.com/halcyon-hart-example/",
-          "note": "Placeholder IDs: Halcyon Hart is fictional, so these players are empty. On your own site, paste your playlist and show URLs into these fields."
+          "intro": "A real artist would link Spotify and Mixcloud here. This demo has no accounts on those services \u2014 the buttons open this site's explanation page instead.",
+          "spotify_url": "/demo",
+          "spotify_profile_url": "/demo",
+          "mixcloud_url": "/demo",
+          "mixcloud_profile_url": "/demo",
+          "note": "Halcyon Hart is fictitious. Nothing on third-party music sites is real."
         }
       }
     ]

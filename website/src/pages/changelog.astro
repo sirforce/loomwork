@@ -3,6 +3,7 @@
 import { getCollection, render } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import { PAGES } from '../lib/pages';
+import { SITE, repoFile } from '../lib/site';
 
 export const prerender = true;
 const p = PAGES.changelog;
@@ -11,7 +12,47 @@ if (!entry) throw new Error('CHANGELOG.md not found: the changelog collection re
 const { Content } = await render(entry);
 ---
 <Base title={p.title} description={p.description} trail={[{ name: 'Changelog', path: p.path }]}>
-  <article class="container section prose changelog" data-pagefind-body>
-    <Content />
+  <article class="container section changelog" data-pagefind-body>
+    <header class="prose">
+      <h1>Changelog</h1>
+      <p class="lead">
+        A short history of Loomwork releases. The full Keep a Changelog file lives in the repository and is
+        included below for search and archival reading.
+      </p>
+      <p>
+        Prefer the curated notes on GitHub releases when they exist.
+        The complete source is
+        <a href={repoFile('CHANGELOG.md')} rel="noopener">{SITE.repo.replace('https://', '')}/CHANGELOG.md</a>.
+      </p>
+    </header>
+    <details class="changelog-full prose">
+      <summary>Full changelog from the repository</summary>
+      <div class="changelog-body" data-changelog-body>
+        <Content />
+      </div>
+    </details>
   </article>
 </Base>
+<style>
+  .changelog-full {
+    margin-top: 2rem;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    padding: 1rem 1.25rem;
+  }
+  .changelog-full summary {
+    cursor: pointer;
+    font-weight: 600;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+  .changelog-full[open] summary {
+    margin-bottom: 1rem;
+  }
+  /* The embedded file repeats "Changelog" as h1; present it as a section title visually. */
+  .changelog-body :global(h1) {
+    font-size: 1.35rem;
+    font-weight: 650;
+  }
+</style>

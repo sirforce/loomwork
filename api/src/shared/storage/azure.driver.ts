@@ -1,6 +1,6 @@
 import { BlobServiceClient, type ContainerClient } from '@azure/storage-blob';
 import type { AzureStorageConfig } from './config.js';
-import type { StorageDriver, StorageObjectInfo } from './types.js';
+import type { StorageDriver, StorageObjectInfo, StoragePutOptions } from './types.js';
 
 export class AzureBlobDriver implements StorageDriver {
   readonly name = 'azure' as const;
@@ -17,9 +17,15 @@ export class AzureBlobDriver implements StorageDriver {
     await this.container.createIfNotExists({ access: 'blob' });
   }
 
-  async put(key: string, body: Buffer, contentType: string): Promise<void> {
+  async put(key: string, body: Buffer, contentType: string, options?: StoragePutOptions): Promise<void> {
+    // Azure Blob only exposes Content-Type and Content-Disposition as response headers for
+    // public blobs. Content-Disposition: attachment is enough to stop SVG from running as a
+    // document; CSP and X-Content-Type-Options need a CDN or reverse proxy in front.
     await this.container.getBlockBlobClient(key).uploadData(body, {
-      blobHTTPHeaders: { blobContentType: contentType },
+      blobHTTPHeaders: {
+        blobContentType: contentType,
+        ...(options?.contentDisposition && { blobContentDisposition: options.contentDisposition }),
+      },
     });
   }
 

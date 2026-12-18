@@ -31,7 +31,7 @@ const getQuerySchema = z.object({
 });
 
 const searchQuerySchema = z.object({
-  query: z.string().min(1),
+  query: z.string().min(1).max(200),
   page: z.coerce.number().int().positive().default(1),
   page_size: z.coerce.number().int().min(1).max(100).default(10),
   locale: z.string().default('en'),
@@ -230,6 +230,8 @@ export async function pagesRoutes(fastify: FastifyInstance): Promise<void> {
     schema: {
       tags: ['Pages'],
       summary: 'Create page',
+      description:
+        'Creates the page before the response returns. Status is 202 Accepted for historical reasons; there is no job_id and nothing is queued.',
       security: [{ bearerAuth: [] }],
       body: {
         type: 'object',
@@ -263,7 +265,7 @@ export async function pagesRoutes(fastify: FastifyInstance): Promise<void> {
 
     const organizationId = request.organization!.id;
 
-    // In async mode, this would queue a job. For now, process synchronously.
+    // Applied before the 202 response returns (there is no job_id).
     await pagesService.create(organizationId, validation.data);
     await emitContentEvent(organizationId, 'page', { action: 'created', status: validation.data.status }, {
       slug: validation.data.slug,
@@ -274,7 +276,7 @@ export async function pagesRoutes(fastify: FastifyInstance): Promise<void> {
     reply.status(202);
     return {
       status: 'accepted',
-      message: 'Page creation queued for processing',
+      message: 'Page created; the change is applied before this response returns',
     };
   });
 
@@ -340,7 +342,7 @@ export async function pagesRoutes(fastify: FastifyInstance): Promise<void> {
     reply.status(202);
     return {
       status: 'accepted',
-      message: 'Page update queued for processing',
+      message: 'Page updated; the change is applied before this response returns',
     };
   });
 
@@ -406,7 +408,7 @@ export async function pagesRoutes(fastify: FastifyInstance): Promise<void> {
     reply.status(202);
     return {
       status: 'accepted',
-      message: 'Page update queued for processing',
+      message: 'Page updated; the change is applied before this response returns',
     };
   });
 

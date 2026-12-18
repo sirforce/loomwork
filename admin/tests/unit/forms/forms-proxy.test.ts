@@ -10,13 +10,21 @@ vi.mock('../../../src/lib/demo-visitor', async (importOriginal) => ({
 }));
 vi.mock('next/headers', () => ({ headers: vi.fn(async () => new Headers()) }));
 vi.mock('../../../src/lib/auth', () => ({ auth: { api: { getSession: (...a: unknown[]) => getSession(...a) } } }));
-vi.mock('../../../src/lib/permissions', () => ({ checkPermission: (...a: unknown[]) => checkPermission(...a) }));
+vi.mock('../../../src/lib/permissions', async (importOriginal) => ({ ...(await importOriginal() as object), checkPermission: (...a: unknown[]) => checkPermission(...a) }));
 vi.mock('../../../src/lib/db', () => ({
   prisma: { session: { findFirst: vi.fn(async () => ({ activeTenantId: 't-1', activeEnvironmentId: 'e-1' })) } },
 }));
 vi.mock('../../../src/lib/environment-keys', () => ({
   getProxyKey: vi.fn(async (_env: string, type: 'READ' | 'WRITE') => (type === 'WRITE' ? 'cms_write_' + 'e'.repeat(32) : 'cms_read_' + 'e'.repeat(32))),
 }));
+vi.mock('../../../src/lib/active-environment', () => ({
+  getActiveEnvironmentApiKey: vi.fn(async (_s: string | undefined, _u: string, write: boolean = false) => ({
+    apiKey: (write ? 'cms_write_' : 'cms_read_') + 'e'.repeat(32),
+    tenantId: 't-1',
+    environmentId: 'e-1',
+  })),
+}));
+
 
 import { GET, POST, PATCH, DELETE } from '../../../src/app/api/forms/[[...path]]/route';
 import { requiredRole } from '../../../src/lib/forms/proxy-rules';

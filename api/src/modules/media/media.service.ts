@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '../../shared/database/client.js';
 import { ApiError } from '../../shared/errors/api-error.js';
 import { isStorageConfigured } from '../../config/storage.js';
+import { OutboundRequestError, outboundRequest } from '../../shared/net/index.js';
 import { StorageService } from './storage.service.js';
 import { ImageflowService, type ImageflowOptions } from './imageflow.service.js';
 import {
@@ -12,11 +13,15 @@ import {
   type TransformOptions,
   formatMediaListItem,
   formatMediaDetail,
-  isAllowedFileType,
-  getMimeTypeFromExtension,
   generateStorageKey,
   extractFilenameFromUrl,
 } from './media.types.js';
+import {
+  isValidFolder,
+  maxBytesForFilename,
+  prepareMediaBuffer,
+  extensionOf,
+} from './content-type.js';
 import { creditsData, type MediaCreditsInput } from './media-credits.js';
 
 export class MediaService {
@@ -101,16 +106,17 @@ export class MediaService {
   }
 
   /**
-   * Upload media from an external URL
+   * Upload media from an external URL. The fetch goes through the outbound guard (SSRF), with
+   * a timeout, a size cap matching the type's upload limit, and no redirects.
    */
   async uploadFromUrl(
     organizationId: string,
     url: string,
     options: UploadOptions
   ): Promise<MediaDetail> {
-    // Validate file type from URL
+    this.assertFolder(options.folder);
     const filename = extractFilenameFromUrl(url);
-    if (!isAllowedFileType(filename)) {
+    if (!extensionOf(filename)) {
       throw ApiError.badRequest('File type not allowed');
     }
 
@@ -118,40 +124,28 @@ export class MediaService {
       throw ApiError.internal('Storage is not configured');
     }
 
-    // Fetch the file
-    const response = await fetch(url);
-    if (!response.ok) {
+    let response;
+    try {
+      response = await outboundRequest(url, {
+        method: 'GET',
+        timeoutMs: 30_000,
+        maxResponseBytes: maxBytesForFilename(filename),
+        maxRedirects: 0,
+      });
+    } catch (err) {
+      if (err instanceof OutboundRequestError) {
+        if (err.code === 'TIMEOUT') throw ApiError.badRequest('Timed out fetching file from URL');
+        // BLOCKED, INVALID_URL, TOO_LARGE, TOO_MANY_REDIRECTS: safe message for the caller
+        throw ApiError.badRequest(err.message);
+      }
       throw ApiError.badRequest('Failed to fetch file from URL');
     }
 
-    const buffer = Buffer.from(await response.arrayBuffer());
-    const mimeType = getMimeTypeFromExtension(filename);
-    const storageKey = generateStorageKey(organizationId, filename, options.folder);
+    if (response.status < 200 || response.status >= 300) {
+      throw ApiError.badRequest('Failed to fetch file from URL');
+    }
 
-    // Upload to R2
-    const result = await this.storage.upload(storageKey, buffer, mimeType);
-
-    // Get image dimensions if applicable
-    const dimensions = await this.getImageDimensions(buffer, mimeType);
-
-    // Save to database
-    const media = await prisma.media.create({
-      data: {
-        organizationId,
-        filename,
-        mimeType,
-        size: buffer.length,
-        url: result.url,
-        storageKey: result.key,
-        width: dimensions?.width || null,
-        height: dimensions?.height || null,
-        metadata: {
-          originalUrl: url,
-        },
-      },
-    });
-
-    return formatMediaDetail(media);
+    return this.storePrepared(organizationId, filename, response.body, options, { originalUrl: url });
   }
 
   /**
@@ -163,41 +157,52 @@ export class MediaService {
     filename: string,
     options: UploadOptions
   ): Promise<MediaDetail> {
-    // Validate file type
-    if (!isAllowedFileType(filename)) {
-      throw ApiError.badRequest('File type not allowed');
-    }
-
+    this.assertFolder(options.folder);
     if (!isStorageConfigured()) {
       throw ApiError.internal('Storage is not configured');
     }
+    return this.storePrepared(organizationId, filename, buffer, options);
+  }
 
-    const mimeType = getMimeTypeFromExtension(filename);
+  private assertFolder(folder: string | undefined): void {
+    if (!isValidFolder(folder)) {
+      throw ApiError.badRequest(
+        'Invalid folder: use lowercase letters, digits, hyphens and underscores, with `/` between segments'
+      );
+    }
+  }
+
+  private async storePrepared(
+    organizationId: string,
+    filename: string,
+    buffer: Buffer,
+    options: UploadOptions,
+    extraMetadata: Record<string, unknown> = {}
+  ): Promise<MediaDetail> {
+    const prepared = prepareMediaBuffer(filename, buffer);
+    if (!prepared.ok) {
+      throw ApiError.badRequest(prepared.error.message);
+    }
+    const { mimeType, mediaType, buffer: body, extension } = prepared.value;
     const storageKey = generateStorageKey(organizationId, filename, options.folder);
+    const result = await this.storage.upload(storageKey, body, mimeType);
+    const dimensions = await this.getImageDimensions(body, mimeType);
+    const duration = mediaType === 'video' ? await this.getVideoDuration(body) : null;
 
-    // Upload to R2
-    const result = await this.storage.upload(storageKey, buffer, mimeType);
-
-    // Get image dimensions if applicable
-    const dimensions = await this.getImageDimensions(buffer, mimeType);
-
-    // Get video duration if applicable
-    const duration = mimeType.startsWith('video/') ? await this.getVideoDuration(buffer) : null;
-
-    // Save to database
     const media = await prisma.media.create({
       data: {
         organizationId,
         filename,
         mimeType,
-        size: buffer.length,
+        size: body.length,
         url: result.url,
         storageKey: result.key,
         width: dimensions?.width || null,
         height: dimensions?.height || null,
         duration,
         metadata: {
-          format: filename.split('.').pop()?.toLowerCase(),
+          format: extension,
+          ...extraMetadata,
         },
       },
     });
@@ -318,13 +323,17 @@ export class MediaService {
       return this.parseJpegDimensions(buffer);
     }
 
-    // PNG
+    // PNG (signature already checked by prepareMediaBuffer / sniffMediaType)
     if (mimeType === 'image/png') {
-      if (buffer.length >= 24) {
+      const pngSig = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+      if (buffer.length >= 24 && buffer.subarray(0, 8).equals(pngSig)) {
         const width = buffer.readUInt32BE(16);
         const height = buffer.readUInt32BE(20);
-        return { width, height };
+        if (width > 0 && height > 0 && width < 0x7fffffff && height < 0x7fffffff) {
+          return { width, height };
+        }
       }
+      return null;
     }
 
     // GIF

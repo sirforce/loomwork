@@ -15,6 +15,7 @@ export const repoTree = (path: string) => `${SITE.repo}/tree/main/${path}`;
 export const NAV = [
   { href: '/features/', label: 'Features' },
   { href: '/demos/', label: 'Demos' },
+  { href: '/#try-cms', label: 'Try the CMS' },
   { href: '/starters/', label: 'Starters' },
   { href: '/docs/', label: 'Docs' },
   { href: '/pricing/', label: 'Pricing' },

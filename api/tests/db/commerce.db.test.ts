@@ -20,6 +20,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { importPackage } from '../../src/modules/transfer/import.service.js';
 import { resetStorageDriver } from '../../src/shared/storage/index.js';
+import { resetVisitorLimits } from '../../src/modules/forms/visitor.js';
 import type { LoomworkPackage } from '../../src/modules/transfer/package.types.js';
 
 const EMBER = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../samples/dist/ember-and-oak.loomwork.json');
@@ -56,6 +57,7 @@ describe('Commerce (database)', () => {
   let write: string;
 
   beforeEach(async () => {
+    resetVisitorLimits();
     vi.stubEnv('COMMERCE_TEST_ONLY', '');
     add.mockClear();
     logged = '';

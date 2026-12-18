@@ -48,7 +48,7 @@ const metadataQuerySchema = z.object({
 const createPostSchema = z.object({
   title: z.string().min(1).max(255),
   slug: z.string().min(1).max(255),
-  body: z.string().optional(),
+  body: z.string().max(100_000).optional(),
   status: z.enum(['draft', 'published']).default('draft'),
   summary: z.string().optional(),
   featured_image: z.string().url().optional(),
@@ -64,7 +64,7 @@ const createPostSchema = z.object({
 
 const updatePostSchema = z.object({
   title: z.string().min(1).max(255).optional(),
-  body: z.string().optional(),
+  body: z.string().max(100_000).optional(),
   status: z.enum(['draft', 'published']).optional(),
   summary: z.string().optional(),
   featured_image: z.string().url().optional().nullable(),
@@ -227,6 +227,7 @@ export async function postsRoutes(fastify: FastifyInstance): Promise<void> {
     schema: {
       tags: ['Posts'],
       summary: 'Create post',
+      description: 'Creates the post before the response returns. Status is 202 Accepted for historical reasons; there is no job_id and nothing is queued.',
       security: [{ bearerAuth: [] }],
       body: {
         type: 'object',
@@ -277,7 +278,7 @@ export async function postsRoutes(fastify: FastifyInstance): Promise<void> {
     reply.status(202);
     return {
       status: 'accepted',
-      message: 'Post creation queued for processing',
+      message: 'Post created; the change is applied before this response returns',
     };
   });
 
@@ -347,7 +348,7 @@ export async function postsRoutes(fastify: FastifyInstance): Promise<void> {
     reply.status(202);
     return {
       status: 'accepted',
-      message: 'Post update queued for processing',
+      message: 'Post updated; the change is applied before this response returns',
     };
   });
 

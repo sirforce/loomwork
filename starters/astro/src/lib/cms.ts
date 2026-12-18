@@ -25,6 +25,7 @@ import { isDemo, moreDemos } from './loomwork/demo';
 import { commerceApi, commerceEnabled, type CommerceApi } from './loomwork/commerce';
 import { fetchMediaDims, loadAllPosts, loadCollection, loadSiteIndex, type SiteIndex } from './loomwork/site-index';
 import { bannerCacheTtl } from './loomwork/banners';
+import { isPlaceholderSecret } from './loomwork/security';
 
 const list = (v: string) => v.split(',').map((s) => s.trim()).filter(Boolean);
 /** LOOMWORK_DEMO=true: demo banner, notices and "(Loomwork demo)" titles. */
@@ -34,21 +35,42 @@ export const siteUrl = (SITE_URL || import.meta.env.SITE || 'http://localhost:41
 /** Demo sites: the footer's "More demos" (LOOMWORK_DEMO_LINKS, else the showcase demos), without this site. */
 export const demoLinks = moreDemos(LOOMWORK_DEMO_LINKS, siteUrl, { siteId: process.env.LOOMWORK_SITE_ID });
 
+const CACHE_MAX = 500;
 const cache = new Map<string, { at: number; ttl: number; value: Promise<unknown> }>();
 
 /**
  * Memoise an API call for LOOMWORK_CACHE_TTL seconds: a static build fetches each thing once;
  * a server refreshes after the TTL or when the webhook clears the cache. Off in `astro dev`.
  * `cap` may shorten the lifetime once the value is known (the index: the next banner change, spec 061).
+ * LRU-capped so attacker-chosen slugs cannot grow memory without bound.
  */
 function memo<T>(key: string, load: () => Promise<T>, cap?: (value: T, ttl: number) => number): Promise<T> {
   const ttl = import.meta.env.DEV ? 0 : LOOMWORK_CACHE_TTL * 1000;
   const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < hit.ttl) return hit.value as Promise<T>;
+  if (hit && Date.now() - hit.at < hit.ttl) {
+    // Refresh LRU order
+    cache.delete(key);
+    cache.set(key, hit);
+    return hit.value as Promise<T>;
+  }
   const value = load();
   const entry = { at: Date.now(), ttl, value };
-  value.then((v) => cap && (entry.ttl = cap(v, ttl)), () => cache.delete(key));
+  value.then(
+    (v) => {
+      // Do not keep long-lived 404s under attacker-chosen keys
+      if (v === null || v === undefined) {
+        entry.ttl = Math.min(entry.ttl, 30_000);
+      }
+      if (cap) entry.ttl = cap(v, entry.ttl);
+    },
+    () => cache.delete(key)
+  );
   cache.set(key, entry);
+  while (cache.size > CACHE_MAX) {
+    const oldest = cache.keys().next().value;
+    if (oldest === undefined) break;
+    cache.delete(oldest);
+  }
   return value;
 }
 
@@ -116,8 +138,7 @@ export function dataSource(preview = false): DataSource {
 export function getText(path: string): Promise<{ status: number; type: string; body: string }> {
   return memo(`text:${path}`, async () => {
     const url = new URL(`${LOOMWORK_API_URL.replace(/\/+$/, '')}/v2${path}`);
-    url.searchParams.set('auth_token', LOOMWORK_READ_TOKEN);
-    const res = await fetch(url);
+    const res = await fetch(url, { headers: { Authorization: `Bearer ${LOOMWORK_READ_TOKEN}` } });
     return { status: res.status, type: res.headers.get('content-type') ?? 'text/plain; charset=utf-8', body: await res.text() };
   });
 }
@@ -132,7 +153,7 @@ export function previewCookieValue(): string {
 }
 
 export function previewEnabled(): boolean {
-  return !!(LOOMWORK_PREVIEW_SECRET && LOOMWORK_PREVIEW_TOKEN);
+  return !!(LOOMWORK_PREVIEW_SECRET && LOOMWORK_PREVIEW_TOKEN && !isPlaceholderSecret(LOOMWORK_PREVIEW_SECRET));
 }
 
 export function isPreviewCookie(value: string | undefined): boolean {

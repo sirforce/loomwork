@@ -25,6 +25,7 @@ import {
 import { PIPELINE_ACTOR } from './actor.js';
 import { emitTimelineWebhooks } from './form-events.js';
 import { addFormsJob, formsPipelineMode, STEP_RETRY_ATTEMPTS } from '../../jobs/forms/forms.queue.js';
+import { outboundRequest } from '../../shared/net/index.js';
 
 export { PIPELINE_ACTOR };
 
@@ -127,7 +128,18 @@ export function liveDeps(
       );
     },
     postWebhook: async (url, body, headers) => {
-      const res = await runnerIo.fetch(url, { method: 'POST', headers, body, signal: AbortSignal.timeout(15_000) });
+      // SSRF guard (forms.md M5): same outbound helper as media-from-URL and webhook delivery.
+      // Outside production the helper uses fetch (runnerIo.fetch so tests can stub it).
+      const res = await outboundRequest(url, {
+        method: 'POST',
+        headers,
+        body,
+        timeoutMs: 15_000,
+        maxResponseBytes: 0,
+        onOversize: 'truncate',
+        maxRedirects: 0,
+        fetch: runnerIo.fetch,
+      });
       return { status: res.status };
     },
     sleep: (ms) => runnerIo.sleep(ms),
@@ -233,7 +245,14 @@ export async function retryStepNow(submissionId: string, step: string, attempt: 
 }
 
 /** Resume due delays and send review reminders. Called every minute by the worker (or the API in inline mode). */
-export async function sweepPipelines(now: Date): Promise<{ resumed: number; reminded: number }> {
+/** Delete expired save-and-continue drafts (L12): always, even when submission retention is off. */
+export async function purgeExpiredDrafts(now = new Date()): Promise<number> {
+  const result = await prisma.formDraft.deleteMany({ where: { expiresAt: { lt: now } } });
+  return result.count;
+}
+
+export async function sweepPipelines(now: Date): Promise<{ resumed: number; reminded: number; drafts: number }> {
+  const drafts = await purgeExpiredDrafts(now);
   const waiting = await prisma.$queryRaw<Array<{ id: string; state: string | null; resume_at: string | null }>>`
     SELECT id, pipeline->>'waiting' AS state, pipeline->>'resume_at' AS resume_at
     FROM "FormSubmission"
@@ -254,7 +273,7 @@ export async function sweepPipelines(now: Date): Promise<{ resumed: number; remi
       if (await remindReviewers(w.id, now)) reminded++;
     }
   }
-  return { resumed, reminded };
+  return { resumed, reminded, drafts };
 }
 
 async function remindReviewers(submissionId: string, now: Date): Promise<boolean> {

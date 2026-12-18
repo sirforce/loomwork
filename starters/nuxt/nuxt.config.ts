@@ -18,8 +18,12 @@ export default defineNuxtConfig({
       previewSecret: '',
       webhookSecret: '',
       siteUrl: '',
+      /** Admin UI origin allowed to frame this site (CSP frame-ancestors). */
+      adminOrigin: '',
     },
   },
+
+  // X-Powered-By is stripped in server/middleware/security-headers.ts (Nuxt has no poweredByHeader option).
 
   app: {
     head: {

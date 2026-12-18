@@ -14,6 +14,8 @@ import { runnerIo } from '../../src/modules/forms/runner.js';
 import { signStartedToken } from '../../src/modules/forms/tokens.js';
 import { createOrganization, memoryStorage } from './fixtures.js';
 import { resetStorageDriver } from '../../src/shared/storage/index.js';
+import { resetVisitorLimits } from '../../src/modules/forms/visitor.js';
+import { resetAutoreplyLimits } from '../../src/modules/forms/autoreply-limit.js';
 
 async function token(organizationId: string, type: 'READ' | 'WRITE') {
   const t = generateApiToken(type);
@@ -66,8 +68,16 @@ describe('Form builder (database)', () => {
 
   beforeEach(async () => {
     add.mockClear();
+    resetVisitorLimits();
+    resetAutoreplyLimits();
     orgId = (await createOrganization('fb')).id;
-    await prisma.organization.update({ where: { id: orgId }, data: { externalId: 'env-harbor', settings: { site: { name: 'Harbor Table' }, forms: { notify_to: 'info@harbor.test' } } } });
+    await prisma.organization.update({
+      where: { id: orgId },
+      data: {
+        externalId: 'env-harbor',
+        settings: { site: { name: 'Harbor Table', base_url: 'https://harbor.example' }, forms: { notify_to: 'info@harbor.test' } },
+      },
+    });
     read = await token(orgId, 'READ');
     write = await token(orgId, 'WRITE');
     calls = [];
@@ -76,6 +86,7 @@ describe('Form builder (database)', () => {
     vi.stubEnv('RESEND_API_KEY', 'k');
     vi.stubEnv('FORMS_FROM', 'Forms <forms@loomwork.test>');
     vi.stubEnv('FORMS_TOKEN_SECRET', 'test-secret');
+    vi.stubEnv('JWT_SECRET', 'test-jwt-secret-change-in-production-32chars');
     vi.stubEnv('ADMIN_PUBLIC_URL', 'https://admin.harbor.test/');
     vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
       calls.push({ url: String(url), ...(init && { init }) });
@@ -367,12 +378,16 @@ describe('Form builder (database)', () => {
       expect(full.body.code).toBe('FORM_CLOSED');
 
       await admin.patch(`/${form.id}/`, { settings: { limits: { one_per_email: true } } });
-      expect((await pub.submit('inquiry', { answers, started_token: await started(form.id) })).body.code).toBe('FORM_CLOSED');
+      // Duplicate email: same ending as a success so the visitor learns nothing (L9)
+      const dup = await pub.submit('inquiry', { answers, started_token: await started(form.id) });
+      expect(dup.status).toBe(202);
+      expect(dup.body.data.received).toBe(true);
+      expect(await prisma.formSubmission.count({ where: { formId: form.id, spam: false, partial: false } })).toBe(1);
       await admin.patch(`/${form.id}/`, { settings: { limits: { close_at: '2020-01-01T00:00:00Z' } } });
-      expect((await pub.submit('inquiry', { answers: { ...answers, email: 'c@example.com' } })).status).toBe(409);
+      expect((await pub.submit('inquiry', { answers: { ...answers, email: 'c@example.com' }, started_token: await started(form.id) })).status).toBe(409);
       await admin.patch(`/${form.id}/`, { settings: {} });
       await admin.post(`/${form.id}/close/`);
-      expect((await pub.submit('inquiry', { answers: { ...answers, email: 'c@example.com' } })).status).toBe(409);
+      expect((await pub.submit('inquiry', { answers: { ...answers, email: 'c@example.com' }, started_token: await started(form.id) })).status).toBe(409);
     });
 
     it('rate limits after 5 submissions from one IP', async () => {
@@ -381,17 +396,24 @@ describe('Form builder (database)', () => {
       expect((await pub.submit('inquiry', { answers })).status).toBe(429);
     });
 
-    it('limits each forwarded visitor separately behind one site key, and ignores garbage X-Forwarded-For', async () => {
+    it('limits each visitor separately (X-Loomwork-Visitor-IP preferred), and ignores junk auth_token', async () => {
       const form = await publishedForm();
-      const from = (xff: string) =>
-        request(app.server).post(`/v2/forms/inquiry/submissions/?auth_token=${read}`).set('x-forwarded-for', xff).send({ answers, started_token: signStartedToken(form.id, Date.now() - 60_000, 'test-secret') });
-      for (let i = 0; i < 5; i++) expect((await from('203.0.113.7, 10.0.0.1')).status).toBe(202);
-      expect((await from('203.0.113.7')).status).toBe(429);
-      expect((await from('198.51.100.9')).status).toBe(202); // another visitor, own budget
-      expect((await from('2001:db8::1')).status).toBe(202);
-      // Garbage falls back to the connection's address (which has its own budget, separate from the visitors')
-      for (let i = 0; i < 5; i++) expect((await from('not-an-ip, also bad')).status).toBe(202);
-      expect((await pub.submit('inquiry', { answers })).status).toBe(429);
+      const token = signStartedToken(form.id, Date.now() - 60_000, 'test-secret');
+      const from = (headers: Record<string, string>, query = '') =>
+        request(app.server)
+          .post(`/v2/forms/inquiry/submissions/${query}`)
+          .set({ authorization: `Bearer ${read}`, ...headers })
+          .send({ answers, started_token: token });
+      for (let i = 0; i < 5; i++) expect((await from({ 'x-loomwork-visitor-ip': '203.0.113.7' })).status).toBe(202);
+      expect((await from({ 'x-loomwork-visitor-ip': '203.0.113.7' })).status).toBe(429);
+      expect((await from({ 'x-loomwork-visitor-ip': '198.51.100.9' })).status).toBe(202);
+      // Junk ?auth_token= must not mint a new bucket when Authorization carries the real key
+      for (let i = 0; i < 4; i++) {
+        expect((await from({ 'x-loomwork-visitor-ip': '198.51.100.9' }, `?auth_token=junk${i}`)).status).toBe(202);
+      }
+      expect((await from({ 'x-loomwork-visitor-ip': '198.51.100.9' }, '?auth_token=junk-last')).status).toBe(429);
+      // X-Forwarded-For remains a fallback for older site servers
+      expect((await from({ 'x-forwarded-for': '2001:db8::1' })).status).toBe(202);
     });
 
     it('passes the forwarded visitor IP to Turnstile', async () => {

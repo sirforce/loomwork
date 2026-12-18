@@ -240,9 +240,9 @@ public sealed class MediaApi(LoomworkClient c)
 }
 
 /// <summary>
-/// The visitor behind a submission a site server sends on: their address (X-Forwarded-For) and browser
-/// (X-Loomwork-Visitor-User-Agent). The API uses them only on requests with a key, for its per-visitor rate limit,
-/// Turnstile and the stored entry.
+/// The visitor behind a submission a site server sends on: their address (<c>X-Loomwork-Visitor-IP</c> and
+/// <c>X-Forwarded-For</c>) and browser (<c>X-Loomwork-Visitor-User-Agent</c>). The API uses them only on requests
+/// with a key, for its per-visitor rate limit, Turnstile and the stored entry.
 /// </summary>
 public sealed record FormVisitor(string? Ip = null, string? UserAgent = null);
 
@@ -276,7 +276,11 @@ public sealed class FormsApi(LoomworkClient c)
     {
         using var content = new StringContent(JsonSerializer.Serialize(body, LoomworkJson.Options), System.Text.Encoding.UTF8, "application/json");
         var headers = new Dictionary<string, string>();
-        if (!string.IsNullOrWhiteSpace(visitor?.Ip)) headers["X-Forwarded-For"] = visitor.Ip;
+        if (!string.IsNullOrWhiteSpace(visitor?.Ip))
+        {
+            headers["X-Loomwork-Visitor-IP"] = visitor.Ip;
+            headers["X-Forwarded-For"] = visitor.Ip;
+        }
         if (!string.IsNullOrWhiteSpace(visitor?.UserAgent)) headers["X-Loomwork-Visitor-User-Agent"] = visitor.UserAgent.Length > 500 ? visitor.UserAgent[..500] : visitor.UserAgent;
         using var res = await c.SendAsync($"/forms/{LoomworkClient.Seg(key)}/submissions/", null, ct, HttpMethod.Post, content, headers.Count > 0 ? headers : null).ConfigureAwait(false);
         await using var stream = await res.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
@@ -320,7 +324,9 @@ public sealed class CommerceApi(LoomworkClient c)
     private async Task<T> Post<T>(string path, object body, string? visitorIp, CancellationToken ct)
     {
         using var content = new StringContent(JsonSerializer.Serialize(body, body.GetType(), LoomworkJson.Options), System.Text.Encoding.UTF8, "application/json");
-        var headers = visitorIp is null ? null : new Dictionary<string, string> { ["X-Forwarded-For"] = visitorIp };
+        var headers = visitorIp is null
+            ? null
+            : new Dictionary<string, string> { ["X-Loomwork-Visitor-IP"] = visitorIp, ["X-Forwarded-For"] = visitorIp };
         using var res = await c.SendAsync(path, null, ct, HttpMethod.Post, content, headers).ConfigureAwait(false);
         await using var stream = await res.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
         return (await JsonSerializer.DeserializeAsync<LoomworkClient.DataEnvelope<T>>(stream, LoomworkJson.Options, ct).ConfigureAwait(false))!.Data;

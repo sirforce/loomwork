@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
 import { headers } from 'next/headers';
-import { updateMember, removeMember } from '@/lib/team';
-import { hasMinimumRole } from '@/lib/permissions';
+import { updateMember, removeMember, type ActorContext } from '@/lib/team';
+import { hasMinimumRole, isTenantRole } from '@/lib/permissions';
 import { prisma } from '@/lib/db';
 import { recordAudit } from '@/lib/audit';
 import { refuseDemoVisitor } from '@/lib/demo-visitor-guard';
@@ -32,7 +32,7 @@ export async function PATCH(
       select: { isSuperAdmin: true },
     });
 
-    // Verify user has access (super admin or admin+)
+    let actor: ActorContext = { userId: session.user.id, role: 'OWNER', isSuperAdmin: true };
     if (!user?.isSuperAdmin) {
       const membership = await prisma.tenantMember.findFirst({
         where: {
@@ -44,16 +44,20 @@ export async function PATCH(
       if (!membership || !hasMinimumRole(membership.role, 'ADMIN')) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
+      actor = { userId: session.user.id, role: membership.role, isSuperAdmin: false };
     }
 
     const body = await request.json();
     const { role, environmentAccess } = body;
+    if (role !== undefined && !isTenantRole(role)) {
+      return NextResponse.json({ error: 'Invalid role' }, { status: 400 });
+    }
 
     const updated = await updateMember(
       tenantId,
       memberId,
       { role, environmentAccess },
-      session.user.id
+      actor
     );
 
     await recordAudit({
@@ -74,7 +78,11 @@ export async function PATCH(
       }
       if (
         error.message.includes('Cannot change') ||
-        error.message.includes('Cannot demote')
+        error.message.includes('Cannot demote') ||
+        error.message.includes('Cannot grant') ||
+        error.message.includes('Only owners') ||
+        error.message.includes('Invalid role') ||
+        error.message.includes('Environment does not belong')
       ) {
         return NextResponse.json({ error: error.message }, { status: 403 });
       }
@@ -111,7 +119,7 @@ export async function DELETE(
       select: { isSuperAdmin: true },
     });
 
-    // Verify user has access (super admin or admin+)
+    let actor: ActorContext = { userId: session.user.id, role: 'OWNER', isSuperAdmin: true };
     if (!user?.isSuperAdmin) {
       const membership = await prisma.tenantMember.findFirst({
         where: {
@@ -123,9 +131,10 @@ export async function DELETE(
       if (!membership || !hasMinimumRole(membership.role, 'ADMIN')) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
+      actor = { userId: session.user.id, role: membership.role, isSuperAdmin: false };
     }
 
-    await removeMember(tenantId, memberId, session.user.id);
+    await removeMember(tenantId, memberId, actor);
 
     await recordAudit({
       action: 'people.member.removed',

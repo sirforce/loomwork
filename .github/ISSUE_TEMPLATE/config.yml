@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Security vulnerability
+    url: mailto:info@loomwork.link
+    about: Email info@loomwork.link with a subject that starts with [security]. Do not open a public issue.
+  - name: Security vulnerability (GitHub, once enabled)
     url: https://github.com/sirforce/loomwork/security/advisories/new
-    about: Report security problems privately.
+    about: Private vulnerability reporting on GitHub, once it is enabled on the repository.

@@ -243,13 +243,21 @@ export function DemoBanner({ name }: { name: string }) {
   );
 }
 
-/** The fixed "SAMPLE SITE" pill on demo sites (bottom left; rendered after the main content, hidden in print). */
+/** The fixed "SAMPLE SITE" pill on demo sites (dismissible; rendered after the main content, hidden in print). */
 export function SampleBadge() {
   return (
-    <aside className="sample-badge-region" aria-label="Sample site">
+    <aside className="sample-badge-region" aria-label="Sample site" data-lw-sample-badge="">
       <a className="sample-badge" href={SAMPLE_BADGE.href} aria-label="Sample site: this is a Loomwork demo. Learn about Loomwork">
         {SAMPLE_BADGE.label}
       </a>
+      <button type="button" className="sample-badge__dismiss" aria-label="Dismiss sample site badge" data-lw-sample-dismiss="">
+        ×
+      </button>
+      <script
+        dangerouslySetInnerHTML={{
+          __html: `(function(){try{var k='lw-sample-badge-dismissed';var r=document.querySelector('[data-lw-sample-badge]');if(!r)return;if(sessionStorage.getItem(k)){r.hidden=true;return;}var b=r.querySelector('[data-lw-sample-dismiss]');b&&b.addEventListener('click',function(){sessionStorage.setItem(k,'1');r.hidden=true;});}catch(e){}})();`,
+        }}
+      />
     </aside>
   );
 }

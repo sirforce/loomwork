@@ -83,11 +83,15 @@ export async function POST(
       );
     }
 
-    // Calculate expiration date if specified
+    // Calculate expiration date if specified (1–365 whole days)
     let expiresAt: Date | undefined;
-    if (expiresInDays && expiresInDays > 0) {
+    if (expiresInDays !== undefined && expiresInDays !== null && expiresInDays !== '') {
+      const days = Number(expiresInDays);
+      if (!Number.isInteger(days) || days < 1 || days > 365) {
+        return NextResponse.json({ error: 'expiresInDays must be a whole number from 1 to 365' }, { status: 400 });
+      }
       expiresAt = new Date();
-      expiresAt.setDate(expiresAt.getDate() + expiresInDays);
+      expiresAt.setDate(expiresAt.getDate() + days);
     }
 
     const result = await createApiKey(

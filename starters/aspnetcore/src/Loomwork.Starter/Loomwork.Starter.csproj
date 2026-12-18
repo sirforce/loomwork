@@ -16,4 +16,8 @@
     <InternalsVisibleTo Include="Loomwork.Starter.Tests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="HtmlSanitizer" Version="11.0.90" />
+  </ItemGroup>
+
 </Project>

@@ -21,6 +21,7 @@ import {
   stepFields,
   submission,
   submitPath,
+  touchField,
   withServerErrors,
   type Ending,
   type FormPayload,
@@ -100,6 +101,10 @@ function set(key: string, value: unknown) {
     if (!props.form.legacy) sendFormEvent(props.form.key, 'start');
     track('form_start');
   }
+}
+
+function onBlur(key: string) {
+  state.value = touchField(def.value, state.value, key);
 }
 
 async function focusField(key: string) {
@@ -198,6 +203,7 @@ async function onSubmit() {
           :error="state.errors[field.key]"
           :calculated="calc[field.key]"
           @update="(v) => set(field.key, v)"
+          @blur="() => onBlur(field.key)"
         />
       </div>
       <div class="lw-hp" aria-hidden="true">
@@ -205,7 +211,7 @@ async function onSubmit() {
       </div>
       <input type="hidden" :name="STATE_FIELD" :value="nativeStateValue(form, state)" />
       <input type="hidden" :name="RETURN_FIELD" :value="form.native?.returnTo ?? `/forms/${form.key}`" />
-      <div v-if="last && useTurnstile" ref="turnstileEl" class="turnstile" />
+      <div v-if="last && useTurnstile" ref="turnstileEl" class="turnstile" aria-live="polite" />
       <p class="form-actions">
         <button v-if="mounted && state.history.length" type="button" class="button button-secondary" @click="goBack">Back</button>
         <button type="submit" class="button" :disabled="sending" :aria-busy="sending ? 'true' : undefined">

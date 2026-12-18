@@ -92,8 +92,10 @@ export const getCollection = cache(async (key: string, locale: string): Promise<
 /** Raw text endpoints (robots.txt, sitemaps, llms.txt), cached like everything else. */
 export async function getText(path: string): Promise<Response> {
   const url = new URL(`${config.apiUrl.replace(/\/+$/, '')}/v2${path}`);
-  url.searchParams.set('auth_token', config.readToken);
-  return fetch(url, { next: { revalidate: config.revalidate, tags: [CACHE_TAG] } });
+  return fetch(url, {
+    headers: { Authorization: `Bearer ${config.readToken}` },
+    next: { revalidate: config.revalidate, tags: [CACHE_TAG] },
+  });
 }
 
 export { publishedClient };

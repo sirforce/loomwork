@@ -75,4 +75,27 @@ describe('content cache', () => {
     expect(await cache.get('k', async () => 2)).toBe(2);
     expect(await cache.get('k', async () => Promise.reject(new Error('x')))).toBe(2);
   });
+
+  it('evicts the least-recently-used entry when maxEntries is exceeded', async () => {
+    const cache = createContentCache({ ttlMs: 300_000, maxEntries: 2, log: () => {} });
+    await cache.get('a', async () => 'A');
+    await cache.get('b', async () => 'B');
+    await cache.get('c', async () => 'C');
+    const loadA = vi.fn().mockResolvedValue('A2');
+    expect(await cache.get('a', loadA)).toBe('A2');
+    expect(loadA).toHaveBeenCalledTimes(1);
+    expect(await cache.get('c', async () => 'C2')).toBe('C');
+  });
+
+  it('keeps null misses on a short TTL so attacker-chosen keys do not fill the cache forever', async () => {
+    const c = clock();
+    const cache = createContentCache({ ttlMs: 300_000, missTtlMs: 1_000, now: c.now, log: () => {} });
+    const load = vi.fn().mockResolvedValue(null);
+    expect(await cache.get('miss', load)).toBe(null);
+    expect(await cache.get('miss', load)).toBe(null);
+    expect(load).toHaveBeenCalledTimes(1);
+    c.advance(1_001);
+    expect(await cache.get('miss', load)).toBe(null);
+    expect(load).toHaveBeenCalledTimes(2);
+  });
 });

@@ -6,6 +6,8 @@ import { buildApp } from '../../src/app.js';
 import { prisma } from '../../src/shared/database/client.js';
 import { generateApiToken, hashToken } from '../../src/shared/auth/token.js';
 import { createOrganization } from './fixtures.js';
+import { resetVisitorLimits } from '../../src/modules/forms/visitor.js';
+import { resetAutoreplyLimits } from '../../src/modules/forms/autoreply-limit.js';
 
 async function token(organizationId: string, type: 'READ' | 'WRITE') {
   const t = generateApiToken(type);
@@ -30,11 +32,15 @@ describe('Forms (database)', () => {
   afterAll(async () => app.close());
 
   beforeEach(async () => {
+    resetVisitorLimits();
+    resetAutoreplyLimits();
     orgId = (await createOrganization('forms')).id;
     await prisma.organization.update({ where: { id: orgId }, data: { settings: { site: { name: 'Ember & Oak' }, forms: { notify_to: 'info@loomwork.test' } } } });
     read = await token(orgId, 'READ');
     write = await token(orgId, 'WRITE');
     calls = [];
+    vi.stubEnv('JWT_SECRET', 'test-jwt-secret-change-in-production-32chars');
+    vi.stubEnv('FORMS_TOKEN_SECRET', 'test-secret');
     vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
       calls.push({ url: String(url), ...(init && { init }) });
       if (String(url).includes('turnstile')) {
@@ -118,11 +124,15 @@ describe('Forms (database)', () => {
 
   it('lists submissions for a write key only', async () => {
     await post(body);
-    await post({ ...body, name: 'Grace' }, read, 'newsletter');
+    await post({ ...body, name: 'Grace' }, read, 'contact');
     expect((await request(app.server).get(`/v2/admin/forms/submissions/?auth_token=${read}`)).status).toBe(403);
-    const res = await request(app.server).get(`/v2/admin/forms/submissions/?auth_token=${write}&form=contact`);
+    const res = await request(app.server).get(`/v2/admin/forms/submissions/?form=contact`).set({ authorization: `Bearer ${write}` });
     expect(res.status).toBe(200);
-    expect(res.body.meta.count).toBe(1);
-    expect(res.body.data[0]).toMatchObject({ form: 'contact', name: 'Ada', email: 'ada@example.com' });
+    expect(res.body.meta.count).toBe(2);
+    expect(res.body.data[0]).toMatchObject({ form: 'contact', email: expect.stringMatching(/@/) });
+  });
+
+  it('refuses unpublished form keys other than contact (L7)', async () => {
+    expect((await post(body, read, 'any-key-i-like')).status).toBe(404);
   });
 });

@@ -16,7 +16,7 @@ import {
 } from '../../shared/loomwork/forms';
 
 const props = defineProps<{ formKey: string; field: Field; value: unknown; error?: string; calculated?: number }>();
-const emit = defineEmits<{ update: [value: unknown] }>();
+const emit = defineEmits<{ update: [value: unknown]; blur: [] }>();
 
 const f = computed(() => props.field);
 const control = computed(() => controlFor(f.value));
@@ -34,10 +34,16 @@ function toggle(value: string, on: boolean) {
 function setPart(part: string, v: string) {
   emit('update', { ...parts.value, [part]: v });
 }
+/** When focus leaves the whole field (not just moves between its controls), ask the form to validate this key. */
+function onFocusOut(e: FocusEvent) {
+  const root = e.currentTarget as HTMLElement;
+  if (e.relatedTarget instanceof Node && root.contains(e.relatedTarget)) return;
+  emit('blur');
+}
 </script>
 
 <template>
-  <div class="form-field" :class="[`field-${f.type}`, f.width && `width-${f.width}`, error && 'has-error']" :data-field="f.key">
+  <div class="form-field" :class="[`field-${f.type}`, f.width && `width-${f.width}`, error && 'has-error']" :data-field="f.key" @focusout="onFocusOut">
     <template v-if="control === 'heading'">
       <h3 class="form-heading">{{ f.label ?? f.text }}</h3>
       <p v-if="f.label && f.text" class="muted">{{ f.text }}</p>
@@ -46,7 +52,7 @@ function setPart(part: string, v: string) {
 
     <template v-else-if="control === 'input' || control === 'textarea' || control === 'select' || control === 'output' || control === 'file'">
       <label :for="ids.id" class="form-label">
-        {{ label }}<span v-if="f.required" class="required" aria-hidden="true"> *</span>
+        {{ label }}<span v-if="f.required" class="required" aria-hidden="true">&nbsp;*</span>
       </label>
       <p v-if="f.help" :id="ids.help" class="form-help">{{ f.help }}</p>
       <textarea
@@ -106,12 +112,12 @@ function setPart(part: string, v: string) {
         :aria-describedby="described"
         @change="emit('update', ($event.target as HTMLInputElement).checked)"
       />
-      <label :for="ids.id">{{ label }}<span v-if="f.required" class="required" aria-hidden="true"> *</span></label>
+      <label :for="ids.id">{{ label }}<span v-if="f.required" class="required" aria-hidden="true">&nbsp;*</span></label>
       <p v-if="f.help" :id="ids.help" class="form-help">{{ f.help }}</p>
     </div>
 
     <fieldset v-else :id="ids.id" class="form-group" :class="`group-${control}`" :aria-describedby="described" tabindex="-1">
-      <legend class="form-label">{{ label }}<span v-if="f.required" class="required" aria-hidden="true"> *</span></legend>
+      <legend class="form-label">{{ label }}<span v-if="f.required" class="required" aria-hidden="true">&nbsp;*</span></legend>
       <p v-if="f.help" :id="ids.help" class="form-help">{{ f.help }}</p>
       <template v-if="control === 'radios'">
         <p v-if="f.labels?.min || f.labels?.max" class="scale-labels muted">

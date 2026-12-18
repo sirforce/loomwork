@@ -37,12 +37,23 @@ public sealed class RedirectMiddleware(RequestDelegate next, ILogger<RedirectMid
                 await ctx.Response.WriteAsync("<!doctype html><title>Gone</title><p>This page has been removed. <a href=\"/\">Home</a></p>");
                 return;
             }
+            // Off-site or scheme-relative targets are refused (L9): editors can only redirect within the site.
+            if (!IsLocalTarget(hit.To))
+            {
+                log.LogWarning("Ignoring non-local redirect {From} → {To}", hit.From, hit.To);
+                await next(ctx);
+                return;
+            }
             ctx.Response.StatusCode = hit.Status is 301 or 302 or 307 or 308 ? hit.Status : 301;
-            ctx.Response.Headers.Location = hit.To + ctx.Request.QueryString;
+            ctx.Response.Headers.Location = Endpoints.SafePath(hit.To) + ctx.Request.QueryString;
             return;
         }
         await next(ctx);
     }
+
+    /// <summary>A CMS redirect target must be a same-site path (no scheme, no host, no backslash tricks).</summary>
+    public static bool IsLocalTarget(string? to) =>
+        !string.IsNullOrEmpty(to) && Endpoints.SafePath(to) == to;
 
     /// <summary>The redirect for a path, with a wildcard's match substituted into the target.</summary>
     public static Redirect? Match(IEnumerable<Redirect> rules, string path)

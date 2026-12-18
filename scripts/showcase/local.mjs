@@ -178,11 +178,25 @@ export const ngrokNames = (manifest, pub) => {
   return [...names.slice(0, 2), 'loomwork-media', ...names.slice(2).filter((n) => n !== 'loomwork-media')];
 };
 
+/**
+ * Host names the API may call on the compose network (revalidation webhooks go to
+ * `http://<service>:<port>/api/revalidate`). Passed as OUTBOUND_ALLOWED_HOSTS so production-mode
+ * private-address refusal still lets those deliveries through.
+ */
+export function outboundHostsFor(manifest) {
+  return (manifest.tenants ?? []).map((t) => t.service).filter(Boolean).join(',');
+}
+
 /** Environment for `docker compose` (the root docker-compose.yml) on the showcase ports. */
 export function stackEnv(secrets, opts = {}) {
   return {
     COMPOSE_PROJECT_NAME: PROJECT,
     LOOMWORK_TAG: 'showcase',
+    // Loopback by default (root compose BIND_ADDRESS); the secrets below are generated, not the
+    // compose file's built-in defaults, so the insecure-default opt-in stays off.
+    BIND_ADDRESS: opts.bindAddress ?? '127.0.0.1',
+    ALLOW_INSECURE_DEFAULT_SECRETS: 'false',
+    ADMIN_SIGNUP: 'invite',
     API_PORT: String(PORTS.api),
     ADMIN_PORT: String(PORTS.admin),
     CONTENT_DB_PORT: String(PORTS.contentDb),
@@ -192,6 +206,7 @@ export function stackEnv(secrets, opts = {}) {
     COMMERCE_TEST_ONLY: 'true',
     LOOMWORK_ADMIN_EMAIL: ADMIN_EMAIL,
     LOOMWORK_DEMO_TENANT: 'false',
+    ...(opts.outboundAllowedHosts !== undefined && { OUTBOUND_ALLOWED_HOSTS: opts.outboundAllowedHosts }),
     ...Object.fromEntries(SECRET_NAMES.filter((n) => n !== 'SHOWCASE_VISITOR_PASSWORD').map((n) => [n, secrets[n]])),
     ...(opts.siteOrigins && {
       CORS_ORIGINS: [`http://localhost:${PORTS.admin}`, ...opts.siteOrigins, ...(opts.public ? [opts.public.admin, ...Object.values(opts.public.sites)] : [])].join(','),
@@ -275,6 +290,9 @@ export function composeOverride(sites, opts = {}) {
     '    environment:',
     '      MCP_ENABLED: "true"',
     ...(opts.turnstile ? [`      TURNSTILE_SECRET_KEY: ${q(TURNSTILE_TEST.secretKey)}`] : []),
+    ...(opts.outboundAllowedHosts
+      ? [`      OUTBOUND_ALLOWED_HOSTS: ${q(opts.outboundAllowedHosts)}`]
+      : []),
     '  admin:',
     '    environment:',
     '      SAMPLES_DIR: /samples',
@@ -300,7 +318,8 @@ export function composeOverride(sites, opts = {}) {
       `    image: ${q(`loomwork-showcase-${tenant.service}:local`)}`,
       '    restart: unless-stopped',
       `    env_file: [${q(`.showcase/sites/${tenant.service}.env`)}]`,
-      `    ports: [${q(`${tenant.local_port}:${tenant.local_port}`)}]`,
+      // Same BIND_ADDRESS as the root compose file (default 127.0.0.1): sites stay on this machine only
+      `    ports: [${q('${BIND_ADDRESS:-127.0.0.1}:' + tenant.local_port + ':' + tenant.local_port)}]`,
       '    depends_on:',
       '      api:',
       '        condition: service_healthy'
@@ -378,10 +397,15 @@ export async function main(argv = process.argv.slice(2)) {
   writeSecretFile(join(dir, 'showcase.local.json'), `${JSON.stringify(manifest, null, 2)}\n`);
   const pub = publicUrls(manifest, opts.public);
   if (pub) writeSecretFile(join(dir, 'ngrok.yml'), ngrokConfig(manifest, pub));
-  const env = stackEnv(secrets, { siteOrigins: plan.sites.map(({ tenant }) => `http://localhost:${tenant.local_port}`), public: pub });
+  const outboundAllowedHosts = outboundHostsFor(manifest);
+  const env = stackEnv(secrets, {
+    siteOrigins: plan.sites.map(({ tenant }) => `http://localhost:${tenant.local_port}`),
+    public: pub,
+    outboundAllowedHosts,
+  });
 
   // 1. The CMS (API, worker, Admin UI) with the Admin's sample gallery reading samples/dist
-  writeSecretFile(overrideFile, composeOverride([], { turnstile: opts.turnstile, public: pub }));
+  writeSecretFile(overrideFile, composeOverride([], { turnstile: opts.turnstile, public: pub, outboundAllowedHosts }));
   const core = ['compose', '-p', PROJECT, '-f', 'docker-compose.yml', '-f', '.showcase/compose.local.yml'];
   console.log(`Starting the CMS (API :${PORTS.api}, Admin :${PORTS.admin}) …`);
   run('docker', [...core, 'up', '-d', ...(opts.build ? ['--build'] : []), '--wait', '--wait-timeout', '600', 'api', 'worker', 'admin'], env);
@@ -423,7 +447,7 @@ export async function main(argv = process.argv.slice(2)) {
     const key = blocks[probe.service].LOOMWORK_READ_TOKEN;
     writeSecretFile(join(dir, 'local.env'), `${text.trimEnd()}\n\n# [service] showcase-check\nSHOWCASE_CHECK_FORM_KEY=${key}\nSHOWCASE_CHECK_COMMERCE_KEY=${key}\n${opts.turnstile ? 'SHOWCASE_CHECK_TURNSTILE_TOKEN=XXXX.DUMMY.TOKEN.XXXX\n' : ''}`);
   }
-  writeSecretFile(overrideFile, composeOverride(ready, { turnstile: opts.turnstile, public: pub }));
+  writeSecretFile(overrideFile, composeOverride(ready, { turnstile: opts.turnstile, public: pub, outboundAllowedHosts }));
   if (ready.length) {
     console.log(`Building and starting ${ready.length} site(s) …`);
     run('docker', [...core, 'up', '-d', ...(opts.build ? ['--build'] : []), ...ready.map(({ tenant }) => tenant.service)], env);

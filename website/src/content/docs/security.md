@@ -12,12 +12,28 @@ Loomwork is pre-1.0. Security fixes go into the latest release only.
 
 ## Before you expose an installation
 
-- **Set every secret.** `BETTER_AUTH_SECRET`, `PROVISIONING_SECRET`, `KEY_ENCRYPTION_SECRET`, `JWT_SECRET` and the database passwords must be strong and unique. Never use the development defaults from `docker-compose.yml` in production. Generate each with `openssl rand -hex 32`.
+- **Set every secret.** `BETTER_AUTH_SECRET`, `PROVISIONING_SECRET`, `KEY_ENCRYPTION_SECRET`, `JWT_SECRET`, `COMMERCE_SECRET_KEY` (when you use commerce) and the database passwords must be strong and unique. Never use the development defaults from `docker-compose.yml` in production unless you deliberately set `ALLOW_INSECURE_DEFAULT_SECRETS=true` (local one-command runs only). Generate each with `openssl rand -hex 32`. In production (`NODE_ENV=production`) the API and Admin UI refuse to start when a secret is missing or equals a known built-in default.
 - **Protect `KEY_ENCRYPTION_SECRET`.** It encrypts the stored copies of API keys in the admin database. Changing it makes existing stored keys unreadable to the Admin UI, so plan a key re-issue if you ever rotate it.
 - **Keep `/v2/internal/*` private.** These provisioning routes are for the Admin UI only. Even though they require the shared secret, make them reachable only from the Admin UI, on a private network.
-- **Don't publish infrastructure ports.** PostgreSQL, Valkey and storage emulators should not be reachable from the internet.
-- **Restrict `/metrics`** to your monitoring network.
+- **Don't publish infrastructure ports.** PostgreSQL, Valkey and storage emulators should not be reachable from the internet. The root `docker compose up` file binds published ports to `127.0.0.1` by default.
+- **Restrict `/metrics`.** Set `METRICS_TOKEN` on the API so `/metrics` requires `Authorization: Bearer <token>`. In production with no token set, `/metrics` returns 404.
 - **Set `CORS_ORIGINS`** to the origins that genuinely call the API from a browser.
+- **Outbound fetches.** Media-from-URL, webhooks and form pipeline webhooks go through one guard that refuses private addresses in production. Set `OUTBOUND_ALLOWED_HOSTS` (comma-separated hostnames, `.suffix` patterns or CIDRs) when the API must call private hosts (for example site containers on a compose network).
+
+## Settings introduced for hardening
+
+| Setting | Where | Default | Notes |
+|---------|-------|---------|-------|
+| `LEGACY_ADMIN_AUTH` | API | `false` | When true, enables legacy `/v2/admin/auth` login and JWT acceptance. Register is removed. |
+| `ALLOW_INSECURE_DEFAULT_SECRETS` | API, Admin | unset / false | In production, allows start with missing or default secrets and logs a loud warning. Root compose sets it for local runs. |
+| `ADMIN_SIGNUP` | Admin | `invite` | `invite` or `open`. Invite mode requires a valid invite for new accounts. |
+| `METRICS_TOKEN` | API | unset | When set, `/metrics` needs Bearer auth. Production with no token: 404. |
+| `OUTBOUND_ALLOWED_HOSTS` | API | empty | Exempt hosts / suffixes / CIDRs from the private-address refusal on outbound HTTP. |
+| `X-Loomwork-Visitor-IP` | Site → API | (header) | Sites send one visitor IP on form and commerce calls. Derive it from the connection remote address or the right-most `X-Forwarded-For` after `LOOMWORK_TRUSTED_PROXY_HOPS` (default `1`). Honour `CF-Connecting-IP` only when `LOOMWORK_TRUST_CF_CONNECTING_IP=true` (default off). |
+| Rich-text sanitization | Starters, website | on | CMS HTML is sanitized at render time; `javascript:` and unsafe schemes are blocked in links. |
+| Security headers | Starters, website | on | At least `nosniff`, Referrer-Policy, Permissions-Policy, HSTS in production, and a CSP with `base-uri 'self'`, `object-src 'none'`, `form-action 'self'`, `frame-ancestors 'self'`. |
+
+Nightly backups go to a private object-storage bucket when configured; they are not stored in the database.
 
 ## How credentials are stored
 
@@ -44,7 +60,7 @@ Media containers and buckets are publicly readable by design, so sites can use m
 
 ## Rate limits and headers
 
-The API sets security headers and applies per-client rate limits, returning `429` when exceeded. Put the API and Admin UI behind HTTPS, and add your own WAF or edge rate limiting for public deployments.
+The API sets security headers and applies a global per-IP rate limit (and a second, larger per-form or per-site-key bucket that does not depend on the visitor IP), returning `429` when exceeded. Correct visitor IPs depend on sites sending `X-Loomwork-Visitor-IP` as above, and on `TRUST_PROXY` when the API sits behind a reverse proxy. Put the API and Admin UI behind HTTPS, and add your own WAF or edge rate limiting for public deployments.
 
 ## Audit log
 

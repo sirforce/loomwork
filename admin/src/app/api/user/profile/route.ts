@@ -73,24 +73,28 @@ export async function PATCH(request: NextRequest) {
     const { name, image } = body;
 
     // Validate name if provided
-    if (name !== undefined && (typeof name !== 'string' || name.trim().length === 0)) {
-      return NextResponse.json(
-        { error: 'Name must be a non-empty string' },
-        { status: 400 }
-      );
+    if (name !== undefined) {
+      if (typeof name !== 'string' || name.trim().length === 0 || name.trim().length > 100) {
+        return NextResponse.json(
+          { error: 'Name must be a non-empty string of at most 100 characters' },
+          { status: 400 }
+        );
+      }
     }
 
-    // Validate image URL if provided
+    // Validate image URL if provided (http(s) only)
     if (image !== undefined && image !== null) {
-      if (typeof image !== 'string') {
+      if (typeof image !== 'string' || image.length > 2048) {
         return NextResponse.json(
           { error: 'Image must be a string URL or null' },
           { status: 400 }
         );
       }
-      // Basic URL validation
       try {
-        new URL(image);
+        const url = new URL(image);
+        if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+          return NextResponse.json({ error: 'Image URL must use http or https' }, { status: 400 });
+        }
       } catch {
         return NextResponse.json(
           { error: 'Image must be a valid URL' },

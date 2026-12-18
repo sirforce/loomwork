@@ -25,11 +25,27 @@ public sealed class StarterOptions
     public string? SiteId { get; init; }
     public Loomwork.Starter.Analytics.AnalyticsOptions Analytics { get; init; } = new();
 
+    /// <summary>
+    /// How many reverse-proxy hops sit in front of this site when reading <c>X-Forwarded-For</c>
+    /// (<c>LOOMWORK_TRUSTED_PROXY_HOPS</c>, default 1). Used only when the connection remote address is missing.
+    /// </summary>
+    public int TrustedProxyHops { get; init; } = 1;
+    /// <summary>When true, honour <c>CF-Connecting-IP</c> (<c>LOOMWORK_TRUST_CF_CONNECTING_IP</c>, default off).</summary>
+    public bool TrustCfConnectingIp { get; init; }
+    /// <summary>Optional override of the iframe video-host allowlist (<c>LOOMWORK_EMBED_HOSTS</c>).</summary>
+    public string? EmbedHosts { get; init; }
+
     public bool PreviewEnabled => !string.IsNullOrEmpty(PreviewToken) && !string.IsNullOrEmpty(PreviewSecret);
+
+    /// <summary>True when a secret still has the example placeholder (must be replaced before use).</summary>
+    public static bool IsPlaceholderSecret(string? value) =>
+        !string.IsNullOrWhiteSpace(value) && value.Contains("change-me", StringComparison.OrdinalIgnoreCase);
 
     public static StarterOptions From(IConfiguration c)
     {
         static string? Get(IConfiguration c, string key) => string.IsNullOrWhiteSpace(c[key]) ? null : c[key]!.Trim();
+        static bool Flag(IConfiguration c, string key) => Get(c, key)?.ToLowerInvariant() is "true" or "1" or "yes";
+        var hops = c.GetValue("LOOMWORK_TRUSTED_PROXY_HOPS", 1);
         return new StarterOptions
         {
             ApiUrl = (Get(c, "LOOMWORK_API_URL") ?? "http://localhost:3960").TrimEnd('/'),
@@ -42,9 +58,12 @@ public sealed class StarterOptions
             CacheSeconds = c.GetValue("Starter:CacheSeconds", 300),
             SeoFileCacheSeconds = c.GetValue("Starter:SeoFileCacheSeconds", 3600),
             PostsPerPage = c.GetValue("Starter:PostsPerPage", 9),
-            Demo = Get(c, "LOOMWORK_DEMO")?.ToLowerInvariant() is "true" or "1" or "yes",
+            Demo = Flag(c, "LOOMWORK_DEMO"),
             TurnstileSiteKey = Get(c, "TURNSTILE_SITE_KEY"),
             SiteId = Get(c, "LOOMWORK_SITE_ID"),
+            TrustedProxyHops = hops < 1 ? 1 : hops,
+            TrustCfConnectingIp = Flag(c, "LOOMWORK_TRUST_CF_CONNECTING_IP"),
+            EmbedHosts = Get(c, "LOOMWORK_EMBED_HOSTS"),
             Analytics = Loomwork.Starter.Analytics.AnalyticsOptions.From(c),
         };
     }

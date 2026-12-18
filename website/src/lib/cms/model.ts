@@ -4,6 +4,9 @@
  * shape (a numeric item id, or the expanded item `{ meta: { id }, ...fields }` the API returns with `levels`).
  */
 
+import { sanitizeCmsHtml } from '../safe-html';
+import { safeUrl } from '../safe-url';
+
 export type Fields = Record<string, unknown>;
 export interface ItemLike {
   meta: { id: number };
@@ -55,7 +58,9 @@ export function pic(fields: Fields, key = 'image'): Pic | null {
 export function link(label: unknown, href: unknown): Link | null {
   const l = str(label);
   const h = str(href);
-  return l && h ? { label: l, href: h } : null;
+  if (!l || !h) return null;
+  const safe = safeUrl(h);
+  return safe === '#' && !h.startsWith('#') ? null : { label: l, href: safe };
 }
 
 /** The item id of a collection reference: a number (or numeric string), or an expanded item. */
@@ -304,7 +309,7 @@ export const faqView = (i: ItemLike): FaqView => ({
   id: i.meta.id,
   slug: str(i.slug) ?? String(i.meta.id),
   question: str(i.question) ?? '',
-  html: str(i.answer) ?? '',
+  html: sanitizeCmsHtml(str(i.answer) ?? ''),
   topic: str(i.topic),
 });
 
@@ -338,8 +343,13 @@ export function quickStartView(page: PageLike, frameworks: ItemLike[], demos: It
     prerequisites: (Array.isArray(f.prerequisites) ? f.prerequisites : []).map(str).filter((x): x is string => !!x),
     steps: steps
       .filter((s) => s && typeof s === 'object' && str(s.title))
-      .map((s) => ({ title: str(s.title)!, html: str(s.text) ?? '', command: str(s.command), language: str(s.command_language) ?? 'bash' })),
-    deployHtml: str(f.deploy),
+      .map((s) => ({
+        title: str(s.title)!,
+        html: sanitizeCmsHtml(str(s.text) ?? ''),
+        command: str(s.command),
+        language: str(s.command_language) ?? 'bash',
+      })),
+    deployHtml: str(f.deploy) ? sanitizeCmsHtml(str(f.deploy)) : null,
     framework: fw ? frameworkView(fw) : null,
     demo: demo ? demoView(demo, frameworks) : null,
   };
@@ -382,7 +392,7 @@ export function postView(p: PostLike): PostView {
     path: `/blog/${p.slug}/`,
     title: p.title,
     description: str(p.seo_fields?.description) ?? str(p.summary) ?? p.title,
-    html: p.body ?? '',
+    html: sanitizeCmsHtml(p.body ?? ''),
     published,
     updated: p.updated ? new Date(p.updated) : published,
     author,

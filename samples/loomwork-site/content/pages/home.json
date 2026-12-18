@@ -10,8 +10,8 @@
     "hero_image_alt": "Illustration: a content model woven like cloth on a loom, its threads running out to a website, an app and an AI agent",
     "primary_cta_label": "Start with Next.js",
     "primary_cta_url": "/start/nextjs/",
-    "secondary_cta_label": "See the demos",
-    "secondary_cta_url": "/demos/",
+    "secondary_cta_label": "Try the CMS",
+    "secondary_cta_url": "/#try-cms",
     "sections": [
       {
         "type": "video",
@@ -48,6 +48,15 @@
               "badge": "none"
             }
           ]
+        }
+      },
+      {
+        "type": "try_cms",
+        "fields": {
+          "heading": "Try the CMS behind the demos",
+          "text": "Sign in to the live Admin UI with the read-only visitor account and look around the demo tenants. Personal data in form entries is masked.",
+          "admin_url": "https://cms.loomwork.link",
+          "visitor_email": "demo@loomwork.link"
         }
       },
       {
@@ -163,15 +172,6 @@
           "layout": "cards",
           "link_label": "Compare the starters",
           "link_url": "/starters/"
-        }
-      },
-      {
-        "type": "try_cms",
-        "fields": {
-          "heading": "Try the CMS behind the demos",
-          "text": "Sign in to the live Admin UI with the read-only visitor account and look around the demo tenants. Personal data in form entries is masked.",
-          "admin_url": "https://cms.loomwork.link",
-          "visitor_email": "demo@loomwork.link"
         }
       },
       {

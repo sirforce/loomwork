@@ -1,5 +1,6 @@
 /** Structural checks for a form definition (spec 053). Returns every problem, as readable messages. */
-import { formulaRefs, parseFormula } from './formula.js';
+import { formulaRefs, parseFormula, FORMULA_MAX } from './formula.js';
+import { isSafeAuthorPattern } from './engine.js';
 import { DISPLAY_TYPES, INPUT_TYPES, OPERATORS, type Condition, type FormDefinition } from './types.js';
 
 const TYPES = new Set<string>([...INPUT_TYPES, ...DISPLAY_TYPES]);
@@ -7,8 +8,7 @@ const OPS = new Set<string>(OPERATORS);
 const CHOICE = new Set(['single_choice', 'multi_choice', 'dropdown']);
 const KEY = /^[a-z][a-z0-9_]{0,39}$/;
 const ID = /^[a-z0-9][a-z0-9_-]{0,39}$/i;
-export const LIMITS = { fields: 200, steps: 50, endings: 20, options: 200, depth: 4 };
-
+export const LIMITS = { fields: 200, steps: 50, endings: 20, options: 200, depth: 4, formula: FORMULA_MAX };
 /** Check one condition against the given field keys (used for pipeline conditions too). */
 export function validateCondition(c: Condition, keys: Set<string>, where = 'condition'): string[] {
   const errors: string[] = [];
@@ -63,12 +63,17 @@ export function validateDefinition(def: FormDefinition): { ok: boolean; errors: 
       }
     }
     if (f.validation?.pattern !== undefined) {
-      let ok = f.validation.pattern.length <= 200;
-      try { new RegExp(f.validation.pattern); } catch { ok = false; }
-      if (!ok) errors.push(`${k}: invalid pattern`);
+      if (!isSafeAuthorPattern(f.validation.pattern)) {
+        errors.push(
+          f.validation.pattern.length > 200 || (() => { try { new RegExp(f.validation.pattern); return false; } catch { return true; } })()
+            ? `${k}: invalid pattern`
+            : `${k}: unsafe pattern (nested quantifiers are not allowed)`
+        );
+      }
     }
     if (f.type === 'calculation') {
       if (!f.formula) errors.push(`${k}: calculation needs a formula`);
+      else if (f.formula.length > LIMITS.formula) errors.push(`${k}: formula must be at most ${LIMITS.formula} characters`);
       else {
         try {
           parseFormula(f.formula);

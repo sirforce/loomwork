@@ -17,6 +17,8 @@ import VideoPlayer from './VideoPlayer.astro';
 import { lines, num, pic, str, videoByRef, type Section } from '../lib/cms/model';
 import { pickFaqs, type SectionData } from '../lib/cms/site';
 import { trackAttrs } from '../lib/cta';
+import { sanitizeCmsHtml } from '../lib/safe-html';
+import { safeUrl } from '../lib/safe-url';
 
 interface Props {
   section: Section;
@@ -36,24 +38,24 @@ const heading = str(f.heading);
 const eyebrow = str(f.eyebrow);
 const intro = str(f.intro);
 const text = str(f.text);
-const body = str(f.body);
+const body = str(f.body) ? sanitizeCmsHtml(str(f.body)) : null;
 const sectionClass = ['section', `sec-${t}`, { 'section-alt': alt }];
 const labelled = heading ? id : undefined;
 const image = pic(f);
 const collection = str(f.collection);
 const detailed = str(f.layout) === 'detailed';
 const limit = num(f.limit);
-const more = str(f.link_url) && str(f.link_label) ? { href: str(f.link_url)!, label: str(f.link_label)! } : null;
+const more = str(f.link_url) && str(f.link_label) ? { href: safeUrl(str(f.link_url)!), label: str(f.link_label)! } : null;
 const features = limit ? data.features.filter((x) => x.highlight).slice(0, limit) : data.features;
 const frameworks = limit ? data.frameworks.slice(0, limit) : data.frameworks;
 const demos = limit ? data.demos.slice(0, limit) : data.demos;
 const videos = limit ? data.videos.slice(0, limit) : data.videos;
 const video = t === 'video' ? videoByRef(data.videos, f.video) : null;
 const faqs = t === 'faq_list' ? pickFaqs(f.faqs, data.faqs) : [];
-const ctaUrl = str(f.cta_url);
+const ctaUrl = str(f.cta_url) ? safeUrl(str(f.cta_url)!) : null;
 const ctaLabel = str(f.cta_label);
 const bg = str(f.background) ?? 'primary';
-const buttonUrl = str(f.button_url);
+const buttonUrl = str(f.button_url) ? safeUrl(str(f.button_url)!) : null;
 const buttonLabel = str(f.button_label);
 const cols = str(f.columns) === '2' ? 'grid-2' : 'grid-3';
 const lang = (LANGS[str(f.language) ?? 'ts'] ?? 'ts') as 'ts';
@@ -141,7 +143,7 @@ const left = str(f.image_position) === 'left';
               {str(c.text) && <p>{str(c.text)}</p>}
               {str(c.link_url) && (
                 <p>
-                  <a href={str(c.link_url)} {...trackAttrs(str(c.link_url))}>{str(c.link_label) ?? 'Learn more'} →</a>
+                  <a href={safeUrl(str(c.link_url))} {...trackAttrs(safeUrl(str(c.link_url)))}>{str(c.link_label) ?? 'Learn more'} →</a>
                 </p>
               )}
             </div>

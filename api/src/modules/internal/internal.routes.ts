@@ -72,6 +72,8 @@ const tokenBody = z.object({
   token: z.string(),
   type: z.enum(['READ', 'WRITE']),
   name: z.string().min(1).max(255),
+  /** ISO 8601 date-time, or null to clear. Present on update of an existing token. */
+  expires_at: z.union([z.string().datetime(), z.null()]).optional(),
 });
 
 const formsSettingsBody = z.object({ notify_to: z.string().trim().email().max(320).nullable() }).strict();
@@ -138,20 +140,42 @@ export async function internalRoutes(fastify: FastifyInstance): Promise<void> {
 
       const org = await findOrganization(request.params.externalId, request);
       const hashed = hashToken(token);
+      const expiresAt =
+        parsed.data.expires_at === undefined
+          ? undefined
+          : parsed.data.expires_at === null
+            ? null
+            : new Date(parsed.data.expires_at);
       const existing = await prisma.apiToken.findUnique({ where: { token: hashed } });
       if (existing) {
         if (existing.organizationId !== org.id) {
           throw ApiError.conflict('Token is registered to another organization');
         }
+        // Re-register: update expiresAt when the body includes expires_at
+        if (expiresAt !== undefined) {
+          const updated = await prisma.apiToken.update({
+            where: { id: existing.id },
+            data: { expiresAt },
+          });
+          reply.status(200);
+          return { data: { id: updated.id, expires_at: updated.expiresAt?.toISOString() ?? null } };
+        }
         reply.status(200);
-        return { data: { id: existing.id } };
+        return { data: { id: existing.id, expires_at: existing.expiresAt?.toISOString() ?? null } };
       }
 
       const created = await prisma.apiToken.create({
-        data: { name, token: hashed, tokenPrefix: token.slice(0, 12), type, organizationId: org.id },
+        data: {
+          name,
+          token: hashed,
+          tokenPrefix: token.slice(0, 12),
+          type,
+          organizationId: org.id,
+          ...(expiresAt !== undefined && expiresAt !== null ? { expiresAt } : {}),
+        },
       });
       reply.status(201);
-      return { data: { id: created.id } };
+      return { data: { id: created.id, expires_at: created.expiresAt?.toISOString() ?? null } };
     }
   );
 

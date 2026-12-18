@@ -16,6 +16,7 @@
  *   `window.loomwork.track` or `window.loomworkTrack` when present, and always a `lw:share` DOM event.
  */
 import { iconSvg } from './social-icons';
+import { safeUrl } from './urls';
 
 export { ICONS, iconSvg, type IconDef } from './social-icons';
 
@@ -80,10 +81,6 @@ export const escapeHtml = (s: string): string =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
 const isNetwork = (v: string): v is SocialNetwork => (SOCIAL_NETWORKS as readonly string[]).includes(v);
-const HTTPS = /^https:\/\/[^\s"'<>`]+$/i;
-const MAILTO = /^mailto:[^\s"'<>`@]+@[^\s"'<>`]+$/i;
-const SITE_PATH = /^\/(?!\/)[^\s"'<>`]*$/;
-
 /**
  * Clean a list of profiles: unknown networks become `other`, unsafe URLs are dropped (https only; mailto: for
  * email; site paths only with `allowPaths`, for a section's own list), labels default to the network's name.
@@ -95,9 +92,12 @@ export function socialLinks(input: unknown, opts: { allowPaths?: boolean; max?: 
     if (!raw || typeof raw !== 'object') continue;
     const name = (text(raw.network) ?? text(raw.platform) ?? 'other').toLowerCase();
     const network: SocialNetwork = isNetwork(name) ? name : 'other';
-    const url = text(raw.url);
+    const url = safeUrl(raw.url);
     if (!url) continue;
-    const ok = network === 'email' ? MAILTO.test(url) : HTTPS.test(url) || (!!opts.allowPaths && SITE_PATH.test(url));
+    const ok =
+      network === 'email'
+        ? url.startsWith('mailto:')
+        : url.startsWith('https://') || (!!opts.allowPaths && url.startsWith('/') && !url.startsWith('//'));
     if (!ok) continue;
     out.push({ network, url, label: text(raw.label) ?? NETWORK_NAMES[network], handle: text(raw.handle) });
     if (out.length >= (opts.max ?? MAX_SOCIAL)) break;

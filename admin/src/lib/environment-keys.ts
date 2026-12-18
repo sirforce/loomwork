@@ -64,7 +64,12 @@ export async function issueEnvironmentKey(
   });
 
   if (isProvisioningEnabled()) {
-    await registerToken(options.environmentId, { token: key, type: options.type, name: options.name });
+    await registerToken(options.environmentId, {
+      token: key,
+      type: options.type,
+      name: options.name,
+      ...(options.expiresAt && { expires_at: options.expiresAt.toISOString() }),
+    });
   }
 
   return { key, record };
@@ -103,14 +108,19 @@ export async function provisionEnvironment(environmentId: string): Promise<void>
 
   const usable = await prisma.apiKey.findMany({
     where: { environmentId, status: 'ACTIVE', keyEncrypted: { not: null } },
-    select: { type: true, name: true, keyEncrypted: true },
+    select: { type: true, name: true, keyEncrypted: true, expiresAt: true },
   });
 
   // Make sure the API knows every usable key (registration is idempotent), so
   // provisioning also repairs an API database that was reset or restored
   if (isProvisioningEnabled()) {
     for (const key of usable) {
-      await registerToken(environmentId, { token: open(key.keyEncrypted!), type: key.type, name: key.name });
+      await registerToken(environmentId, {
+        token: open(key.keyEncrypted!),
+        type: key.type,
+        name: key.name,
+        ...(key.expiresAt && { expires_at: key.expiresAt.toISOString() }),
+      });
     }
   }
 

@@ -21,6 +21,7 @@
   import ImageText from './sections/ImageText.svelte';
   import MixList from './sections/MixList.svelte';
   import PricingPackages from './sections/PricingPackages.svelte';
+  import PricingTable from './sections/PricingTable.svelte';
   import Quote from './sections/Quote.svelte';
   import RichText from './sections/RichText.svelte';
   import SocialLinks from './sections/SocialLinks.svelte';
@@ -44,6 +45,7 @@
     streaming_embeds: StreamingEmbeds,
     theme_nights: ThemeNights,
     pricing_packages: PricingPackages,
+    pricing_table: PricingTable,
     event_calendar: EventCalendar,
     case_studies: CaseStudies,
     testimonials: Testimonials,

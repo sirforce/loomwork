@@ -572,7 +572,7 @@ export default function MediaLibraryPage() {
                 variant="ghost"
                 size="icon"
                 className="h-6 w-6"
-                onClick={() => window.open(selectedAsset?.url, '_blank')}
+                onClick={() => window.open(selectedAsset?.url, '_blank', 'noopener,noreferrer')}
               >
                 <ExternalLink className="h-4 w-4" />
               </Button>

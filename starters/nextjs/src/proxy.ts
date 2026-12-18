@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import type { Redirect } from '@loomwork/client';
 import { matchRedirect } from '@/lib/loomwork/site';
+import { safeRedirectPath, safeUrl } from '@/lib/loomwork/urls';
 
 /**
  * Proxy (Next.js 16's name for middleware):
@@ -19,7 +20,10 @@ async function api<T>(path: string): Promise<T | null> {
   const token = process.env.LOOMWORK_READ_TOKEN ?? '';
   if (!base || !token) return null;
   try {
-    const res = await fetch(`${base}/v2${path}${path.includes('?') ? '&' : '?'}auth_token=${encodeURIComponent(token)}`, { cache: 'no-store' });
+    const res = await fetch(`${base}/v2${path}`, {
+      cache: 'no-store',
+      headers: { Authorization: `Bearer ${token}` },
+    });
     return res.ok ? ((await res.json()) as T) : null;
   } catch {
     return null;
@@ -49,8 +53,12 @@ export async function proxy(request: NextRequest) {
   const redirect = matchRedirect(redirects, pathname);
   if (redirect) {
     if (redirect.status === 410 || !redirect.to) return new NextResponse('Gone', { status: 410 });
-    const target = new URL(redirect.to, request.url);
-    if (!redirect.to.includes('?')) target.search = search;
+    const origin = process.env.SITE_URL || request.nextUrl.origin;
+    const to = redirect.to.startsWith('/')
+      ? safeRedirectPath(redirect.to + (redirect.to.includes('?') ? '' : search), origin, '')
+      : safeUrl(redirect.to);
+    if (!to || to === '#') return new NextResponse('Gone', { status: 410 });
+    const target = new URL(to, request.url);
     return NextResponse.redirect(target, redirect.status);
   }
 

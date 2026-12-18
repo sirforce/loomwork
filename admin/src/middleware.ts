@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getSessionCookie } from 'better-auth/cookies';
 import type { NextRequest } from 'next/server';
+import { allowMutatingApiRequest } from '@/lib/origin-check';
 
 // Public paths that don't require authentication
 const publicPaths = [
@@ -30,6 +31,12 @@ export function middleware(request: NextRequest) {
     const url = new URL(request.url);
     url.pathname = pathname.replace(/\/+$/, '');
     return NextResponse.redirect(url, 308);
+  }
+
+  // Custom /api/* mutations (not BetterAuth): same-origin only
+  const origin = allowMutatingApiRequest(request);
+  if (!origin.ok) {
+    return NextResponse.json({ error: origin.error }, { status: origin.status });
   }
 
   // Allow public paths and API routes

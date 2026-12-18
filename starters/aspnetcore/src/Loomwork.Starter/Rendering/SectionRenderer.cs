@@ -29,24 +29,30 @@ public static class SectionRenderer
             SocialLinksSection(sb, f, ctx);
             return;
         }
+        // Build the inner markup first so list sections with no items can omit the whole <section>.
+        var inner = new StringBuilder();
+        inner.Append(ctx.NoteFor(type, f));
+        var before = inner.Length;
+        switch (type)
+        {
+            case "rich_text": RichText(inner, f); break;
+            case "feature_grid": FeatureGrid(inner, f, ctx); break;
+            case "image_text": ImageText(inner, f, ctx); break;
+            case "gallery": Gallery(inner, f, ctx); break;
+            case "stats": Stats(inner, f); break;
+            case "quote": Quote(inner, f, ctx); break;
+            case "cta_banner": CtaBanner(inner, f, ctx); break;
+            case "faq_list": FaqList(inner, f, ctx); break;
+            default: Generic(inner, type, f, owner, ctx); break;
+        }
+        if (inner.Length == before && IsEmptyListSection(type, f)) return;
+
         var bg = type == "cta_banner" ? $" section--{Html.E(Html.Slugify(Html.Str(f, "background") ?? "primary"))}" : "";
         sb.Append($"<section class=\"section section--{Html.E(type)}{bg}\" data-section=\"{Html.E(type)}\"");
         if (!CoreComponents.Contains(type)) sb.Append(FieldRenderer.SettingAttributes(f));
         if (Html.Str(f, "heading") is { } heading) sb.Append($" aria-label=\"{Html.E(heading)}\"");
         sb.Append("><div class=\"container\">");
-        sb.Append(ctx.NoteFor(type, f));
-        switch (type)
-        {
-            case "rich_text": RichText(sb, f); break;
-            case "feature_grid": FeatureGrid(sb, f, ctx); break;
-            case "image_text": ImageText(sb, f, ctx); break;
-            case "gallery": Gallery(sb, f, ctx); break;
-            case "stats": Stats(sb, f); break;
-            case "quote": Quote(sb, f, ctx); break;
-            case "cta_banner": CtaBanner(sb, f, ctx); break;
-            case "faq_list": FaqList(sb, f, ctx); break;
-            default: Generic(sb, type, f, owner, ctx); break;
-        }
+        sb.Append(inner);
         sb.Append("</div></section>");
     }
 
@@ -94,7 +100,7 @@ public static class SectionRenderer
     {
         sb.Append("<div class=\"measure\">");
         Heading(sb, f);
-        if (Html.Str(f, "body") is { } body) sb.Append($"<div class=\"prose\">{Lightbox.WrapHtmlImages(body)}</div>");
+        if (Html.Str(f, "body") is { } body) sb.Append($"<div class=\"prose\">{SafeHtml.Rich(body)}</div>");
         sb.Append("</div>");
     }
 
@@ -129,7 +135,7 @@ public static class SectionRenderer
         }
         sb.Append("<div class=\"split__text\">");
         Heading(sb, f);
-        if (Html.Str(f, "body") is { } body) sb.Append($"<div class=\"prose\">{Lightbox.WrapHtmlImages(body)}</div>");
+        if (Html.Str(f, "body") is { } body) sb.Append($"<div class=\"prose\">{SafeHtml.Rich(body)}</div>");
         Button(sb, Html.Str(f, "cta_label"), Html.Str(f, "cta_url"), ctx, "secondary");
         sb.Append("</div></div>");
     }
@@ -210,7 +216,7 @@ public static class SectionRenderer
             var id = Html.Str(q, "slug") ?? Html.Slugify(question);
             sb.Append($"<details class=\"faq__item\" id=\"{Html.E(id)}\"><summary>{Html.E(question)}</summary>");
             var answer = Html.Str(q, "answer") ?? "";
-            sb.Append(answer.Contains('<') ? $"<div class=\"prose\">{answer}</div>" : FieldRenderer.Paragraphs(answer));
+            sb.Append(answer.Contains('<') ? $"<div class=\"prose\">{SafeHtml.Rich(answer)}</div>" : FieldRenderer.Paragraphs(answer));
             sb.Append("</details>");
         }
         sb.Append("</div>");
@@ -219,13 +225,16 @@ public static class SectionRenderer
     /// <summary>Any other component: heading and intro, then each field by its type (references become cards).</summary>
     private static void Generic(StringBuilder sb, string type, JsonObject f, ContentTypeDef? owner, RenderContext ctx)
     {
+        // List sections with no items (e.g. latest_posts without a filled posts list) stay off the page.
+        if (IsEmptyListSection(type, f)) return;
+
         var titleKey = Html.Str(f, "heading") is not null ? "heading" : Html.Str(f, "title") is not null ? "title" : null;
         if (Html.Str(f, "eyebrow") is { } eyebrow) sb.Append($"<p class=\"eyebrow\">{Html.E(eyebrow)}</p>");
         if (titleKey is not null) Heading(sb, f, titleKey);
         var introKey = new[] { "intro", "subheading", "text", "description" }.FirstOrDefault(k => Html.Str(f, k) is { } s && !s.Contains('<'));
         if (introKey is not null) Intro(sb, f, introKey);
         var defs = owner?.Component(type)?.Fields ?? FieldInference.Infer(f);
-        var skip = new HashSet<string> { "eyebrow", "caption" };
+        var skip = new HashSet<string> { "eyebrow", "caption", "limit" };
         if (titleKey is not null) skip.Add(titleKey);
         if (introKey is not null) skip.Add(introKey);
         // The caption belongs under the section's (last) image or gallery; without one it closes the section.
@@ -234,5 +243,17 @@ public static class SectionRenderer
         FieldRenderer.Fields(sb, f, defs, ctx, owner, skip, 3, labelReferences: false,
             caption: caption is not null && media is not null ? (media, caption) : null);
         if (caption is not null && media is null) sb.Append($"<p class=\"section__caption\">{Html.E(caption)}</p>");
+    }
+
+    /// <summary>
+    /// Sections that exist only to list items (journal posts, related work, …). Without items they would show a
+    /// heading and intro alone; skip them instead.
+    /// </summary>
+    public static bool IsEmptyListSection(string type, JsonObject f)
+    {
+        if (type is not ("latest_posts" or "post_list" or "related_posts")) return false;
+        foreach (var key in new[] { "posts", "items", "entries" })
+            if (f[key] is JsonArray { Count: > 0 }) return false;
+        return true;
     }
 }

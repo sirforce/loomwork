@@ -29,13 +29,16 @@ vi.mock('../../../src/shared/database/client.js', () => ({
       update: vi.fn(),
     },
     page: {
-      update: vi.fn(),
+      findFirst: vi.fn(),
+      updateMany: vi.fn(),
     },
     post: {
-      update: vi.fn(),
+      findFirst: vi.fn(),
+      updateMany: vi.fn(),
     },
     collectionItem: {
-      update: vi.fn(),
+      findFirst: vi.fn(),
+      updateMany: vi.fn(),
     },
   },
 }));
@@ -48,6 +51,31 @@ describe('VersionsService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     service = new VersionsService();
+    // The content belongs to the caller's organization unless a test says otherwise
+    vi.mocked(prisma.page.findFirst).mockResolvedValue({ id: 'page-1' } as never);
+    vi.mocked(prisma.post.findFirst).mockResolvedValue({ id: 'post-1' } as never);
+    vi.mocked(prisma.collectionItem.findFirst).mockResolvedValue({ id: 'item-1' } as never);
+  });
+
+  describe('organization scoping', () => {
+    it('answers not found, and reads no version, when the content is not in the organization', async () => {
+      vi.mocked(prisma.page.findFirst).mockResolvedValue(null);
+
+      await expect(service.listVersions('org-2', 'page', 'page-1')).rejects.toThrow('not found');
+      await expect(service.getVersion('org-2', 'page', 'page-1', 1)).rejects.toThrow('not found');
+      await expect(service.compareVersions('org-2', 'page', 'page-1', 1, 2)).rejects.toThrow('not found');
+      await expect(
+        service.restoreVersion('org-2', 'page', 'page-1', 1, 'en', { restore_as: 'published' })
+      ).rejects.toThrow('not found');
+
+      expect(prisma.page.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 'page-1', organizationId: 'org-2', deletedAt: null } })
+      );
+      expect(prisma.pageVersion.findMany).not.toHaveBeenCalled();
+      expect(prisma.pageVersion.findUnique).not.toHaveBeenCalled();
+      expect(prisma.pageVersion.create).not.toHaveBeenCalled();
+      expect(prisma.page.updateMany).not.toHaveBeenCalled();
+    });
   });
 
   describe('listVersions', () => {
@@ -352,7 +380,7 @@ describe('VersionsService', () => {
       } as never);
 
       vi.mocked(prisma.pageVersion.create).mockResolvedValue({} as never);
-      vi.mocked(prisma.page.update).mockResolvedValue({} as never);
+      vi.mocked(prisma.page.updateMany).mockResolvedValue({ count: 1 } as never);
 
       await service.restoreVersion(
         'org-1',
@@ -363,9 +391,9 @@ describe('VersionsService', () => {
         { restore_as: 'published' }
       );
 
-      expect(prisma.page.update).toHaveBeenCalledWith(
+      expect(prisma.page.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'page-1' },
+          where: { id: 'page-1', organizationId: 'org-1', deletedAt: null },
           data: expect.objectContaining({
             status: 'PUBLISHED',
           }),

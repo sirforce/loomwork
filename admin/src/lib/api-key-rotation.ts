@@ -1,6 +1,8 @@
 import { generateKey, hashKey, isValidKeyFormat, keyPrefix } from './key-format';
 import { prisma } from './db';
 import { issueEnvironmentKey, revokeEnvironmentKey } from './environment-keys';
+import { isProvisioningEnabled, registerToken } from './cms-provisioning';
+import { open } from './secret-box';
 
 // Re-export types from Prisma
 export type ApiKeyRole = 'PRIMARY' | 'SECONDARY';
@@ -233,12 +235,24 @@ export async function extendSecondaryKey(
   const newExpiry = new Date(currentExpiry);
   newExpiry.setDate(newExpiry.getDate() + options.additionalDays);
 
-  return prisma.apiKey.update({
+  const updated = await prisma.apiKey.update({
     where: { id: keyId },
     data: {
       expiresAt: newExpiry,
     },
   });
+
+  // Keep the CMS API's expires_at in sync (contract: API key expiry)
+  if (isProvisioningEnabled() && updated.keyEncrypted) {
+    await registerToken(updated.environmentId, {
+      token: open(updated.keyEncrypted),
+      type: updated.type as 'READ' | 'WRITE',
+      name: updated.name,
+      expires_at: newExpiry.toISOString(),
+    });
+  }
+
+  return updated;
 }
 
 /**

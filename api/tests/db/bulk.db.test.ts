@@ -1,5 +1,9 @@
 /**
  * Bulk operations must only ever touch the caller's own organization's content.
+ *
+ * The /v2/bulk* HTTP routes are unregistered until spec 051 (Admin UI identities).
+ * These tests cover the service layer only, so the ownership checks stay enforced
+ * when the routes are wired back up.
  */
 import { describe, it, expect, beforeEach } from 'vitest';
 import { prisma } from '../../src/shared/database/client.js';

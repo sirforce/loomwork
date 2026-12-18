@@ -31,8 +31,15 @@ export async function readCommerceBody(request: Request): Promise<unknown> {
 export const commerceResponse = (r: HandlerResult) =>
   new Response(JSON.stringify(r.body), { status: r.status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 
-/** The visitor's address and user agent, for the API's rate limits. */
-export const forwardFrom = (request: Request) => commerceForwardHeaders((name) => request.headers.get(name));
+/** The visitor's address and user agent, for the API's rate limits (platform connection IP when provided). */
+export const forwardFrom = (
+  request: Request,
+  opts: { connection?: string | null; env?: import('../../loomwork/visitor-ip').VisitorIpEnv } = {}
+) =>
+  commerceForwardHeaders((name) => request.headers.get(name), {
+    connection: opts.connection,
+    env: opts.env,
+  });
 
 export type CommerceRoute = 'quote' | 'checkout' | 'paypal-capture' | 'order-status';
 
@@ -43,9 +50,15 @@ export type CommerceRoute = 'quote' | 'checkout' | 'paypal-capture' | 'order-sta
 export async function commerceRoute(
   route: CommerceRoute,
   request: Request,
-  o: { api: (forward: Record<string, string>) => CommerceApi; siteUrl: string; demo: boolean }
+  o: {
+    api: (forward: Record<string, string>) => CommerceApi;
+    siteUrl: string;
+    demo: boolean;
+    connection?: string | null;
+    env?: import('../../loomwork/visitor-ip').VisitorIpEnv;
+  }
 ): Promise<Response> {
-  const api = o.api(forwardFrom(request));
+  const api = o.api(forwardFrom(request, { connection: o.connection, env: o.env }));
   switch (route) {
     case 'quote':
       return commerceResponse(await handleQuote(api, await readCommerceBody(request)));

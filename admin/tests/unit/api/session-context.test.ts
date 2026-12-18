@@ -13,9 +13,14 @@ const prisma = vi.hoisted(() => ({
   tenantMember: { findUnique: vi.fn() },
   environment: {
     findUnique: vi.fn(async () => ({ id: 'e-prod', name: 'Production', slug: 'production', type: 'PRODUCTION', color: null })),
+    findFirst: vi.fn(async () => ({ id: 'e-prod', name: 'Production', slug: 'production', type: 'PRODUCTION', color: null })),
   },
 }));
 vi.mock('../../../src/lib/db', () => ({ prisma }));
+vi.mock('../../../src/lib/permissions', async (importOriginal) => ({
+  ...(await importOriginal() as object),
+  getEffectiveRole: vi.fn(async () => 'EDITOR'),
+}));
 
 import { GET } from '../../../src/app/api/session/context/route';
 

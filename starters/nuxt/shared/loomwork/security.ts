@@ -5,6 +5,8 @@
  * Webhooks: `X-CMS-Signature: sha256=<hex HMAC-SHA256 of "{timestamp}.{raw body}">`
  * with `X-CMS-Timestamp` in Unix seconds.
  */
+import { sameOriginPath } from './url';
+
 const enc = new TextEncoder();
 
 async function hmacHex(secret: string, message: string): Promise<string> {
@@ -59,8 +61,10 @@ export async function verifyPreviewToken(token: string | undefined | null, secre
   return safeEqual(await hmacHex(secret, `preview.${exp}`), mac);
 }
 
-/** Only allow redirects to a local path after entering preview. */
+/**
+ * Only allow redirects to a same-origin path after entering or leaving preview.
+ * Parses against a fixed origin so `/\evil.example`, tabs and absolute URLs are refused.
+ */
 export function safeRedirectPath(path: string | null | undefined): string {
-  if (!path || !path.startsWith('/') || path.startsWith('//') || path.includes('\\')) return '/';
-  return path;
+  return sameOriginPath(path, '/');
 }

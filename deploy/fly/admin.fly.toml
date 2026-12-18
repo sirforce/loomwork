@@ -12,6 +12,7 @@ primary_region = "iad"
     NEXT_PUBLIC_APP_URL = "https://loomwork-admin.fly.dev"
 
 [env]
+  ADMIN_SIGNUP = "invite"
   NODE_ENV = "production"
   PORT = "3801"
   NEXT_PUBLIC_APP_URL = "https://loomwork-admin.fly.dev"

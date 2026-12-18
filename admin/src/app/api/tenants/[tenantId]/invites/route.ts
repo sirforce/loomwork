@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
 import { headers } from 'next/headers';
-import { inviteMember, listInvites } from '@/lib/team';
-import { hasMinimumRole } from '@/lib/permissions';
+import { inviteMember, listInvites, type ActorContext } from '@/lib/team';
+import { hasMinimumRole, isTenantRole } from '@/lib/permissions';
 import { prisma } from '@/lib/db';
 import { recordAudit } from '@/lib/audit';
 import { refuseDemoVisitor } from '@/lib/demo-visitor-guard';
@@ -83,7 +83,7 @@ export async function POST(
       select: { isSuperAdmin: true },
     });
 
-    // Verify user has access (super admin or admin+)
+    let actor: ActorContext = { userId: session.user.id, role: 'OWNER', isSuperAdmin: true };
     if (!user?.isSuperAdmin) {
       const membership = await prisma.tenantMember.findFirst({
         where: {
@@ -95,6 +95,7 @@ export async function POST(
       if (!membership || !hasMinimumRole(membership.role, 'ADMIN')) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
+      actor = { userId: session.user.id, role: membership.role, isSuperAdmin: false };
     }
 
     const body = await request.json();
@@ -106,8 +107,11 @@ export async function POST(
         { status: 400 }
       );
     }
+    if (!isTenantRole(role)) {
+      return NextResponse.json({ error: 'Invalid role' }, { status: 400 });
+    }
 
-    const invite = await inviteMember(tenantId, session.user.id, {
+    const invite = await inviteMember(tenantId, actor, {
       email,
       role,
       environmentAccess,
@@ -132,6 +136,15 @@ export async function POST(
         error.message.includes('already pending')
       ) {
         return NextResponse.json({ error: error.message }, { status: 409 });
+      }
+      if (
+        error.message.includes('Cannot grant') ||
+        error.message.includes('Only owners') ||
+        error.message.includes('Invalid role') ||
+        error.message.includes('Environment does not belong') ||
+        error.message.includes('valid email')
+      ) {
+        return NextResponse.json({ error: error.message }, { status: 400 });
       }
     }
     return NextResponse.json(

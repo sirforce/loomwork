@@ -11,12 +11,21 @@ vi.mock('../../../src/lib/db', () => ({
   prisma: {
     user: { findUnique: vi.fn(async ({ where }: { where: { id: string } }) => users[where.id] ?? null) },
     tenantMember: {
-      findFirst: vi.fn(async ({ where }: { where: { tenantId: string; userId: string; role: string | { in: string[] } } }) => {
+      findFirst: vi.fn(async ({ where }: { where: { tenantId: string; userId: string; role?: string | { in: string[] } } }) => {
+        const hit = members.find((m) => m.userId === where.userId && m.tenantId === where.tenantId);
+        if (!hit) return null;
+        if (where.role === undefined) return hit;
         const roles = typeof where.role === 'string' ? [where.role] : where.role.in;
-        return members.find((m) => m.userId === where.userId && m.tenantId === where.tenantId && roles.includes(m.role)) ?? null;
+        return roles.includes(hit.role) ? hit : null;
+      }),
+      findUnique: vi.fn(async ({ where }: { where: { userId_tenantId: { userId: string; tenantId: string } } }) => {
+        const { userId, tenantId } = where.userId_tenantId;
+        const hit = members.find((m) => m.userId === userId && m.tenantId === tenantId);
+        return hit ? { ...hit, environmentAccess: [] } : null;
       }),
     },
     environment: { findUnique: vi.fn(async ({ where }: { where: { id: string } }) => (where.id === 'e-1' ? { id: 'e-1', tenantId: 't-1' } : null)) },
+    environmentRole: { findUnique: vi.fn(async () => null) },
   },
 }));
 vi.mock('../../../src/lib/environment-keys', () => ({

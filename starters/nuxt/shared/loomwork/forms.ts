@@ -26,6 +26,7 @@ import {
 
 export type { Answers, Ending, Field, FormDefinition, Hidden, Step };
 import type { NativeForm } from './form-native';
+import { visitorIp, type VisitorIpEnv } from './visitor-ip';
 
 /** A form as the page receives it from the site's server. */
 export interface FormPayload {
@@ -198,6 +199,16 @@ export function answer(state: FormState, key: string, value: unknown): FormState
   return { ...state, answers: { ...state.answers, [key]: value }, errors, started: true };
 }
 
+/**
+ * Validate one field after blur (or after the visitor leaves a choice group): keep other field errors,
+ * set or clear this key so errors appear next to the control via aria-describedby.
+ */
+export function touchField(def: FormDefinition, state: FormState, key: string): FormState {
+  const all = stepErrors(def, state);
+  const { [key]: _prev, ...rest } = state.errors;
+  return { ...state, errors: all[key] ? { ...rest, [key]: all[key]! } : rest };
+}
+
 /** Field errors from the server, keyed by field: shown on the step that holds the first one. */
 export function withServerErrors(def: FormDefinition, state: FormState, errors: Record<string, string>): { state: FormState; focus?: string } {
   const steps = stepsFor(def);
@@ -255,13 +266,22 @@ export interface FormVisitor {
 }
 
 /**
- * The visitor from the request's headers. The API uses them (on requests with a key) for its per-visitor rate limit,
- * Turnstile and the stored entry; without them every visitor looks like the site server.
+ * The visitor from a platform-controlled address (never a client-set IP header). The API uses them (on requests with
+ * a key) for its per-visitor rate limit, Turnstile and the stored entry; without them every visitor looks like the
+ * site server. Pass `connection` from the framework (`getRequestIP` / `getClientAddress`) and the site's env.
  */
-export function formVisitor(get: (name: string) => string | null | undefined): FormVisitor {
+export function formVisitor(
+  get: (name: string) => string | null | undefined,
+  opts: { connection?: string | null; env?: VisitorIpEnv } = {}
+): FormVisitor {
   const out: FormVisitor = {};
-  const ip = (get('cf-connecting-ip') ?? get('x-forwarded-for')?.split(',')[0] ?? get('x-real-ip') ?? '').trim();
-  if (ip && /^[0-9a-f:.]{3,45}$/i.test(ip)) out.visitorIp = ip;
+  const ip = visitorIp({
+    connection: opts.connection,
+    xForwardedFor: get('x-forwarded-for'),
+    cfConnectingIp: get('cf-connecting-ip'),
+    env: opts.env,
+  });
+  if (ip) out.visitorIp = ip;
   const ua = get('user-agent')?.trim();
   if (ua) out.visitorUserAgent = ua.slice(0, 500);
   return out;

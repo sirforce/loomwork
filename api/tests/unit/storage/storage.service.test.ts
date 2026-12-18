@@ -26,7 +26,7 @@ describe('StorageService on a storage driver', () => {
   it('uploads through the driver and returns the public URL', async () => {
     const result = await new StorageService().upload('org-1/a.png', Buffer.from('png'), 'image/png');
 
-    expect(driver.put).toHaveBeenCalledWith('org-1/a.png', Buffer.from('png'), 'image/png');
+    expect(driver.put).toHaveBeenCalledWith('org-1/a.png', Buffer.from('png'), 'image/png', undefined);
     expect(result).toEqual({ key: 'org-1/a.png', url: 'http://blob.test/media/org-1/a.png' });
   });
 

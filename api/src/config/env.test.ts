@@ -100,4 +100,20 @@ describe('Environment Configuration', () => {
     expect(() => loadEnv()).toThrow(/BACKUP_RETENTION_DAYS/);
     delete process.env.BACKUP_RETENTION_DAYS;
   });
+
+  it('defaults LEGACY_ADMIN_AUTH to false', async () => {
+    process.env.DATABASE_URL = 'postgresql://user:pass@localhost:5432/cms';
+    delete process.env.LEGACY_ADMIN_AUTH;
+    const { loadEnv } = await import('./env.js');
+    expect(loadEnv().LEGACY_ADMIN_AUTH).toBe(false);
+  });
+
+  it('refuses a known default JWT_SECRET when LEGACY_ADMIN_AUTH is on', async () => {
+    process.env.DATABASE_URL = 'postgresql://user:pass@localhost:5432/cms';
+    process.env.LEGACY_ADMIN_AUTH = 'true';
+    process.env.JWT_SECRET = 'development-jwt-secret-change-in-production-32chars';
+    const { loadEnv } = await import('./env.js');
+    expect(() => loadEnv()).toThrow(/LEGACY_ADMIN_AUTH/);
+  });
 });
+

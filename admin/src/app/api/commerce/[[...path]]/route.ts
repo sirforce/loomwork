@@ -17,10 +17,10 @@ import { getActiveEnvironmentApiKey } from '@/lib/active-environment';
 import { checkProxyEnvironment } from '@/lib/proxy-environment';
 import { checkPermission } from '@/lib/permissions';
 import { isDemoVisitor, maskHeaders, visitorBlockReason } from '@/lib/demo-visitor';
+import { isSafeProxyPath, proxyResponseHeaders, upstreamUrl } from '@/lib/proxy-path';
 import { requiredCommerceRole } from '@/lib/commerce/proxy-rules';
 
 const CMS_API_URL = process.env.CMS_API_URL || 'http://localhost:3800';
-const SEGMENT = /^[A-Za-z0-9_-][A-Za-z0-9._-]*$/;
 
 type Params = { params: Promise<{ path?: string[] }> };
 
@@ -36,7 +36,7 @@ async function proxy(request: NextRequest, ctx: Params, method: string) {
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const path = (await ctx.params).path ?? [];
-    if (path.some((s) => !SEGMENT.test(s))) return NextResponse.json({ error: 'Invalid path' }, { status: 400 });
+    if (!isSafeProxyPath(path)) return NextResponse.json({ error: 'Invalid path' }, { status: 400 });
     if (path.length === 0) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
     const env = await getActiveEnvironmentApiKey((session as { session?: { id?: string } }).session?.id, session.user.id, true);
@@ -59,7 +59,8 @@ async function proxy(request: NextRequest, ctx: Params, method: string) {
 
     // The export is a file (orders/export.csv) and takes no trailing slash
     const isFile = /\.(csv|json)$/.test(path[path.length - 1] ?? '');
-    const url = new URL(`/v2/admin/commerce/${path.join('/')}${isFile ? '' : '/'}`, CMS_API_URL);
+    const url = upstreamUrl(CMS_API_URL, '/v2/admin/commerce', path, !isFile);
+    if (!url) return NextResponse.json({ error: 'Invalid path' }, { status: 400 });
     request.nextUrl.searchParams.forEach((value, key) => {
       if (key !== 'auth_token') url.searchParams.set(key, value);
     });
@@ -82,9 +83,7 @@ async function proxy(request: NextRequest, ctx: Params, method: string) {
     const res = await fetch(url.toString(), { method, headers: forward, body, cache: 'no-store' });
     if ([204, 205, 304].includes(res.status)) return new NextResponse(null, { status: res.status });
 
-    const out = new Headers({ 'Content-Type': res.headers.get('Content-Type') || 'application/json', 'Cache-Control': 'no-store' });
-    const disposition = res.headers.get('Content-Disposition');
-    if (disposition) out.set('Content-Disposition', disposition);
+    const out = proxyResponseHeaders(res.headers, { 'Cache-Control': 'no-store' });
     return new NextResponse(await res.arrayBuffer(), { status: res.status, headers: out });
   } catch (error) {
     // Only the error's message: never the request, which may carry credentials

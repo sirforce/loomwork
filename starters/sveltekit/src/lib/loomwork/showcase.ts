@@ -9,6 +9,7 @@ import type { SocialLink } from './social';
 import type { Track } from './player';
 import type { Img } from './types';
 import { hasImageCredit, imageObjectLd, type ImageCredit } from './commerce';
+import { safeUrl } from './url';
 
 /** What section components need beyond their fields: the site, the forms the page loaded, the query. */
 export interface SectionContext {
@@ -237,8 +238,8 @@ export function toCalendarEvent(e: Record<string, any>): CalendarEvent | null {
     ...(e.end_date && { end: e.end_date }),
     ...(e.location_name && { location: String(e.location_name) }),
     ...(e.location_address && { address: String(e.location_address) }),
-    ...(typeof e.ticket_url === 'string' && { url: e.ticket_url }),
-    href: e.__card?.href ?? null,
+    ...(typeof e.ticket_url === 'string' && safeUrl(e.ticket_url) && { url: safeUrl(e.ticket_url)! }),
+    href: (e.__card?.href && safeUrl(e.__card.href)) || null,
     ...(typeof e.price === 'number' && { price: e.price }),
     ...(e.currency && { currency: String(e.currency) }),
     ...(e.availability && { availability: String(e.availability) }),
@@ -373,11 +374,11 @@ export const icsDataUrl = (ics: string) => `data:text/calendar;charset=utf-8,${e
 // Links
 // =============================================================================
 
-/** An in-page anchor ("mixes" → "#mixes"), or a path or URL as is. */
+/** An in-page anchor ("mixes" → "#mixes"), or a safe path or URL. */
 export function anchorHref(anchor: unknown): string | null {
   if (typeof anchor !== 'string' || !anchor.trim()) return null;
   const a = anchor.trim();
-  if (/^(\/|https?:\/\/|#)/.test(a)) return a;
+  if (/^(\/|https?:\/\/|#)/.test(a)) return safeUrl(a);
   return /^[A-Za-z][\w-]*$/.test(a) ? `#${a}` : null;
 }
 

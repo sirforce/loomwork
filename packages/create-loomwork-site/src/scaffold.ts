@@ -112,6 +112,7 @@ export function scaffold(options: ScaffoldOptions): ScaffoldResult {
     const target = join(dir, ...f.path.split('/'));
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, f.content);
+    if (f.path === '.env') chmodSync(target, 0o600);
     if (f.executable) chmodSync(target, 0o755);
   }
   return { dir, files: files.map((f) => f.path), template, keysFromDemo: !!demoEnv?.LOOMWORK_READ_TOKEN };

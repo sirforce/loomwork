@@ -135,7 +135,7 @@
                 </figure>
             }
             <div class="container measure">
-                <div class="prose post__body" data-lightbox-scope>@Html.Raw(Lightbox.WrapHtmlImages(post.Body))</div>
+                <div class="prose post__body" data-lightbox-scope>@Html.Raw(SafeHtml.Rich(post.Body))</div>
                 @if (post.Tags.Count > 0)
                 {
                     <ul class="chips post__tags" aria-label="@ctx.T("tags")">

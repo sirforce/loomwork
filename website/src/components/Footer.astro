@@ -71,7 +71,9 @@ const credits = footerLinks().map((l) =>
     <nav aria-label="About this site">
       <ul class="credits">
         {credits.map((l) => <li><a href={l.href} rel={l.external ? 'noopener' : undefined}>{l.label}</a></li>)}
-        <li><button type="button" class="linkish" data-lw-cookie-settings hidden>Cookie settings</button></li>
+        <li>
+          <a href="/privacy/#cookies" class="linkish" data-lw-cookie-settings hidden>Cookie settings</a>
+        </li>
       </ul>
     </nav>
     <p>© {year} The Loomwork contributors.{fonts && ` ${fonts}`}</p>

@@ -63,11 +63,17 @@ PREVIEW_BASE_URL=https://${{gateway.RAILWAY_PUBLIC_DOMAIN}}/preview
 API_PUBLIC_URL=https://${{gateway.RAILWAY_PUBLIC_DOMAIN}}
 ADMIN_PUBLIC_URL=https://${{admin.RAILWAY_PUBLIC_DOMAIN}}
 TRUST_PROXY=2                 # Railway's edge + the gateway (3 with Cloudflare in front)
+LEGACY_ADMIN_AUTH=false       # leave off; enables the legacy /v2/admin/auth login routes when true
+METRICS_TOKEN=                # optional; when set, /metrics needs Authorization: Bearer <token>; when unset in production, /metrics returns 404
+OUTBOUND_ALLOWED_HOSTS=       # only if the API must call private hosts (e.g. site containers on *.railway.internal)
 COMMERCE_TEST_ONLY=false      # true refuses live payment keys (demos)
 MCP_ENABLED=false             # true serves the MCP server at /mcp
 STORAGE_DRIVER=s3
 S3_ENDPOINT=...  S3_REGION=auto  S3_BUCKET=...  S3_PUBLIC_URL=...
 S3_ACCESS_KEY_ID=...  S3_SECRET_ACCESS_KEY=...
+# Optional nightly content package backups (private bucket; off until set)
+# BACKUP_S3_ENDPOINT=... BACKUP_S3_BUCKET=... BACKUP_S3_REGION=auto
+# BACKUP_S3_ACCESS_KEY_ID=... BACKUP_S3_SECRET_ACCESS_KEY=... BACKUP_RETENTION_DAYS=30
 ```
 
 **worker**: everything from api, plus
@@ -94,6 +100,7 @@ BETTER_AUTH_URL=https://${{admin.RAILWAY_PUBLIC_DOMAIN}}
 BETTER_AUTH_SECRET=${{shared.BETTER_AUTH_SECRET}}
 PROVISIONING_SECRET=${{shared.PROVISIONING_SECRET}}
 KEY_ENCRYPTION_SECRET=${{shared.KEY_ENCRYPTION_SECRET}}
+ADMIN_SIGNUP=invite           # invitation-only; set open only when anyone may register
 # Email for password reset, verification and invitations (sender domain verified in Resend)
 RESEND_API_KEY=
 EMAIL_FROM=Loomwork <no-reply@your-verified-domain>

@@ -1,5 +1,6 @@
 /** Form submission input (spec 052). */
 import { z } from 'zod';
+import { isHttpUrl } from './sanitize.js';
 
 export const FORM_KEY = /^[a-z0-9-]{1,40}$/;
 
@@ -11,7 +12,12 @@ const submissionSchema = z.object({
     .record(z.string().max(100), z.string().max(1000))
     .refine((f) => Object.keys(f).length <= 20, { message: 'At most 20 extra fields' })
     .optional(),
-  page_url: z.string().trim().url().max(2000).optional(),
+  page_url: z
+    .string()
+    .trim()
+    .max(2000)
+    .refine((u) => isHttpUrl(u), { message: 'Must be an http(s) URL' })
+    .optional(),
   turnstile_token: z.string().max(4096).optional(),
   website: z.string().max(2000).optional(),
 });

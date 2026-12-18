@@ -5,10 +5,54 @@ import { prisma } from '../../shared/database/client.js';
 import { jwtAuth } from '../../shared/middleware/jwt-auth.js';
 import { ApiError } from '../../shared/errors/api-error.js';
 
+/** Settings keys this route may change. Reserved keys (provisioning, site, forms, retention, commerce, …) change only through their own routes or /v2/internal. */
+const ORGANIZATION_SETTINGS_ALLOWLIST = [
+  'locales',
+  'default_locale',
+  'blog_base_url',
+  'blog_title',
+  'blog_description',
+  'timezone',
+  'posts_per_feed',
+  'include_full_content',
+] as const;
+
+const RESERVED_SETTINGS_KEYS = [
+  'provisioning',
+  'site',
+  'forms',
+  'retention',
+  'commerce',
+  'auditRetention',
+  'audit_retention',
+] as const;
+
 const updateOrganizationSchema = z.object({
   name: z.string().min(1).max(255).optional(),
   settings: z.record(z.unknown()).optional(),
 });
+
+function pickAllowedSettings(input: Record<string, unknown>): Record<string, unknown> {
+  const reserved = RESERVED_SETTINGS_KEYS.filter((k) => k in input);
+  if (reserved.length) {
+    throw ApiError.badRequest(
+      `settings may not set reserved keys: ${reserved.join(', ')}. Use the dedicated routes or provisioning.`,
+      { code: 'RESERVED_SETTINGS_KEY', keys: reserved }
+    );
+  }
+  const out: Record<string, unknown> = {};
+  for (const key of ORGANIZATION_SETTINGS_ALLOWLIST) {
+    if (key in input) out[key] = input[key];
+  }
+  const unknown = Object.keys(input).filter((k) => !(ORGANIZATION_SETTINGS_ALLOWLIST as readonly string[]).includes(k));
+  if (unknown.length) {
+    throw ApiError.badRequest(
+      `settings may only include: ${ORGANIZATION_SETTINGS_ALLOWLIST.join(', ')}. Unknown: ${unknown.join(', ')}`,
+      { code: 'UNKNOWN_SETTINGS_KEY', keys: unknown }
+    );
+  }
+  return out;
+}
 
 interface OrganizationSettings {
   locales?: string[];
@@ -144,12 +188,14 @@ export async function organizationRoutes(fastify: FastifyInstance): Promise<void
     let mergedSettings = currentSettings;
 
     if (newSettings) {
-      mergedSettings = { ...currentSettings, ...newSettings };
+      const allowed = pickAllowedSettings(newSettings as Record<string, unknown>);
+      // Keep reserved keys from the current settings; never take them from the body
+      mergedSettings = { ...currentSettings, ...allowed };
 
       // Ensure locales are only added, not removed
-      if (newSettings.locales && currentSettings.locales) {
+      if (allowed.locales && currentSettings.locales) {
         const existingLocales = new Set(currentSettings.locales);
-        const newLocales = newSettings.locales as string[];
+        const newLocales = allowed.locales as string[];
         mergedSettings.locales = [...existingLocales, ...newLocales.filter(l => !existingLocales.has(l))];
       }
     }

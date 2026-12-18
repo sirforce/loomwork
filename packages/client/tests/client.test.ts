@@ -170,6 +170,7 @@ describe('createClient', () => {
     fetchMock.mockResolvedValueOnce(json({ data: { received: true } }, 202));
     await client().forms.submit('contact', { answers: { name: 'Ada' } }, { visitorIp: '203.0.113.9', visitorUserAgent: 'Mozilla/5.0 Firefox/128.0' });
     const headers = new Headers((fetchMock.mock.calls[0]![1] as RequestInit).headers);
+    expect(headers.get('x-loomwork-visitor-ip')).toBe('203.0.113.9');
     expect(headers.get('x-forwarded-for')).toBe('203.0.113.9');
     expect(headers.get('x-loomwork-visitor-user-agent')).toBe('Mozilla/5.0 Firefox/128.0');
     fetchMock.mockResolvedValueOnce(json({ data: { received: true } }, 202));
@@ -197,6 +198,7 @@ describe('createClient', () => {
       expect(url().pathname).toBe('/v2/commerce/quote/');
       expect(init.method).toBe('POST');
       expect(JSON.parse(init.body as string)).toEqual({ lines: [{ sku: 'EO-1', quantity: 2 }] });
+      expect(new Headers(init.headers).get('x-loomwork-visitor-ip')).toBe('203.0.113.9');
       expect(new Headers(init.headers).get('x-forwarded-for')).toBe('203.0.113.9');
       expect(new Headers(init.headers).get('authorization')).toMatch(/^Bearer /);
     });

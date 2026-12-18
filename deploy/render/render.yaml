@@ -115,6 +115,8 @@ services:
       # rate limits and audit logs)
       - key: TRUST_PROXY
         value: "2"
+      - key: LEGACY_ADMIN_AUTH
+        value: "false"
       # true refuses live payment modes and keys (demos, shared test installs)
       - key: COMMERCE_TEST_ONLY
         value: "false"
@@ -196,6 +198,8 @@ services:
       # so it cannot be wired with fromService; see README)
       - key: CMS_API_URL
         sync: false
+      - key: ADMIN_SIGNUP
+        value: invite
       - key: EMAIL_PROVIDER
         value: console
       - key: ENABLE_GOOGLE_AUTH

@@ -8,8 +8,12 @@ import { verifyWebhook } from '../../shared/loomwork/security';
  * and Nitro's route cache, and returns the paths it affects so a CDN purge can
  * follow (see README).
  */
+/** Cap webhook bodies so an unauthenticated caller cannot force the server to buffer an unbounded payload. */
+const BODY_LIMIT = 100_000;
+
 export default defineEventHandler(async (event) => {
   const body = (await readRawBody(event, 'utf8')) ?? '';
+  if (body.length > BODY_LIMIT) throw createError({ statusCode: 413, statusMessage: 'Payload too large' });
   const ok = await verifyWebhook(
     body,
     { timestamp: getHeader(event, 'x-cms-timestamp'), signature: getHeader(event, 'x-cms-signature') },

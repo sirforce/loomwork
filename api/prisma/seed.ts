@@ -56,9 +56,10 @@ async function main() {
   // ==========================================================================
   console.log('Creating API tokens...');
 
-  // Tokens must be in format: cms_read_ or cms_write_ + 32 hex chars
-  const demoReadToken = 'cms_read_' + 'a'.repeat(32);
-  const demoWriteToken = 'cms_write_' + 'b'.repeat(32);
+  // Tokens must be in format: cms_read_ or cms_write_ + 32 hex chars.
+  // Generated per seed run so a reachable instance never reuses a well-known key.
+  const demoReadToken = 'cms_read_' + crypto.randomBytes(16).toString('hex');
+  const demoWriteToken = 'cms_write_' + crypto.randomBytes(16).toString('hex');
 
   await prisma.apiToken.upsert({
     where: { token: hashToken(demoReadToken) },

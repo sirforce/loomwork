@@ -16,12 +16,13 @@ interface Props {
 const { heading, text, id } = Astro.props;
 const t = tryCms({ adminUrl: Astro.props.adminUrl || LOOMWORK_ADMIN_URL, email: Astro.props.email || SHOWCASE_VISITOR_EMAIL, password: SHOWCASE_VISITOR_PASSWORD_PUBLIC });
 ---
-<section class="section try-cms" aria-labelledby={id}>
+<section class="section try-cms" id="try-cms" aria-labelledby={id}>
   <div class="container try-grid">
     <div>
       <p class="eyebrow">Try the CMS</p>
       <h2 id={id}>{heading}</h2>
       {text && <p class="lead">{text}</p>}
+      <p class="small">This is the read-only Admin UI demo at cms.loomwork.link. Use the credentials on the right; nothing you do there can change published content.</p>
     </div>
     <div class="card login">
       {
@@ -31,9 +32,15 @@ const t = tryCms({ adminUrl: Astro.props.adminUrl || LOOMWORK_ADMIN_URL, email: 
               <dt>Admin UI</dt>
               <dd><a href={t.adminUrl} rel="noopener" data-track="cta_try_cms">{t.adminUrl.replace(/^https?:\/\//, '')}</a></dd>
               <dt>Email</dt>
-              <dd><code>{t.email}</code></dd>
+              <dd>
+                <code id="try-cms-email">{t.email}</code>
+                <button type="button" class="copy" data-copy="try-cms-email">Copy</button>
+              </dd>
               <dt>Password</dt>
-              <dd><code>{t.password}</code></dd>
+              <dd>
+                <code id="try-cms-password">{t.password}</code>
+                <button type="button" class="copy" data-copy="try-cms-password">Copy</button>
+              </dd>
             </dl>
             <p class="small">Read-only: visitors can look at everything in the demo tenants but change nothing, and personal data in form entries is masked.</p>
             <Button href={t.adminUrl}>Open the Admin UI</Button>
@@ -48,3 +55,43 @@ const t = tryCms({ adminUrl: Astro.props.adminUrl || LOOMWORK_ADMIN_URL, email: 
     </div>
   </div>
 </section>
+<script>
+  document.querySelectorAll<HTMLButtonElement>('.try-cms [data-copy]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const id = btn.getAttribute('data-copy');
+      const el = id ? document.getElementById(id) : null;
+      const text = el?.textContent?.trim();
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        btn.textContent = 'Copied';
+        setTimeout(() => (btn.textContent = 'Copy'), 1500);
+      } catch {
+        btn.textContent = 'Select the text';
+      }
+    });
+  });
+</script>
+<style>
+  .try-cms .login dd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .try-cms .copy {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 0.7rem;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg-raised);
+    color: var(--text-muted);
+    font: 600 0.78rem var(--font-body);
+    cursor: pointer;
+  }
+  .try-cms .copy:hover,
+  .try-cms .copy:focus-visible {
+    color: var(--text);
+  }
+</style>

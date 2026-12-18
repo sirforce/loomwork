@@ -81,4 +81,23 @@ describe('webhook deliveries that end up failing are audited (spec 056)', () => 
     await processor!(job(0));
     expect(record).not.toHaveBeenCalled();
   });
+
+  it('records a blocked destination without retrying or crashing', async () => {
+    // Production policy refuses loopback; the worker must fail the delivery with a clear history entry
+    const prev = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    vi.mocked(prisma.webhook.findUnique).mockResolvedValue({ ...webhook, url: 'http://127.0.0.1/hook' } as never);
+    try {
+      const result = await processor!(job(0));
+      expect(result).toMatchObject({ delivered: false, noRetry: true, error: 'Destination not allowed' });
+      expect(record).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'webhook.delivery.failed',
+          metadata: expect.objectContaining({ error: 'Destination not allowed', status: null }),
+        })
+      );
+    } finally {
+      process.env.NODE_ENV = prev;
+    }
+  });
 });

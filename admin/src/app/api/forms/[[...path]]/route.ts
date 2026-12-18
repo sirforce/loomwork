@@ -14,10 +14,12 @@ import { getActiveEnvironmentApiKey } from '@/lib/active-environment';
 import { checkProxyEnvironment } from '@/lib/proxy-environment';
 import { checkPermission } from '@/lib/permissions';
 import { isDemoVisitor, maskHeaders, visitorBlockReason } from '@/lib/demo-visitor';
+import { isSafeProxyPath, proxyResponseHeaders, upstreamUrl } from '@/lib/proxy-path';
 import { requiredRole } from '@/lib/forms/proxy-rules';
+import { isFormsExportPath, redactSecrets } from '@/lib/forms/redact-secrets';
+import { hasMinimumRole } from '@/lib/permissions';
 
 const CMS_API_URL = process.env.CMS_API_URL || 'http://localhost:3800';
-const SEGMENT = /^[A-Za-z0-9_-][A-Za-z0-9._-]*$/;
 
 type Params = { params: Promise<{ path?: string[] }> };
 
@@ -33,7 +35,7 @@ async function proxy(request: NextRequest, ctx: Params, method: string) {
     if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const path = (await ctx.params).path ?? [];
-    if (path.some((s) => !SEGMENT.test(s))) return NextResponse.json({ error: 'Invalid path' }, { status: 400 });
+    if (!isSafeProxyPath(path)) return NextResponse.json({ error: 'Invalid path' }, { status: 400 });
 
     const env = await getActiveEnvironmentApiKey((session as { session?: { id?: string } }).session?.id, session.user.id, true);
     if ('error' in env) return NextResponse.json({ error: env.error }, { status: 400 });
@@ -55,7 +57,8 @@ async function proxy(request: NextRequest, ctx: Params, method: string) {
 
     // Exports are files (export.csv, export.json) and take no trailing slash
     const isFile = /\.(csv|json)$/.test(path[path.length - 1] ?? '');
-    const url = new URL(`/v2/admin/forms/${path.join('/')}${path.length && !isFile ? '/' : ''}`, CMS_API_URL);
+    const url = upstreamUrl(CMS_API_URL, '/v2/admin/forms', path, !isFile);
+    if (!url) return NextResponse.json({ error: 'Invalid path' }, { status: 400 });
     request.nextUrl.searchParams.forEach((value, key) => {
       if (key !== 'auth_token') url.searchParams.set(key, value);
     });
@@ -78,10 +81,24 @@ async function proxy(request: NextRequest, ctx: Params, method: string) {
     const res = await fetch(url.toString(), { method, headers: forward, body });
     if ([204, 205, 304].includes(res.status)) return new NextResponse(null, { status: res.status });
 
-    const out = new Headers({ 'Content-Type': res.headers.get('Content-Type') || 'application/json' });
-    const disposition = res.headers.get('Content-Disposition');
-    if (disposition) out.set('Content-Disposition', disposition);
-    return new NextResponse(await res.arrayBuffer(), { status: res.status, headers: out });
+    const outHeaders = proxyResponseHeaders(res.headers);
+    const bytes = await res.arrayBuffer();
+
+    // Viewers and Editors must not receive webhook secrets or tokenised URLs in JSON (settings / JSON exports)
+    const isAdmin = hasMinimumRole(permission.role ?? 'VIEWER', 'ADMIN');
+    if (!isAdmin && method === 'GET' && res.ok) {
+      const type = (res.headers.get('Content-Type') || '').toLowerCase();
+      if (type.includes('application/json') || (isFormsExportPath(path) && type.includes('json'))) {
+        try {
+          const json = JSON.parse(new TextDecoder().decode(bytes));
+          return new NextResponse(JSON.stringify(redactSecrets(json)), { status: res.status, headers: outHeaders });
+        } catch {
+          // Leave non-JSON bodies alone (e.g. CSV submission exports)
+        }
+      }
+    }
+
+    return new NextResponse(bytes, { status: res.status, headers: outHeaders });
   } catch (error) {
     console.error('Forms proxy error:', error);
     return NextResponse.json({ error: 'Failed to reach the CMS API' }, { status: 502 });

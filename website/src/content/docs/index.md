@@ -37,10 +37,13 @@ Loomwork is an open-source, self-hosted headless CMS. The server is licensed und
 
 ## Status
 
-Loomwork is pre-1.0. The content APIs, environments and keys, media storage, webhooks, localization, version history, scheduling, SEO and structured data, forms, commerce, site themes, banners, the audit log, and export, backup and restore are implemented, with starter sites for Next.js, Astro, Nuxt, SvelteKit and ASP.NET Core and deployment templates in `deploy/`. Some parts are still being built, and their pages say so:
+Loomwork 1.0 ships the content APIs, environments and keys, media storage, webhooks, localization, version history, scheduling, SEO and structured data, forms, commerce, site themes, banners, the audit log, and export, backup and restore. Starter sites cover Next.js, Astro, Nuxt, SvelteKit and ASP.NET Core. Deployment templates are in [`deploy/`](https://github.com/sirforce/loomwork/tree/main/deploy). The [features](/features/) page marks what is available and what is only partly available.
 
-- **Admin UI screens** for schema editing, workflow, scheduling, version history and preview links are planned; those features are API-first today.
+Still planned (API exists or is reserved; Admin UI screens are not ready yet):
+
+- schema modelling UI for page types and collection schemas;
+- workflow, scheduling, version history and preview-link management in the Admin UI (API routes for those stay unregistered until that work lands).
 
 ## Get help
 
-Questions, bugs and ideas go to [GitHub issues](https://github.com/sirforce/loomwork/issues). Report security problems privately: see [Security hardening](/docs/security/).
+Questions, bugs and ideas go to [GitHub issues](https://github.com/sirforce/loomwork/issues). Report security problems privately to [info@loomwork.link](mailto:info@loomwork.link); see [Security hardening](/docs/security/).

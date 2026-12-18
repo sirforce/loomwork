@@ -3,6 +3,7 @@ import { commerceClient, getCollection, getIndex } from './cms';
 import { config } from './config';
 import { CART_PATH, productPath, RESERVED_SHOP_SLUGS, SHOP_PAGE_SIZE, SHOP_PATH, THANKS_PATH, type ProductCategory } from './loomwork/commerce';
 import { cartShellHtml, categoriesFrom, productPageHtml, shopListHtml, thanksShellHtml } from './loomwork/commerce-html';
+import { sanitizeCmsHtml } from './loomwork/html';
 import { productSeo, siteChrome, siteSeo } from './loomwork/site-pages';
 import { shareView, type Chrome, type ShareView } from './loomwork/page-model';
 import type { ResolvedSeo } from './loomwork/seo';
@@ -74,6 +75,9 @@ export async function loadShop(lang: string, rest: string[], search: Record<stri
     chrome,
     seo,
     ...(share && { share }),
-    html: productPageHtml(product, { url, locale: index.defaultLocale, demo, sku: one(search.sku), brand: index.name }),
+    html: productPageHtml(
+      { ...product, description: product.description ? sanitizeCmsHtml(product.description) : product.description },
+      { url, locale: index.defaultLocale, demo, sku: one(search.sku), brand: index.name }
+    ),
   };
 }

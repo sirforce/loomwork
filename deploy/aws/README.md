@@ -138,9 +138,9 @@ only from the ALB) saves the NAT cost; ARM64 saves ~20% on Fargate.
   verified, Prisma's default behaviour). The Admin UI uses node-postgres, where
   `require` also verifies the CA, and Node does not trust the RDS CA, so its URL
   uses `sslmode=no-verify` (still encrypted).
-- **Valkey without TLS/AUTH**: the app's Redis client does not support
-  `rediss://` yet; ElastiCache runs in private subnets, reachable only from the
-  tasks' security group.
+- **Valkey with TLS and AUTH**: ElastiCache uses in-transit encryption and an
+  auth token; `REDIS_URL` is a `rediss://` URL. The cache stays in private
+  subnets, reachable only from the tasks' security group.
 - **S3 access key**: the storage driver needs `S3_ACCESS_KEY_ID` /
   `S3_SECRET_ACCESS_KEY`, so an IAM user with a bucket-scoped policy is created
   (rotate with `tofu apply -replace=aws_iam_access_key.media`, then redeploy).

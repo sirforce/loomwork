@@ -4,8 +4,10 @@ using Loomwork.Starter.Analytics;
 using Loomwork.Starter.Cms;
 using Loomwork.Starter.Commerce;
 using Loomwork.Starter.Forms;
+using Loomwork.Starter.Rendering;
 using Loomwork.Starter.Security;
 using Loomwork.Starter.Theming;
+using Microsoft.AspNetCore.HttpOverrides;
 
 // Local development: real environment variables win, then .env (current folder, project, starter folder),
 // then the demo stack's .env.demo at the repository root (written by `pnpm demo`).
@@ -15,7 +17,23 @@ var builder = WebApplication.CreateBuilder(args);
 // Railway and similar hosts say which port to listen on in PORT.
 if (Hosting.UrlsFromPort(Environment.GetEnvironmentVariable("PORT")) is { } urls) builder.WebHost.UseUrls(urls);
 var options = StarterOptions.From(builder.Configuration);
+if (StarterOptions.IsPlaceholderSecret(options.PreviewSecret) || StarterOptions.IsPlaceholderSecret(options.WebhookSecret))
+    throw new InvalidOperationException(
+        "LOOMWORK_PREVIEW_SECRET and LOOMWORK_WEBHOOK_SECRET must be set to real values (not the .env.example placeholders).");
+SafeHtml.Configure(SafeHtml.ParseHosts(options.EmbedHosts));
 builder.Services.AddSingleton(options);
+
+// Trust a known number of reverse-proxy hops so Connection.RemoteIpAddress is the visitor (VisitorIp).
+builder.Services.Configure<ForwardedHeadersOptions>(o =>
+{
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    o.ForwardLimit = options.TrustedProxyHops;
+    // Accept X-Forwarded-* from any proxy in front (Railway, Caddy, …); hop count is the trust boundary.
+#pragma warning disable ASPDEPR005 // KnownNetworks/KnownIPNetworks: clear both until net8 is dropped
+    o.KnownNetworks.Clear();
+#pragma warning restore ASPDEPR005
+    o.KnownProxies.Clear();
+});
 
 // The published-content client: read key only.
 builder.Services.AddTransient<ApiErrorCapture>();
@@ -53,6 +71,8 @@ builder.Services.AddRazorPages(o => o.Conventions.AddPageRoute("/Form", "/contac
 
 var app = builder.Build();
 
+app.UseForwardedHeaders();
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/error");
@@ -63,6 +83,7 @@ app.Use(async (ctx, next) =>
 {
     ctx.Response.Headers.XContentTypeOptions = "nosniff";
     ctx.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    ctx.Response.Headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(self)";
     // Built from configuration: 'self' plus Turnstile and the enabled analytics providers' hosts.
     // The cart page adds the sources of the payment providers the CMS enables (PayPal, Amazon Pay).
     ctx.Response.Headers.ContentSecurityPolicy = await ctx.RequestServices.GetRequiredService<CspHeader>().ForRequestAsync(ctx);

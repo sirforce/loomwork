@@ -9,9 +9,6 @@ import { mediaRoutes } from './media/index.js';
 import { feedsRoutes } from './feeds/index.js';
 import { versionsRoutes } from './versions/index.js';
 import { schedulingRoutes, schedulesListRoutes } from './scheduling/index.js';
-import { workflowRoutes } from './workflow/index.js';
-import { previewRoutes } from './preview/index.js';
-import { bulkRoutes } from './bulk/index.js';
 import { adminModule } from './admin/index.js';
 import { seoPublicRoutes } from './seo/index.js';
 import { formsPublicRoutes } from './forms/index.js';
@@ -24,14 +21,8 @@ import { API_PREFIX } from '../config/constants.js';
  * Register all API modules
  */
 export const registerModules: FastifyPluginAsync = async (fastify) => {
-  // Workflow routes (registered at root because they have full /v2/ paths)
-  await fastify.register(workflowRoutes);
-
-  // Preview routes (registered at root because they have both /v2/ and /preview/ paths)
-  await fastify.register(previewRoutes);
-
-  // Bulk operations routes (registered at root because they have full /v2/ paths)
-  await fastify.register(bulkRoutes);
+  // Workflow, bulk and preview-link routes are unregistered until spec 051 (identities from the Admin UI).
+  // Their modules remain in the tree; do not re-register them without fixing the ownership and auth gaps.
 
   // Register v2 API routes
   await fastify.register(async (api) => {

@@ -16,13 +16,34 @@ const changePasswordSchema = z.object({
   newPassword: z.string().min(PASSWORD_MIN_LENGTH),
 });
 
-const registerSchema = z.object({
-  organizationName: z.string().min(1).max(255),
-  organizationSlug: z.string().min(1).max(255).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
-  email: z.string().email(),
-  password: z.string().min(PASSWORD_MIN_LENGTH),
-  name: z.string().min(1).max(255),
-});
+/** Per-email and per-IP login attempts: at most 10 per 15 minutes each. */
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_MAX = 10;
+const loginAttempts = new Map<string, { count: number; resetAt: number }>();
+
+/** bcrypt hash of a random string; used so unknown emails take the same time as known ones. */
+let dummyPasswordHash: string | null = null;
+async function getDummyHash(): Promise<string> {
+  if (!dummyPasswordHash) dummyPasswordHash = await hashPassword('not-a-real-password-for-timing');
+  return dummyPasswordHash;
+}
+
+function takeLoginSlot(key: string): boolean {
+  const now = Date.now();
+  const entry = loginAttempts.get(key);
+  if (!entry || entry.resetAt <= now) {
+    loginAttempts.set(key, { count: 1, resetAt: now + LOGIN_WINDOW_MS });
+    return true;
+  }
+  if (entry.count >= LOGIN_MAX) return false;
+  entry.count += 1;
+  return true;
+}
+
+/** Clear login attempt counters (tests). */
+export function resetLoginAttempts(): void {
+  loginAttempts.clear();
+}
 
 export async function adminAuthRoutes(fastify: FastifyInstance): Promise<void> {
   /**
@@ -69,19 +90,21 @@ export async function adminAuthRoutes(fastify: FastifyInstance): Promise<void> {
     }
 
     const { email, password } = validation.data;
+    const emailKey = `email:${email.toLowerCase()}`;
+    const ipKey = `ip:${request.ip}`;
+    if (!takeLoginSlot(emailKey) || !takeLoginSlot(ipKey)) {
+      throw ApiError.rateLimited(Math.ceil(LOGIN_WINDOW_MS / 1000));
+    }
 
     // Find user by email
     const user = await prisma.user.findUnique({
       where: { email },
     });
 
-    if (!user) {
-      throw ApiError.unauthorized('Invalid email or password');
-    }
-
-    // Verify password
-    const isValidPassword = await verifyPassword(password, user.password);
-    if (!isValidPassword) {
+    // Always run a bcrypt compare so unknown emails take the same time as known ones
+    const hash = user?.password ?? (await getDummyHash());
+    const isValidPassword = await verifyPassword(password, hash);
+    if (!user || !isValidPassword) {
       throw ApiError.unauthorized('Invalid email or password');
     }
 
@@ -270,130 +293,4 @@ export async function adminAuthRoutes(fastify: FastifyInstance): Promise<void> {
     };
   });
 
-  /**
-   * POST /v2/admin/register
-   * Register new organization with owner
-   */
-  fastify.post('/register', {
-    schema: {
-      tags: ['Admin Auth'],
-      summary: 'Register new organization',
-      body: {
-        type: 'object',
-        required: ['organizationName', 'organizationSlug', 'email', 'password', 'name'],
-        properties: {
-          organizationName: { type: 'string', minLength: 1, maxLength: 255 },
-          organizationSlug: { type: 'string', minLength: 1, maxLength: 255 },
-          email: { type: 'string', format: 'email' },
-          password: { type: 'string', minLength: PASSWORD_MIN_LENGTH },
-          name: { type: 'string', minLength: 1, maxLength: 255 },
-        },
-      },
-      response: {
-        201: {
-          type: 'object',
-          properties: {
-            token: { type: 'string' },
-            user: {
-              type: 'object',
-              properties: {
-                id: { type: 'string' },
-                email: { type: 'string' },
-                name: { type: 'string' },
-                role: { type: 'string' },
-              },
-            },
-            organization: {
-              type: 'object',
-              properties: {
-                id: { type: 'string' },
-                name: { type: 'string' },
-                slug: { type: 'string' },
-              },
-            },
-          },
-        },
-      },
-    },
-  }, async (request: FastifyRequest, reply: FastifyReply) => {
-    const validation = registerSchema.safeParse(request.body);
-    if (!validation.success) {
-      throw ApiError.badRequest('Invalid request body', {
-        errors: validation.error.flatten().fieldErrors,
-      });
-    }
-
-    const { organizationName, organizationSlug, email, password, name } = validation.data;
-
-    // Validate password strength
-    const passwordValidation = validatePasswordStrength(password);
-    if (!passwordValidation.valid) {
-      throw ApiError.badRequest('Password does not meet requirements', {
-        errors: passwordValidation.errors,
-      });
-    }
-
-    // Check if email already exists
-    const existingUser = await prisma.user.findUnique({
-      where: { email },
-    });
-
-    if (existingUser) {
-      throw ApiError.alreadyExists('User', 'email', email);
-    }
-
-    // Check if organization slug already exists
-    const existingOrg = await prisma.organization.findUnique({
-      where: { slug: organizationSlug },
-    });
-
-    if (existingOrg) {
-      throw ApiError.alreadyExists('Organization', 'slug', organizationSlug);
-    }
-
-    // Create organization and owner user in transaction
-    const passwordHash = await hashPassword(password);
-
-    const result = await prisma.$transaction(async (tx) => {
-      const organization = await tx.organization.create({
-        data: {
-          name: organizationName,
-          slug: organizationSlug,
-        },
-      });
-
-      const user = await tx.user.create({
-        data: {
-          email,
-          password: passwordHash,
-          name,
-          role: 'OWNER',
-          organizationId: organization.id,
-          isActive: true,
-        },
-      });
-
-      return { organization, user };
-    });
-
-    // Create JWT for the new user
-    const payload = createJwtPayload(result.user.id, result.organization.id, 'OWNER');
-    const token = fastify.jwt.sign(payload, { expiresIn: JWT_EXPIRES_IN });
-
-    reply.status(201);
-    return {
-      token,
-      user: {
-        id: result.user.id,
-        email: result.user.email,
-        name: result.user.name,
-        role: result.user.role,
-      },
-      organization: {
-        id: result.organization.id,
-        name: result.organization.name,
-        slug: result.organization.slug,
-      },
-    };
-  });
 }

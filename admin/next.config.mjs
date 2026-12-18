@@ -3,6 +3,50 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
+/** Storage / CDN hosts the media library and rich-text images may load from (Azurite, Azure Blob, S3, local API). */
+function mediaHosts() {
+  const hosts = new Set(['localhost', '127.0.0.1']);
+  for (const key of ['AZURE_STORAGE_PUBLIC_URL', 'S3_PUBLIC_URL', 'CMS_API_URL', 'NEXT_PUBLIC_APP_URL']) {
+    const raw = process.env[key];
+    if (!raw) continue;
+    try {
+      hosts.add(new URL(raw).hostname);
+    } catch {
+      // ignore bad values
+    }
+  }
+  return [...hosts];
+}
+
+const imgHosts = mediaHosts();
+const imgSrc = ["'self'", 'data:', 'blob:', ...imgHosts.map((h) => `https://${h}`), ...imgHosts.map((h) => `http://${h}`)].join(' ');
+const connectSrc = [
+  "'self'",
+  ...imgHosts.map((h) => `https://${h}`),
+  ...imgHosts.map((h) => `http://${h}`),
+  'https://accounts.google.com',
+  ...(process.env.NEXT_PUBLIC_POSTHOG_HOST
+    ? [process.env.NEXT_PUBLIC_POSTHOG_HOST.replace(/\/$/, ''), 'https://*.posthog.com']
+    : []),
+].join(' ');
+
+// Theme and banner previews are in-page React, not iframes of customer sites. frame-ancestors blocks clickjacking;
+// frame-src allows Google sign-in popups / iframes if the provider uses them.
+const csp = [
+  "default-src 'self'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "object-src 'none'",
+  "frame-ancestors 'none'",
+  "frame-src 'self' https://accounts.google.com",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://accounts.google.com",
+  "style-src 'self' 'unsafe-inline'",
+  `img-src ${imgSrc}`,
+  "font-src 'self' data:",
+  `connect-src ${connectSrc}`,
+  "worker-src 'self' blob:",
+].join('; ');
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // Docker images build a self-contained server (admin/Dockerfile sets
@@ -20,18 +64,31 @@ const nextConfig = {
   // Trailing-slash redirects are handled in src/middleware.ts so that
   // /api/cms/ proxy requests keep the slash the CMS API requires.
   skipTrailingSlashRedirect: true,
+  poweredByHeader: false,
   experimental: {
     serverActions: {
       bodySizeLimit: '2mb',
     },
   },
+  // next/image is unused in the Admin UI; keep the optimizer closed to unused third-party hosts
   images: {
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 'res.cloudinary.com',
-      },
-    ],
+    remotePatterns: [],
+  },
+  async headers() {
+    const security = [
+      { key: 'X-Content-Type-Options', value: 'nosniff' },
+      { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+      { key: 'X-Frame-Options', value: 'DENY' },
+      { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=()' },
+      { key: 'Content-Security-Policy', value: csp },
+    ];
+    if (process.env.NODE_ENV === 'production') {
+      security.push({
+        key: 'Strict-Transport-Security',
+        value: 'max-age=63072000; includeSubDomains; preload',
+      });
+    }
+    return [{ source: '/:path*', headers: security }];
   },
 };
 

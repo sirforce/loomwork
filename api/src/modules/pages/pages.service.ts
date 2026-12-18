@@ -94,55 +94,64 @@ export class PagesService {
       where.status = ContentStatus.PUBLISHED;
     }
 
-    // Build orderBy
-    let orderBy: Prisma.PageOrderByWithRelationInput = { publishedAt: 'desc' };
-    if (order) {
-      const { field, direction } = parseSortOrder(order);
-      if (field === 'published') {
-        orderBy = { publishedAt: direction };
-      } else if (field === 'updated') {
-        orderBy = { updatedAt: direction };
-      } else if (field === 'created') {
-        orderBy = { createdAt: direction };
-      }
-      // Field sorting handled via post-processing for JSONB fields
+    const versionLocaleFilter: Prisma.PageVersionWhereInput = {
+      locale: { in: locale !== defaultLocale ? [locale, defaultLocale] : [locale] },
+      ...(!preview && { isDraft: false }),
+    };
+
+    const hasFieldFilters = !!(fieldFilters && Object.keys(fieldFilters).length > 0);
+    if (hasFieldFilters) {
+      where.versions = {
+        some: {
+          ...versionLocaleFilter,
+          AND: Object.entries(fieldFilters!).map(([field, value]) => ({
+            fields: { path: [field], equals: value },
+          })),
+        },
+      };
     }
 
-    // Get pages with versions in requested locale, then fallback locale
-    const pages = await prisma.page.findMany({
+    const fieldOrder = order && order.includes('fields.') ? parseSortOrder(order) : null;
+    const fieldName = fieldOrder ? fieldOrder.field.replace(/^fields\./, '') : null;
+
+    let orderBy: Prisma.PageOrderByWithRelationInput = { publishedAt: 'desc' };
+    if (order && !fieldOrder) {
+      const { field, direction } = parseSortOrder(order);
+      if (field === 'published') orderBy = { publishedAt: direction };
+      else if (field === 'updated') orderBy = { updatedAt: direction };
+      else if (field === 'created') orderBy = { createdAt: direction };
+    }
+
+    // Field filters (post-locale) and fields.* sorts are applied in memory on the matching set so
+    // pagination and meta.count stay correct. Cap protects a huge tenant from a full table load.
+    const LIST_INMEMORY_CAP = 10_000;
+    const paginateInMemory = hasFieldFilters || !!fieldOrder;
+
+    const listArgs = {
       where,
       include: {
-        pageType: true,
+        pageType: true as const,
         versions: {
-          where: {
-            locale: { in: locale !== defaultLocale ? [locale, defaultLocale] : [locale] },
-            ...(!preview && { isDraft: false }),
-          },
-          orderBy: { createdAt: 'desc' },
+          where: versionLocaleFilter,
+          orderBy: { createdAt: 'desc' as const },
         },
       },
       orderBy,
-      skip,
-      take: pageSize + 1, // Get one extra to check if there's a next page
-    });
-
-    // Check for next page
-    const hasNextPage = pages.length > pageSize;
-    if (hasNextPage) {
-      pages.pop(); // Remove the extra item
-    }
+      ...(paginateInMemory ? { take: LIST_INMEMORY_CAP as number } : { skip, take: pageSize as number }),
+    };
+    const [pages, dbCount] = await Promise.all([
+      prisma.page.findMany(listArgs),
+      prisma.page.count({ where }),
+    ]);
 
     const seoCtx = options.seo ? await withMedia(await loadSeoContext(organizationId), organizationId, pages.map((p) => p.versions)) : null;
     const seoLocales = seoCtx ? await localesById(seoCtx, 'page', pages.map((p) => p.id), preview) : null;
 
-    // Transform to response format with locale fallback logic
     let data = pages
       .map((pageRecord) => {
-        // Try requested locale first, then default
         const requestedVersion = pageRecord.versions.find(v => v.locale === locale);
         const fallbackVersion = pageRecord.versions.find(v => v.locale === defaultLocale);
         const version = requestedVersion ?? fallbackVersion;
-
         if (!version) return null;
 
         const response = this.transformPageToResponse({
@@ -150,7 +159,6 @@ export class PagesService {
           versions: [version],
         } as PageWithVersions);
 
-        // Add locale information
         response.locale = version.locale;
         if (!requestedVersion && fallbackVersion) {
           response.locale_fallback = true;
@@ -163,39 +171,27 @@ export class PagesService {
       })
       .filter((p): p is PageResponse => p !== null);
 
-    // Apply field filters (post-query filtering for JSONB)
-    if (fieldFilters && Object.keys(fieldFilters).length > 0) {
-      data = data.filter((pageRecord) => {
-        for (const [field, value] of Object.entries(fieldFilters)) {
-          const fieldValue = pageRecord.fields[field];
-          if (fieldValue !== value) {
-            return false;
-          }
-        }
-        return true;
-      });
+    if (hasFieldFilters) {
+      data = data.filter((pageRecord) =>
+        Object.entries(fieldFilters!).every(([field, value]) => pageRecord.fields[field] === value)
+      );
     }
 
-    // Sort by field if needed
-    if (order && order.includes('fields.')) {
-      const { field, direction } = parseSortOrder(order);
-      const fieldName = field.replace('fields.', '');
+    if (fieldOrder && fieldName) {
       data.sort((a, b) => {
-        const aVal = String(a.fields[fieldName] ?? '');
-        const bVal = String(b.fields[fieldName] ?? '');
-        const cmp = aVal.localeCompare(bVal);
-        return direction === 'desc' ? -cmp : cmp;
+        const cmp = String(a.fields[fieldName] ?? '').localeCompare(String(b.fields[fieldName] ?? ''));
+        return fieldOrder.direction === 'desc' ? -cmp : cmp;
       });
     }
 
-    // Calculate total count (approximation for efficiency)
-    const count = data.length + (hasNextPage ? 1 : 0) + skip;
+    const exactCount = paginateInMemory ? data.length : dbCount;
+    if (paginateInMemory) data = data.slice(skip, skip + pageSize);
 
     return {
       meta: {
-        count,
+        count: exactCount,
         previous_page: page > 1 ? page - 1 : null,
-        next_page: hasNextPage ? page + 1 : null,
+        next_page: skip + data.length < exactCount ? page + 1 : null,
       },
       data,
     };
@@ -326,8 +322,9 @@ export class PagesService {
     const { page, pageSize, locale, pageType, preview } = options;
     const skip = (page - 1) * pageSize;
 
-    // Build the search query using PostgreSQL full-text search
-    // This is a simplified implementation - in production, use proper tsvector indexes
+    // Cap and escape LIKE wildcards so a caller cannot force a pathological sequential scan pattern
+    const capped = query.slice(0, 200);
+    const like = `%${capped.replace(/\\/g, '\\\\').replace(/%/g, '\\%').replace(/_/g, '\\_')}%`;
 
     // Every value is a bound parameter; only fixed SQL fragments are composed
     const statusFilter = preview ? Prisma.empty : Prisma.sql`AND p."status" = 'PUBLISHED'`;
@@ -368,7 +365,7 @@ export class PagesService {
           ${versionFilter}
           ${statusFilter}
           ${pageTypeFilter}
-          AND pv."fields"::text ILIKE ${`%${query}%`}
+          AND pv."fields"::text ILIKE ${like} ESCAPE '\'
         ORDER BY p."id", pv."createdAt" DESC
       ) latest
       ORDER BY latest.updated_at DESC
@@ -562,12 +559,18 @@ export class PagesService {
       throw ApiError.notFound('Page', slug);
     }
 
-    // Update page status if provided
+    // Update page status if provided. A draft save on a live page (fields/seo with status draft)
+    // writes a draft version only and leaves the published page live until Publish.
+    const draftOverLive =
+      status === 'draft' &&
+      page.status === ContentStatus.PUBLISHED &&
+      (fields !== undefined || seo !== undefined);
+
     const updateData: Prisma.PageUpdateInput = {
       updatedAt: new Date(),
     };
 
-    if (status) {
+    if (status && !draftOverLive) {
       updateData.status = toDbStatus(status);
       if (status === 'published' && !page.publishedAt) {
         updateData.publishedAt = new Date();
@@ -607,7 +610,7 @@ export class PagesService {
     }
 
     // Determine version status based on page status
-    const newStatus = status ?? toApiStatus(page.status);
+    const newStatus = draftOverLive ? 'draft' : (status ?? toApiStatus(page.status));
     const versionStatus: VersionStatus = newStatus === 'published' ? 'PUBLISHED' : 'DRAFT';
 
     // Check if fields are localized (nested by locale)

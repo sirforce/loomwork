@@ -313,6 +313,11 @@ export async function usersRoutes(fastify: FastifyInstance): Promise<void> {
       throw ApiError.forbidden('Cannot change the role of the organization owner');
     }
 
+    // Cannot deactivate the OWNER (an ADMIN must not lock the tenant out)
+    if (user.role === 'OWNER' && is_active === false) {
+      throw ApiError.forbidden('Cannot deactivate the organization owner');
+    }
+
     // Cannot deactivate yourself
     if (id === currentUserId && is_active === false) {
       throw ApiError.badRequest('Cannot deactivate your own account');

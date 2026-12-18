@@ -1,5 +1,6 @@
 import { prisma } from '../../shared/database/client.js';
 import { ApiError } from '../../shared/errors/api-error.js';
+import { assertOutboundUrlAllowed, OutboundRequestError } from '../../shared/net/index.js';
 import {
   type WebhookEventString,
   type WebhookListItem,
@@ -62,6 +63,7 @@ export class WebhooksService {
    * Create a new webhook
    */
   async create(organizationId: string, input: CreateWebhookInput): Promise<WebhookDetail> {
+    await this.assertUrl(input.url);
     const webhook = await prisma.webhook.create({
       data: {
         organizationId,
@@ -96,6 +98,8 @@ export class WebhooksService {
       throw ApiError.notFound('Webhook not found');
     }
 
+    if (input.url !== undefined) await this.assertUrl(input.url);
+
     const webhook = await prisma.webhook.update({
       where: { id: webhookId },
       data: {
@@ -109,6 +113,20 @@ export class WebhooksService {
     });
 
     return formatWebhookDetail(webhook);
+  }
+
+  /** Refuse a URL that the outbound guard would block (scheme, and in production the resolved addresses). */
+  private async assertUrl(url: string): Promise<void> {
+    try {
+      await assertOutboundUrlAllowed(url);
+    } catch (err) {
+      if (err instanceof OutboundRequestError) {
+        throw ApiError.badRequest(
+          err.code === 'INVALID_URL' ? 'Invalid webhook URL: only http and https are allowed' : 'Destination not allowed'
+        );
+      }
+      throw err;
+    }
   }
 
   /**

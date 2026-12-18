@@ -21,7 +21,16 @@
     error,
     calculated,
     onupdate,
-  }: { formKey: string; field: Field; value: unknown; error?: string; calculated?: number; onupdate: (v: unknown) => void } = $props();
+    onblur,
+  }: {
+    formKey: string;
+    field: Field;
+    value: unknown;
+    error?: string;
+    calculated?: number;
+    onupdate: (v: unknown) => void;
+    onblur?: () => void;
+  } = $props();
 
   const control = $derived(controlFor(f));
   const ids = $derived(fieldIds(formKey, f));
@@ -33,11 +42,17 @@
   const invalid = $derived(error ? ('true' as const) : undefined);
   const text = (e: Event) => (e.currentTarget as HTMLInputElement).value;
   const toggle = (v: string, on: boolean) => onupdate(on ? [...list.filter((x) => x !== v), v] : list.filter((x) => x !== v));
+  /** When focus leaves the whole field, ask the form to validate this key. */
+  function onFocusOut(e: FocusEvent) {
+    const root = e.currentTarget as HTMLElement;
+    if (e.relatedTarget instanceof Node && root.contains(e.relatedTarget)) return;
+    onblur?.();
+  }
 </script>
 
-{#snippet req()}{#if f.required}<span class="required" aria-hidden="true"> *</span>{/if}{/snippet}
+{#snippet req()}{#if f.required}<span class="required" aria-hidden="true">&nbsp;*</span>{/if}{/snippet}
 
-<div class="form-field field-{f.type} {f.width ? `width-${f.width}` : ''}" class:has-error={error} data-field={f.key}>
+<div class="form-field field-{f.type} {f.width ? `width-${f.width}` : ''}" class:has-error={error} data-field={f.key} onfocusout={onFocusOut}>
   {#if control === 'heading'}
     <h3 class="form-heading">{f.label ?? f.text}</h3>
     {#if f.label && f.text}<p class="muted">{f.text}</p>{/if}

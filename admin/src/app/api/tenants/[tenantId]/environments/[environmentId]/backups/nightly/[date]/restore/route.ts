@@ -23,7 +23,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const { tenantId, environmentId, date } = await params;
-    const denied = await backupAccessDenied(session.user.id, tenantId, ['OWNER'], 'Only tenant owners can restore nightly backups');
+    const denied = await backupAccessDenied(session.user.id, tenantId, ['OWNER'], 'Only tenant owners can restore nightly backups', environmentId);
     if (denied) return denied;
     if (!NIGHTLY_DATE.test(date)) return NextResponse.json({ error: 'Expected a date as YYYY-MM-DD' }, { status: 400 });
 

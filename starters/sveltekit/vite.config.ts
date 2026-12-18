@@ -14,10 +14,43 @@ import { defineConfig } from 'vitest/config';
  * See README.md (Deploy) for the settings each one needs.
  */
 export default defineConfig({
-  // Kit's own form-post origin check compares against an origin adapter-node guesses (https unless ORIGIN is set), so
-  // it refuses same-site posts over plain http. The one route that takes form posts (/api/forms/<key>/submit) checks
-  // Sec-Fetch-Site / Origin itself, proxy-aware and the same in every starter (#lib/loomwork/form-native).
-  plugins: [sveltekit({ adapter: adapter(), csrf: { trustedOrigins: ['*'] } })],
+  // CSRF: trust no extra origins. Form and commerce JSON POSTs check Sec-Fetch-Site / Origin themselves
+  // (#lib/loomwork/form-native isSameOrigin). Set ORIGIN when behind a TLS-terminating proxy so Kit's own
+  // form-urlencoded check matches the public site.
+  plugins: [
+    sveltekit({
+      adapter: adapter(),
+      csrf: { trustedOrigins: [] },
+      csp: {
+        mode: 'auto',
+        directives: {
+          'default-src': ['self'],
+          'base-uri': ['self'],
+          'object-src': ['none'],
+          'form-action': ['self'],
+          // Admin preview iframe: LOOMWORK_ADMIN_ORIGIN is applied at runtime in hooks.server.ts.
+          'frame-ancestors': ['self'],
+          'script-src': ['self', 'https://challenges.cloudflare.com', 'https://www.googletagmanager.com', 'https://www.google-analytics.com', 'https://plausible.io'],
+          'style-src': ['self', 'unsafe-inline'],
+          'img-src': ['self', 'data:', 'blob:', 'https:'],
+          'font-src': ['self', 'data:'],
+          'connect-src': ['self', 'https://challenges.cloudflare.com', 'https://www.google-analytics.com', 'https://www.googletagmanager.com', 'https://us.i.posthog.com', 'https://eu.i.posthog.com', 'https://plausible.io'],
+          'frame-src': [
+            'self',
+            'https://www.youtube.com',
+            'https://www.youtube-nocookie.com',
+            'https://player.vimeo.com',
+            'https://open.spotify.com',
+            'https://player-widget.mixcloud.com',
+            'https://www.paypal.com',
+            'https://www.sandbox.paypal.com',
+          ],
+          'media-src': ['self', 'https:', 'blob:'],
+          'worker-src': ['self', 'blob:'],
+        },
+      },
+    }),
+  ],
   server: { port: 4201, strictPort: true },
   preview: { port: 4201, strictPort: true },
   test: {

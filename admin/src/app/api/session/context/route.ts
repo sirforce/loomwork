@@ -3,6 +3,7 @@ import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { headers } from 'next/headers';
 import { ensureActiveSelection } from '@/lib/active-selection';
+import { getEffectiveRole } from '@/lib/permissions';
 
 export async function GET() {
   try {
@@ -89,14 +90,18 @@ export async function GET() {
           role: null,
         });
       }
-      role = membership.role;
+      // Environment override when set; otherwise the tenant role
+      role =
+        (userSession.activeEnvironmentId &&
+          (await getEffectiveRole(session.user.id, userSession.activeTenantId, userSession.activeEnvironmentId))) ||
+        membership.role;
     }
 
     // Get environment details if set
     let environment = null;
     if (userSession.activeEnvironmentId) {
-      const env = await prisma.environment.findUnique({
-        where: { id: userSession.activeEnvironmentId },
+      const env = await prisma.environment.findFirst({
+        where: { id: userSession.activeEnvironmentId, tenantId: userSession.activeTenantId },
         select: {
           id: true,
           name: true,

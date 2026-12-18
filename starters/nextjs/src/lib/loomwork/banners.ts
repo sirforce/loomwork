@@ -14,6 +14,7 @@
  *   observer sees them as the parser adds them), and handles the buttons. State is kept in `localStorage`
  *   under the banner's id and `updated_at`, so an edited banner shows again. No cookies.
  */
+import { safeUrl } from './urls';
 
 export type BannerTone = 'info' | 'success' | 'warning' | 'critical';
 export const BANNER_TONES: readonly BannerTone[] = ['info', 'success', 'warning', 'critical'];
@@ -73,15 +74,17 @@ export const MAX_BANNERS = 10;
 export const BANNER_SCRIPT_PATH = '/lw-banners.js';
 export const BANNER_STORAGE_PREFIX = 'lw-banner:';
 
-const SAFE_URL = /^(\/(?!\/)|https:\/\/)[^\s"'<>`]*$/;
 const time = (v: unknown): number | null => {
   if (typeof v !== 'string' || !v) return null;
   const t = Date.parse(v);
   return Number.isNaN(t) ? null : t;
 };
 
-/** A site path or an https URL; anything else (javascript:, data:, protocol-relative) is refused. */
-export const isSafeBannerUrl = (url: unknown): url is string => typeof url === 'string' && SAFE_URL.test(url);
+/** A site path or an http(s) URL; anything else (javascript:, data:, protocol-relative, backslash) is refused. */
+export const isSafeBannerUrl = (url: unknown): url is string => {
+  const u = safeUrl(url);
+  return !!u && (u.startsWith('/') || /^https?:\/\//i.test(u));
+};
 
 /** `/shop/` → `/shop`; query and hash dropped; `/` stays `/`. */
 export function normalizeBannerPath(path: string): string {

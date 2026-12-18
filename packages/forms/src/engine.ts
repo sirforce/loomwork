@@ -22,7 +22,11 @@ const CHOICE = new Set(['single_choice', 'multi_choice', 'dropdown']);
 const TEXT_LIMIT: Record<string, number> = { short_text: 500, long_text: 10000, email: 320, phone: 40, url: 2000 };
 const NAME_PARTS = ['prefix', 'first', 'middle', 'last', 'suffix'];
 export const ADDRESS_PARTS = ['line1', 'line2', 'city', 'region', 'postal_code', 'country'];
-
+/** Cap on each name/address part and on visitor-supplied hidden values. */
+export const PART_MAX = 200;
+export const HIDDEN_MAX = 500;
+/** Cap on the string length that an author pattern is tested against (ReDoS bound). */
+export const PATTERN_INPUT_MAX = 200;
 export const isDisplay = (f: Field) => DISPLAY.has(f.type);
 export const isInput = (f: Field) => !DISPLAY.has(f.type);
 
@@ -100,9 +104,7 @@ function parts(v: unknown, keys: string[]): Record<string, string> | undefined {
     if (s) out[k] = s;
   }
   return Object.keys(out).length ? out : undefined;
-}
-
-/** One answer in its canonical type, or undefined when empty. */
+}/** One answer in its canonical type, or undefined when empty. */
 export function coerce(field: Field, raw: unknown): unknown {
   if (raw === undefined || raw === null) return undefined;
   switch (field.type) {
@@ -165,11 +167,18 @@ function logicallyVisible(def: FormDefinition, answers: Answers, hidden?: Hidden
   return shown;
 }
 
-function hiddenValue(f: Field, answers: Answers, hidden?: Hidden): unknown {
-  const fromHidden = f.source === 'query' ? hidden?.[f.key] : undefined;
-  return coerce(f, fromHidden ?? answers[f.key] ?? f.default);
+/**
+ * Resolve a hidden field. Author-fixed values (no `source: "query"`) always use the field default.
+ * Query-sourced values come from the `hidden` map only (never from `answers`), capped at HIDDEN_MAX.
+ */
+function hiddenValue(f: Field, _answers: Answers, hidden?: Hidden): unknown {
+  if (f.source === 'query') {
+    const raw = hidden?.[f.key];
+    if (typeof raw === 'string' && raw !== '') return coerce(f, raw.slice(0, HIDDEN_MAX));
+    return coerce(f, f.default);
+  }
+  return coerce(f, f.default);
 }
-
 const stepHasVisible = (step: Step, shown: Set<string>) => step.fields.some((k) => shown.has(k));
 
 function walk(def: FormDefinition, answers: Answers, hidden: Hidden | undefined, shown: Set<string>): { steps: string[]; ending?: string } {
@@ -249,7 +258,9 @@ export function cleanAnswers(def: FormDefinition, answers: Answers, hidden?: Hid
 // Validation
 // =============================================================================
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+/** Local-part @ domain with at least one dot; no spaces, controls, `?`, `&`, or a second `@`. */
+const EMAIL =
+  /^[a-zA-Z0-9.!#$%'*+/=^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
 const PHONE = /^\+?[0-9 ().-]{6,25}$/;
 
 function validDate(s: string) {
@@ -259,8 +270,25 @@ function validDate(s: string) {
   return d.getUTCFullYear() === +m[1]! && d.getUTCMonth() === +m[2]! - 1 && d.getUTCDate() === +m[3]!;
 }
 
+/**
+ * Author patterns that look like nested quantifiers (classic ReDoS shapes) are refused when the form is saved.
+ * Safe to call from browsers; the API also runs pattern checks with a timeout.
+ */
+export function isSafeAuthorPattern(p: string): boolean {
+  if (!p || p.length > 200) return false;
+  // Groups or classes that themselves contain a quantifier, then another quantifier: (a+)+, ([a-z]*)*, a++
+  if (/(\)[+*{?]|\[[^\]]*[+*{][^\]]*\][+*{]|[+*]{2})/.test(p)) return false;
+  if (/(\((?:[^()\\]|\\.)*[+*{?](?:[^()\\]|\\.)*\)[+*{?])/.test(p)) return false;
+  try {
+    new RegExp(p);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function safePattern(p: string): RegExp | null {
-  if (p.length > 200) return null;
+  if (!isSafeAuthorPattern(p)) return null;
   try {
     return new RegExp(p);
   } catch {
@@ -268,8 +296,11 @@ function safePattern(p: string): RegExp | null {
   }
 }
 
-function checkField(f: Field, v: unknown): string | null {
-  const required = f.required === true;
+export function isValidEmail(s: string): boolean {
+  return EMAIL.test(s) && !/[\s\x00-\x1f\x7f?&,;:<>"\\/]/.test(s) && (s.match(/@/g) ?? []).length === 1;
+}
+function checkField(f: Field, v: unknown, opts: { require?: boolean } = {}): string | null {
+  const required = opts.require !== false && f.required === true;
   if (f.type === 'consent') {
     if (required && v !== true) return 'Tick the box to continue';
     return null;
@@ -280,12 +311,14 @@ function checkField(f: Field, v: unknown): string | null {
     case 'name': {
       const p = v as Record<string, string>;
       if (required && (!p.first || !p.last)) return 'Please enter a first and last name';
+      if (Object.values(p).some((s) => s.length > PART_MAX)) return `Must be at most ${PART_MAX} characters`;
       return null;
     }
     case 'address': {
       const p = v as Record<string, string>;
       const asked = (f.parts ?? ADDRESS_PARTS).filter((k) => k !== 'line2');
       if (required && asked.some((k) => !p[k])) return 'Please complete the address';
+      if (Object.values(p).some((s) => s.length > PART_MAX)) return `Must be at most ${PART_MAX} characters`;
       return null;
     }
     case 'file':
@@ -294,7 +327,7 @@ function checkField(f: Field, v: unknown): string | null {
     case 'rating':
     case 'nps':
     case 'scale': {
-      if (typeof v !== 'number' || Number.isNaN(v)) return 'Please enter a number';
+      if (typeof v !== 'number' || !Number.isFinite(v)) return 'Please enter a number';
       const [lo, hi] =
         f.type === 'rating' ? [1, f.max ?? 5] : f.type === 'nps' ? [0, 10] : f.type === 'scale' ? [f.min ?? 1, f.max ?? 10] : [val.min, val.max];
       if (lo !== undefined && v < lo) return `Must be at least ${lo}`;
@@ -319,15 +352,17 @@ function checkField(f: Field, v: unknown): string | null {
       return /^([01]\d|2[0-3]):[0-5]\d$/.test(String(v)) ? null : 'Please enter a valid time';
     default: {
       const s = String(v);
-      if (f.type === 'email' && !EMAIL.test(s)) return 'Please enter a valid email address';
-      if (f.type === 'url' && !/^https?:\/\/[^\s]+$/i.test(s)) return 'Please enter a web address starting with http:// or https://';
+      if (f.type === 'email' && !isValidEmail(s)) return 'Please enter a valid email address';
+      if (f.type === 'url' && !/^https?:\/\/[^\s\x00-\x1f\x7f]+$/i.test(s)) return 'Please enter a web address starting with http:// or https://';
       if (f.type === 'phone' && !PHONE.test(s)) return 'Please enter a valid phone number';
       const max = val.max_length ?? TEXT_LIMIT[f.type] ?? 1000;
       if (s.length > max) return `Must be at most ${max} characters`;
       if (val.min_length !== undefined && s.length < val.min_length) return `Must be at least ${val.min_length} characters`;
       if (val.pattern) {
         const re = safePattern(val.pattern);
-        if (re && !re.test(s)) return 'Please match the requested format';
+        // Bound the subject so a published pattern cannot hang the process on a long visitor string
+        if (re && s.length <= PATTERN_INPUT_MAX && !re.test(s)) return 'Please match the requested format';
+        if (re && s.length > PATTERN_INPUT_MAX) return 'Please match the requested format';
       }
       return null;
     }
@@ -346,6 +381,27 @@ export function validateAnswers(def: FormDefinition, answers: Answers, hidden?: 
   return { ok: Object.keys(errors).length === 0, errors, answers: cleanAnswers(def, answers, hidden) };
 }
 
+/**
+ * Type-check present answers without requiring completeness (drafts and partial entries).
+ * Empty required fields are fine; wrong types, lengths, options and patterns are not.
+ */
+export function validatePartialAnswers(def: FormDefinition, answers: Answers, hidden?: Hidden): ValidationResult {
+  const visible = visibleFields(def, answers, hidden);
+  const errors: Record<string, string> = {};
+  for (const f of visible) {
+    if (isDisplay(f) || f.type === 'hidden' || f.type === 'calculation') continue;
+    const coerced = coerce(f, answers[f.key]);
+    if (coerced === undefined) continue;
+    const message = checkField(f, coerced, { require: false });
+    if (message) errors[f.key] = message;
+  }
+  // Keep only keys that passed; drop unknown / failing ones from the cleaned result
+  const cleaned = cleanAnswers(def, answers, hidden);
+  if (Object.keys(errors).length) {
+    for (const k of Object.keys(errors)) delete cleaned[k];
+  }
+  return { ok: Object.keys(errors).length === 0, errors, answers: cleaned };
+}
 /** Validate only the fields of one step (for step-by-step forms). */
 export function validateStep(def: FormDefinition, stepId: string, answers: Answers, hidden?: Hidden): Record<string, string> {
   const step = stepsFor(def).find((s) => s.id === stepId);

@@ -7,7 +7,7 @@
  * "/v2/pages/<type>/<slug>/" or an expanded { slug, fields }, repeater → list of objects,
  * component → object, component_picker → list of { type, fields }.
  */
-import { isInternalHref, localizePath, normalizePath, parsePageRef } from './paths';
+import { isInternalHref, localizePath, normalizePath, parsePageRef, toLocalPath } from './paths';
 import {
   fieldsImage,
   fieldsSummary,
@@ -21,10 +21,11 @@ import {
   stripHtml,
   type SiteIndex,
 } from './site-index';
-import { toLocalPath } from './paths';
 import { motionSectionView, type MotionSectionView } from './motion';
 import { galleryCaption } from './lightbox';
 import { socialLinks, type SocialLink } from './social';
+import { sanitizeCmsHtml } from './html';
+import { safeUrl } from './urls';
 
 export type Img = { src: string; alt: string; width?: number; height?: number };
 export type Link = { href: string; label: string };
@@ -94,6 +95,22 @@ const NUMERIC_KEY =
   /(price|count|minutes|hours|days|grams|_c$|_m$|_km$|km|year|weeks|rating|limit|sites|size|^number$|capacity|latitude|longitude|servings|order|altitude|seconds|distance|total|max|min|percent|duration|seat|amount|quantity|weight|height|width|length|level|value)/i;
 const SKIP_KEYS = new Set(['slug', 'sort_order', 'seo', 'seo_fields', 'meta']);
 
+/**
+ * Internal / CMS-only fields that must never reach a visitor page: fallbacks for maps, billing copy keys,
+ * availability enums meant for machines, and other editor scaffolding.
+ */
+export const INTERNAL_CONTENT_KEYS = new Set([
+  'fallback_image',
+  'fallback_image_alt',
+  'billing_note',
+  'annual_discount_label',
+  'timezone',
+  'time_zone',
+  'event_timezone',
+  'schema_type',
+  'offers',
+]);
+
 /** Keys that configure how a section looks (a grid's columns, a layout, a frame), not content to show. */
 export const SETTING_KEYS = ['columns', 'layout', 'variant', 'style', 'align', 'alignment', 'theme', 'frame', 'image_position', 'background', 'size', 'limit', 'zoom'];
 
@@ -142,26 +159,48 @@ function galleryImages(ctx: RenderContext, srcs: string[], alts: string[], title
   return { images, captions: srcs.map((_, i) => galleryCaption(alts[i], title, i, srcs.length)) };
 }
 
-/** Image with known dimensions from the media library. */
+/** Image with known dimensions from the media library. Refuses unsafe src URLs. */
 export function img(ctx: RenderContext, src: string, alt: unknown): Img {
-  const dims = ctx.index.media[src];
-  return { src, alt: typeof alt === 'string' ? alt : '', ...(dims && { width: dims.width, height: dims.height }) };
+  const safe = safeUrl(src) ?? (isImageUrl(src) ? src : '');
+  const dims = safe ? ctx.index.media[safe] : undefined;
+  return { src: safe, alt: typeof alt === 'string' ? alt : '', ...(dims && { width: dims.width, height: dims.height }) };
 }
 
-/** Local href for content links: internal paths get the locale prefix when that page is translated. */
+/**
+ * Local href for content links: internal paths get the locale prefix for non-default locales (including when the
+ * page falls back to the default-locale content), and every URL passes through `safeUrl`.
+ */
 export function href(ctx: RenderContext, raw: string): string {
   const { index, locale } = ctx;
   const local = toLocalPath(raw, index.baseUrl) ?? raw;
-  if (!isInternalHref(local) || locale === index.defaultLocale) return local;
-  const [path] = local.split('#');
-  const translated = path === index.postsBase || (index.localized[locale] ?? []).includes(normalizePath(path!));
-  return translated ? localizePath(local, locale, index.defaultLocale) : local;
+  const safe = safeUrl(local);
+  if (!safe) return '#';
+  if (!isInternalHref(safe) || locale === index.defaultLocale) return safe;
+  // Keep the visitor in the chosen locale: untranslated pages still render under the prefix (routing falls back).
+  return localizePath(safe, locale, index.defaultLocale);
 }
 
-export function formatDate(iso: string, locale: string): string {
+/** Sanitize CMS HTML once when building the view model (server). */
+export function cmsHtml(value: string): string {
+  return sanitizeCmsHtml(value);
+}
+
+/**
+ * Format a date or date-time. Date-only values (`YYYY-MM-DD`) and values without a zone stay as calendar dates in
+ * UTC so they are not shifted. Values with an offset or `Z` use `timeZone` when given (an event's own zone), else the
+ * locale's local zone — never "UTC shown as if local".
+ */
+export function formatDate(iso: string, locale: string, timeZone?: string | null): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(d);
+  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(iso);
+  const hasZone = /(Z|[+-]\d{2}:?\d{2})$/.test(iso);
+  if (dateOnly || !hasZone) {
+    return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(d);
+  }
+  const opts: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' };
+  if (timeZone) opts.timeZone = timeZone;
+  return new Intl.DateTimeFormat(locale, opts).format(d);
 }
 
 function formatNumber(key: string, n: number, fields: Record<string, unknown>, locale: string): string {
@@ -267,13 +306,24 @@ export function describeField(ctx: RenderContext, key: string, value: unknown, f
       const cards = refCards(ctx, [value]);
       return cards.length ? { ...base, kind: 'cards', cards } : null;
     }
-    if (isHtml(value)) return { ...base, kind: 'html', html: value };
-    if (ISO_DATE.test(value)) return { ...base, kind: 'date', iso: value, text: formatDate(value, ctx.locale) };
+    if (isHtml(value)) {
+      // Body-like HTML: no redundant "Description" heading (the prose is the content).
+      const bare = /^(description|body|content|html|answer)$/i.test(key);
+      return { ...base, label: bare ? '' : label, kind: 'html', html: cmsHtml(value) };
+    }
+    if (ISO_DATE.test(value)) {
+      const tz = str(fields.timezone) ?? str(fields.time_zone) ?? str(fields.event_timezone);
+      return { ...base, kind: 'date', iso: value, text: formatDate(value, ctx.locale, tz) };
+    }
     if (/(^|_)url$|website|link$/i.test(key) || /^(https?:\/\/|mailto:|tel:)/.test(value)) {
       const labelKey = key.replace(/_url$/, '_label');
       const text = labelKey !== key ? str(fields[labelKey]) : null;
-      return { ...base, kind: 'link', link: { href: href(ctx, value), label: text ?? value.replace(/^https?:\/\//, '') } };
+      const safe = href(ctx, value);
+      if (safe === '#') return null;
+      return { ...base, kind: 'link', link: { href: safe, label: text ?? value.replace(/^https?:\/\//, '') } };
     }
+    // Machine-only schema.org / availability enums: never show as visitor text
+    if (isMachineEnum(key, value)) return null;
     return { ...base, kind: 'text', text: choiceLabel(key, value) };
   }
 
@@ -327,9 +377,50 @@ export const INTERNAL_FLAG_KEYS = new Set(['featured', 'is_featured', 'pinned', 
 /** Keys that hold identifiers, codes or addresses: their values are shown exactly as stored. */
 const LITERAL_KEY = /(^|_)(slug|sku|id|code|handle|email|key|ref|token|username|hex|color|colour)$/i;
 
-/** "north-america" → "North America": a short choice value stored as a slug, shown as a label. */
+/** schema.org / Offer availability and event status tokens editors sometimes store as bare enums. */
+const SCHEMA_ENUM: Record<string, string> = {
+  InStock: 'In stock',
+  OutOfStock: 'Out of stock',
+  LimitedAvailability: 'Limited availability',
+  PreOrder: 'Pre-order',
+  BackOrder: 'Back order',
+  Discontinued: 'Discontinued',
+  SoldOut: 'Sold out',
+  OnlineOnly: 'Online only',
+  InStoreOnly: 'In store only',
+  EventScheduled: 'Scheduled',
+  EventCancelled: 'Cancelled',
+  EventPostponed: 'Postponed',
+  EventRescheduled: 'Rescheduled',
+  EventMovedOnline: 'Moved online',
+  OfflineEventAttendanceMode: 'In person',
+  OnlineEventAttendanceMode: 'Online',
+  MixedEventAttendanceMode: 'In person and online',
+};
+
+const MACHINE_ENUM_KEY = /(^|_)(availability|event_status|attendance_mode|offer_availability|schema)$/i;
+
+/**
+ * True when a string is a machine-only value that should not appear as a visitor-facing fact
+ * (schema.org URLs, or enums under availability / event_status / attendance_mode keys — those keys
+ * are for machines; the same tokens under a human "status" label are humanized by `choiceLabel`).
+ */
+export function isMachineEnum(key: string, value: string): boolean {
+  if (/^https?:\/\/schema\.org\//i.test(value)) return true;
+  if (MACHINE_ENUM_KEY.test(key) && (SCHEMA_ENUM[value] || /^[A-Z][A-Za-z]+$/.test(value))) return true;
+  return false;
+}
+
+/** "north-america" → "North America"; schema.org enums → plain words. */
 export function choiceLabel(key: string, value: string): string {
+  const fromSchema = SCHEMA_ENUM[value] ?? (value.startsWith('https://schema.org/') ? SCHEMA_ENUM[value.slice('https://schema.org/'.length)] : undefined);
+  if (fromSchema) return fromSchema;
   if (LITERAL_KEY.test(key) || value.length > 40 || !/^[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*$/.test(value)) return value;
+  // PascalCase enums without separators (InStock) — humanize by inserting spaces
+  if (/^[A-Z][a-z]+(?:[A-Z][a-z]+)+$/.test(value) && SCHEMA_ENUM[value]) return SCHEMA_ENUM[value]!;
+  if (/^[A-Z][a-z]+(?:[A-Z][a-z]+)+$/.test(value)) {
+    return value.replace(/([a-z])([A-Z])/g, '$1 $2');
+  }
   return value.split(/[-_]/).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 }
 
@@ -344,13 +435,25 @@ function locationView(fields: Record<string, unknown>): FieldView | null {
   return { key: 'location', label: 'Location', kind: 'link', link: { href: `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=9/${lat}/${lon}`, label } };
 }
 
+/** Prefer body/description prose before galleries and related cards so guides read in order. */
+function fieldOrder(a: FieldView, b: FieldView): number {
+  const rank = (f: FieldView) =>
+    f.kind === 'html' && /^(description|body|content)$/i.test(f.key) ? 0
+    : f.kind === 'html' || f.kind === 'text' ? 1
+    : f.kind === 'date' || f.kind === 'number' || f.kind === 'boolean' || f.kind === 'link' ? 2
+    : f.kind === 'image' || f.kind === 'gallery' ? 3
+    : f.kind === 'cards' || f.kind === 'list' || f.kind === 'repeater' ? 4
+    : 5;
+  return rank(a) - rank(b);
+}
+
 /** Describe every field of an object, skipping alt texts, slugs and the given keys. */
 export function describeFields(ctx: RenderContext, fields: Record<string, unknown>, skip: Iterable<string> = [], owner?: string | null): FieldView[] {
   const skipped = new Set(skip);
   const out: FieldView[] = [];
   const location = locationView(fields);
   for (const [key, value] of Object.entries(fields)) {
-    if (skipped.has(key) || SKIP_KEYS.has(key) || key.endsWith('_alt') || isSetting(key, value)) continue;
+    if (skipped.has(key) || SKIP_KEYS.has(key) || INTERNAL_CONTENT_KEYS.has(key) || key.endsWith('_alt') || isSetting(key, value)) continue;
     if (INTERNAL_FLAG_KEYS.has(key) && typeof value === 'boolean') continue;
     if (location && (key === 'latitude' || key === 'longitude')) {
       if (key === 'latitude') out.push(location);
@@ -361,7 +464,7 @@ export function describeFields(ctx: RenderContext, fields: Record<string, unknow
     const view = describeField(ctx, key, value, fields, owner);
     if (view) out.push(view);
   }
-  return out;
+  return out.sort(fieldOrder);
 }
 
 const ITEM_TITLE_KEYS = ['title', 'name', 'label', 'item', 'question', 'heading', 'value'];
@@ -376,7 +479,7 @@ export function repeaterItem(ctx: RenderContext, o: Record<string, unknown>): Re
   return {
     title: titleKey ? String(o[titleKey]) : null,
     text: text && !isHtml(text) ? text : null,
-    html: text && isHtml(text) ? text : null,
+    html: text && isHtml(text) ? cmsHtml(text) : null,
     image: image ? img(ctx, image.src, image.alt) : null,
     fields: describeFields(ctx, o, [titleKey, textKey, imageKey].filter(Boolean) as string[]),
   };
@@ -396,7 +499,7 @@ export function sectionView(ctx: RenderContext, section: { type: string; fields:
   const extra = (used: string[]) => describeFields(ctx, f, used);
   switch (section.type) {
     case 'rich_text':
-      return { type: 'rich_text', heading: str(f.heading), html: String(f.body ?? ''), extra: extra(['heading', 'body']) };
+      return { type: 'rich_text', heading: str(f.heading), html: cmsHtml(String(f.body ?? '')), extra: extra(['heading', 'body']) };
     case 'feature_grid': {
       const items = (Array.isArray(f.items) ? f.items : []) as Array<Record<string, unknown>>;
       return {
@@ -417,7 +520,7 @@ export function sectionView(ctx: RenderContext, section: { type: string; fields:
       return {
         type: 'image_text',
         heading: str(f.heading),
-        html: str(f.body),
+        html: str(f.body) ? cmsHtml(str(f.body)!) : null,
         image: isImageUrl(f.image) ? img(ctx, f.image, f.image_alt) : null,
         position: f.image_position === 'left' ? 'left' : 'right',
         cta: link(ctx, f.cta_url, f.cta_label),
@@ -514,8 +617,11 @@ export function sectionView(ctx: RenderContext, section: { type: string; fields:
 export function faqView(fields: Record<string, unknown>): Faq {
   const question = String(fields.question ?? fields.title ?? '');
   const slug = str(fields.slug) ?? question.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  const answer = String(fields.answer ?? '');
-  return { id: slug, question, html: isHtml(answer) ? answer : `<p>${answer}</p>`, topic: str(fields.topic) };
+  const answer = String(fields.answer ?? fields.description ?? '');
+  const raw = isHtml(answer)
+    ? answer
+    : `<p>${answer.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</p>`;
+  return { id: slug, question, html: cmsHtml(raw), topic: str(fields.topic) };
 }
 
 /** Sections of a page (the `sections` component_picker). */

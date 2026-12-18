@@ -142,8 +142,7 @@ public static class FieldRenderer
             case "long_text":
                 return Paragraphs(Html.Str(value));
             case "wysiwyg":
-                // Rich text from the CMS editor is trusted HTML. Sanitize here if untrusted people can edit content.
-                return $"<div class=\"prose\">{Lightbox.WrapHtmlImages(Html.Str(value))}</div>";
+                return $"<div class=\"prose\">{SafeHtml.Rich(Html.Str(value))}</div>";
             case "number":
                 return Number(value, ctx);
             case "date":

@@ -17,11 +17,13 @@ export class VersionsService {
    * List all versions for a content item
    */
   async listVersions(
-    _organizationId: string,
+    organizationId: string,
     contentType: ContentType,
     contentId: string,
     options: VersionListOptions = {}
   ): Promise<{ versions: VersionListItem[]; total: number }> {
+    await this.assertOwnedContent(organizationId, contentType, contentId);
+
     const { locale, status, page = 1, page_size = 20 } = options;
     const skip = (page - 1) * page_size;
     const take = Math.min(page_size, 100);
@@ -43,12 +45,14 @@ export class VersionsService {
    * Get a specific version by version number
    */
   async getVersion(
-    _organizationId: string,
+    organizationId: string,
     contentType: ContentType,
     contentId: string,
     versionNumber: number,
     locale: string = 'en'
   ): Promise<VersionDetail> {
+    await this.assertOwnedContent(organizationId, contentType, contentId);
+
     const version = await this.findVersion(contentType, contentId, versionNumber, locale);
 
     if (!version) {
@@ -65,13 +69,15 @@ export class VersionsService {
    * Compare two versions of a content item
    */
   async compareVersions(
-    _organizationId: string,
+    organizationId: string,
     contentType: ContentType,
     contentId: string,
     fromVersion: number,
     toVersion: number,
     locale: string = 'en'
   ): Promise<VersionComparison> {
+    await this.assertOwnedContent(organizationId, contentType, contentId);
+
     if (fromVersion === toVersion) {
       throw ApiError.badRequest('Cannot compare a version to itself', { code: 'SAME_VERSION' });
     }
@@ -113,13 +119,15 @@ export class VersionsService {
    * Restore a specific version, creating a new version with the restored data
    */
   async restoreVersion(
-    _organizationId: string,
+    organizationId: string,
     contentType: ContentType,
     contentId: string,
     versionNumber: number,
     locale: string,
     request: RestoreVersionRequest
   ): Promise<{ newVersionNumber: number }> {
+    await this.assertOwnedContent(organizationId, contentType, contentId);
+
     const versionToRestore = await this.findVersion(contentType, contentId, versionNumber, locale);
 
     if (!versionToRestore) {
@@ -145,7 +153,7 @@ export class VersionsService {
 
     // Update the content status if restoring as published
     if (request.restore_as === 'published') {
-      await this.updateContentStatus(contentType, contentId, 'PUBLISHED');
+      await this.updateContentStatus(organizationId, contentType, contentId, 'PUBLISHED');
     }
 
     return { newVersionNumber };
@@ -189,6 +197,37 @@ export class VersionsService {
   }
 
   // Private helper methods
+
+  /**
+   * Versions carry no organization of their own: every operation first checks that the parent
+   * content exists, is not deleted and belongs to the caller's organization. Content of another
+   * organization answers "not found", the same as an id that does not exist.
+   */
+  private async assertOwnedContent(
+    organizationId: string,
+    contentType: ContentType,
+    contentId: string
+  ): Promise<void> {
+    const where = { id: contentId, organizationId, deletedAt: null };
+    const select = { id: true };
+    let owned: { id: string } | null = null;
+
+    switch (contentType) {
+      case 'page':
+        owned = await prisma.page.findFirst({ where, select });
+        break;
+      case 'post':
+        owned = await prisma.post.findFirst({ where, select });
+        break;
+      case 'collection_item':
+        owned = await prisma.collectionItem.findFirst({ where, select });
+        break;
+    }
+
+    if (!owned) {
+      throw ApiError.notFound(contentType, contentId);
+    }
+  }
 
   private buildVersionWhere(
     _contentType: ContentType,
@@ -413,6 +452,7 @@ export class VersionsService {
   }
 
   private async updateContentStatus(
+    organizationId: string,
     contentType: ContentType,
     contentId: string,
     status: 'DRAFT' | 'PUBLISHED'
@@ -421,16 +461,18 @@ export class VersionsService {
       status,
       publishedAt: status === 'PUBLISHED' ? new Date() : null,
     };
+    // Scoped by organization as well as id: the update can never reach another tenant's content
+    const where = { id: contentId, organizationId, deletedAt: null };
 
     switch (contentType) {
       case 'page':
-        await prisma.page.update({ where: { id: contentId }, data });
+        await prisma.page.updateMany({ where, data });
         break;
       case 'post':
-        await prisma.post.update({ where: { id: contentId }, data });
+        await prisma.post.updateMany({ where, data });
         break;
       case 'collection_item':
-        await prisma.collectionItem.update({ where: { id: contentId }, data });
+        await prisma.collectionItem.updateMany({ where, data });
         break;
     }
   }

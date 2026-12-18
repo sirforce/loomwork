@@ -2,6 +2,8 @@ import { describe, it, expect, beforeAll, afterAll, vi, beforeEach } from 'vites
 import request from 'supertest';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../../../src/app.js';
+import { resetEnvCache } from '../../../src/config/env.js';
+import { resetConfigCache } from '../../../src/config/index.js';
 import { hashPassword } from '../../../src/shared/auth/password.js';
 import { hashToken } from '../../../src/shared/auth/token.js';
 
@@ -25,12 +27,17 @@ vi.mock('../../../src/shared/database/client.js', () => ({
 }));
 
 import { prisma } from '../../../src/shared/database/client.js';
+import { resetLoginAttempts } from '../../../src/modules/admin/auth.routes.js';
 
 describe('API Token Management', () => {
   let app: FastifyInstance;
   let authToken: string;
 
   beforeAll(async () => {
+    process.env.LEGACY_ADMIN_AUTH = 'true';
+    process.env.JWT_SECRET = 'test-jwt-secret-not-a-known-default-value-32c';
+    resetEnvCache();
+    resetConfigCache();
     app = await buildApp({ logger: false });
     await app.ready();
   });
@@ -41,6 +48,7 @@ describe('API Token Management', () => {
 
   beforeEach(async () => {
     vi.clearAllMocks();
+    resetLoginAttempts();
 
     // Setup auth token by logging in
     const passwordHash = await hashPassword('secure-password-123');

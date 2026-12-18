@@ -3,6 +3,10 @@
 # starter kits. Uses its own compose project and ports (no clash with a dev
 # stack) and writes the starter settings to .env.demo.
 #
+# Local use only: published ports bind to 127.0.0.1, the stack runs with the
+# compose file's built-in default secrets (ALLOW_INSECURE_DEFAULT_SECRETS=true)
+# and a fixed admin password (LOOMWORK_ADMIN_PASSWORD, default below).
+#
 #   scripts/demo-stack.sh [sample-set]      # default: ember-and-oak
 #   scripts/demo-stack.sh down              # stop and delete the demo stack
 #
@@ -17,6 +21,13 @@ export ADMIN_PORT=${DEMO_ADMIN_PORT:-3961}
 export CONTENT_DB_PORT=5595 ADMIN_DB_PORT=5596 REDIS_PORT=6495 AZURITE_BLOB_PORT=${DEMO_AZURITE_PORT:-10160}
 export LOOMWORK_ADMIN_EMAIL=${LOOMWORK_ADMIN_EMAIL:-admin@loomwork.local}
 export LOOMWORK_ADMIN_PASSWORD=${LOOMWORK_ADMIN_PASSWORD:-demo-password-change-me}
+# Local-only stack: the root compose file's built-in secrets, and the opt-in that lets
+# the API and Admin UI start with them. Bind ports to this machine only (compose default).
+export ALLOW_INSECURE_DEFAULT_SECRETS=${ALLOW_INSECURE_DEFAULT_SECRETS:-true}
+export BIND_ADDRESS=${BIND_ADDRESS:-127.0.0.1}
+# Bootstrap creates the admin through the BetterAuth server API, not the public sign-up
+# endpoint, so the Admin UI can stay invite-only.
+export ADMIN_SIGNUP=${ADMIN_SIGNUP:-invite}
 
 if [ "${1:-}" = "down" ]; then
   docker compose down -v --remove-orphans

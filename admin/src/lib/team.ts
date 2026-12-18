@@ -4,9 +4,71 @@ import type { TenantRole } from '@prisma/client';
 import { sendEmail } from './email/send';
 import { appUrl } from './email/config';
 import { invitationEmail } from './email/templates';
+import { canGrantRole, canManageMember, isTenantRole } from './permissions';
 
 /** What happened to the invitation email: sent, logged (development), not_configured or failed */
 export type InviteEmailDelivery = 'sent' | 'logged' | 'not_configured' | 'failed';
+
+/** Invite and membership emails are compared and stored in lower case. */
+export function normalizeEmail(email: string): string {
+  return email.trim().toLowerCase();
+}
+
+export interface ActorContext {
+  userId: string;
+  /** Tenant-level role of the actor, or OWNER when they are a super admin. */
+  role: TenantRole;
+  isSuperAdmin?: boolean;
+}
+
+/** Public fields of an invite (never the token). */
+export type PublicInvite = {
+  id: string;
+  email: string;
+  role: TenantRole;
+  expiresAt: Date;
+  createdAt: Date;
+  tenantId: string;
+  senderId: string;
+  acceptedAt: Date | null;
+  recipientId: string | null;
+  sender: { name: string | null; email: string };
+  environmentAccess: { environmentId: string; role: TenantRole }[];
+};
+
+async function assertEnvironmentAccess(
+  tenantId: string,
+  environmentAccess: { environmentId: string; role: TenantRole }[] | undefined,
+  actor: ActorContext
+): Promise<{ environmentId: string; role: TenantRole }[]> {
+  if (!environmentAccess?.length) return [];
+  const envIds = [...new Set(environmentAccess.map((e) => e.environmentId))];
+  const environments = await prisma.environment.findMany({
+    where: { tenantId, id: { in: envIds } },
+    select: { id: true },
+  });
+  if (environments.length !== envIds.length) {
+    throw new Error('Environment does not belong to this tenant');
+  }
+  const out: { environmentId: string; role: TenantRole }[] = [];
+  for (const entry of environmentAccess) {
+    if (entry.role === null || entry.role === undefined) continue;
+    if (!isTenantRole(entry.role)) throw new Error('Invalid role');
+    if (!canGrantRole(actor.role, entry.role, actor.isSuperAdmin === true)) {
+      throw new Error('Cannot grant a role at or above your own');
+    }
+    out.push({ environmentId: entry.environmentId, role: entry.role });
+  }
+  return out;
+}
+
+function assertGrantableRole(actor: ActorContext, role: unknown): TenantRole {
+  if (!isTenantRole(role)) throw new Error('Invalid role');
+  if (!canGrantRole(actor.role, role, actor.isSuperAdmin === true)) {
+    throw new Error(role === 'OWNER' ? 'Only owners can manage owners' : 'Cannot grant a role at or above your own');
+  }
+  return role;
+}
 
 export interface InviteMemberInput {
   email: string;
@@ -142,14 +204,21 @@ export async function listInvites(tenantId: string) {
  */
 export async function inviteMember(
   tenantId: string,
-  inviterId: string,
+  actor: ActorContext,
   data: InviteMemberInput
 ) {
-  // Check if user already a member
+  const email = normalizeEmail(data.email);
+  if (!email || !email.includes('@')) {
+    throw new Error('A valid email is required');
+  }
+  const role = assertGrantableRole(actor, data.role);
+  const environmentAccess = await assertEnvironmentAccess(tenantId, data.environmentAccess, actor);
+
+  // Check if user already a member (compare lower-case)
   const existingMember = await prisma.tenantMember.findFirst({
     where: {
       tenantId,
-      user: { email: data.email },
+      user: { email },
     },
   });
 
@@ -161,7 +230,7 @@ export async function inviteMember(
   const pendingInvite = await prisma.invite.findFirst({
     where: {
       tenantId,
-      email: data.email,
+      email,
       acceptedAt: null,
       expiresAt: { gt: new Date() },
     },
@@ -174,14 +243,14 @@ export async function inviteMember(
   // Create invite
   const invite = await prisma.invite.create({
     data: {
-      email: data.email,
+      email,
       tenantId,
-      role: data.role,
+      role,
       token: generateSecureToken(),
       expiresAt: addDays(new Date(), 7),
-      senderId: inviterId,
+      senderId: actor.userId,
       environmentAccess: {
-        create: data.environmentAccess?.filter((e) => e.role !== null) || [],
+        create: environmentAccess,
       },
     },
     include: {
@@ -194,7 +263,8 @@ export async function inviteMember(
   });
 
   const emailDelivery = await sendInvitationEmail(invite);
-  return { ...invite, emailDelivery };
+  const { token: _token, ...publicInvite } = invite;
+  return { ...publicInvite, emailDelivery };
 }
 
 /**
@@ -287,12 +357,14 @@ export async function acceptInvite(token: string, userId: string) {
     throw new Error('Invite has already been accepted');
   }
 
-  // Verify user email matches invite
+  // Verify user email matches invite (case-insensitive). The invite token was emailed to that
+  // address, so holding it proves control of the mailbox: mark the account verified when it isn't.
   const user = await prisma.user.findUnique({
     where: { id: userId },
+    select: { id: true, email: true, emailVerified: true },
   });
 
-  if (!user || user.email !== invite.email) {
+  if (!user || normalizeEmail(user.email) !== normalizeEmail(invite.email)) {
     throw new Error('Email does not match invite');
   }
 
@@ -322,6 +394,13 @@ export async function acceptInvite(token: string, userId: string) {
       },
     });
 
+    if (!user.emailVerified) {
+      await tx.user.update({
+        where: { id: userId },
+        data: { emailVerified: true },
+      });
+    }
+
     return member;
   });
 
@@ -335,7 +414,7 @@ export async function updateMember(
   tenantId: string,
   memberId: string,
   data: UpdateMemberInput,
-  updaterId: string
+  actor: ActorContext
 ) {
   const member = await prisma.tenantMember.findUnique({
     where: { id: memberId },
@@ -345,13 +424,19 @@ export async function updateMember(
     throw new Error('Member not found');
   }
 
-  // Cannot change owner role
-  if (member.role === 'OWNER' && data.role && data.role !== 'OWNER') {
-    throw new Error('Cannot change owner role');
+  if (!canManageMember(actor.role, member.role, actor.isSuperAdmin === true)) {
+    throw new Error(
+      member.role === 'OWNER' ? 'Only owners can manage owners' : 'Cannot change a member at or above your own role'
+    );
+  }
+
+  let nextRole: TenantRole | undefined;
+  if (data.role !== undefined) {
+    nextRole = assertGrantableRole(actor, data.role);
   }
 
   // Cannot demote yourself if you're the only owner
-  if (member.userId === updaterId && data.role !== 'OWNER') {
+  if (member.userId === actor.userId && nextRole !== undefined && nextRole !== 'OWNER') {
     const ownerCount = await prisma.tenantMember.count({
       where: { tenantId, role: 'OWNER' },
     });
@@ -360,15 +445,20 @@ export async function updateMember(
     }
   }
 
+  const environmentAccess =
+    data.environmentAccess !== undefined
+      ? await assertEnvironmentAccess(tenantId, data.environmentAccess, actor)
+      : undefined;
+
   // Update member
   const updated = await prisma.tenantMember.update({
     where: { id: memberId },
     data: {
-      role: data.role,
-      environmentAccess: data.environmentAccess
+      role: nextRole,
+      environmentAccess: environmentAccess
         ? {
             deleteMany: {},
-            create: data.environmentAccess.filter((e) => e.role !== null),
+            create: environmentAccess,
           }
         : undefined,
     },
@@ -389,7 +479,7 @@ export async function updateMember(
 export async function removeMember(
   tenantId: string,
   memberId: string,
-  removerId: string
+  actor: ActorContext
 ) {
   const member = await prisma.tenantMember.findUnique({
     where: { id: memberId },
@@ -404,13 +494,23 @@ export async function removeMember(
     throw new Error('Cannot remove tenant owner');
   }
 
+  if (!canManageMember(actor.role, member.role, actor.isSuperAdmin === true)) {
+    throw new Error('Cannot remove a member at or above your own role');
+  }
+
   // Cannot remove yourself
-  if (member.userId === removerId) {
+  if (member.userId === actor.userId) {
     throw new Error('Cannot remove yourself');
   }
 
   await prisma.tenantMember.delete({
     where: { id: memberId },
+  });
+
+  // Drop a stale active selection so a removed member can't keep using this tenant's environment ids
+  await prisma.session.updateMany({
+    where: { userId: member.userId, activeTenantId: tenantId },
+    data: { activeTenantId: null, activeEnvironmentId: null },
   });
 }
 

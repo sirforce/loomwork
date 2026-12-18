@@ -356,11 +356,16 @@ export function registerWriteTools(server: McpServer, ctx: Context): void {
             'This item is published: the edit would go live immediately. Ask the user; if they agree, call again with confirm: true.'
           );
         }
+        // Never let fields.status (or fields.slug) publish or rename through this tool.
+        // Publishing goes through the publish tool; rename through new_slug.
+        const fields = a.fields
+          ? Object.fromEntries(Object.entries(a.fields).filter(([k]) => k !== 'status' && k !== 'slug'))
+          : undefined;
         const body =
           a.type === 'post'
-            ? { ...(a.fields ?? {}), ...(a.seo && { seo: a.seo }), ...(a.new_slug && { slug: a.new_slug }), ...(a.locale && { locale: a.locale }) }
+            ? { ...(fields ?? {}), ...(a.seo && { seo: a.seo }), ...(a.new_slug && { slug: a.new_slug }), ...(a.locale && { locale: a.locale }) }
             : {
-                ...(a.fields && { fields: a.fields }),
+                ...(fields && { fields }),
                 ...(a.seo && { seo: a.seo }),
                 ...(a.new_slug && { slug: a.new_slug }),
                 ...(a.locale && { locale: a.locale }),

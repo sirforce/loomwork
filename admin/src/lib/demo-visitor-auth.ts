@@ -1,6 +1,8 @@
 /**
  * Sign-in and account rules for the read-only showcase visitor (spec 058 §2):
- * its sign-ins are rate-limited per IP, and it can't change its password,
+ * its sign-ins are rate-limited per IP, and while signed in it may only call
+ * the auth endpoints on an allowlist (sign in, sign out, read its session), so
+ * it can't list or revoke the shared account's sessions, change its password,
  * profile or email, or reset its password. Wired into BetterAuth's before hook.
  */
 export interface RateLimiter {
@@ -33,8 +35,26 @@ export function clientIp(headers: Headers | undefined): string {
   return forwarded || headers?.get('x-real-ip')?.trim() || 'unknown';
 }
 
-/** Account endpoints the visitor may not use while signed in. */
-export const VISITOR_SESSION_BLOCKED = new Set(['/change-password', '/set-password', '/update-user', '/change-email', '/delete-user', '/unlink-account', '/link-social']);
+/**
+ * The only auth endpoints a signed-in visitor may call: signing in (again, or as someone else), signing out and
+ * reading its own session. The account is shared by everyone who tries the demo, so everything else is refused:
+ * listing sessions would hand out other visitors' session tokens, IP addresses and user agents, revoking sessions
+ * would sign everyone out, and the account endpoints would change the shared password or profile. An endpoint
+ * BetterAuth adds later is refused until it is listed here.
+ */
+export const VISITOR_ALLOWED: ReadonlySet<string> = new Set([
+  '/sign-in/email',
+  '/sign-in/social',
+  '/callback/:id',
+  '/sign-out',
+  '/get-session',
+  '/ok',
+  '/error',
+]);
+/** Whether the visitor's session has to be looked up for this endpoint (everything not on the allowlist). */
+export function visitorMayCall(path: string): boolean {
+  return VISITOR_ALLOWED.has(path);
+}
 /** Endpoints addressed by email that the visitor's address may not use. */
 export const VISITOR_EMAIL_BLOCKED = new Set(['/request-password-reset', '/forget-password', '/send-verification-email']);
 
@@ -75,9 +95,9 @@ export async function visitorAuthGuard(input: VisitorAuthInput, deps: VisitorAut
     }
     return null;
   }
-  if (VISITOR_SESSION_BLOCKED.has(input.path) && input.userId) {
+  if (!visitorMayCall(input.path) && input.userId) {
     const user = await deps.findUserById(input.userId);
-    if (user?.isDemoVisitor) return { status: 'FORBIDDEN', message: 'The demo account is read-only: its password and profile can not be changed.' };
+    if (user?.isDemoVisitor) return { status: 'FORBIDDEN', message: 'The demo account is read-only: its sessions, password and profile can not be listed or changed.' };
   }
   return null;
 }

@@ -14,6 +14,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    const sessionId = (session as { session?: { id?: string } }).session?.id;
+    if (!sessionId) {
+      return NextResponse.json({ error: 'No session' }, { status: 400 });
+    }
+
     const body = await request.json();
     const { tenantId, environmentId } = body;
 
@@ -87,8 +92,8 @@ export async function POST(request: Request) {
     }
 
     // Update the session with the new tenant/environment
-    await prisma.session.updateMany({
-      where: { userId: session.user.id },
+    await prisma.session.update({
+      where: { id: sessionId },
       data: {
         activeTenantId: tenantId,
         activeEnvironmentId: finalEnvironmentId,

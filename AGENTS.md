@@ -47,4 +47,8 @@ pnpm test:scripts && pnpm license:audit
   alternatives by category.
 - **Process.** Conventional commits (`feat:`, `fix:`, `docs:`, …). Larger features start as a spec in `specs/`;
   record changes in `CHANGELOG.md` under the spec.
-- **Secrets.** Never commit keys or `.env` files; never log tokens.
+- **Secrets.** Never commit keys or `.env` files; never log tokens. Production refuses known default secrets
+  unless `ALLOW_INSECURE_DEFAULT_SECRETS=true` (local compose only). Admin sign-up is `ADMIN_SIGNUP=invite` by
+  default. Report vulnerabilities to `info@loomwork.link` (see `SECURITY.md`).
+- **Compose ports.** Root and `docker/` compose files bind published ports to `BIND_ADDRESS` (default
+  `127.0.0.1`). Do not publish databases on `0.0.0.0` with the development passwords.

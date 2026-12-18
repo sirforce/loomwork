@@ -59,7 +59,7 @@ export async function provisionOrganization(
 
 export async function registerToken(
   environmentId: string,
-  token: { token: string; type: TokenType; name: string }
+  token: { token: string; type: TokenType; name: string; expires_at?: string | null }
 ): Promise<void> {
   await call('POST', `/organizations/${encodeURIComponent(environmentId)}/tokens`, token);
 }

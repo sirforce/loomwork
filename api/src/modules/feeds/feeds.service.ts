@@ -14,33 +14,68 @@ import {
   formatSitemapDate,
 } from './feeds.types.js';
 
-// Simple in-memory cache (can be replaced with Redis later)
-const cache = new Map<string, { data: string; expiresAt: number }>();
+/**
+ * Bounded in-memory feed cache. Keys include free-form query strings (tag_slug, locale), so an
+ * unbounded Map would grow without limit under a read-key loop. Cap entries and total bytes; when
+ * full, drop the oldest entry (insertion order).
+ */
 const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+export const FEED_CACHE_MAX_ENTRIES = 200;
+export const FEED_CACHE_MAX_BYTES = 8 * 1024 * 1024; // 8 MB of feed XML across all tenants
+
+const cache = new Map<string, { data: string; expiresAt: number; bytes: number }>();
+let cacheBytes = 0;
 
 function getCached(key: string): string | null {
   const entry = cache.get(key);
   if (!entry) return null;
   if (Date.now() > entry.expiresAt) {
+    cacheBytes -= entry.bytes;
     cache.delete(key);
     return null;
   }
+  // Refresh insertion order (most recently used at the end)
+  cache.delete(key);
+  cache.set(key, entry);
   return entry.data;
 }
 
 function setCache(key: string, data: string): void {
-  cache.set(key, { data, expiresAt: Date.now() + CACHE_TTL_MS });
+  const bytes = Buffer.byteLength(data, 'utf8');
+  const existing = cache.get(key);
+  if (existing) {
+    cacheBytes -= existing.bytes;
+    cache.delete(key);
+  }
+  while (cache.size > 0 && (cache.size >= FEED_CACHE_MAX_ENTRIES || cacheBytes + bytes > FEED_CACHE_MAX_BYTES)) {
+    const oldest = cache.keys().next().value as string;
+    const evicted = cache.get(oldest)!;
+    cacheBytes -= evicted.bytes;
+    cache.delete(oldest);
+  }
+  // A single feed larger than the budget is not cached
+  if (bytes > FEED_CACHE_MAX_BYTES) return;
+  cache.set(key, { data, expiresAt: Date.now() + CACHE_TTL_MS, bytes });
+  cacheBytes += bytes;
 }
 
 /**
  * Invalidate feed cache for an organization
  */
 export function invalidateFeedCache(organizationId: string): void {
-  for (const key of cache.keys()) {
+  for (const key of [...cache.keys()]) {
     if (key.startsWith(`feed:${organizationId}:`)) {
+      const entry = cache.get(key);
+      if (entry) cacheBytes -= entry.bytes;
       cache.delete(key);
     }
   }
+}
+
+/** Tests: wipe the cache. */
+export function resetFeedCacheForTests(): void {
+  cache.clear();
+  cacheBytes = 0;
 }
 
 export class FeedsService {

@@ -94,13 +94,7 @@ public sealed class CmsTests
         Assert.False(cookie.IsValid(forged.Request));
     }
 
-    [Theory]
-    [InlineData("/journal/x", "/journal/x")]
-    [InlineData("//evil.example", "/")]
-    [InlineData("https://evil.example", "/")]
-    [InlineData("/\\evil.example", "/")]
-    [InlineData(null, "/")]
-    public void Preview_redirects_stay_on_site(string? path, string expected) => Assert.Equal(expected, Endpoints.SafePath(path));
+    // Preview redirect coverage lives in SafePathTests (open-redirect variants).
 
     [Fact]
     public void Language_links_fall_back_to_locale_prefixes()

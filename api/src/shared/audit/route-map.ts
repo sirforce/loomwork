@@ -47,18 +47,6 @@ export const AUDIT_ROUTES: Record<string, AuditRouteSpec> = {
   'POST /v2/content/:contentType/:contentId/versions/:versionNumber/restore/': r('content.version.restored', undefined, 'contentId', { resourceTypeParam: 'contentType' }),
   'POST /v2/content/:contentType/:contentId/schedule/': r('content.schedule.created', undefined, 'contentId', { resourceTypeParam: 'contentType' }),
   'DELETE /v2/content/:contentType/:contentId/schedule/': r('content.schedule.cancelled', undefined, 'contentId', { resourceTypeParam: 'contentType' }),
-  'POST /v2/content/:contentType/:contentId/workflow/start/': r('workflow.started', undefined, 'contentId', { resourceTypeParam: 'contentType' }),
-  'POST /v2/content/:contentType/:contentId/workflow/action/': r('workflow.transitioned', undefined, 'contentId', { resourceTypeParam: 'contentType' }),
-  'POST /v2/content/:contentType/:contentId/workflow/cancel/': r('workflow.cancelled', undefined, 'contentId', { resourceTypeParam: 'contentType' }),
-  'POST /v2/content/:contentType/:contentId/workflow/reassign/': r('workflow.reassigned', undefined, 'contentId', { resourceTypeParam: 'contentType' }),
-  'POST /v2/workflows/': r('workflow.definition.created', 'workflow'),
-  'PATCH /v2/workflows/:workflowId/': r('workflow.definition.updated', 'workflow', 'workflowId'),
-  'DELETE /v2/workflows/:workflowId/': r('workflow.definition.deleted', 'workflow', 'workflowId'),
-  'POST /v2/content/:contentType/:contentId/preview/': r('preview.link.created', undefined, 'contentId', { resourceTypeParam: 'contentType' }),
-  'DELETE /v2/preview/:previewId/': r('preview.link.revoked', 'preview_link', 'previewId'),
-  'POST /preview/:token/verify-email/': r('preview.access.code_requested', 'preview_link', undefined, { sensitivePath: true }),
-  'POST /preview/:token/verify-code/': r('preview.access.verified', 'preview_link', undefined, { sensitivePath: true }),
-  'POST /preview/:token/feedback/': r('preview.feedback.submitted', 'preview_link', undefined, { sensitivePath: true }),
 
   // Media
   'POST /v2/media': r('media.uploaded', 'media'),
@@ -66,8 +54,6 @@ export const AUDIT_ROUTES: Record<string, AuditRouteSpec> = {
   'PATCH /v2/media/:id/': r('media.updated', 'media', 'id'),
 
   // Bulk operations
-  'POST /v2/bulk/': r('bulk.operation.started', 'bulk_operation'),
-  'POST /v2/bulk/:bulkId/cancel/': r('bulk.operation.cancelled', 'bulk_operation', 'bulkId'),
 
   // Forms
   'POST /v2/forms/:form/submissions/': r('forms.submission.received', 'form', 'form'),
@@ -110,7 +96,6 @@ export const AUDIT_ROUTES: Record<string, AuditRouteSpec> = {
   'POST /v2/admin/auth/login': r('auth.login', 'session'),
   'POST /v2/admin/auth/logout': r('auth.logout', 'session'),
   'POST /v2/admin/auth/password': r('auth.password.changed', 'user'),
-  'POST /v2/admin/auth/register': r('auth.registered', 'user'),
   'POST /v2/admin/users/invite': r('people.user.invited', 'user'),
   'PATCH /v2/admin/users/:id': r('people.user.updated', 'user', 'id'),
   'DELETE /v2/admin/users/:id': r('people.user.deleted', 'user', 'id'),
@@ -153,7 +138,6 @@ export const AUDIT_ROUTES: Record<string, AuditRouteSpec> = {
   'POST /v2/admin/backups/:id/restore/': r('data.backup.restored', 'backup', 'id'),
   'DELETE /v2/admin/backups/:id/': r('data.backup.deleted', 'backup', 'id'),
   'POST /v2/admin/backups/nightly/:date/restore/': r('data.backup.nightly_restored', 'nightly_backup', 'date'),
-  'GET /v2/bulk/:bulkId/download/': r('bulk.export.downloaded', 'bulk_operation', 'bulkId'),
 
   // Audit log export
   'GET /v2/admin/audit/export.csv': r('audit.exported', 'audit_log'),

@@ -31,8 +31,10 @@ public static partial class Html
     {
         if (string.IsNullOrWhiteSpace(url)) return "#";
         var u = url.Trim();
-        if (u.StartsWith('/') || u.StartsWith('#') ||
-            u.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+        if (u.Contains('\\') || u.Any(char.IsControl)) return "#";
+        if (u.StartsWith('/') && !u.StartsWith("//")) return E(u);
+        if (u.StartsWith('#')) return E(u);
+        if (u.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
             u.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ||
             u.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase) ||
             u.StartsWith("tel:", StringComparison.OrdinalIgnoreCase))

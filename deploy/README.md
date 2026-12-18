@@ -88,9 +88,14 @@ in the platform's secret store; never commit it.
 |----------|---------|--------|---------|
 | `DATABASE_URL` | Content database (`postgresql://…`) | yes (password) | — (required) |
 | `ADMIN_DATABASE_URL` | Admin database. Read by the API's config but not used at runtime today; the release image uses it for admin migrations/bootstrap | yes | unset |
-| `REDIS_URL` | Valkey/Redis for job queues, `redis://[:password@]host:port` (no TLS support yet) | yes if it has a password | `redis://localhost:6379` |
-| `JWT_SECRET` | Signs API admin JWTs; ≥ 32 characters | **yes** | insecure dev default; always set |
+| `REDIS_URL` | Valkey/Redis for job queues; `redis://` or `rediss://` (TLS), ACL usernames and IPv6 hosts supported | yes if it has a password | `redis://localhost:6379` |
+| `JWT_SECRET` | Signs legacy API admin JWTs when `LEGACY_ADMIN_AUTH` is on; ≥ 32 characters | **yes** | refused in production unless `ALLOW_INSECURE_DEFAULT_SECRETS=true` |
 | `PROVISIONING_SECRET` | Shared with the Admin UI; authenticates `/v2/internal/*`; routes disabled when unset | **yes** | unset |
+| `COMMERCE_SECRET_KEY` | Encrypts payment provider credentials; never change after first use | **yes** | refused in production unless opted in |
+| `ALLOW_INSECURE_DEFAULT_SECRETS` | `true` lets the API start with a known built-in default secret (logs a warning). Local compose only; never in real deployments | no | unset / false |
+| `LEGACY_ADMIN_AUTH` | `true` enables the legacy `/v2/admin/auth` login routes and JWT acceptance | no | `false` |
+| `METRICS_TOKEN` | When set, `/metrics` requires `Authorization: Bearer <token>`. In production with no token, `/metrics` returns 404 | **yes** when used | unset (404 in production) |
+| `OUTBOUND_ALLOWED_HOSTS` | Comma-separated host names, `.suffix` patterns or CIDR ranges the API may call even when they resolve to private addresses (webhooks, media from URL). Outside production, private addresses are allowed without this | no | unset |
 | `API_PORT` | Listen port | no | `3800` |
 | `API_HOST` | Listen address (`0.0.0.0`; `::` on IPv6 private networks) | no | `0.0.0.0` |
 | `NODE_ENV` | `production` in every deployment | no | `development` (images set `production`) |
@@ -125,9 +130,11 @@ in the platform's secret store; never commit it.
 | `CMS_API_URL` | Private URL of the API (incl. scheme) | no | `http://localhost:3800` |
 | `NEXT_PUBLIC_APP_URL` | URL people open the Admin UI at; **build argument and runtime variable** | no | `http://localhost:3801` |
 | `BETTER_AUTH_URL` | Auth base URL (read by the auth library); same as above | no | derived |
-| `BETTER_AUTH_SECRET` | Session/auth signing secret (read by the auth library) | **yes** | — (required) |
+| `BETTER_AUTH_SECRET` | Session/auth signing secret (read by the auth library) | **yes** | refused in production unless opted in |
 | `PROVISIONING_SECRET` | Same value as the API's | **yes** | unset |
-| `KEY_ENCRYPTION_SECRET` | Encrypts stored API keys; **never change after first use** | **yes** | dev fallback; required in production |
+| `KEY_ENCRYPTION_SECRET` | Encrypts stored API keys; **never change after first use** | **yes** | refused in production unless opted in |
+| `ALLOW_INSECURE_DEFAULT_SECRETS` | Same meaning as on the API; local compose only | no | unset / false |
+| `ADMIN_SIGNUP` | `invite` (default): a new account needs a valid invite. `open`: anyone who can reach the Admin UI can register | no | `invite` |
 | `PORT` | Listen port | no | `3801` (image) |
 | `HOSTNAME` | Listen address | no | `0.0.0.0` (image) |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google sign-in | secret: **yes** | unset |
@@ -179,9 +186,13 @@ live in the database, not there.
 ## Security checklist
 
 - [ ] `BETTER_AUTH_SECRET`, `PROVISIONING_SECRET`, `KEY_ENCRYPTION_SECRET`,
-      `JWT_SECRET` and database/Redis passwords are generated (e.g.
-      `openssl rand -hex 32`), unique per deployment, stored in the platform's
-      secret store, and never the development defaults.
+      `JWT_SECRET`, `COMMERCE_SECRET_KEY` and database/Redis passwords are
+      generated (e.g. `openssl rand -hex 32`), unique per deployment, stored in
+      the platform's secret store, and never the development defaults.
+      `ALLOW_INSECURE_DEFAULT_SECRETS` is unset.
+- [ ] `ADMIN_SIGNUP` is `invite` unless you deliberately want open registration.
+- [ ] `METRICS_TOKEN` is set if you scrape `/metrics`, otherwise `/metrics`
+      returns 404 in production.
 - [ ] `KEY_ENCRYPTION_SECRET` is backed up somewhere safe and never rotated
       casually (stored API keys become unreadable).
 - [ ] `/v2/internal/*` returns 404 from the internet:
@@ -261,15 +272,24 @@ Three things hold data:
 1. **The two PostgreSQL databases.** Use the provider's automated backups and
    point-in-time restore (RDS, Cloud SQL, Flexible Server, Render, ...) or
    `pg_dump` (docker-host `backup.sh`). Test a restore regularly.
-2. **The CMS's own backups** (spec 032/050: tenant/environment export and
-   backup in the Admin UI) are stored **in the databases**, so database backups
-   include them. Exports you download are your copies.
-3. **Media in object storage.** Enable versioning/soft delete and, if needed,
+2. **The CMS's own on-demand backups** (spec 032/050: tenant/environment export
+   and backup in the Admin UI) are **content-only packages** (pages, posts,
+   collections, media metadata, forms, site settings; not form submissions,
+   orders, API keys, webhooks, users or audit logs). They are stored gzip-
+   compressed in the content database and are **not encrypted by Loomwork**.
+   Database backups include them; exports you download are your copies.
+3. **Nightly package backups** (optional): the worker's `backups:nightly` job
+   (02:30 UTC) does nothing until `BACKUP_S3_*` is set. Then it uploads the same
+   kind of content package to a private S3-compatible bucket (retention
+   `BACKUP_RETENTION_DAYS`, default 30). Wire those variables in the templates
+   when you want off-database copies; encrypt the bucket with the provider's
+   server-side encryption.
+4. **Media in object storage.** Enable versioning/soft delete and, if needed,
    cross-region replication, or sync to another bucket (`rclone sync`).
 
-Also keep the secrets (especially `KEY_ENCRYPTION_SECRET`) with the backups,
-separately protected. Valkey/Redis only holds queued jobs; it does not need
-backups.
+Also keep the secrets (especially `KEY_ENCRYPTION_SECRET` and
+`COMMERCE_SECRET_KEY`) with the backups, separately protected. Valkey/Redis only
+holds queued jobs; it does not need backups.
 
 ## Observability
 
@@ -280,9 +300,9 @@ backups.
   the Admin UI. Each template ships them to the platform's log service
   (CloudWatch, Log Analytics, Cloud Logging, ...).
 - **Metrics**: `GET /metrics` on the API serves Prometheus metrics (spec 018).
-  It is blocked at every public edge; scrape it from inside the private
-  network (Fly's `[metrics]`, a Prometheus/OpenTelemetry collector, managed
-  Prometheus services).
+  It is blocked at every public edge. In production it also returns 404 unless
+  `METRICS_TOKEN` is set, in which case scrape it with
+  `Authorization: Bearer <token>` from inside the private network.
 - **Alerts** worth setting: API 5xx rate, `/health/ready` failures, worker not
   running, database CPU/storage, queue backlog.
 
@@ -292,33 +312,34 @@ These templates work around the following; each would simplify or harden a
 deployment:
 
 1. **Redis TLS and IPv6** (done): `REDIS_URL` accepts `rediss://` (TLS), ACL
-   usernames and IPv6 hosts (`family: 0`), so managed Redis with TLS and the
-   IPv6 private networks on Fly.io and Railway work.
+   usernames and IPv6 hosts (`family: 0`). The AWS and GCP templates enable
+   transit encryption and use `rediss://`.
 2. **Trust proxy** (done): set `TRUST_PROXY` to the number of proxy hops in
    front of the API (`1` behind one load balancer or Caddy, `2` behind a
    platform proxy plus the gateway), `true`, or a list of addresses/CIDRs, so
    rate limits and audit logs see real client IPs.
-3. **S3 credentials from the environment's identity**: the s3 driver requires
+3. **`/metrics` token** (done): set `METRICS_TOKEN`; without it, production
+   returns 404. Edge rules remain a second layer.
+4. **S3 credentials from the environment's identity**: the s3 driver requires
    `S3_ACCESS_KEY_ID`/`S3_SECRET_ACCESS_KEY`; allowing the SDK's default
    credential chain would let AWS use the task role (no long-lived keys).
    Same for Azure (managed identity instead of a connection string).
-4. **PostgreSQL CA for node-postgres**: the Admin UI's `pg` pool treats
+5. **PostgreSQL CA for node-postgres**: the Admin UI's `pg` pool treats
    `sslmode=require` as "verify the certificate"; RDS needs `no-verify` or
    `NODE_EXTRA_CA_CERTS` with the RDS bundle. A `DATABASE_CA_CERT` option would allow full verification.
-5. **Migrations in the runtime images** (or published images with all targets):
+6. **Migrations in the runtime images** (or published images with all targets):
    platforms that cannot select a build target need the separate release image.
-6. **Scheme-less `CMS_API_URL`** (or `CMS_API_HOSTPORT`): Render's Blueprint can
+7. **Scheme-less `CMS_API_URL`** (or `CMS_API_HOSTPORT`): Render's Blueprint can
    only inject `host:port` for private services.
-7. **`/metrics` protection** (bind to a separate port or require a token) so it
-   does not depend on edge rules.
 8. **Worker health endpoint**: a small HTTP health port would let orchestrators
    check the worker.
-9. **Email and `ENABLE_GOOGLE_AUTH`**: the documented email settings and the
-   Google flag are not read yet.
-10. **`PREVIEW_BASE_URL`** is read by the API but missing from `api/.env.example`.
-11. **Published images** (e.g. GHCR) for `api`, `api-migrate`, `admin`,
+9. **Published images** (e.g. GHCR) for `api`, `api-migrate`, `admin`,
     `admin-tools`, `release`, `gateway` would remove the build step from every
     guide (the Admin UI would need its URL at runtime instead of build time).
+10. **Encrypted, capped CMS backups**: on-demand and nightly packages are still
+    content-only and unencrypted; streaming and encryption would harden large
+    tenants and the docker-host `backup.sh` (which also copies `.env` next to
+    the dumps).
 
 ## Validation status
 

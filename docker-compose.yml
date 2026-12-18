@@ -13,10 +13,27 @@
 # (see .env.example). Infra only, for local development with `pnpm dev`:
 #   docker compose -f docker/docker-compose.yml up -d
 #
-# !! The secrets below are INSECURE DEFAULTS FOR LOCAL USE ONLY. !!
-# !! Any deployment reachable by others MUST override BETTER_AUTH_SECRET,   !!
-# !! PROVISIONING_SECRET, KEY_ENCRYPTION_SECRET, JWT_SECRET, COMMERCE_SECRET_KEY and the DB !!
-# !! passwords (generate each with: openssl rand -hex 32).                  !!
+# THIS FILE IS FOR USE ON YOUR OWN MACHINE. Two things keep it that way:
+#
+#   1. Every published port is bound to BIND_ADDRESS, which defaults to
+#      127.0.0.1, so the API, the Admin UI, both databases, Valkey and Azurite
+#      answer only on this machine. (Ports published by Docker bypass host
+#      firewalls such as ufw, so do not rely on a firewall instead.)
+#   2. The secrets below have built-in defaults that are public knowledge. The
+#      API and the Admin UI refuse to start in production mode with such a
+#      secret unless ALLOW_INSECURE_DEFAULT_SECRETS=true, which this file sets
+#      so that a fresh clone starts. They log a warning on every start.
+#
+# To let other people reach this stack, do all of the following in a root .env:
+#   - set BETTER_AUTH_SECRET, PROVISIONING_SECRET, KEY_ENCRYPTION_SECRET,
+#     JWT_SECRET, COMMERCE_SECRET_KEY, CONTENT_DB_PASSWORD and
+#     ADMIN_DB_PASSWORD (generate each with: openssl rand -hex 32)
+#   - set ALLOW_INSECURE_DEFAULT_SECRETS=false, so a secret you missed stops
+#     the start instead of running on a default
+#   - only then set BIND_ADDRESS=0.0.0.0, and keep the database, Valkey and
+#     Azurite ports closed to the network
+# For a real deployment use deploy/docker-host (TLS, no published data ports,
+# generated secrets) or another template in deploy/.
 # =============================================================================
 
 name: loomwork
@@ -27,6 +44,8 @@ x-admin-db-url: &admin-db-url postgresql://${ADMIN_DB_USER:-cms}:${ADMIN_DB_PASS
 # Settings shared by the API and the worker
 x-api-env: &api-env
   NODE_ENV: production
+  # Lets the API and worker start with the built-in default secrets below (local use only; see the top of this file)
+  ALLOW_INSECURE_DEFAULT_SECRETS: ${ALLOW_INSECURE_DEFAULT_SECRETS:-true}
   LOG_LEVEL: ${LOG_LEVEL:-info}
   API_HOST: 0.0.0.0
   API_PORT: "3800"
@@ -40,6 +59,12 @@ x-api-env: &api-env
   COMMERCE_TEST_ONLY: ${COMMERCE_TEST_ONLY:-false}
   API_PUBLIC_URL: ${API_PUBLIC_URL:-http://localhost:${API_PORT:-3800}}
   CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:${ADMIN_PORT:-3801}}
+  # In production mode the API refuses webhook and media-from-URL requests to private addresses. To let
+  # webhooks reach a site running on this machine, name its host here, for example host.docker.internal
+  # (comma-separated host names, .suffix patterns or CIDR ranges).
+  OUTBOUND_ALLOWED_HOSTS: ${OUTBOUND_ALLOWED_HOSTS:-}
+  # /metrics answers 404 in production mode unless a token is set; then it needs Authorization: Bearer <token>
+  METRICS_TOKEN: ${METRICS_TOKEN:-}
   # Media storage: Azurite. The account key is Azurite's public, well-known
   # development key (not a secret). Uploads go to the `azurite` service; the
   # public URL is what browsers use, so it points at the published host port.
@@ -51,6 +76,10 @@ x-api-env: &api-env
 # Settings shared by the Admin UI, its migrations and the bootstrap
 x-admin-env: &admin-env
   NODE_ENV: production
+  # Lets the Admin UI and bootstrap start with the built-in default secrets below (local use only)
+  ALLOW_INSECURE_DEFAULT_SECRETS: ${ALLOW_INSECURE_DEFAULT_SECRETS:-true}
+  # invite (default): a new account needs an invitation. open: anyone who can reach the Admin UI can register.
+  ADMIN_SIGNUP: ${ADMIN_SIGNUP:-invite}
   DATABASE_URL: *admin-db-url
   CMS_API_URL: http://api:3800
   NEXT_PUBLIC_APP_URL: ${ADMIN_PUBLIC_URL:-http://localhost:${ADMIN_PORT:-3801}}
@@ -79,13 +108,15 @@ x-admin-build: &admin-build
 
 services:
   # ---------------------------------------------------------------------------
-  # Infrastructure
+  # Infrastructure. The ports are published for local tools (psql, a local
+  # `pnpm dev`), on BIND_ADDRESS only. The database passwords are development
+  # defaults, Valkey has no password and Azurite uses its public development key.
   # ---------------------------------------------------------------------------
   postgres-content:
     image: postgres:15-alpine
     restart: unless-stopped
     ports:
-      - "${CONTENT_DB_PORT:-5480}:5432"
+      - "${BIND_ADDRESS:-127.0.0.1}:${CONTENT_DB_PORT:-5480}:5432"
     environment:
       POSTGRES_DB: ${CONTENT_DB_NAME:-cms_content}
       POSTGRES_USER: ${CONTENT_DB_USER:-cms}
@@ -103,7 +134,7 @@ services:
     image: postgres:15-alpine
     restart: unless-stopped
     ports:
-      - "${ADMIN_DB_PORT:-5481}:5432"
+      - "${BIND_ADDRESS:-127.0.0.1}:${ADMIN_DB_PORT:-5481}:5432"
     environment:
       POSTGRES_DB: ${ADMIN_DB_NAME:-cms_admin}
       POSTGRES_USER: ${ADMIN_DB_USER:-cms}
@@ -121,7 +152,7 @@ services:
     image: valkey/valkey:8-alpine  # BSD-3 licensed, Redis-protocol compatible
     restart: unless-stopped
     ports:
-      - "${REDIS_PORT:-6380}:6379"
+      - "${BIND_ADDRESS:-127.0.0.1}:${REDIS_PORT:-6380}:6379"
     volumes:
       - valkey-data:/data
     healthcheck:
@@ -132,11 +163,11 @@ services:
 
   azurite:
     # Azure Blob Storage emulator (MIT) for local media storage
-    image: mcr.microsoft.com/azure-storage/azurite:latest
+    image: mcr.microsoft.com/azure-storage/azurite:3.36.0
     restart: unless-stopped
     command: azurite-blob --blobHost 0.0.0.0 --blobPort 10000 --location /data --loose --skipApiVersionCheck
     ports:
-      - "${AZURITE_BLOB_PORT:-10000}:10000"
+      - "${BIND_ADDRESS:-127.0.0.1}:${AZURITE_BLOB_PORT:-10000}:10000"
     volumes:
       - azurite-data:/data
     healthcheck:
@@ -155,6 +186,7 @@ services:
     image: loomwork-api-migrate:${LOOMWORK_TAG:-local}
     environment:
       DATABASE_URL: *content-db-url
+      ALLOW_INSECURE_DEFAULT_SECRETS: ${ALLOW_INSECURE_DEFAULT_SECRETS:-true}
     depends_on:
       postgres-content:
         condition: service_healthy
@@ -168,6 +200,7 @@ services:
     command: ["node_modules/.bin/prisma", "migrate", "deploy", "--config", "prisma/prisma.config.ts"]
     environment:
       DATABASE_URL: *admin-db-url
+      ALLOW_INSECURE_DEFAULT_SECRETS: ${ALLOW_INSECURE_DEFAULT_SECRETS:-true}
     depends_on:
       postgres-admin:
         condition: service_healthy
@@ -176,6 +209,7 @@ services:
   bootstrap:
     # Creates the super admin and the Demo tenant on first run, then exits.
     # Prints the Admin URL and generated password: docker compose logs bootstrap
+    # The secrets it runs with are the local defaults unless you set your own (see the top of this file).
     image: loomwork-admin-tools:${LOOMWORK_TAG:-local}
     pull_policy: never  # built by migrate-admin
     environment:
@@ -201,7 +235,7 @@ services:
     image: loomwork-api:${LOOMWORK_TAG:-local}
     restart: unless-stopped
     ports:
-      - "${API_PORT:-3800}:3800"
+      - "${BIND_ADDRESS:-127.0.0.1}:${API_PORT:-3800}:3800"
     environment:
       <<: *api-env
     depends_on:
@@ -232,7 +266,7 @@ services:
     image: loomwork-admin:${LOOMWORK_TAG:-local}
     restart: unless-stopped
     ports:
-      - "${ADMIN_PORT:-3801}:3801"
+      - "${BIND_ADDRESS:-127.0.0.1}:${ADMIN_PORT:-3801}:3801"
     environment:
       <<: *admin-env
       PORT: "3801"

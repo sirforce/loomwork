@@ -4,14 +4,14 @@
   "fields": {
     "eyebrow": "Pricing",
     "headline": "Free and open source. Host it yourself.",
-    "subheadline": "Every feature, for every tenant, environment and user, at no cost. You run it on your infrastructure, under the AGPL-3.0. A commercial license is there if you need different terms.",
+    "subheadline": "Every feature, for every tenant, environment and user, at no cost. You run it on your infrastructure, under the AGPL-3.0. For a commercial licence and pricing, contact info@loomwork.link.",
     "sections": [
       {
         "type": "plan",
         "fields": {
           "name": "Loomwork",
           "price": "$0",
-          "per": "forever · AGPL-3.0",
+          "per": "forever \u00b7 AGPL-3.0",
           "points": "Unlimited tenants, environments, users and locales\nEvery content type, field type and API\nAdmin UI with roles, branding and audit log\nForms, webhooks, export, backup and restore\nTypeScript and .NET clients, five starters\nRun on any Docker host or cloud",
           "primary_label": "Get started",
           "primary_url": "/docs/quick-start/",
@@ -23,6 +23,10 @@
             {
               "label": "Commercial license",
               "url": "https://github.com/sirforce/loomwork/blob/main/COMMERCIAL.md"
+            },
+            {
+              "label": "Ask about a commercial licence",
+              "url": "mailto:info@loomwork.link"
             }
           ]
         }

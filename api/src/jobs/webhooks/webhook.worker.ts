@@ -5,6 +5,7 @@ import { generateWebhookHeaders } from '../../modules/webhooks/signature.js';
 import { WebhooksService } from '../../modules/webhooks/webhooks.service.js';
 import type { WebhookJobData, WebhookJobResult } from './webhook.queue.js';
 import { recordAuditEvent } from '../../shared/audit/writer.js';
+import { outboundRequest, OutboundRequestError } from '../../shared/net/index.js';
 
 /** Spec 056: a delivery that ends up failing (no retries left) is audited. */
 function auditFailedDelivery(
@@ -61,26 +62,25 @@ async function processWebhookJob(job: Job<WebhookJobData>): Promise<WebhookJobRe
   let error: string | null = null;
 
   try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), DELIVERY_TIMEOUT_MS);
-
-    const response = await fetch(webhook.url, {
+    const response = await outboundRequest(webhook.url, {
       method: 'POST',
       headers,
       body: payloadString,
-      signal: controller.signal,
+      timeoutMs: DELIVERY_TIMEOUT_MS,
+      // Delivery does not need the body; keep a tiny cap so a huge response cannot fill memory
+      maxResponseBytes: 0,
+      onOversize: 'truncate',
+      maxRedirects: 0,
     });
 
-    clearTimeout(timeoutId);
     statusCode = response.status;
 
     // 2xx is success - continue to recording
     if (response.status >= 200 && response.status < 300) {
       // Success case handled after try block
     } else if (response.status >= 400 && response.status < 500) {
-      // 4xx client errors - don't retry
+      // 4xx client errors - don't retry (same messages as before: no response body)
       error = `Client error: ${response.status}`;
-      // Record but don't throw to prevent retry
       await webhooksService.recordDelivery(
         webhookId,
         event,
@@ -98,12 +98,18 @@ async function processWebhookJob(job: Job<WebhookJobData>): Promise<WebhookJobRe
       throw new Error(error);
     }
   } catch (err) {
-    if (err instanceof Error) {
-      if (err.name === 'AbortError') {
-        error = 'Connection timeout';
-      } else if (!error) {
-        error = err.message;
-      }
+    if (err instanceof OutboundRequestError && (err.code === 'BLOCKED' || err.code === 'INVALID_URL')) {
+      // Blocked destinations fail this delivery without retrying (clear history entry, no worker crash)
+      error = 'Destination not allowed';
+      await webhooksService.recordDelivery(webhookId, event, payload, null, job.attemptsMade + 1, error, false);
+      auditFailedDelivery(webhook, event, null, job.attemptsMade + 1, error);
+      return { statusCode: null, error, delivered: false, noRetry: true };
+    }
+    if (err instanceof OutboundRequestError) {
+      error = err.code === 'TIMEOUT' ? 'Connection timeout' : err.message;
+    } else if (err instanceof Error) {
+      if (err.name === 'AbortError') error = 'Connection timeout';
+      else if (!error) error = err.message;
     } else {
       error = 'Unknown error';
     }
@@ -124,7 +130,7 @@ async function processWebhookJob(job: Job<WebhookJobData>): Promise<WebhookJobRe
     }
 
     // Throw to trigger retry
-    throw new Error(error);
+    throw new Error(error ?? 'Unknown error');
   }
 
   const responseTime = Date.now() - startTime;

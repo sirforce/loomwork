@@ -7,6 +7,9 @@
 import { formVisitor, submitForm } from '../../../../shared/loomwork/forms';
 import { handleNativeSubmit, isNativePost, isSameOrigin } from '../../../../shared/loomwork/form-native';
 
+/** Hard byte cap on form bodies (chunked requests omit Content-Length). */
+const FORM_BODY_LIMIT = 100_000;
+
 export default defineEventHandler(async (event) => {
   const key = getRouterParam(event, 'key') ?? '';
   const get = (name: string) => getRequestHeader(event, name);
@@ -14,10 +17,21 @@ export default defineEventHandler(async (event) => {
     setResponseStatus(event, 403);
     return { ok: false, code: 'CROSS_SITE', message: 'Cross-site form posts are not accepted.' };
   }
-  const visitor = formVisitor(get);
+  const connection = getRequestIP(event, { xForwardedFor: false }) ?? getRequestIP(event) ?? null;
+  const visitor = formVisitor(get, {
+    connection,
+    env: {
+      LOOMWORK_TRUSTED_PROXY_HOPS: process.env.LOOMWORK_TRUSTED_PROXY_HOPS,
+      LOOMWORK_TRUST_CF_CONNECTING_IP: process.env.LOOMWORK_TRUST_CF_CONNECTING_IP,
+    },
+  });
   if (isNativePost(get('content-type'))) {
     const raw = (await readRawBody(event, 'utf8').catch(() => '')) ?? '';
-    const body = new URLSearchParams(raw.length <= 200_000 ? raw : '');
+    if (raw.length > 200_000) {
+      setResponseStatus(event, 413);
+      return { ok: false, code: 'BAD_REQUEST', message: 'The form could not be read. Please reload the page and try again.' };
+    }
+    const body = new URLSearchParams(raw);
     const r = await handleNativeSubmit(useForms(), key, body, { secret: loomworkSettings().readToken, get, url: getRequestURL(event).href, visitor, loadForm: formOnPage });
     setResponseStatus(event, r.status);
     setResponseHeader(event, 'cache-control', 'no-store');
@@ -25,7 +39,17 @@ export default defineEventHandler(async (event) => {
     if (r.cookies.length) appendResponseHeader(event, 'set-cookie', r.cookies);
     return r.text ?? null;
   }
-  const body = await readBody(event).catch(() => null);
+  const raw = (await readRawBody(event, 'utf8').catch(() => '')) ?? '';
+  if (raw.length > FORM_BODY_LIMIT) {
+    setResponseStatus(event, 413);
+    return { ok: false, code: 'BAD_REQUEST', message: 'The form could not be read. Please reload the page and try again.' };
+  }
+  let body: unknown = null;
+  try {
+    body = raw ? JSON.parse(raw) : null;
+  } catch {
+    body = null;
+  }
   const result = await submitForm(useForms(), key, body, visitor);
   setResponseStatus(event, result.status);
   return result.body;

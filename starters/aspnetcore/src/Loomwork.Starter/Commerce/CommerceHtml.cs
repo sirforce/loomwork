@@ -156,8 +156,8 @@ public static class CommerceHtml
         else sb.Append("<p class=\"muted\">This product is not available.</p>");
         sb.Append($"<p><a href=\"{ShopRules.CartPath}\">View cart <span data-lw-cart-count hidden></span></a></p></div></div>");
 
-        // The description is rich text from the CMS, rendered as HTML like every other rich-text field.
-        if (!string.IsNullOrEmpty(p.Description)) sb.Append($"<div class=\"product__description prose\">{p.Description}</div>");
+        // The description is rich text from the CMS; sanitized like every other rich-text field.
+        if (!string.IsNullOrEmpty(p.Description)) sb.Append($"<div class=\"product__description prose\">{Rendering.SafeHtml.Rich(p.Description)}</div>");
         if (p.Related.Count > 0)
         {
             sb.Append("<section class=\"product__related\" aria-labelledby=\"related-heading\"><h2 id=\"related-heading\">You might also like</h2><ul class=\"shop-grid\" role=\"list\">");

@@ -97,7 +97,9 @@ describe('banner and footer', () => {
     expect(html).toContain('More demos');
     expect(html).toContain('href="https://restaurant.loomwork.link"');
     // The pill comes after the footer (after main content in tab order) and links to loomwork.link
-    expect(html).toMatch(/<\/section>\s*(<!--[^>]*-->\s*)*<a class="sample-badge" href="https:\/\/www\.loomwork\.link"[^>]*>SAMPLE SITE<\/a>/);
+    expect(html).toMatch(
+      /<\/section>\s*(<!--[^>]*-->\s*)*<aside class="sample-badge-region"[^>]*>\s*<a class="sample-badge" href="https:\/\/www\.loomwork\.link"[^>]*>SAMPLE SITE<\/a>\s*<button type="button" class="sample-badge__dismiss"[^>]*>×<\/button>\s*<\/aside>/
+    );
     // The Loomwork panel: its own labelled region after the footer, a card per other demo, the project links, no theme styles
     const panel = html.slice(html.indexOf('<section class="lw-demo-panel"'), html.lastIndexOf('</section>') + 10);
     expect(html.indexOf('<section class="lw-demo-panel"')).toBeGreaterThan(html.indexOf('</footer>'));

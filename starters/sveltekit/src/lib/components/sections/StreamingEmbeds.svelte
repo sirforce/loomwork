@@ -8,7 +8,11 @@
   const f = $derived(section.fields);
   const spotify = $derived(spotifyEmbed(f.spotify_url));
   const mixcloud = $derived(mixcloudEmbed(f.mixcloud_url));
-  const safe = (u: unknown) => (typeof u === 'string' && /^https:\/\//.test(u) ? u : undefined);
+  /** https profile links, or a same-site path (demos point fake music links at /demo). */
+  const safe = (u: unknown) => (typeof u === 'string' && (/^https:\/\//.test(u) || (u.startsWith('/') && !u.startsWith('//'))) ? u : undefined);
+  const spotifyProfile = $derived(safe(f.spotify_profile_url));
+  const mixcloudProfile = $derived(safe(f.mixcloud_profile_url));
+  const labelFor = (href: string, service: string) => (href.startsWith('/') ? 'Why there is no streaming link' : `Listen on ${service}`);
 </script>
 
 <section class="container streaming">
@@ -19,8 +23,16 @@
     </header>
   {/if}
   <div class="streaming-grid">
-    {#if spotify}<EmbedFrame embed={spotify} profile={safe(f.spotify_profile_url)} />{:else if safe(f.spotify_profile_url)}<p><a class="button button-secondary" href={safe(f.spotify_profile_url)}>Listen on Spotify</a></p>{/if}
-    {#if mixcloud}<EmbedFrame embed={mixcloud} profile={safe(f.mixcloud_profile_url)} />{:else if safe(f.mixcloud_profile_url)}<p><a class="button button-secondary" href={safe(f.mixcloud_profile_url)}>Listen on Mixcloud</a></p>{/if}
+    {#if spotify}
+      <EmbedFrame embed={spotify} profile={spotifyProfile} />
+    {:else if spotifyProfile}
+      <p><a class="button button-secondary" href={spotifyProfile}>{labelFor(spotifyProfile, 'Spotify')}</a></p>
+    {/if}
+    {#if mixcloud}
+      <EmbedFrame embed={mixcloud} profile={mixcloudProfile} />
+    {:else if mixcloudProfile && mixcloudProfile !== spotifyProfile}
+      <p><a class="button button-secondary" href={mixcloudProfile}>{labelFor(mixcloudProfile, 'Mixcloud')}</a></p>
+    {/if}
   </div>
   {#if f.note}<p class="muted streaming-note">{f.note}</p>{/if}
 </section>

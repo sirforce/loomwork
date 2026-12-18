@@ -20,6 +20,7 @@ export const MIN_PASSWORD_LENGTH = 12;
 export interface BootstrapUser {
   id: string;
   email: string;
+  emailVerified?: boolean | Date | null;
 }
 
 export interface BootstrapTenant {
@@ -78,6 +79,14 @@ async function ensureSuperAdmin(
 
   const sameEmail = await deps.findUserByEmail(options.adminEmail);
   if (sameEmail) {
+    // Do not promote a pre-registered, unverified account: that is the bootstrap race from the review.
+    // A verified account (or one created by a previous half-finished bootstrap) may be promoted.
+    if (!sameEmail.emailVerified) {
+      throw new Error(
+        `Refusing to promote unverified user ${sameEmail.email} to super admin. ` +
+          `Verify the email, delete the user, or set LOOMWORK_ADMIN_EMAIL to a different address.`
+      );
+    }
     await deps.promoteToSuperAdmin(sameEmail.id);
     deps.log(`Promoted existing user ${sameEmail.email} to super admin.`);
     return { outcome: { status: 'promoted', email: sameEmail.email }, userId: sameEmail.id };

@@ -2,6 +2,8 @@ import { describe, it, expect, beforeAll, afterAll, vi, beforeEach } from 'vites
 import request from 'supertest';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../../../src/app.js';
+import { resetEnvCache } from '../../../src/config/env.js';
+import { resetConfigCache } from '../../../src/config/index.js';
 import { hashPassword } from '../../../src/shared/auth/password.js';
 import { generateApiToken } from '../../../src/shared/auth/token.js';
 
@@ -39,6 +41,7 @@ vi.mock('../../../src/shared/database/client.js', () => ({
 }));
 
 import { prisma } from '../../../src/shared/database/client.js';
+import { resetLoginAttempts } from '../../../src/modules/admin/auth.routes.js';
 
 describe('Webhook Routes', () => {
   let app: FastifyInstance;
@@ -46,6 +49,10 @@ describe('Webhook Routes', () => {
   let passwordHash: string;
 
   beforeAll(async () => {
+    process.env.LEGACY_ADMIN_AUTH = 'true';
+    process.env.JWT_SECRET = 'test-jwt-secret-not-a-known-default-value-32c';
+    resetEnvCache();
+    resetConfigCache();
     passwordHash = await hashPassword('adminpassword1234');
     app = await buildApp({ logger: false });
     await app.ready();
@@ -82,6 +89,7 @@ describe('Webhook Routes', () => {
 
   beforeEach(async () => {
     vi.clearAllMocks();
+    resetLoginAttempts();
     adminToken = await loginAsAdmin();
   });
 
@@ -342,9 +350,10 @@ describe('Webhook Routes', () => {
       const token = asKey('WRITE');
       vi.mocked(prisma.webhook.findMany).mockResolvedValue([] as never);
 
+      // Write keys must use the Authorization header (not ?auth_token=)
       await request(app.server)
         .get('/v2/admin/webhooks')
-        .query({ auth_token: token })
+        .set('Authorization', `Bearer ${token}`)
         .expect(200);
 
       expect(prisma.webhook.findMany).toHaveBeenCalledWith(
@@ -356,7 +365,7 @@ describe('Webhook Routes', () => {
       const token = asKey('READ');
       await request(app.server)
         .get('/v2/admin/webhooks')
-        .query({ auth_token: token })
+        .set('Authorization', `Bearer ${token}`)
         .expect(403);
     });
 

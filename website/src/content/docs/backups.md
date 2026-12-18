@@ -86,7 +86,7 @@ curl -X POST "$LOOMWORK_API_URL/v2/admin/import/" \
 { "data": { "created": 12, "updated": 3, "skipped": 0, "deleted": 0, "warnings": [] } }
 ```
 
-Imports are transactional: if any database write fails, nothing is written. Inline media is uploaded to the target's storage first, and every URL in the content (fields, post bodies, featured images, author photos) is rewritten to point at the new copies. Packages can be up to 512 MB.
+Imports are transactional: if any database write fails, nothing is written. Inline media is uploaded to the target's storage first, and every URL in the content (fields, post bodies, featured images, author photos) is rewritten to point at the new copies. Packages can be up to 64 MiB by default (`TRANSFER_MAX_BYTES` on the API; raise it if you need larger packages).
 
 ## Backups
 

@@ -39,20 +39,23 @@ const def: FormDefinition = {
 };
 
 describe('started and resume tokens', () => {
-  it('signs a start time for a form and verifies it', () => {
-    const t = signStartedToken('form1', 1_000_000, 'secret');
-    expect(verifyStartedToken(t, 'form1', 'secret')).toBe(1_000_000);
-    expect(verifyStartedToken(t, 'form2', 'secret')).toBeNull();
-    expect(verifyStartedToken(t, 'form1', 'other')).toBeNull();
-    expect(verifyStartedToken(t.replace(/^\d+/, '999'), 'form1', 'secret')).toBeNull();
-    expect(verifyStartedToken('garbage', 'form1', 'secret')).toBeNull();
-    expect(verifyStartedToken('', 'form1', 'secret')).toBeNull();
+  it('signs a start time for a form and verifies it (and rejects tokens older than 24h)', () => {
+    const issued = 1_000_000;
+    const now = issued + 60_000;
+    const t = signStartedToken('form1', issued, 'secret');
+    expect(verifyStartedToken(t, 'form1', 'secret', now)).toBe(issued);
+    expect(verifyStartedToken(t, 'form2', 'secret', now)).toBeNull();
+    expect(verifyStartedToken(t, 'form1', 'other', now)).toBeNull();
+    expect(verifyStartedToken(t.replace(/^\d+/, '999'), 'form1', 'secret', now)).toBeNull();
+    expect(verifyStartedToken('garbage', 'form1', 'secret', now)).toBeNull();
+    expect(verifyStartedToken('', 'form1', 'secret', now)).toBeNull();
+    expect(verifyStartedToken(t, 'form1', 'secret', issued + 25 * 60 * 60 * 1000)).toBeNull();
   });
 
-  it('uses FORMS_TOKEN_SECRET, falling back to JWT_SECRET', () => {
+  it('uses FORMS_TOKEN_SECRET, falling back to JWT_SECRET (no hard-coded secret)', () => {
     expect(formsTokenSecret({ FORMS_TOKEN_SECRET: 'a', JWT_SECRET: 'b' })).toBe('a');
     expect(formsTokenSecret({ JWT_SECRET: 'b' })).toBe('b');
-    expect(formsTokenSecret({}).length).toBeGreaterThan(10);
+    expect(() => formsTokenSecret({})).toThrow(/FORMS_TOKEN_SECRET|JWT_SECRET/);
   });
 
   it('makes random resume tokens and stores only their hash', () => {
@@ -235,18 +238,21 @@ describe('uploads', () => {
     expect(sniffType(Buffer.from('RIFF....WEBPVP8 '))).toBe('image/webp');
     expect(sniffType(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'))).toBeNull();
     expect(sniffType(Buffer.from('MZ executable'))).toBeNull();
+    expect(sniffType(Buffer.from('GIF89a<html><script>alert(1)</script>'))).toBeNull();
   });
 });
 
 describe('clientIp', () => {
-  it('uses the left-most valid X-Forwarded-For address only for keyed requests', async () => {
+  it('prefers X-Loomwork-Visitor-IP, then left-most valid X-Forwarded-For, only for keyed requests', async () => {
     const { clientIp } = await import('../../../src/modules/forms/forms.routes.js');
     const req = (headers: Record<string, string>, query: Record<string, string> = {}) => ({ ip: '10.0.0.2', headers, query }) as never;
-    expect(clientIp(req({ 'x-forwarded-for': '203.0.113.7, 10.0.0.1', authorization: 'Bearer k' }))).toBe('203.0.113.7');
+    expect(clientIp(req({ 'x-loomwork-visitor-ip': '198.51.100.9', 'x-forwarded-for': '203.0.113.7', authorization: 'Bearer k' }))).toBe('198.51.100.9');
+    expect(clientIp(req({ 'x-loomwork-visitor-ip': 'not-an-ip', 'x-forwarded-for': '203.0.113.7, 10.0.0.1', authorization: 'Bearer k' }))).toBe('203.0.113.7');
     expect(clientIp(req({ 'x-forwarded-for': 'junk, 198.51.100.1' }, { auth_token: 'k' }))).toBe('198.51.100.1');
     expect(clientIp(req({ 'x-forwarded-for': '[2001:db8::1]', authorization: 'Bearer k' }))).toBe('2001:db8::1');
     expect(clientIp(req({ 'x-forwarded-for': 'junk', authorization: 'Bearer k' }))).toBe('10.0.0.2');
     expect(clientIp(req({ 'x-forwarded-for': '203.0.113.7' }))).toBe('10.0.0.2');
+    expect(clientIp(req({ 'x-loomwork-visitor-ip': '203.0.113.1, 10.0.0.1', authorization: 'Bearer k' }))).toBe('10.0.0.2');
   });
 });
 

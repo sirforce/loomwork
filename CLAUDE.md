@@ -69,7 +69,7 @@ All third-party libraries must be:
 - **Testing**: Vitest + Supertest
 
 ### Admin UI
-- **Framework**: Next.js 14+ (App Router)
+- **Framework**: Next.js 16 (App Router)
 - **UI**: shadcn/ui + Tailwind CSS
 - **Auth**: BetterAuth (Google OAuth + credentials)
 - **Email**: Resend
@@ -184,7 +184,11 @@ Root compose details:
 - `bootstrap` (`admin/scripts/bootstrap.ts`, logic in `admin/src/lib/bootstrap.ts`) is idempotent: creates the super admin (generated password printed once, or `LOOMWORK_ADMIN_PASSWORD`) and, on a fresh install, the "Demo" tenant with provisioned Development/Staging/Production environments. See the output again with `docker compose logs bootstrap`.
 - Media goes to Azurite: `AZURE_STORAGE_CONNECTION_STRING` points at `http://azurite:10000`, `AZURE_STORAGE_PUBLIC_URL` at the published host port so browsers can load files.
 - `NEXT_PUBLIC_APP_URL` is compiled into the Admin UI image; it follows `ADMIN_PORT` (or `ADMIN_PUBLIC_URL`). Change the port → rebuild (`docker compose up --build`).
-- Secrets (`BETTER_AUTH_SECRET`, `PROVISIONING_SECRET`, `KEY_ENCRYPTION_SECRET`, `JWT_SECRET`) have insecure local defaults in the compose file; override them in a root `.env` for anything others can reach.
+- Secrets (`BETTER_AUTH_SECRET`, `PROVISIONING_SECRET`, `KEY_ENCRYPTION_SECRET`, `JWT_SECRET`, `COMMERCE_SECRET_KEY`)
+  have insecure local defaults. The compose file sets `ALLOW_INSECURE_DEFAULT_SECRETS=true` so the API and Admin UI
+  will start with them in production mode (they log a warning). Published ports bind to `BIND_ADDRESS` (default
+  `127.0.0.1`). For anything others can reach, set real secrets, set `ALLOW_INSECURE_DEFAULT_SECRETS=false`, and only
+  then consider opening `BIND_ADDRESS`. Prefer a template under `deploy/` for real deployments.
 - No fixed `container_name`s, so `-p <project>` runs isolated copies side by side.
 
 ## Environment Configuration
@@ -279,18 +283,18 @@ stores; the Admin UI shows them as one timeline per tenant (**Settings → Audit
 - Minimum 12 characters
 - Planned, not implemented: check against a breached password database (HaveIBeenPwned API)
 - No arbitrary complexity rules
-- Bcrypt with cost factor 12
+- Hashed by BetterAuth (its built-in password hasher); not a separate bcrypt cost-12 path in this repo
 
 ### Auth Flows to Implement
-- [x] Spec: Email/password registration
+- [x] Spec: Email/password registration (invitation-only by default: `ADMIN_SIGNUP=invite`; set `open` to allow public sign-up)
 - [x] Spec: Google OAuth
 - [x] Spec: Email invitation flow
 - [x] Spec: Password change (authenticated)
-- [x] Spec: Forgot password (email reset link)
-- [x] Spec: Email verification
+- [x] Spec: Forgot password (email reset link; sent through Resend when configured, otherwise nothing is sent and production does not log the link)
+- [x] Spec: Email verification (required for new sign-ups when email sending is configured)
 
 ### Session Management
-- JWT with refresh tokens
+- BetterAuth database sessions (not JWT refresh tokens for the Admin UI)
 - Session stored server-side
 - Configurable expiry (default: 7 days)
 
@@ -578,8 +582,25 @@ Added links for:
 - Content scheduling UI
 - Version history UI
 - Preview URLs management
-- Workflow, bulk and preview-link management API routes need identities from the Admin UI (spec 051); they are not usable yet
+- Workflow, bulk and preview-link management API routes need identities from the Admin UI (spec 051); they are not usable yet (those routes are unregistered until then)
 - The breached-password check (see above)
+
+## Security hardening (December 2026)
+
+New settings (names and defaults fixed across API, Admin UI, compose and deploy templates):
+
+| Variable | Where | Default | Notes |
+|----------|-------|---------|-------|
+| `ALLOW_INSECURE_DEFAULT_SECRETS` | API, Admin | unset / false | `true` only for local compose; production refuses known default secrets |
+| `ADMIN_SIGNUP` | Admin | `invite` | `open` allows public registration |
+| `LEGACY_ADMIN_AUTH` | API | `false` | enables legacy `/v2/admin/auth` login and JWT acceptance when true; `POST …/register` is removed |
+| `METRICS_TOKEN` | API | unset | when set, `/metrics` needs `Authorization: Bearer <token>`; in production with no token, `/metrics` returns 404 |
+| `OUTBOUND_ALLOWED_HOSTS` | API | unset | host names / `.suffix` / CIDR exempt from the private-address refusal for webhooks and media-from-URL (enforced in production) |
+| `LOOMWORK_TRUSTED_PROXY_HOPS` | site servers | `1` | how many proxy hops to skip when deriving `X-Loomwork-Visitor-IP` |
+| `LOOMWORK_TRUST_CF_CONNECTING_IP` | site servers | false | use `CF-Connecting-IP` only when true |
+| `BIND_ADDRESS` | compose | `127.0.0.1` | host side of every published port |
+
+Security contact: `info@loomwork.link` (see `SECURITY.md`).
 
 ## Open Source Launch (December 2026)
 

@@ -17,7 +17,16 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { apiAuth } from '../../shared/middleware/api-auth.js';
 import { ApiError } from '../../shared/errors/api-error.js';
-import { clientIp } from '../forms/forms.routes.js';
+import {
+  assertVisitorLimits,
+  CHECKOUT_SHARED_LIMIT,
+  CHECKOUT_VISITOR_LIMIT,
+  QUOTE_SHARED_LIMIT,
+  QUOTE_VISITOR_LIMIT,
+  shouldRefundLimit,
+  STATUS_SHARED_LIMIT,
+  STATUS_VISITOR_LIMIT,
+} from '../forms/visitor.js';
 import { actorOf } from '../forms/actor.js';
 import { listProducts, loadCatalog, productDetail } from './catalog.js';
 import { amazonPayReturn, capturePayPal, checkout, orderStatus, quote } from './checkout.js';
@@ -31,17 +40,14 @@ import { testPayPal, type PayPalCredentials } from './providers/paypal.js';
 import { testShopify, type ShopifyCredentials } from './providers/shopify.js';
 import { testAmazonPay, type AmazonPayCredentials } from './providers/amazon-pay.js';
 
-const MINUTES_10 = 10 * 60 * 1000;
-export const CHECKOUT_RATE_LIMIT = { max: 10, timeWindow: MINUTES_10 };
-const QUOTE_RATE_LIMIT = { max: 300, timeWindow: MINUTES_10 };
-const STATUS_RATE_LIMIT = { max: 120, timeWindow: MINUTES_10 };
+export const CHECKOUT_RATE_LIMIT = CHECKOUT_VISITOR_LIMIT;
 const WEBHOOK_RATE_LIMIT = { max: 600, timeWindow: 60 * 1000 };
 
-const keyOf = (req: FastifyRequest) => {
-  const q = req.query as Record<string, unknown> | undefined;
-  return (q?.auth_token as string | undefined) ?? req.headers.authorization ?? '';
-};
-const perIpAndKey = (prefix: string) => (req: FastifyRequest) => `${prefix}:${clientIp(req)}:${keyOf(req).slice(-16)}`;
+const dual = (visitor: { max: number; timeWindow: number }, shared: { max: number; timeWindow: number }) => ({
+  visitorMax: visitor.max,
+  sharedMax: shared.max,
+  timeWindow: visitor.timeWindow,
+});
 
 const publicSecurity = [{ apiKeyQuery: [] }, { bearerAuth: [] }];
 const adminSecurity = [{ bearerAuth: [] }, { apiKeyQuery: [] }];
@@ -96,7 +102,6 @@ export async function commercePublicRoutes(fastify: FastifyInstance): Promise<vo
     '/quote/',
     {
       preHandler: read,
-      config: { rateLimit: { ...QUOTE_RATE_LIMIT, keyGenerator: perIpAndKey('commerce-quote') } },
       schema: {
         tags,
         security: publicSecurity,
@@ -105,25 +110,38 @@ export async function commercePublicRoutes(fastify: FastifyInstance): Promise<vo
           'Body `{ lines: [{ sku, quantity }] }`. Every line is re-priced from the published catalog; client prices are never trusted. Returns `currency`, `subtotal`, `lines` (`sku, quantity, unit_price, total, title, variant_title, image, product_slug`), `problems` (`UNKNOWN_SKU`, `ARCHIVED`, `OUT_OF_STOCK` with `available`, `QUANTITY`, `MIXED_CURRENCY`), the enabled `providers` and `test_mode`. Call on every cart change.',
       },
     },
-    async (request) => quote(org(request), request.body)
+    async (request) => {
+      const ticket = assertVisitorLimits(request, 'commerce-quote', dual(QUOTE_VISITOR_LIMIT, QUOTE_SHARED_LIMIT));
+      try {
+        return await quote(org(request), request.body);
+      } catch (err) {
+        if (shouldRefundLimit(err)) ticket.refund();
+        throw err;
+      }
+    }
   );
 
   fastify.post(
     '/checkout/',
     {
       preHandler: read,
-      config: { rateLimit: { ...CHECKOUT_RATE_LIMIT, keyGenerator: perIpAndKey('commerce-checkout') } },
       schema: {
         tags,
         security: publicSecurity,
         summary: 'Start a checkout',
         description:
-          'Body `{ provider: "stripe"|"paypal"|"shopify"|"amazon_pay", lines, success_url, cancel_url, email?, locale? }`. `{ORDER_ID}` and `{TOKEN}` in the URLs are replaced. The cart is re-quoted, a `pending` order is recorded and the provider session created. 201 `{ order_id, token, provider, redirect_url }`; PayPal adds `paypal_order_id` and `client_id` (redirect_url null; then capture), Amazon Pay adds `amazon_pay: { merchant_id, public_key_id, payload, signature, sandbox }`. Errors: 409 QUOTE_CHANGED (`details.problems`), 422 PROVIDER_NOT_ENABLED, 502 PROVIDER_ERROR (message safe to show), 429 RATE_LIMITED (10 per visitor per 10 minutes). Forward the visitor\'s address in `X-Forwarded-For`.',
+          'Body `{ provider: "stripe"|"paypal"|"shopify"|"amazon_pay", lines, success_url, cancel_url, email?, locale? }`. `{ORDER_ID}` and `{TOKEN}` in the URLs are replaced. The cart is re-quoted, a `pending` order is recorded and the provider session created. 201 `{ order_id, token, provider, redirect_url }`; PayPal adds `paypal_order_id` and `client_id` (redirect_url null; then capture), Amazon Pay adds `amazon_pay: { merchant_id, public_key_id, payload, signature, sandbox }`. Errors: 409 QUOTE_CHANGED (`details.problems`), 422 PROVIDER_NOT_ENABLED, 502 PROVIDER_ERROR (message safe to show), 429 RATE_LIMITED (10 per visitor per 10 minutes, and 120 per key). Send the visitor\'s address in `X-Loomwork-Visitor-IP` (preferred) or `X-Forwarded-For`.',
       },
     },
     async (request, reply) => {
-      const result = await checkout(org(request), request.body, { apiBase: apiBase(request), log: request.log });
-      return reply.status(201).send(result);
+      const ticket = assertVisitorLimits(request, 'commerce-checkout', dual(CHECKOUT_VISITOR_LIMIT, CHECKOUT_SHARED_LIMIT));
+      try {
+        const result = await checkout(org(request), request.body, { apiBase: apiBase(request), log: request.log });
+        return reply.status(201).send(result);
+      } catch (err) {
+        if (shouldRefundLimit(err)) ticket.refund();
+        throw err;
+      }
     }
   );
 
@@ -131,26 +149,35 @@ export async function commercePublicRoutes(fastify: FastifyInstance): Promise<vo
     '/checkout/paypal/capture/',
     {
       preHandler: read,
-      config: { rateLimit: { ...CHECKOUT_RATE_LIMIT, keyGenerator: perIpAndKey('commerce-capture') } },
       schema: { tags, security: publicSecurity, summary: 'Capture a PayPal order', description: 'Body `{ order_id, token }` after the PayPal buttons\' onApprove. Captures on the server and returns `{ status, test_mode }`. Safe to retry.' },
     },
-    async (request) => capturePayPal(org(request), request.body, request.log)
+    async (request) => {
+      const ticket = assertVisitorLimits(request, 'commerce-capture', dual(CHECKOUT_VISITOR_LIMIT, CHECKOUT_SHARED_LIMIT));
+      try {
+        return await capturePayPal(org(request), request.body, request.log);
+      } catch (err) {
+        if (shouldRefundLimit(err)) ticket.refund();
+        throw err;
+      }
+    }
   );
 
   fastify.get<{ Params: { id: string } }>(
     '/orders/:id/status/',
     {
       preHandler: read,
-      config: { rateLimit: { ...STATUS_RATE_LIMIT, keyGenerator: perIpAndKey('commerce-status') } },
       schema: { tags, security: publicSecurity, summary: 'Get an order\'s status', description: 'Query `token` (from checkout). Returns `{ status: "pending"|"paid"|"failed"|"canceled"|"refunded", test_mode }` and no personal data; 404 when the id or token is wrong.' },
     },
-    async (request) => orderStatus(org(request), request.params.id, (request.query as { token?: string }).token)
+    async (request) => {
+      assertVisitorLimits(request, 'commerce-status', dual(STATUS_VISITOR_LIMIT, STATUS_SHARED_LIMIT));
+      return orderStatus(org(request), request.params.id, (request.query as { token?: string }).token);
+    }
   );
 
   fastify.get(
     '/checkout/amazon-pay/return/',
     {
-      config: { rateLimit: { ...STATUS_RATE_LIMIT, keyGenerator: (req: FastifyRequest) => `commerce-amazon-return:${req.ip}` } },
+      config: { rateLimit: { ...STATUS_VISITOR_LIMIT, keyGenerator: (req: FastifyRequest) => `commerce-amazon-return:${req.ip}` } },
       schema: { tags, summary: 'Amazon Pay return (browser redirect)', description: 'Amazon Pay sends the shopper here (`order_id`, `token`, `amazonCheckoutSessionId`). The checkout session is completed on the server, then the shopper is redirected (303) to the site\'s success URL, or the cancel URL when payment did not complete. Needs `API_PUBLIC_URL` when the API is reached through another address.' },
     },
     async (request, reply) => {

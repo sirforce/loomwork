@@ -1,4 +1,14 @@
 import { z } from 'zod';
+import { isKnownInsecureSecret } from './secrets.js';
+
+const booleanFlag = (defaultValue: boolean) =>
+  z
+    .string()
+    .optional()
+    .transform((val) => {
+      if (val === undefined || val === '') return defaultValue;
+      return val === 'true' || val === '1';
+    });
 
 const envSchema = z.object({
   // Server
@@ -14,8 +24,19 @@ const envSchema = z.object({
   // Redis
   REDIS_URL: z.string().default('redis://localhost:6379'),
 
-  // JWT
-  JWT_SECRET: z.string().min(32).default('development-jwt-secret-change-in-production-32chars'),
+  // JWT: no zod default. Production refuses known defaults (see secrets.ts).
+  // Outside production an empty value becomes a development-only secret so local tests work.
+  JWT_SECRET: z.string().min(32).optional(),
+
+  // Legacy /v2/admin/auth JWT sessions (login, users, tokens, organization, locales, authors).
+  // Off by default: the Admin UI uses BetterAuth and environment API keys.
+  LEGACY_ADMIN_AUTH: booleanFlag(false),
+
+  // When true in production, allow known insecure secrets but log a loud warning.
+  ALLOW_INSECURE_DEFAULT_SECRETS: booleanFlag(false),
+
+  // When set, /metrics requires Authorization: Bearer <token>. In production with no token, /metrics is 404.
+  METRICS_TOKEN: z.string().min(16).optional(),
 
   // Cloudflare R2 Storage
   R2_ACCOUNT_ID: z.string().optional(),
@@ -48,7 +69,14 @@ const envSchema = z.object({
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60000),
 });
 
-export type Env = z.infer<typeof envSchema>;
+export type Env = z.infer<typeof envSchema> & {
+  JWT_SECRET: string;
+  LEGACY_ADMIN_AUTH: boolean;
+  ALLOW_INSECURE_DEFAULT_SECRETS: boolean;
+  METRICS_TOKEN?: string | undefined;
+};
+
+const DEV_JWT_FALLBACK = 'development-jwt-secret-change-in-production-32chars';
 
 let cachedEnv: Env | null = null;
 
@@ -68,7 +96,26 @@ export function loadEnv(): Env {
     throw new Error(`Environment validation failed:\n${errorMessages}`);
   }
 
-  cachedEnv = result.data;
+  const data = result.data;
+  const jwtSecret = data.JWT_SECRET ?? (data.NODE_ENV === 'production' ? undefined : DEV_JWT_FALLBACK);
+
+  if (!jwtSecret || jwtSecret.length < 32) {
+    throw new Error(
+      'JWT_SECRET is required (min 32 characters). Generate with: openssl rand -base64 32'
+    );
+  }
+
+  // Legacy auth on: never accept a known default JWT secret, even outside production
+  if (data.LEGACY_ADMIN_AUTH && isKnownInsecureSecret('JWT_SECRET', jwtSecret)) {
+    throw new Error(
+      'LEGACY_ADMIN_AUTH=true refuses a known default JWT_SECRET. Set a real secret (openssl rand -base64 32).'
+    );
+  }
+
+  cachedEnv = {
+    ...data,
+    JWT_SECRET: jwtSecret,
+  } as Env;
   return cachedEnv;
 }
 

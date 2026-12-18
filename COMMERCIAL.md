@@ -20,8 +20,3 @@ commercial license.
 Commercial licenses are granted by Brent Ferree, who holds the Loomwork copyright. Write to
 [info@loomwork.link](mailto:info@loomwork.link) with your organization, how you plan to use Loomwork, and roughly
 how many installations or users.
-
-<!--
-Owner notes, remove before launch:
-- Have a lawyer draft the commercial license terms before selling one.
--->

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import Fastify, { FastifyInstance } from 'fastify';
-import { apiAuth } from '../../../src/shared/middleware/api-auth.js';
+import { apiAuth, resetLastUsedAtThrottle } from '../../../src/shared/middleware/api-auth.js';
 import { hashToken, generateApiToken } from '../../../src/shared/auth/token.js';
 
 // Mock prisma
@@ -20,6 +20,7 @@ describe('API Auth Middleware', () => {
 
   beforeEach(async () => {
     vi.clearAllMocks();
+    resetLastUsedAtThrottle();
     app = Fastify();
 
     // Register a test route with the middleware
@@ -248,12 +249,12 @@ describe('API Auth Middleware', () => {
     expect(response.statusCode).toBe(200);
   });
 
-  it('updates lastUsedAt on successful auth', async () => {
+  it('updates lastUsedAt on successful auth, at most once a minute', async () => {
     const token = generateApiToken('READ');
     const hashedToken = hashToken(token);
 
     const mockToken = {
-      id: 'token-1',
+      id: 'token-throttle',
       token: hashedToken,
       type: 'READ',
       organizationId: 'org-1',
@@ -272,14 +273,29 @@ describe('API Auth Middleware', () => {
     await app.inject({
       method: 'GET',
       url: '/protected',
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    await app.inject({
+      method: 'GET',
+      url: '/protected',
+      headers: { Authorization: `Bearer ${token}` },
     });
 
+    expect(prisma.apiToken.update).toHaveBeenCalledTimes(1);
     expect(prisma.apiToken.update).toHaveBeenCalledWith({
-      where: { id: 'token-1' },
+      where: { id: 'token-throttle' },
       data: { lastUsedAt: expect.any(Date) },
     });
   });
+
+  it('rejects a write key in the query string', async () => {
+    const write = generateApiToken('WRITE');
+    const response = await app.inject({
+      method: 'GET',
+      url: `/protected?auth_token=${write}`,
+    });
+    expect(response.statusCode).toBe(401);
+    expect(JSON.parse(response.body).message).toMatch(/Authorization header/);
+  });
 });
+

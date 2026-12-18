@@ -65,6 +65,7 @@ export default function CollectionItemEditorPage() {
   async function handleSave(dataToSave: { fields: Record<string, unknown>; seo: SeoFields }) {
     try {
       await cmsApi.updateCollectionItem(collectionKey, itemId, {
+        status: 'draft',
         fields: dataToSave.fields,
         seo: cleanSeo(dataToSave.seo),
       });

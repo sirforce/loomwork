@@ -175,7 +175,13 @@ async function main() {
         if (!password || password.length < 12) {
           throw new Error(`Set ${manifest.visitor.password_env} (12+ characters) to create the visitor ${email}`);
         }
-        const signed = await auth.api.signUpEmail({ body: { email, password, name } });
+        const signupHeaders = new Headers();
+        const provisioningSecret = process.env.PROVISIONING_SECRET?.trim();
+        if (provisioningSecret) {
+          const { BOOTSTRAP_SIGNUP_HEADER } = await import('../src/lib/signup-mode');
+          signupHeaders.set(BOOTSTRAP_SIGNUP_HEADER, provisioningSecret);
+        }
+        const signed = await auth.api.signUpEmail({ body: { email, password, name }, headers: signupHeaders });
         user = { id: signed.user.id };
       }
       await prisma.user.update({ where: { id: user.id }, data: { isDemoVisitor: true, emailVerified: true, isSuperAdmin: false } });

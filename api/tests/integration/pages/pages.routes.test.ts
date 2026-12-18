@@ -24,6 +24,7 @@ vi.mock('../../../src/shared/database/client.js', () => ({
     page: {
       findMany: vi.fn(),
       findFirst: vi.fn(),
+      count: vi.fn().mockResolvedValue(0),
       create: vi.fn(),
       update: vi.fn(),
     },

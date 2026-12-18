@@ -29,7 +29,7 @@
             {
               "platform": "mixcloud",
               "label": "Mixes on Mixcloud (example)",
-              "url": "https://mixcloud.example/halcyonhart"
+              "url": "/demo"
             },
             {
               "platform": "newsletter",

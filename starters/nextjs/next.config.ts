@@ -19,6 +19,36 @@ const remotePatterns = origins.flatMap((origin) => {
   }
 });
 
+const adminOrigin = (process.env.LOOMWORK_ADMIN_ORIGIN || process.env.ADMIN_PUBLIC_URL || '').replace(/\/+$/, '');
+let adminFrame = "'self'";
+if (adminOrigin) {
+  try {
+    adminFrame = `'self' ${new URL(adminOrigin).origin}`;
+  } catch {
+    /* ignore bad origin */
+  }
+}
+const production = process.env.NODE_ENV === 'production';
+const csp = [
+  "base-uri 'self'",
+  "object-src 'none'",
+  "form-action 'self'",
+  `frame-ancestors ${adminFrame}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: https:",
+  "font-src 'self' data:",
+  "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://challenges.cloudflare.com",
+  // No script-src: Next.js needs inline bootstraps; a wrong list breaks the demos.
+].join('; ');
+
+const securityHeaders = [
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=()' },
+  { key: 'Content-Security-Policy', value: csp },
+  ...(production ? [{ key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' }] : []),
+];
+
 const config: NextConfig = {
   // The Dockerfile sets NEXT_OUTPUT=standalone for a small self-contained server.
   ...(process.env.NEXT_OUTPUT === 'standalone' && { output: 'standalone' as const }),
@@ -31,6 +61,9 @@ const config: NextConfig = {
     unoptimized: process.env.LOOMWORK_IMAGES_UNOPTIMIZED === 'true',
   },
   poweredByHeader: false,
+  async headers() {
+    return [{ source: '/:path*', headers: securityHeaders }];
+  },
 };
 
 export default config;

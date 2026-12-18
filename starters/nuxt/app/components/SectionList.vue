@@ -20,6 +20,7 @@ import GenericSection from './sections/GenericSection.vue';
 import ImageText from './sections/ImageText.vue';
 import MixList from './sections/MixList.vue';
 import PricingPackages from './sections/PricingPackages.vue';
+import PricingTable from './sections/PricingTable.vue';
 import Quote from './sections/Quote.vue';
 import RichText from './sections/RichText.vue';
 import SocialLinks from './sections/SocialLinks.vue';
@@ -43,6 +44,7 @@ const byType: Record<string, unknown> = {
   streaming_embeds: StreamingEmbeds,
   theme_nights: ThemeNights,
   pricing_packages: PricingPackages,
+  pricing_table: PricingTable,
   event_calendar: EventCalendar,
   case_studies: CaseStudies,
   testimonials: Testimonials,

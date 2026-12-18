@@ -12,7 +12,8 @@ vi.mock('../../../src/lib/demo-visitor', async (importOriginal) => ({
   ...((await importOriginal()) as object),
   isDemoVisitor: vi.fn(async () => false),
 }));
-vi.mock('../../../src/lib/permissions', () => ({
+vi.mock('../../../src/lib/permissions', async (importOriginal) => ({
+  ...(await importOriginal() as object),
   checkPermission: vi.fn(async (_u: string, _t: string, _e: string, required: string) => {
     const allowed = ORDER.indexOf(userRole.current) >= ORDER.indexOf(required);
     return { allowed, role: userRole.current, reason: allowed ? undefined : `Requires ${required} role or higher` };
@@ -28,6 +29,14 @@ vi.mock('../../../src/lib/db', () => ({
 vi.mock('../../../src/lib/environment-keys', () => ({
   getProxyKey: vi.fn(async (_env: string, type: 'READ' | 'WRITE') => (type === 'WRITE' ? 'cms_write_' + 'e'.repeat(32) : 'cms_read_' + 'e'.repeat(32))),
 }));
+vi.mock('../../../src/lib/active-environment', () => ({
+  getActiveEnvironmentApiKey: vi.fn(async (_s: string | undefined, _u: string, write: boolean = false) => ({
+    apiKey: (write ? 'cms_write_' : 'cms_read_') + 'e'.repeat(32),
+    tenantId: 't-1',
+    environmentId: 'e-1',
+  })),
+}));
+
 
 import { GET, POST, PUT, PATCH, DELETE } from '../../../src/app/api/cms/[...path]/route';
 

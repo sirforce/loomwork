@@ -13,6 +13,23 @@ import {
   fromContentType,
 } from './scheduling.types.js';
 
+/** The scheduled content is gone, or is not in the schedule's organization: the schedule can never run. */
+class ScheduledContentMissingError extends Error {
+  constructor() {
+    super('Scheduled content not found in the schedule\'s organization');
+    this.name = 'ScheduledContentMissingError';
+  }
+}
+
+function isValidTimeZone(timezone: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en-CA', { timeZone: timezone });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export class SchedulingService {
   /**
    * Create or update a schedule for content
@@ -27,6 +44,9 @@ export class SchedulingService {
 
     // Validate input based on schedule type
     this.validateScheduleInput(scheduleType, input);
+
+    // Only content of the caller's organization can be scheduled; anything else is "not found"
+    await this.assertOwnedContent(organizationId, contentType, contentId);
 
     // Parse dates
     const publishAt = input.publish_at ? new Date(input.publish_at) : null;
@@ -199,6 +219,7 @@ export class SchedulingService {
     const scheduleItems = await Promise.all(
       schedules.map(async (schedule) => {
         const title = await this.getContentTitle(
+          organizationId,
           schedule.contentType,
           schedule.contentId
         );
@@ -270,11 +291,13 @@ export class SchedulingService {
     processed: number;
     published: number;
     unpublished: number;
+    failed: number;
   }> {
     const now = new Date();
     let processed = 0;
     let published = 0;
     let unpublished = 0;
+    let failed = 0;
 
     // Find schedules that need action
     const schedules = await prisma.contentSchedule.findMany({
@@ -306,10 +329,20 @@ export class SchedulingService {
           },
         ],
       },
+      orderBy: { createdAt: 'asc' },
     });
 
     for (const schedule of schedules) {
-      const result = await this.processSchedule(schedule, now);
+      // Each schedule on its own: one that cannot run must not stop the ones after it
+      let result: 'published' | 'unpublished' | 'none';
+      try {
+        result = await this.processSchedule(schedule, now);
+      } catch (error) {
+        failed++;
+        processed++;
+        await this.handleScheduleFailure(schedule, error);
+        continue;
+      }
       if (result !== 'none') {
         // Spec 056: scheduled publishing is audited as the system
         const kind = schedule.contentType.toLowerCase();
@@ -328,7 +361,59 @@ export class SchedulingService {
       if (result === 'unpublished') unpublished++;
     }
 
-    return { processed, published, unpublished };
+    return { processed, published, unpublished, failed };
+  }
+
+  /**
+   * A schedule whose content is gone (deleted, or never in the schedule's organization) can never
+   * run: cancel it and record why. Any other error is left for the next run, so a brief database
+   * problem does not cancel a planned publication.
+   */
+  private async handleScheduleFailure(
+    schedule: Prisma.ContentScheduleGetPayload<object>,
+    error: unknown
+  ): Promise<void> {
+    const missing = error instanceof ScheduledContentMissingError;
+    const kind = schedule.contentType.toLowerCase();
+
+    if (missing) {
+      try {
+        await prisma.contentSchedule.updateMany({
+          where: { id: schedule.id },
+          data: { status: 'CANCELLED', nextExecutionAt: null },
+        });
+      } catch (updateError) {
+        console.error(`Schedule ${schedule.id}: could not be cancelled after failing:`, updateError);
+      }
+      recordAuditEvent({
+        organizationId: schedule.organizationId,
+        actorType: 'system',
+        actorLabel: 'scheduler',
+        action: 'content.schedule.failed',
+        outcome: 'failure',
+        resourceType: kind,
+        resourceId: schedule.contentId,
+        metadata: { scheduleId: schedule.id, scheduleType: schedule.scheduleType, reason: 'content_not_found' },
+      });
+      return;
+    }
+
+    console.error(`Schedule ${schedule.id} failed and will be tried again:`, error);
+  }
+
+  /**
+   * Move a schedule to its next state, only if it is still in the state this run read. Returns
+   * false when another worker got there first, so the action is counted and audited once.
+   */
+  private async advanceSchedule(
+    schedule: Prisma.ContentScheduleGetPayload<object>,
+    data: Prisma.ContentScheduleUpdateManyMutationInput
+  ): Promise<boolean> {
+    const { count } = await prisma.contentSchedule.updateMany({
+      where: { id: schedule.id, status: schedule.status },
+      data,
+    });
+    return count > 0;
   }
 
   // Private methods
@@ -355,36 +440,30 @@ export class SchedulingService {
   ): Promise<'published' | 'unpublished' | 'none'> {
     if (schedule.status === 'PENDING' && schedule.publishAt && schedule.publishAt <= now) {
       // Publish content
-      await this.publishContent(schedule.contentType, schedule.contentId);
+      await this.publishContent(schedule.organizationId, schedule.contentType, schedule.contentId);
 
-      await prisma.contentSchedule.update({
-        where: { id: schedule.id },
-        data: {
-          status: schedule.unpublishAt ? 'ACTIVE' : 'COMPLETED',
-          lastExecutedAt: now,
-          nextExecutionAt: schedule.unpublishAt,
-          executionCount: { increment: 1 },
-        },
+      const advanced = await this.advanceSchedule(schedule, {
+        status: schedule.unpublishAt ? 'ACTIVE' : 'COMPLETED',
+        lastExecutedAt: now,
+        nextExecutionAt: schedule.unpublishAt,
+        executionCount: { increment: 1 },
       });
 
-      return 'published';
+      return advanced ? 'published' : 'none';
     }
 
     if (schedule.status === 'ACTIVE' && schedule.unpublishAt && schedule.unpublishAt <= now) {
       // Unpublish content
-      await this.unpublishContent(schedule.contentType, schedule.contentId);
+      await this.unpublishContent(schedule.organizationId, schedule.contentType, schedule.contentId);
 
-      await prisma.contentSchedule.update({
-        where: { id: schedule.id },
-        data: {
-          status: 'COMPLETED',
-          lastExecutedAt: now,
-          nextExecutionAt: null,
-          executionCount: { increment: 1 },
-        },
+      const advanced = await this.advanceSchedule(schedule, {
+        status: 'COMPLETED',
+        lastExecutedAt: now,
+        nextExecutionAt: null,
+        executionCount: { increment: 1 },
       });
 
-      return 'unpublished';
+      return advanced ? 'unpublished' : 'none';
     }
 
     return 'none';
@@ -398,36 +477,30 @@ export class SchedulingService {
 
     if (isInWindow && schedule.status !== 'ACTIVE') {
       // Enter window: publish
-      await this.publishContent(schedule.contentType, schedule.contentId);
+      await this.publishContent(schedule.organizationId, schedule.contentType, schedule.contentId);
 
-      await prisma.contentSchedule.update({
-        where: { id: schedule.id },
-        data: {
-          status: 'ACTIVE',
-          lastExecutedAt: now,
-          nextExecutionAt: this.calculateNextWindowEnd(schedule, now),
-          executionCount: { increment: 1 },
-        },
+      const advanced = await this.advanceSchedule(schedule, {
+        status: 'ACTIVE',
+        lastExecutedAt: now,
+        nextExecutionAt: this.calculateNextWindowEnd(schedule, now),
+        executionCount: { increment: 1 },
       });
 
-      return 'published';
+      return advanced ? 'published' : 'none';
     }
 
     if (!isInWindow && schedule.status === 'ACTIVE') {
       // Exit window: unpublish
-      await this.unpublishContent(schedule.contentType, schedule.contentId);
+      await this.unpublishContent(schedule.organizationId, schedule.contentType, schedule.contentId);
 
-      await prisma.contentSchedule.update({
-        where: { id: schedule.id },
-        data: {
-          status: 'INACTIVE',
-          lastExecutedAt: now,
-          nextExecutionAt: this.calculateNextWindowStart(schedule, now),
-          executionCount: { increment: 1 },
-        },
+      const advanced = await this.advanceSchedule(schedule, {
+        status: 'INACTIVE',
+        lastExecutedAt: now,
+        nextExecutionAt: this.calculateNextWindowStart(schedule, now),
+        executionCount: { increment: 1 },
       });
 
-      return 'unpublished';
+      return advanced ? 'unpublished' : 'none';
     }
 
     return 'none';
@@ -439,19 +512,16 @@ export class SchedulingService {
   ): Promise<'published' | 'unpublished' | 'none'> {
     if (schedule.status === 'PENDING' && schedule.publishAt && schedule.publishAt <= now) {
       // Release embargo: publish content
-      await this.publishContent(schedule.contentType, schedule.contentId);
+      await this.publishContent(schedule.organizationId, schedule.contentType, schedule.contentId);
 
-      await prisma.contentSchedule.update({
-        where: { id: schedule.id },
-        data: {
-          status: 'COMPLETED',
-          lastExecutedAt: now,
-          nextExecutionAt: null,
-          executionCount: { increment: 1 },
-        },
+      const advanced = await this.advanceSchedule(schedule, {
+        status: 'COMPLETED',
+        lastExecutedAt: now,
+        nextExecutionAt: null,
+        executionCount: { increment: 1 },
       });
 
-      return 'published';
+      return advanced ? 'published' : 'none';
     }
 
     return 'none';
@@ -633,98 +703,109 @@ export class SchedulingService {
     return null;
   }
 
-  private async publishContent(contentType: ContentType, contentId: string): Promise<void> {
+  /**
+   * The content a schedule points at, looked up by id AND organization. ContentSchedule.contentId
+   * has no foreign key, so this is the only thing tying a schedule to its tenant's content.
+   */
+  private contentWhere(organizationId: string, contentId: string) {
+    return { id: contentId, organizationId, deletedAt: null };
+  }
+
+  private async assertOwnedContent(
+    organizationId: string,
+    contentType: ContentType,
+    contentId: string
+  ): Promise<void> {
+    const where = this.contentWhere(organizationId, contentId);
+    const select = { id: true };
+    let owned: { id: string } | null = null;
+
     switch (contentType) {
       case 'PAGE':
-        await prisma.page.update({
-          where: { id: contentId },
-          data: { status: 'PUBLISHED', publishedAt: new Date() },
-        });
+        owned = await prisma.page.findFirst({ where, select });
         break;
       case 'POST':
-        await prisma.post.update({
-          where: { id: contentId },
-          data: { status: 'PUBLISHED', publishedAt: new Date() },
-        });
+        owned = await prisma.post.findFirst({ where, select });
         break;
       case 'COLLECTION_ITEM':
-        await prisma.collectionItem.update({
-          where: { id: contentId },
-          data: { status: 'PUBLISHED', publishedAt: new Date() },
-        });
+        owned = await prisma.collectionItem.findFirst({ where, select });
         break;
+    }
+
+    if (!owned) {
+      throw ApiError.notFound(fromContentType(contentType), contentId);
     }
   }
 
-  private async unpublishContent(contentType: ContentType, contentId: string): Promise<void> {
+  private async setContentStatus(
+    organizationId: string,
+    contentType: ContentType,
+    contentId: string,
+    data: { status: 'PUBLISHED'; publishedAt: Date } | { status: 'DRAFT' }
+  ): Promise<void> {
+    const where = this.contentWhere(organizationId, contentId);
+    let result: { count: number };
+
     switch (contentType) {
       case 'PAGE':
-        await prisma.page.update({
-          where: { id: contentId },
-          data: { status: 'DRAFT' },
-        });
+        result = await prisma.page.updateMany({ where, data });
         break;
       case 'POST':
-        await prisma.post.update({
-          where: { id: contentId },
-          data: { status: 'DRAFT' },
-        });
+        result = await prisma.post.updateMany({ where, data });
         break;
       case 'COLLECTION_ITEM':
-        await prisma.collectionItem.update({
-          where: { id: contentId },
-          data: { status: 'DRAFT' },
-        });
+        result = await prisma.collectionItem.updateMany({ where, data });
         break;
+      default:
+        result = { count: 0 };
     }
+
+    if (result.count === 0) {
+      throw new ScheduledContentMissingError();
+    }
+  }
+
+  private async publishContent(organizationId: string, contentType: ContentType, contentId: string): Promise<void> {
+    await this.setContentStatus(organizationId, contentType, contentId, { status: 'PUBLISHED', publishedAt: new Date() });
+  }
+
+  private async unpublishContent(organizationId: string, contentType: ContentType, contentId: string): Promise<void> {
+    await this.setContentStatus(organizationId, contentType, contentId, { status: 'DRAFT' });
   }
 
   private async getContentTitle(
+    organizationId: string,
     contentType: ContentType,
     contentId: string
   ): Promise<string> {
+    // Scoped by organization: a schedule row must never surface another tenant's title
+    const where = { id: contentId, organizationId };
+    const include = { versions: { orderBy: { createdAt: 'desc' as const }, take: 1 } };
+
     switch (contentType) {
       case 'PAGE': {
-        const page = await prisma.page.findUnique({
-          where: { id: contentId },
-          include: {
-            versions: {
-              orderBy: { createdAt: 'desc' },
-              take: 1,
-            },
-          },
-        });
+        const page = await prisma.page.findFirst({ where, include });
         return page?.versions[0]?.title || page?.slug || 'Untitled';
       }
       case 'POST': {
-        const post = await prisma.post.findUnique({
-          where: { id: contentId },
-          include: {
-            versions: {
-              orderBy: { createdAt: 'desc' },
-              take: 1,
-            },
-          },
-        });
+        const post = await prisma.post.findFirst({ where, include });
         return post?.versions[0]?.title || post?.slug || 'Untitled';
       }
       case 'COLLECTION_ITEM': {
-        const item = await prisma.collectionItem.findUnique({
-          where: { id: contentId },
-          include: {
-            versions: {
-              orderBy: { createdAt: 'desc' },
-              take: 1,
-            },
-          },
-        });
-        const fields = item?.versions[0]?.fields as Record<string, unknown> | null;
-        return (fields?.title as string) || (fields?.name as string) || `Item ${item?.numericId}`;
+        const item = await prisma.collectionItem.findFirst({ where, include });
+        if (!item) return 'Untitled';
+        const fields = item.versions[0]?.fields as Record<string, unknown> | null;
+        return (fields?.title as string) || (fields?.name as string) || `Item ${item.numericId}`;
       }
     }
   }
 
   private validateScheduleInput(scheduleType: ScheduleType, input: CreateScheduleInput): void {
+    // An unknown zone would throw every time the schedule is evaluated
+    if (input.timezone && !isValidTimeZone(input.timezone)) {
+      throw ApiError.badRequest('timezone must be an IANA time zone, for example Europe/London');
+    }
+
     switch (scheduleType) {
       case 'ONE_TIME':
         if (!input.publish_at) {

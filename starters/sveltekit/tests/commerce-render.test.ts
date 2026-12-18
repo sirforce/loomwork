@@ -98,7 +98,10 @@ describe('/api/commerce/* routes', () => {
     expect(ok.status).toBe(200);
     expect(ok.cache).toBe('no-store');
     expect(ok.body.quote.problems).toEqual([expect.objectContaining({ code: 'OUT_OF_STOCK', available: 2 })]);
-    expect(r.requests.find((x) => x.url.endsWith('/quote/'))!.headers['X-Forwarded-For']).toBe('203.0.113.9');
+    // Right-most XFF hop (default trusted proxy hops = 1); also send X-Loomwork-Visitor-IP.
+    const quoteHeaders = r.requests.find((x) => x.url.endsWith('/quote/'))!.headers;
+    expect(quoteHeaders['X-Forwarded-For']).toBe('10.0.0.1');
+    expect(quoteHeaders['X-Loomwork-Visitor-IP']).toBe('10.0.0.1');
     expect((await r.call('quote', 'not json')).status).toBe(400);
     expect((await r.call('quote', { lines: [{ sku: 'GC-50', quantity: 1 }], pad: 'x'.repeat(COMMERCE_BODY_LIMIT) })).status).toBe(400);
   });

@@ -118,9 +118,29 @@ public static partial class Endpoints
     private static bool SecretEquals(string a, string b) =>
         CryptographicOperations.FixedTimeEquals(SHA256.HashData(Encoding.UTF8.GetBytes(a)), SHA256.HashData(Encoding.UTF8.GetBytes(b)));
 
-    /// <summary>Only same-site paths, so the preview routes can't be used as open redirects.</summary>
-    public static string SafePath(string? path) =>
-        !string.IsNullOrEmpty(path) && path.StartsWith('/') && !path.StartsWith("//") && !path.StartsWith("/\\") ? path : "/";
+    /// <summary>
+    /// Only same-site paths, so the preview and consent routes can't be used as open redirects.
+    /// Rejects scheme-relative URLs, backslashes (browsers treat <c>/\evil</c> as <c>//evil</c>), and control
+    /// characters (tabs in particular). Mirrors <see cref="Microsoft.AspNetCore.Mvc.UrlHelperExtensions"/> /
+    /// <c>Url.IsLocalUrl</c>.
+    /// </summary>
+    public static string SafePath(string? path)
+    {
+        if (string.IsNullOrEmpty(path) || path[0] != '/') return "/";
+        if (path.Length > 1 && (path[1] is '/' or '\\')) return "/";
+        foreach (var c in path)
+        {
+            if (c is '\\' or '\0' or '\r' or '\n' or '\t' || char.IsControl(c)) return "/";
+        }
+        // "%5C" / "%09" decode to \ and tab; refuse percent-encoded backslash and C0 controls.
+        if (path.Contains("%5c", StringComparison.OrdinalIgnoreCase) ||
+            path.Contains("%5C", StringComparison.Ordinal) ||
+            EncodedControl().IsMatch(path))
+            return "/";
+        return path;
+    }
+
+    [GeneratedRegex(@"%0[0-9a-fA-F]", RegexOptions.None)] private static partial Regex EncodedControl();
 
     [GeneratedRegex(@"^[a-z0-9_-]+\.xml$")] private static partial Regex SitemapName();
 }

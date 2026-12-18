@@ -227,6 +227,22 @@ describe('update_draft', () => {
     const { call } = await connect({}, w);
     expect((await call('update_draft', { type: 'post', slug: 'hi' })).text).toMatch(/Nothing to change/);
   });
+
+  it('strips status and slug from fields so a draft cannot be published this way', async () => {
+    const { call, calls } = await connect(
+      {
+        'GET /v2/posts/hi/': json(200, { data: { slug: 'hi', status: 'draft' } }),
+        'PATCH /v2/posts/hi/': json(202, accepted),
+      },
+      w
+    );
+    await call('update_draft', {
+      type: 'post',
+      slug: 'hi',
+      fields: { summary: 'S', status: 'published', slug: 'hijacked' },
+    });
+    expect(calls.find((c) => c.method === 'PATCH')!.body).toEqual({ summary: 'S' });
+  });
 });
 
 describe('publish', () => {

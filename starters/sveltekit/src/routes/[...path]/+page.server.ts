@@ -29,7 +29,9 @@ export const load: PageServerLoad = async ({ url, locals, cookies }) => {
     error(502, 'The content API is not reachable');
   }
   locals.lang = result.chrome.locale;
-  if (result.view.kind === 'notfound') error(404, { message: result.chrome.t.notFound });
+  // Soft 404: keep the site chrome (nav, demo bar, badge). ContentView renders the not-found copy.
+  // Throwing error(404) would replace the page with a bare +error.svelte and drop the header.
+  if (result.view.kind === 'notfound') locals.httpStatus = 404;
   // each form returns here without JavaScript; a signed cookie holds that submit's result (hooks: never cached)
   const { forms } = await withNative(result.forms, url.pathname, settings().readToken, (name) => cookies.get(name));
   return { ...result, forms, query: Object.fromEntries(url.searchParams) };

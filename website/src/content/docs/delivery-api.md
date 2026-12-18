@@ -15,7 +15,9 @@ curl "$LOOMWORK_API_URL/v2/pages/*/home/" -H "Authorization: Bearer $LOOMWORK_RE
 curl "$LOOMWORK_API_URL/v2/pages/*/home/?auth_token=$LOOMWORK_READ_TOKEN"
 ```
 
-Query parameters end up in logs and browser history, so prefer the header. A missing or invalid key returns `401`; a read key on a write route returns `403`.
+Query parameters end up in logs and browser history, so prefer the header. Write keys must never be sent in the query string; the API rejects them there. A missing or invalid key returns `401`; a read key on a write route returns `403`.
+
+A read key may only `GET` the content model under `/v2/admin/page-types/` and `/v2/admin/collections/` (what the clients and the codegen CLI read). Every other `/v2/admin/*` route needs a write key.
 
 ## Endpoints
 
@@ -182,7 +184,7 @@ Field names map from `snake_case` JSON to PascalCase properties. Errors throw `L
 
 ## Writing content
 
-Writes need a write key and a JSON body, and return `202 Accepted`:
+Writes need a write key and a JSON body. They return `202 Accepted`. The write is applied before the response returns; there is no `job_id` to poll. Follow-up work such as webhook delivery still runs in the job worker after the response.
 
 ```bash
 curl -X POST "$LOOMWORK_API_URL/v2/pages/" \

@@ -144,6 +144,23 @@ describe('WebhooksService', () => {
         },
       });
     });
+
+    it('refuses non-http(s) and (in production) private destinations', async () => {
+      await expect(
+        service.create(orgId, { name: 'Bad', url: 'ftp://example.com/hook', events: ['page.published'] })
+      ).rejects.toThrow(/http and https/i);
+      expect(prisma.webhook.create).not.toHaveBeenCalled();
+
+      const prev = process.env.NODE_ENV;
+      process.env.NODE_ENV = 'production';
+      try {
+        await expect(
+          service.create(orgId, { name: 'Bad', url: 'http://127.0.0.1/hook', events: ['page.published'] })
+        ).rejects.toThrow(/not allowed/i);
+      } finally {
+        process.env.NODE_ENV = prev;
+      }
+    });
   });
 
   describe('update', () => {

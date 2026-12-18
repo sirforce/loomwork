@@ -25,4 +25,9 @@ export const variables = defineEnvVars({
   PLAUSIBLE_SRC: { schema: optional, description: 'Plausible script URL, for self-hosted Plausible' },
   GA4_MEASUREMENT_ID: { schema: optional, description: 'Google Analytics 4 measurement id (G-...). Loads after cookie consent' },
   GTM_CONTAINER_ID: { schema: optional, description: 'Google Tag Manager container id (GTM-...). Loads after cookie consent' },
+  LOOMWORK_ADMIN_ORIGIN: { schema: optional, description: 'Admin UI origin allowed to frame this site (CSP frame-ancestors)' },
+  LOOMWORK_TRUSTED_PROXY_HOPS: { schema: optional, description: 'How many reverse-proxy hops append X-Forwarded-For (default 1)' },
+  LOOMWORK_TRUST_CF_CONNECTING_IP: { schema: optional, description: '"true" to trust CF-Connecting-IP (default off)' },
+  LOOMWORK_REDIRECT_HOSTS: { schema: optional, description: 'Comma-separated hosts CMS redirects may target off-site' },
+  LOOMWORK_MEDIA_ORIGIN: { schema: optional, description: 'Public media origin for CSP connect-src / img-src' },
 });

@@ -2,6 +2,8 @@ import { describe, it, expect, beforeAll, afterAll, vi, beforeEach } from 'vites
 import request from 'supertest';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../../../src/app.js';
+import { resetEnvCache } from '../../../src/config/env.js';
+import { resetConfigCache } from '../../../src/config/index.js';
 import { hashPassword } from '../../../src/shared/auth/password.js';
 
 // Mock prisma
@@ -44,6 +46,7 @@ vi.mock('../../../src/shared/database/client.js', () => ({
 }));
 
 import { prisma } from '../../../src/shared/database/client.js';
+import { resetLoginAttempts } from '../../../src/modules/admin/auth.routes.js';
 
 describe('Admin Dashboard Routes', () => {
   let app: FastifyInstance;
@@ -51,6 +54,10 @@ describe('Admin Dashboard Routes', () => {
   let passwordHash: string;
 
   beforeAll(async () => {
+    process.env.LEGACY_ADMIN_AUTH = 'true';
+    process.env.JWT_SECRET = 'test-jwt-secret-not-a-known-default-value-32c';
+    resetEnvCache();
+    resetConfigCache();
     passwordHash = await hashPassword('adminpassword1234');
     app = await buildApp({ logger: false });
     await app.ready();
@@ -82,6 +89,7 @@ describe('Admin Dashboard Routes', () => {
 
   beforeEach(async () => {
     vi.clearAllMocks();
+    resetLoginAttempts();
     adminToken = await loginAsAdmin();
   });
 
@@ -180,7 +188,20 @@ describe('Admin Dashboard Routes', () => {
 
     describe('POST /v2/admin/users/invite', () => {
       it('invites a new user', async () => {
-        vi.mocked(prisma.user.findUnique).mockResolvedValueOnce(null);
+        // jwtAuth loads by id; invite looks up by email — keep both working
+        vi.mocked(prisma.user.findUnique).mockImplementation(async (args) => {
+          const where = (args as { where?: { id?: string; email?: string } })?.where;
+          if (where?.email) return null;
+          return {
+            id: 'user-1',
+            email: 'admin@example.com',
+            organizationId: 'org-1',
+            role: 'ADMIN',
+            isActive: true,
+            name: 'Admin User',
+            password: passwordHash,
+          } as never;
+        });
         vi.mocked(prisma.user.create).mockResolvedValue({
           id: 'user-new',
           email: 'newuser@example.com',
@@ -209,7 +230,19 @@ describe('Admin Dashboard Routes', () => {
       });
 
       it('rejects duplicate email', async () => {
-        vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({ id: 'existing' } as never);
+        vi.mocked(prisma.user.findUnique).mockImplementation(async (args) => {
+          const where = (args as { where?: { id?: string; email?: string } })?.where;
+          if (where?.email) return { id: 'existing' } as never;
+          return {
+            id: 'user-1',
+            email: 'admin@example.com',
+            organizationId: 'org-1',
+            role: 'ADMIN',
+            isActive: true,
+            name: 'Admin User',
+            password: passwordHash,
+          } as never;
+        });
 
         const response = await request(app.server)
           .post('/v2/admin/users/invite')

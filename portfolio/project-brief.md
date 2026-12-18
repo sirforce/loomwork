@@ -325,14 +325,31 @@ best current view of the demos.
   "Made by Brent Ferree" and links to https://brentferree.com/loomwork, so that page should link back to
   https://www.loomwork.link, the demos and the repository.
 
+### Update, 17 December (evening)
+
+- **Security review and fixes.** An independent review of the whole stack (run by a separate AI agent, briefed
+  as an outside researcher, a senior engineer weighing adoption, and an agency manager) checked the API, Admin,
+  forms pipeline, starters and live sites. Already fixed and deployed: pending invitation tokens no longer shown
+  to team members, the Admin's content proxy follows the role table, tenant checks on the key routes, a guard
+  that refuses an edit when another tab has switched environment, and patched `fast-jwt` and `fast-xml-parser`
+  (critical advisories). The forms pipeline held up: server-side validation, no cross-site scripting path from a
+  submission into the Admin, formula-safe spreadsheet export, and working spam controls. The remaining fixes are
+  being made now in a separate session; see section 12 before writing about them.
+- **Sample photos** that had come from another product's photo directory were replaced with CC0 or public-domain
+  photos (16 images across four demos), swapped in place on the live sites without re-importing their content.
+- **Shopping works end to end** on the Volta demo in payment-provider test mode (no real money).
+- **The Admin post editor bugs** listed in the last brief are fixed and deployed.
+- **Commits:** 514.
+
 ## 12. Not for the public page
 
-- **The Admin post-editor bugs** (new posts fail, drafts don't open, a deleted post's slug can't be reused)
-  are being fixed now. Don't feature post creation until that lands; the blogging video edits an existing post.
+- **Security findings not yet fixed must not be described publicly** (no route names, no attack steps, no list
+  of open issues) until the fixes are deployed. Writing that a review happened, what it praised, and what is
+  already fixed is fine. Brent's Loomwork session will say when the rest is live.
 - **Workflow, scheduling, preview links and bulk operations** exist in the API only (spec 051); don't show them
   as working.
-- **Demo checkout** stops at a notice until Brent adds payment-provider test keys; don't claim checkout works on
-  the demos.
+- **Demo checkout** works on Volta only, in test mode; the other stores still stop at a notice. Don't claim
+  every demo store takes payments.
 - **Demo visitor credentials** are shown on the website by design; don't copy them onto brentferree.com.
 - **Commit dates:** git shows only three distinct commit dates, so "days of work" can't be derived from history.
 - **Brent to decide or do:** whether to anonymise IPs in PostHog (cookieless tracking is now on in the project;

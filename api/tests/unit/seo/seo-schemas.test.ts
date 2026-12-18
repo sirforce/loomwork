@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { seoFieldsSchema, siteSettingsSchema, redirectInputSchema, mergeSeo } from '../../../src/modules/seo/seo.schemas.js';
+import { seoFieldsSchema, siteSettingsSchema, redirectInputSchema, redirectUpdateSchema, mergeSeo } from '../../../src/modules/seo/seo.schemas.js';
 
 describe('seoFieldsSchema', () => {
   it('accepts a full seo object', () => {
@@ -90,7 +90,14 @@ describe('redirectInputSchema', () => {
   it('accepts paths, wildcards and allowed statuses', () => {
     expect(redirectInputSchema.safeParse({ from: '/old', to: '/new' }).data).toMatchObject({ status: 301, is_active: true });
     expect(redirectInputSchema.safeParse({ from: '/blog/*', to: '/journal/*', status: 308 }).success).toBe(true);
+    expect(redirectInputSchema.safeParse({ from: '/a/*/b/*', to: '/x/*/y/*', status: 301 }).success).toBe(true);
     expect(redirectInputSchema.safeParse({ from: '/gone', to: '', status: 410 }).success).toBe(true);
+  });
+
+  it('refuses more than two wildcards and unsafe destinations', () => {
+    expect(redirectInputSchema.safeParse({ from: '/a*b*c*d', to: '/x' }).success).toBe(false);
+    expect(redirectInputSchema.safeParse({ from: '/old', to: 'javascript:alert(1)' }).success).toBe(false);
+    expect(redirectInputSchema.safeParse({ from: '/old', to: '//evil.example/' }).success).toBe(false);
   });
 
   it('rejects bad input', () => {
@@ -98,6 +105,17 @@ describe('redirectInputSchema', () => {
     expect(redirectInputSchema.safeParse({ from: '/old', to: '/new', status: 200 }).success).toBe(false);
     expect(redirectInputSchema.safeParse({ from: '/old', to: '/old' }).success).toBe(false);
     expect(redirectInputSchema.safeParse({ from: '/old', to: '' }).success).toBe(false);
+  });
+});
+
+describe('redirectUpdateSchema', () => {
+  it('applies the same destination checks as create', () => {
+    expect(redirectUpdateSchema.safeParse({ to: 'javascript:alert(1)' }).success).toBe(false);
+    expect(redirectUpdateSchema.safeParse({ to: '//evil.example/' }).success).toBe(false);
+    expect(redirectUpdateSchema.safeParse({ to: 'https://ok.example/x' }).success).toBe(true);
+    expect(redirectUpdateSchema.safeParse({ to: '/new' }).success).toBe(true);
+    expect(redirectUpdateSchema.safeParse({ from: '/a*b*c*d' }).success).toBe(false);
+    expect(redirectUpdateSchema.safeParse({ is_active: false }).success).toBe(true);
   });
 });
 

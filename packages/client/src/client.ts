@@ -180,7 +180,11 @@ export function createClient(options: ClientOptions) {
   };
 
   const visitorHeaders = (visitor?: VisitorOptions): Record<string, string> => ({
-    ...(visitor?.visitorIp && { 'X-Forwarded-For': visitor.visitorIp }),
+    // Prefer the dedicated header; keep X-Forwarded-For for older API versions.
+    ...(visitor?.visitorIp && {
+      'X-Loomwork-Visitor-IP': visitor.visitorIp,
+      'X-Forwarded-For': visitor.visitorIp,
+    }),
     ...(visitor?.visitorUserAgent && { 'X-Loomwork-Visitor-User-Agent': visitor.visitorUserAgent.slice(0, 500) }),
   });
 

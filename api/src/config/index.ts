@@ -1,7 +1,9 @@
 import { loadEnv, type Env } from './env.js';
+import { assertProductionSecrets } from './secrets.js';
 
 export * from './env.js';
 export * from './constants.js';
+export * from './secrets.js';
 
 export interface Config {
   env: Env;
@@ -44,9 +46,12 @@ export interface Config {
   jwt: {
     secret: string;
   };
+  legacyAdminAuth: boolean;
+  metricsToken: string | undefined;
 }
 
 let cachedConfig: Config | null = null;
+let secretsWarned = false;
 
 export function getConfig(): Config {
   if (cachedConfig) {
@@ -54,6 +59,18 @@ export function getConfig(): Config {
   }
 
   const env = loadEnv();
+
+  // Production: refuse known defaults unless ALLOW_INSECURE_DEFAULT_SECRETS=true.
+  // Tests (NODE_ENV=test) skip the guard so unit tests do not need the flag.
+  if (env.NODE_ENV === 'production') {
+    const { warnings } = assertProductionSecrets(process.env);
+    if (warnings.length && !secretsWarned) {
+      secretsWarned = true;
+      for (const warning of warnings) {
+        console.error(`[SECURITY] ALLOW_INSECURE_DEFAULT_SECRETS: ${warning}`);
+      }
+    }
+  }
 
   cachedConfig = {
     env,
@@ -96,6 +113,8 @@ export function getConfig(): Config {
     jwt: {
       secret: env.JWT_SECRET,
     },
+    legacyAdminAuth: env.LEGACY_ADMIN_AUTH,
+    metricsToken: env.METRICS_TOKEN,
   };
 
   return cachedConfig;

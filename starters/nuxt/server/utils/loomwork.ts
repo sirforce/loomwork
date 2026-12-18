@@ -20,6 +20,14 @@ export interface LoomworkSettings {
 }
 
 /** LOOMWORK_* and SITE_URL win; NUXT_LOOMWORK_* (runtimeConfig) also work. */
+/** Refuse placeholder secrets such as `change-me` so a copied .env.example cannot open preview or webhooks. */
+function secretOrEmpty(value: string | undefined): string {
+  const v = (value ?? '').trim();
+  if (!v) return '';
+  if (/change.?me/i.test(v) || v === 'secret' || v === 'changeme') return '';
+  return v;
+}
+
 export function loomworkSettings(): LoomworkSettings {
   const rc = useRuntimeConfig().loomwork as Partial<LoomworkSettings>;
   const env = process.env;
@@ -27,8 +35,8 @@ export function loomworkSettings(): LoomworkSettings {
     apiUrl: env.LOOMWORK_API_URL || rc.apiUrl || '',
     readToken: env.LOOMWORK_READ_TOKEN || rc.readToken || '',
     previewToken: env.LOOMWORK_PREVIEW_TOKEN || rc.previewToken || '',
-    previewSecret: env.LOOMWORK_PREVIEW_SECRET || rc.previewSecret || '',
-    webhookSecret: env.LOOMWORK_WEBHOOK_SECRET || rc.webhookSecret || '',
+    previewSecret: secretOrEmpty(env.LOOMWORK_PREVIEW_SECRET || rc.previewSecret),
+    webhookSecret: secretOrEmpty(env.LOOMWORK_WEBHOOK_SECRET || rc.webhookSecret),
     siteUrl: env.SITE_URL || rc.siteUrl || '',
   };
 }
@@ -107,7 +115,16 @@ export async function readCommerceBody(event: H3Event): Promise<unknown> {
 
 /** The commerce API with the server-held read key, forwarding the visitor's address and user agent. */
 export function commerceFor(event: H3Event): CommerceApi {
-  return useLoomwork().commerce(commerceForwardHeaders((name) => getRequestHeader(event, name)));
+  const connection = getRequestIP(event, { xForwardedFor: false }) ?? getRequestIP(event) ?? null;
+  return useLoomwork().commerce(
+    commerceForwardHeaders((name) => getRequestHeader(event, name), {
+      connection,
+      env: {
+        LOOMWORK_TRUSTED_PROXY_HOPS: process.env.LOOMWORK_TRUSTED_PROXY_HOPS,
+        LOOMWORK_TRUST_CF_CONNECTING_IP: process.env.LOOMWORK_TRUST_CF_CONNECTING_IP,
+      },
+    })
+  );
 }
 
 /** The URL checkout returns to: SITE_URL, or this request's origin when it isn't set. */

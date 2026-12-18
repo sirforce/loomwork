@@ -5,10 +5,29 @@ import {
   getTokenType,
   isValidTokenFormat,
   extractToken,
+  writeKeyInQuery,
   type TokenType,
 } from '../auth/token.js';
 import { ApiError } from '../errors/api-error.js';
 import '../audit/request-augment.js';
+
+/** How often lastUsedAt is written per token (ms). Reads must not cause a write each time. */
+const LAST_USED_THROTTLE_MS = 60_000;
+const lastUsedAtWritten = new Map<string, number>();
+
+/**
+ * True when the request asks for draft/preview content. Checked against the raw query
+ * string as well as coerced values so a missing route schema cannot hand drafts to a read key.
+ */
+export function wantsPreview(query: Record<string, unknown> | undefined): boolean {
+  if (!query) return false;
+  const preview = query.preview;
+  if (preview === true || preview === 1 || preview === '1' || preview === 'true') return true;
+  // Coerced strings such as "01", "1.0", "+1" that a naive === '1' would miss
+  if (typeof preview === 'string' && Number(preview) === 1) return true;
+  if (typeof preview === 'number' && preview === 1) return true;
+  return false;
+}
 
 /**
  * API token authentication middleware
@@ -24,6 +43,12 @@ export function apiAuth(requiredType?: TokenType): preHandlerHookHandler {
     const queryToken = (request.query as Record<string, unknown>).auth_token as
       | string
       | undefined;
+
+    if (writeKeyInQuery(queryToken) && !authHeader?.toLowerCase().startsWith('bearer ')) {
+      throw ApiError.unauthorized(
+        'Write keys must be sent in the Authorization header, not as ?auth_token='
+      );
+    }
 
     const token = extractToken(authHeader, queryToken);
 
@@ -44,8 +69,7 @@ export function apiAuth(requiredType?: TokenType): preHandlerHookHandler {
 
     // 4. Check if token type matches required type (WRITE can do READ operations)
     // Draft content is not public: read keys are published-only, preview needs a write key
-    const previewParam = (request.query as Record<string, unknown> | undefined)?.preview;
-    if (tokenType !== 'WRITE' && (previewParam === '1' || previewParam === 1 || previewParam === 'true')) {
+    if (tokenType !== 'WRITE' && wantsPreview(request.query as Record<string, unknown>)) {
       throw ApiError.forbidden('Preview requires a write key: read keys return published content only');
     }
 
@@ -75,12 +99,22 @@ export function apiAuth(requiredType?: TokenType): preHandlerHookHandler {
     request.apiTokenId = apiToken.id; // Audit actor (spec 056)
     request.apiTokenPrefix = apiToken.tokenPrefix ?? undefined;
 
-    // 8. Update lastUsedAt (fire and forget)
-    prisma.apiToken.update({
-      where: { id: apiToken.id },
-      data: { lastUsedAt: new Date() },
-    }).catch(() => {
-      // Ignore errors updating lastUsedAt
-    });
+    // 8. Update lastUsedAt at most once a minute per token (fire and forget)
+    const now = Date.now();
+    const last = lastUsedAtWritten.get(apiToken.id) ?? 0;
+    if (now - last >= LAST_USED_THROTTLE_MS) {
+      lastUsedAtWritten.set(apiToken.id, now);
+      prisma.apiToken.update({
+        where: { id: apiToken.id },
+        data: { lastUsedAt: new Date() },
+      }).catch(() => {
+        // Ignore errors updating lastUsedAt
+      });
+    }
   };
+}
+
+/** Clear the lastUsedAt throttle map (tests). */
+export function resetLastUsedAtThrottle(): void {
+  lastUsedAtWritten.clear();
 }

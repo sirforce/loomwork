@@ -8,7 +8,7 @@ import {
   HeadBucketCommand,
 } from '@aws-sdk/client-s3';
 import type { S3StorageConfig } from './config.js';
-import type { StorageDriver, StorageObjectInfo } from './types.js';
+import type { StorageDriver, StorageObjectInfo, StoragePutOptions } from './types.js';
 
 export class S3Driver implements StorageDriver {
   readonly name = 's3' as const;
@@ -34,9 +34,22 @@ export class S3Driver implements StorageDriver {
     }
   }
 
-  async put(key: string, body: Buffer, contentType: string): Promise<void> {
+  async put(key: string, body: Buffer, contentType: string, options?: StoragePutOptions): Promise<void> {
+    // S3 returns Content-Type and Content-Disposition on GET. CSP and X-Content-Type-Options go in
+    // object metadata (a CDN in front can promote them); Content-Disposition: attachment already
+    // stops SVG from running as a document on the media origin.
+    const metadata: Record<string, string> = {};
+    if (options?.contentSecurityPolicy) metadata['content-security-policy'] = options.contentSecurityPolicy;
+    if (options?.contentTypeOptions) metadata['x-content-type-options'] = options.contentTypeOptions;
     await this.client.send(
-      new PutObjectCommand({ Bucket: this.config.bucket, Key: key, Body: body, ContentType: contentType })
+      new PutObjectCommand({
+        Bucket: this.config.bucket,
+        Key: key,
+        Body: body,
+        ContentType: contentType,
+        ...(options?.contentDisposition && { ContentDisposition: options.contentDisposition }),
+        ...(Object.keys(metadata).length > 0 && { Metadata: metadata }),
+      })
     );
   }
 

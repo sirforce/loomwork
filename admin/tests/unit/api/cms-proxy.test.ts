@@ -5,7 +5,7 @@ vi.mock('../../../src/lib/demo-visitor', async (importOriginal) => ({
   ...((await importOriginal()) as object),
   isDemoVisitor: vi.fn(async () => false),
 }));
-vi.mock('../../../src/lib/permissions', () => ({ checkPermission: vi.fn(async () => ({ allowed: true, role: 'ADMIN' })) }));
+vi.mock('../../../src/lib/permissions', async (importOriginal) => ({ ...(await importOriginal() as object), checkPermission: vi.fn(async () => ({ allowed: true, role: 'ADMIN' })) }));
 vi.mock('next/headers', () => ({
   headers: vi.fn(async () => new Headers()),
 }));
@@ -17,7 +17,24 @@ vi.mock('../../../src/lib/auth', () => ({
 vi.mock('../../../src/lib/db', () => ({
   prisma: {
     session: {
-      findFirst: vi.fn(async () => ({ activeTenantId: 't-1', activeEnvironmentId: 'e-1' })),
+      findFirst: vi.fn(async () => ({ id: 's-1', activeTenantId: 't-1', activeEnvironmentId: 'e-1' })),
+      update: vi.fn(),
+      updateMany: vi.fn(),
+    },
+    environment: {
+      findUnique: vi.fn(async () => ({ id: 'e-1', tenantId: 't-1' })),
+      findMany: vi.fn(async () => [{ id: 'e-1', type: 'PRODUCTION', isDefault: true }]),
+    },
+    user: {
+      findUnique: vi.fn(async () => ({ isSuperAdmin: false })),
+    },
+    tenant: {
+      findUnique: vi.fn(async () => ({ id: 't-1' })),
+      findFirst: vi.fn(async () => ({ id: 't-1' })),
+    },
+    tenantMember: {
+      findUnique: vi.fn(async () => ({ id: 'm-1' })),
+      findFirst: vi.fn(async () => ({ tenantId: 't-1' })),
     },
   },
 }));
@@ -28,6 +45,7 @@ vi.mock('../../../src/lib/environment-keys', () => ({
     type === 'WRITE' ? 'cms_write_' + 'e'.repeat(32) : 'cms_read_' + 'e'.repeat(32)
   ),
 }));
+
 
 import { GET, POST, DELETE } from '../../../src/app/api/cms/[...path]/route';
 import { getProxyKey } from '../../../src/lib/environment-keys';
@@ -102,16 +120,18 @@ describe('CMS proxy route', () => {
     const req = new NextRequest('http://localhost:3801/api/cms/admin/webhooks');
     await GET(req, params(['admin', 'webhooks']));
 
-    const url = new URL(fetchMock.mock.calls[0][0]);
-    expect(url.searchParams.get('auth_token')).toMatch(/^cms_write_/);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(new Headers((init as RequestInit).headers).get('authorization')).toMatch(/^Bearer cms_write_/);
+    expect(new URL(url).searchParams.has('auth_token')).toBe(false);
   });
 
   it('uses the read key for ordinary content reads', async () => {
     const req = new NextRequest('http://localhost:3801/api/cms/posts/');
     await GET(req, params(['posts']));
 
-    const url = new URL(fetchMock.mock.calls[0][0]);
-    expect(url.searchParams.get('auth_token')).toMatch(/^cms_read_/);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(new Headers((init as RequestInit).headers).get('authorization')).toMatch(/^Bearer cms_read_/);
+    expect(new URL(url).searchParams.has('auth_token')).toBe(false);
   });
 
   it('passes through 204 No Content responses', async () => {
@@ -128,8 +148,8 @@ describe('CMS proxy route', () => {
     await GET(req, params(['posts']));
 
     expect(getProxyKey).toHaveBeenCalledWith('e-1', 'READ');
-    const url = new URL(fetchMock.mock.calls[0][0]);
-    expect(url.searchParams.get('auth_token')).toBe('cms_read_' + 'e'.repeat(32));
+    const init = fetchMock.mock.calls[0][1] as RequestInit;
+    expect(new Headers(init.headers).get('authorization')).toBe('Bearer cms_read_' + 'e'.repeat(32));
   });
 
   it('explains when the environment has no usable key', async () => {

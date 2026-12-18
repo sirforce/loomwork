@@ -75,4 +75,4 @@ An environment can have several locales (`en`, `fr`, `zh-CN` and so on), one of 
 
 Every page, post and collection item has a status, `draft` or `published`. Saving creates a version, and the version history lets you compare and restore earlier versions. Reads return published content unless you ask for drafts with `preview=1`.
 
-Writes return `202 Accepted`. Some follow-up work, such as webhook delivery, happens in the background job worker.
+Writes return `202 Accepted`. The content change is applied before that response returns; there is no `job_id`. Some follow-up work, such as webhook delivery, still happens in the background job worker.

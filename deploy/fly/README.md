@@ -11,13 +11,9 @@ Four Fly apps, connected over Fly's private network (6PN):
 
 Plus PostgreSQL, a Redis-compatible store and Tigris (S3-compatible) for media.
 
-> **Blocker: Redis over IPv6.** Fly's private network is IPv6-only, and the
-> API's Redis client (ioredis) resolves IPv4 only by default and the app does
-> not pass a `family` option yet. Until the app supports it (see
-> [../README.md#app-changes-that-would-help](../README.md#app-changes-that-would-help)),
-> use a Redis-compatible service reachable over IPv4 without TLS on a private
-> path, or run Loomwork on another target. Everything else below works with
-> IPv6 (PostgreSQL clients, Node's `fetch`, Caddy).
+> The API's Redis client resolves IPv4 and IPv6 (`family: 0`) and accepts
+> `rediss://` (TLS). A Fly or Upstash Redis on the private network works. Prefer
+> a TLS URL when the provider offers one.
 
 App names are global on Fly: if `loomwork-*` is taken, change `app = ...` in
 each file and the URLs that refer to the other apps.
@@ -34,8 +30,9 @@ for a in api worker admin gateway; do fly apps create loomwork-$a; done
 #   CONTENT_URL=postgresql://...@<host>/loomwork_content
 #   ADMIN_URL=postgresql://...@<host>/loomwork_admin
 
-# Redis-compatible store: `fly redis create` (Upstash; see the blocker above)
+# Redis-compatible store: `fly redis create` (Upstash) or any Redis reachable on 6PN
 #   REDIS_URL=redis://default:<password>@<host>:6379
+#   (or rediss://… when the provider offers TLS)
 
 # Media: Tigris, public bucket (prints AWS_* values)
 fly storage create --public -a loomwork-api

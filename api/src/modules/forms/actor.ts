@@ -7,11 +7,21 @@ export const PIPELINE_ACTOR = 'pipeline';
 export const RESPONDENT_ACTOR = 'respondent';
 export const SYSTEM_ACTOR = 'system';
 
-/** The Admin UI user (X-Loomwork-Actor, set by its proxy), else the API key's public prefix. */
+/** A plausible email (same bar as form actors from the Admin UI). */
+const ACTOR_EMAIL = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
+
+/**
+ * The Admin UI user (X-Loomwork-Actor, set by its proxy), else the API key's public prefix.
+ * The header is only accepted when it looks like an email, so a write key cannot label events as
+ * `pipeline`, `system` or `respondent` (api-auth-tenant L6).
+ */
 export function actorOf(request: FastifyRequest): string {
   const header = request.headers['x-loomwork-actor'];
   const value = Array.isArray(header) ? header[0] : header;
-  if (value && value.trim()) return value.replace(/[\r\n\t]/g, ' ').trim().slice(0, 200);
+  if (value && value.trim()) {
+    const cleaned = value.replace(/[\r\n\t]/g, ' ').trim().slice(0, 200);
+    if (ACTOR_EMAIL.test(cleaned) && !/[\x00-\x1f\x7f?&]/.test(cleaned)) return cleaned;
+  }
   const token = extractToken(request.headers.authorization, (request.query as Record<string, unknown> | undefined)?.auth_token as string | undefined);
   return token ? `api_key:${token.slice(0, 12)}` : 'api_key';
 }

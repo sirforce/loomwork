@@ -69,8 +69,11 @@ describe.each(FRAMEWORKS)('%s', (framework) => {
     const env = read('.env');
     expect(env).toContain('LOOMWORK_SAMPLE_SET=harbor-table');
     expect(env).toContain('LOOMWORK_PREVIEW_SECRET=test-secret');
-    expect(env).not.toContain('change-me');
+    // Comments may mention that "change-me" placeholders are refused; values must not be placeholders.
+    expect(env).not.toMatch(/^LOOMWORK_(?:PREVIEW|WEBHOOK)_SECRET=.*change-me/im);
     expect(read('.gitignore').split('\n')).toContain('.env');
+    // Secrets must not be world-readable (L8).
+    expect(statSync(join(dir, '.env')).mode & 0o777).toBe(0o600);
   });
 
   it('copies AGENTS.md when the starter has one', () => {

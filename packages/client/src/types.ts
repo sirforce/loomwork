@@ -515,7 +515,7 @@ export interface OrderStatusResult {
 
 /** Sites call commerce endpoints from their server: pass the shopper's IP so per-visitor rate limits apply. */
 export interface VisitorOptions {
-  /** The visitor's IP, sent as X-Forwarded-For (counts only on requests with a key). */
+  /** The visitor's IP, sent as X-Loomwork-Visitor-IP and X-Forwarded-For (counts only on requests with a key). */
   visitorIp?: string;
   /** The visitor's browser, sent as X-Loomwork-Visitor-User-Agent and stored with form entries (with a key only). */
   visitorUserAgent?: string;

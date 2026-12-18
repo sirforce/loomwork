@@ -28,18 +28,22 @@ export function blogPath(index: Pick<SiteIndex, 'postsBase'>, filter: BlogFilter
   return pageNumber > 1 ? `${base}/page/${pageNumber}` : base;
 }
 
-function isTranslated(index: SiteIndex, locale: string, path: string): boolean {
+/** True when this path has a translation in `locale` (or is the default locale). */
+export function isTranslated(index: SiteIndex, locale: string, path: string): boolean {
   return locale === index.defaultLocale || (index.localized[locale] ?? []).includes(path);
 }
 
-/** Resolve a request path (with an optional locale prefix) to a route, or null for a 404. */
+/**
+ * Resolve a request path (with an optional locale prefix) to a route, or null for a 404.
+ * Untranslated paths under a locale prefix still resolve: the page model falls back to the
+ * default-locale content so a visitor who chose French (or another locale) is not bounced
+ * to a dead end after one click.
+ */
 export function resolveRoute(index: SiteIndex, pathname: string): Route | null {
   const { locale, path } = splitLocale(pathname, index.locales, index.defaultLocale);
-  const isDefault = locale === index.defaultLocale;
 
   const page = index.pages.find((p) => p.path === path);
   if (page) {
-    if (!isTranslated(index, locale, path)) return null;
     const collection = index.collections.find((c) => c.basePath === path && c.hasDetail) ?? null;
     return { kind: 'page', locale, path, page, collection };
   }
@@ -52,10 +56,11 @@ export function resolveRoute(index: SiteIndex, pathname: string): Route | null {
     const n = pageNum(rest);
     if (n) return { kind: 'blog', locale, path, pageNumber: n, filter: null };
     if (rest.length === 1) {
-      return isTranslated(index, locale, path) ? { kind: 'post', locale, path, slug: rest[0]! } : null;
+      return { kind: 'post', locale, path, slug: rest[0]! };
     }
     const [type, slug, ...more] = rest;
-    if ((type === 'category' || type === 'tag' || type === 'author') && slug && isDefault) {
+    if ((type === 'category' || type === 'tag' || type === 'author') && slug) {
+      // Category/tag/author listings: available under every locale prefix (content falls back).
       const list = type === 'category' ? index.categories : type === 'tag' ? index.tags : index.authors;
       if (!list.some((t) => t.slug === slug)) return null;
       const pn = more.length ? pageNum(more) : 1;
@@ -68,10 +73,8 @@ export function resolveRoute(index: SiteIndex, pathname: string): Route | null {
   for (const collection of index.collections) {
     if (!collection.hasDetail) continue;
     const item = collection.items.find((i) => itemPath(i, index.baseUrl) === path);
-    if (item) return isTranslated(index, locale, path) ? { kind: 'item', locale, path, collection, item } : null;
+    if (item) return { kind: 'item', locale, path, collection, item };
   }
-
-  if (!isDefault) return null;
 
   const listed = index.collections.find((c) => c.basePath === path);
   if (listed) return { kind: 'collection', locale, path, collection: listed };
@@ -160,8 +163,8 @@ export function languageLinks(index: SiteIndex, route: Pick<Route, 'locale' | 'p
   const listing = route.kind === 'blog' && route.path === index.postsBase;
   for (const locale of index.locales) {
     if (hrefs.has(locale)) continue;
-    const available = locale === def || listing || (index.localized[locale] ?? []).includes(route.path);
-    if (available) hrefs.set(locale, localizePath(route.path, locale, def));
+    // Always keep the visitor in their chosen locale: untranslated pages fall back in resolveRoute.
+    hrefs.set(locale, localizePath(route.path, locale, def));
   }
   return index.locales
     .filter((l) => hrefs.has(l))

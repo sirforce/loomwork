@@ -18,7 +18,8 @@ vi.mock('../../../src/config/env.js', async (importOriginal) => {
       LOG_LEVEL: 'error',
       DATABASE_URL: 'postgresql://test:test@localhost:5432/test',
       REDIS_URL: 'redis://localhost:6379',
-      JWT_SECRET: 'test-secret-key-that-is-32-characters-long',
+      JWT_SECRET: 'test-jwt-secret-not-a-known-default-value-32c',
+      LEGACY_ADMIN_AUTH: true,
       CORS_ORIGINS: ['http://localhost:3801'],
       RATE_LIMIT_MAX: 1000,
       RATE_LIMIT_WINDOW_MS: 60000,
@@ -199,8 +200,27 @@ describe('audit capture hook (spec 056)', () => {
     });
 
     it('has no stale mappings for routes that no longer exist', () => {
+      // JWT-only admin routes register only when LEGACY_ADMIN_AUTH=true; workflow/bulk/preview
+      // stay unregistered until spec 051. Their map entries remain so denials and a future
+      // re-enable stay audited.
+      const gated = new Set([
+        'POST /v2/admin/auth/login',
+        'POST /v2/admin/auth/logout',
+        'POST /v2/admin/auth/password',
+        'POST /v2/admin/users/invite',
+        'PATCH /v2/admin/users/:id',
+        'DELETE /v2/admin/users/:id',
+        'POST /v2/admin/tokens',
+        'DELETE /v2/admin/tokens/:id',
+        'PATCH /v2/admin/organization',
+        'POST /v2/admin/locales',
+        'PATCH /v2/admin/locales/default',
+        'POST /v2/admin/authors',
+        'PATCH /v2/admin/authors/:id',
+        'DELETE /v2/admin/authors/:id',
+      ]);
       const existing = new Set(app.auditRouteTable.map((r) => `${r.method} ${r.url}`));
-      expect(Object.keys(AUDIT_ROUTES).filter((key) => !existing.has(key))).toEqual([]);
+      expect(Object.keys(AUDIT_ROUTES).filter((key) => !existing.has(key) && !gated.has(key))).toEqual([]);
     });
   });
 });

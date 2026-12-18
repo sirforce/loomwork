@@ -6,11 +6,13 @@
  * email, HTTP, time and round-robin state come in through `PipelineDeps`, so the same code runs requests, the
  * queue worker and dry runs.
  */
-import { evaluate, validateCondition, type Condition, type FormDefinition } from '@loomwork/forms';
+import { evaluate, isValidEmail, validateCondition, type Condition, type FormDefinition } from '@loomwork/forms';
 import { randomUUID } from 'node:crypto';
 import { generateSignature } from '../webhooks/signature.js';
 import { actorInfo, PIPELINE_ACTOR } from './actor.js';
 import { renderText } from './merge.js';
+import { renderAutoreplyBody, renderAutoreplySubject } from './autoreply.js';
+import { assertAutoreplyRecipient } from './autoreply-limit.js';
 import type { FormSettings } from './settings.js';
 
 export const STEP_TYPES = ['notify', 'autoreply', 'webhook', 'assign', 'update', 'branch', 'review', 'delay', 'end'] as const;
@@ -129,7 +131,7 @@ export interface RunResult {
 // =============================================================================
 
 const ID = /^[a-z0-9][a-z0-9_-]{0,39}$/i;
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const EMAIL = { test: (s: string) => isValidEmail(s) };
 const MERGE = /^\{[a-z_][a-z0-9_.]*\}$/i;
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : v === undefined || v === null ? [] : [v]);
 const str = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined);
@@ -423,10 +425,12 @@ export async function executePipeline(
       }
       case 'autoreply': {
         const to = item.answers[String(c.email_field)];
+        const recipients = typeof to === 'string' && EMAIL.test(to) ? [to] : [];
+        for (const r of recipients) assertAutoreplyRecipient(r);
         return email(s, {
-          to: typeof to === 'string' && EMAIL.test(to) ? [to] : [],
-          subject: renderText(str(c.subject) ?? 'Thank you', def, data(), true).slice(0, 250),
-          text: renderText(str(c.body) ?? 'Thank you. We received your response.', def, data()),
+          to: recipients,
+          subject: renderAutoreplySubject(str(c.subject) ?? 'Thank you', def, data()),
+          text: renderAutoreplyBody(str(c.body) ?? 'Thank you. We received your response.', def, data()),
         });
       }
       case 'webhook':

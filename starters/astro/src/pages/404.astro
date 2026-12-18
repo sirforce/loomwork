@@ -1,20 +1,41 @@
 ---
+/**
+ * Custom 404 with the site chrome (demo bar, header, footer, SAMPLE SITE badge) and a link home.
+ * Built at build time from the published index when the API is reachable.
+ */
 export const prerender = true;
-import '@/styles/globals.css';
+import Base from '@/layouts/Base.astro';
+import { getIndex, demo, demoLinks } from '@/lib/cms';
+import { siteChrome, siteSeo } from '@/lib/loomwork/site-pages';
+import { listingSeo } from '@/lib/loomwork/seo';
+import type { Chrome } from '@/lib/loomwork/page-model';
+import type { ResolvedSeo } from '@/lib/loomwork/seo';
+
+let chrome: Chrome = {
+  name: 'Home',
+  logo: null,
+  summary: null,
+  homeHref: '/',
+  nav: [],
+  collections: [],
+  languages: [],
+  locale: 'en',
+  path: '/',
+  ...(demo && { demo: true, moreDemos: demoLinks }),
+};
+let seo: ResolvedSeo = listingSeo({}, { title: 'Page not found', path: '/', locale: 'en', noindex: true });
+try {
+  const index = await getIndex(false);
+  chrome = siteChrome(index, '/', demo, demoLinks);
+  seo = siteSeo(index, { title: 'Page not found', path: '/', demo, noindex: true });
+} catch {
+  /* API unreachable at build time */
+}
 ---
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="robots" content="noindex" />
-    <title>Page not found</title>
-  </head>
-  <body>
-    <main id="main" class="container section not-found">
-      <h1>Page not found</h1>
-      <p>The page you’re looking for doesn’t exist or has moved.</p>
-      <p><a class="button button--primary" href="/">Go to the home page</a></p>
-    </main>
-  </body>
-</html>
+<Base seo={seo} chrome={chrome}>
+  <div class="container section not-found">
+    <h1>Page not found</h1>
+    <p>The page you’re looking for doesn’t exist or has moved.</p>
+    <p><a class="button button--primary" href={chrome.homeHref}>Go to the home page</a></p>
+  </div>
+</Base>

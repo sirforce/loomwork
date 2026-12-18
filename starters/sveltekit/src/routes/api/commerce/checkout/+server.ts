@@ -6,4 +6,8 @@
 import { commerce } from '#lib/server/loomwork';
 import type { RequestHandler } from './$types';
 
-export const POST: RequestHandler = ({ request, url }) => commerce('checkout', request, url.origin);
+export const POST: RequestHandler = ({ request, url, getClientAddress }) => {
+  let connection: string | null = null;
+  try { connection = getClientAddress(); } catch { /* adapter without address */ }
+  return commerce('checkout', request, url.origin, connection);
+};

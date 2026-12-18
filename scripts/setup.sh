@@ -57,13 +57,14 @@ else
     echo "  admin/.env.local already exists (skipped)"
 fi
 
-# Generate BetterAuth secret if not set
+# Generate BetterAuth secret if not set (hex: safe in sed replacements; base64 often contains /)
 if grep -q "your-secret-key-here-generate-with-openssl" admin/.env.local 2>/dev/null; then
-    SECRET=$(openssl rand -base64 32)
+    SECRET=$(openssl rand -hex 32)
+    PLACEHOLDER='your-secret-key-here-generate-with-openssl'
     if [[ "$OSTYPE" == "darwin"* ]]; then
-        sed -i '' "s/your-secret-key-here-generate-with-openssl/$SECRET/" admin/.env.local
+        sed -i '' "s|${PLACEHOLDER}|${SECRET}|" admin/.env.local
     else
-        sed -i "s/your-secret-key-here-generate-with-openssl/$SECRET/" admin/.env.local
+        sed -i "s|${PLACEHOLDER}|${SECRET}|" admin/.env.local
     fi
     echo "  Generated BetterAuth secret"
 fi
@@ -122,9 +123,9 @@ echo ""
 echo "Next steps:"
 echo ""
 echo "  1. Configure credentials in api/.env.local and admin/.env.local:"
-echo "     - Cloudinary (for media uploads)"
+echo "     - Media storage (Azure Blob or S3-compatible; Azurite is fine locally)"
 echo "     - Google OAuth (optional, for social login)"
-echo "     - Resend (for emails)"
+echo "     - Resend (for emails: password reset, verification, invitations)"
 echo ""
 echo "  2. Create a super admin:"
 echo "     pnpm --filter admin admin:create"

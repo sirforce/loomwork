@@ -11,6 +11,7 @@
  *
  * Framework-neutral and free of DOM and Node APIs; identical in all four JavaScript starters.
  */
+import { visitorForwardHeaders, type VisitorIpOptions } from './visitor-ip';
 
 // =============================================================================
 // Public API types (the fixed contract)
@@ -724,14 +725,16 @@ export async function handleOrderStatus(api: Pick<CommerceApi, 'orderStatus'>, o
   }
 }
 
-/** Headers that let the API see the visitor (rate limits) when it trusts the site as a proxy. */
-export function commerceForwardHeaders(get: (name: string) => string | null | undefined): Record<string, string> {
-  const out: Record<string, string> = {};
-  const ip = (get('cf-connecting-ip') ?? get('x-forwarded-for')?.split(',')[0] ?? get('x-real-ip') ?? '').trim();
-  if (ip && /^[0-9a-f:.]{3,45}$/i.test(ip)) out['X-Forwarded-For'] = ip;
-  const ua = get('user-agent');
-  if (ua) out['User-Agent'] = ua.slice(0, 500);
-  return out;
+/** Headers that let the API see the visitor (rate limits). See visitor-ip.ts. */
+export function commerceForwardHeaders(
+  get: (name: string) => string | null | undefined,
+  opts: Omit<VisitorIpOptions, 'get'> = {}
+): Record<string, string> {
+  return visitorForwardHeaders({
+    get,
+    ...opts,
+    env: opts.env ?? (typeof process !== 'undefined' ? (process.env as VisitorIpOptions['env']) : undefined),
+  });
 }
 
 // =============================================================================

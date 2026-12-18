@@ -18,6 +18,7 @@ locals {
     RATE_LIMIT_MAX = tostring(var.rate_limit_max)
     # Google's front end + the gateway: two hops before the API (client IPs)
     TRUST_PROXY        = "2"
+    LEGACY_ADMIN_AUTH  = "false"
     API_PUBLIC_URL     = local.api_public_url
     ADMIN_PUBLIC_URL   = local.admin_public_url
     COMMERCE_TEST_ONLY = tostring(var.commerce_test_only)
@@ -50,6 +51,7 @@ locals {
     CMS_API_URL         = local.run_url["api"]
     NEXT_PUBLIC_APP_URL = local.admin_public_url
     BETTER_AUTH_URL     = local.admin_public_url
+    ADMIN_SIGNUP        = "invite"
     EMAIL_PROVIDER      = "console"
     ENABLE_GOOGLE_AUTH  = var.google_client_id != "" ? "true" : "false"
   }, var.google_client_id != "" ? { GOOGLE_CLIENT_ID = var.google_client_id } : {})

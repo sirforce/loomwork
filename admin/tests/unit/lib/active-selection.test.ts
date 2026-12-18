@@ -1,11 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const prisma = vi.hoisted(() => ({
-  session: { findFirst: vi.fn(), updateMany: vi.fn(async () => ({ count: 1 })) },
+  session: { findFirst: vi.fn(), update: vi.fn(async () => ({})), updateMany: vi.fn(async () => ({ count: 1 })) },
   user: { findUnique: vi.fn() },
   tenant: { findUnique: vi.fn(), findFirst: vi.fn() },
   tenantMember: { findFirst: vi.fn(), findUnique: vi.fn() },
-  environment: { findFirst: vi.fn(), findMany: vi.fn() },
+  environment: { findFirst: vi.fn(), findUnique: vi.fn(), findMany: vi.fn() },
 }));
 vi.mock('../../../src/lib/db', () => ({ prisma }));
 
@@ -36,10 +36,18 @@ describe('ensureActiveSelection', () => {
     prisma.tenantMember.findUnique.mockResolvedValue({ id: 'm-1' });
   });
 
-  it('keeps a complete selection untouched', async () => {
+  it('keeps a complete selection untouched when the environment belongs to the tenant', async () => {
     prisma.session.findFirst.mockResolvedValue({ id: 's-1', activeTenantId: 't-1', activeEnvironmentId: 'e-1' });
+    prisma.environment.findUnique.mockResolvedValue({ id: 'e-1', tenantId: 't-1' });
     expect(await ensureActiveSelection('s-1', 'u-1')).toEqual({ tenantId: 't-1', environmentId: 'e-1' });
-    expect(prisma.session.updateMany).not.toHaveBeenCalled();
+    expect(prisma.session.update).not.toHaveBeenCalled();
+  });
+
+  it('re-selects when the session environment belongs to another tenant', async () => {
+    prisma.session.findFirst.mockResolvedValue({ id: 's-1', activeTenantId: 't-1', activeEnvironmentId: 'e-foreign' });
+    prisma.environment.findUnique.mockResolvedValue({ id: 'e-foreign', tenantId: 't-other' });
+    prisma.environment.findMany.mockResolvedValue([env('e-prod', 'PRODUCTION', true)]);
+    expect(await ensureActiveSelection('s-1', 'u-1')).toEqual({ tenantId: 't-1', environmentId: 'e-prod' });
   });
 
   it("selects the active tenant's default environment and persists it", async () => {
@@ -47,8 +55,8 @@ describe('ensureActiveSelection', () => {
     prisma.environment.findMany.mockResolvedValue([env('e-dev', 'DEVELOPMENT'), env('e-prod', 'PRODUCTION', true)]);
     expect(await ensureActiveSelection('s-1', 'u-1')).toEqual({ tenantId: 't-1', environmentId: 'e-prod' });
     expect(prisma.environment.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { tenantId: 't-1' } }));
-    expect(prisma.session.updateMany).toHaveBeenCalledWith({
-      where: { userId: 'u-1', activeEnvironmentId: null },
+    expect(prisma.session.update).toHaveBeenCalledWith({
+      where: { id: 's-1' },
       data: { activeTenantId: 't-1', activeEnvironmentId: 'e-prod' },
     });
   });
@@ -82,7 +90,7 @@ describe('ensureActiveSelection', () => {
     prisma.session.findFirst.mockResolvedValue({ id: 's-1', activeTenantId: null, activeEnvironmentId: null });
     prisma.tenantMember.findFirst.mockResolvedValue(null);
     expect(await ensureActiveSelection('s-1', 'u-1')).toBeNull();
-    expect(prisma.session.updateMany).not.toHaveBeenCalled();
+    expect(prisma.session.update).not.toHaveBeenCalled();
   });
 
   it('returns null when the tenant has no environments', async () => {

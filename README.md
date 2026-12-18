@@ -60,18 +60,25 @@ Compose reads an optional `.env` file in the repository root (see
 
 | Variable | Default | Purpose |
 |----------|---------|---------|
+| `BIND_ADDRESS` | `127.0.0.1` | Host side of every published port (API, Admin UI, databases, Valkey, Azurite). Ports published by Docker bypass host firewalls such as ufw |
 | `API_PORT`, `ADMIN_PORT` | 3800, 3801 | Host ports for the API and Admin UI |
 | `CONTENT_DB_PORT`, `ADMIN_DB_PORT`, `REDIS_PORT`, `AZURITE_BLOB_PORT` | 5480, 5481, 6380, 10000 | Host ports for the infrastructure |
 | `LOOMWORK_ADMIN_EMAIL` | `admin@loomwork.local` | First super admin |
 | `LOOMWORK_ADMIN_PASSWORD` | generated | Set your own (12+ characters) instead of a generated one |
 | `LOOMWORK_DEMO_TENANT` | `true` | `false` skips the Demo tenant |
 | `ADMIN_PUBLIC_URL` | `http://localhost:${ADMIN_PORT}` | URL the Admin UI is opened at (compiled into its image; rebuild after changing) |
+| `ADMIN_SIGNUP` | `invite` | `open` allows anyone who can reach the Admin UI to register |
 
-> **Local use only by default.** The compose file ships insecure, clearly
-> labelled default secrets so it works on a fresh clone. Before running it
-> anywhere others can reach, set `BETTER_AUTH_SECRET`, `PROVISIONING_SECRET`,
-> `KEY_ENCRYPTION_SECRET`, `JWT_SECRET` and the database passwords in `.env`
-> (generate each with `openssl rand -hex 32`).
+> **Local use only by default.** Published ports bind to `127.0.0.1`, and the
+> compose file ships insecure default secrets with
+> `ALLOW_INSECURE_DEFAULT_SECRETS=true` so a fresh clone starts (the apps log a
+> warning). Before running it anywhere others can reach, set
+> `BETTER_AUTH_SECRET`, `PROVISIONING_SECRET`, `KEY_ENCRYPTION_SECRET`,
+> `JWT_SECRET`, `COMMERCE_SECRET_KEY` and the database passwords in `.env`
+> (generate each with `openssl rand -hex 32`), set
+> `ALLOW_INSECURE_DEFAULT_SECRETS=false`, and only then consider
+> `BIND_ADDRESS=0.0.0.0`. Prefer a template under [`deploy/`](deploy/) for real
+> deployments. See [SECURITY.md](SECURITY.md).
 
 ## Local development without Docker for the apps
 

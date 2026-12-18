@@ -3,6 +3,7 @@
  * product page (gallery, variant picker, add to cart, related products, JSON-LD), and the cart and thanks pages
  * that `commerce-dom.ts` drives in the browser. Framework-neutral; identical in all four JavaScript starters.
  */
+import { sanitizeCmsHtml } from './sanitize';
 import {
   availabilityLabel,
   checkoutView,
@@ -152,7 +153,7 @@ export function productPageHtml(p: ProductDetail, opts: { url: string; locale?: 
     ? `<section class="product__related" aria-labelledby="related-heading"><h2 id="related-heading">You might also like</h2><ul class="shop-grid" role="list">${p.related.map((r) => productCardHtml(r, { locale, demo: opts.demo })).join('')}</ul></section>`
     : '';
   const ld = `<script type="application/ld+json">${jsonLdText(productJsonLd(p, { url: opts.url, brand: opts.brand, demo: opts.demo }))}</script>`;
-  return `<article class="product" data-lw-product><p class="breadcrumbs"><a href="${SHOP_PATH}">Shop</a>${p.category ? ` / <a href="${esc(listHref(p.category.slug, 1))}">${esc(p.category.title)}</a>` : ''}</p><div class="product__layout">${gallery}<div class="product__info"><h1>${esc(p.title)}</h1>${opts.demo ? `<p class="demo-notice">${DEMO_PRODUCT_NOTICE}</p>` : ''}${price}${p.summary ? `<p class="product__summary">${esc(p.summary)}</p>` : ''}${buy}<p><a href="${CART_PATH}">View cart <span data-lw-cart-count></span></a></p></div></div>${p.description ? `<div class="product__description prose">${p.description}</div>` : ''}${related}<script type="application/json" data-lw-product-data>${jsonLdText(productData(p))}</script>${ld}</article>`;
+  return `<article class="product" data-lw-product><p class="breadcrumbs"><a href="${SHOP_PATH}">Shop</a>${p.category ? ` / <a href="${esc(listHref(p.category.slug, 1))}">${esc(p.category.title)}</a>` : ''}</p><div class="product__layout">${gallery}<div class="product__info"><h1>${esc(p.title)}</h1>${opts.demo ? `<p class="demo-notice">${DEMO_PRODUCT_NOTICE}</p>` : ''}${price}${p.summary ? `<p class="product__summary">${esc(p.summary)}</p>` : ''}${buy}<p><a href="${CART_PATH}">View cart <span data-lw-cart-count></span></a></p></div></div>${p.description ? `<div class="product__description prose">${sanitizeCmsHtml(p.description)}</div>` : ''}${related}<script type="application/json" data-lw-product-data>${jsonLdText(productData(p))}</script>${ld}</article>`;
 }
 
 // --- the cart (rendered in the browser from localStorage and the quote) ----------------------------

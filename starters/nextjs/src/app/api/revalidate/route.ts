@@ -1,6 +1,8 @@
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { CACHE_TAG, getPublishedIndex } from '@/lib/cms';
 import { config } from '@/lib/config';
+import { isPlaceholderSecret } from '@/lib/loomwork/security';
+import { readBodyWithLimit } from '@/lib/loomwork/security';
 import { affectedPaths, verifyWebhook, type WebhookPayload } from '@/lib/loomwork/site';
 
 /**
@@ -9,7 +11,13 @@ import { affectedPaths, verifyWebhook, type WebhookPayload } from '@/lib/loomwor
  * (navigation and listings depend on any item), and revalidates the changed item's pages.
  */
 export async function POST(request: Request) {
-  const body = await request.text();
+  if (!config.webhookSecret || isPlaceholderSecret(config.webhookSecret)) {
+    return Response.json({ ok: false, error: 'Webhook secret not configured' }, { status: 503 });
+  }
+  const capped = await readBodyWithLimit(request, 256_000);
+  if ('tooLarge' in capped) return Response.json({ ok: false, error: 'Too large' }, { status: 413 });
+  if ('empty' in capped) return Response.json({ ok: false, error: 'Empty body' }, { status: 400 });
+  const body = capped.text;
   if (!verifyWebhook(body, request.headers, config.webhookSecret)) {
     return Response.json({ ok: false, error: 'Invalid signature' }, { status: 401 });
   }

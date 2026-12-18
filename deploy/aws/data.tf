@@ -70,10 +70,14 @@ locals {
 }
 
 # -----------------------------------------------------------------------------
-# ElastiCache (Valkey). The app's Redis client does not speak TLS yet, so
-# in-transit encryption and AUTH are off; the cache sits in private subnets and
-# only the tasks' security group can reach it.
+# ElastiCache (Valkey). TLS and AUTH on; private subnets only. The API speaks
+# rediss:// (see api/src/shared/redis/options.ts).
 # -----------------------------------------------------------------------------
+resource "random_password" "redis" {
+  length  = 40
+  special = false # used inside redis:// URLs
+}
+
 resource "aws_elasticache_subnet_group" "this" {
   name       = var.name
   subnet_ids = local.private_subnet_ids
@@ -92,11 +96,12 @@ resource "aws_elasticache_replication_group" "this" {
   security_group_ids = [aws_security_group.data.id]
 
   at_rest_encryption_enabled = true
-  transit_encryption_enabled = false
+  transit_encryption_enabled = true
+  auth_token                 = random_password.redis.result
   automatic_failover_enabled = false
   apply_immediately          = true
 }
 
 locals {
-  redis_url = "redis://${aws_elasticache_replication_group.this.primary_endpoint_address}:6379"
+  redis_url = "rediss://:${random_password.redis.result}@${aws_elasticache_replication_group.this.primary_endpoint_address}:6379"
 }

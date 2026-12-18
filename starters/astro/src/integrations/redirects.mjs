@@ -18,7 +18,9 @@ export function loomworkRedirects({ apiUrl, token }) {
       'astro:build:done': async ({ dir, logger }) => {
         if (!apiUrl || !token) return;
         try {
-          const res = await fetch(`${apiUrl.replace(/\/+$/, '')}/v2/seo/redirects/?auth_token=${encodeURIComponent(token)}`);
+          const res = await fetch(`${apiUrl.replace(/\/+$/, '')}/v2/seo/redirects/`, {
+            headers: { Authorization: `Bearer ${token}` },
+          });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           /** @type {{ data: Array<{ from: string, to: string, status: number }> }} */
           const { data } = await res.json();

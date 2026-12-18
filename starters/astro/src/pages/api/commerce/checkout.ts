@@ -10,5 +10,5 @@ import { commerceForwardHeaders, handleCheckout } from '@/lib/loomwork/commerce'
  */
 export const prerender = false;
 
-export const POST: APIRoute = async ({ request }) =>
-  respond(await handleCheckout(commerceClient(commerceForwardHeaders((k) => request.headers.get(k))), await readJson(request), { siteUrl, demo }));
+export const POST: APIRoute = async ({ request, clientAddress }) =>
+  respond(await handleCheckout(commerceClient(commerceForwardHeaders((k) => request.headers.get(k), { clientAddress })), await readJson(request), { siteUrl, demo }));

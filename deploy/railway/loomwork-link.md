@@ -246,17 +246,15 @@ the Admin UI build and provisioning talks to `https://api.loomwork.link`: in eac
 Custom Domain**, enter the host, then add the CNAME Railway shows to Cloudflare (see
 [step 6](#6-dns-and-cloudflare)). Redeploy `admin` whenever `NEXT_PUBLIC_APP_URL` changes.
 
-**Blocking internal routes.** This setup has no gateway in front of the API, so `/metrics` and `/v2/internal/*` are
-reachable on api.loomwork.link unless Cloudflare blocks them. `/v2/internal/*` refuses every request without the
-provisioning secret, but add a Cloudflare WAF custom rule anyway (Security → WAF → Custom rules, action **Block**):
+**Protecting `/metrics` and `/v2/internal/*`.** api.loomwork.link is a DNS-only CNAME to Railway (not behind
+Cloudflare), so a Cloudflare WAF rule cannot protect it. Use the application controls instead:
 
-```
-(http.host eq "api.loomwork.link" and starts_with(http.request.uri.path, "/metrics"))
-or (http.host eq "api.loomwork.link" and starts_with(http.request.uri.path, "/v2/internal/") and ip.src ne <your IP>)
-```
-
-The IP exception lets `pnpm showcase:provision` and `showcase:reset` reach the provisioning routes from your
-laptop. Without a fixed IP, leave the second clause out and keep the provisioning secret strong.
+- `/v2/internal/*` refuses every request that does not carry the shared `PROVISIONING_SECRET`. Keep that secret
+  strong and rotate it if it may have leaked. `pnpm showcase:provision` and `showcase:reset` from your laptop
+  need it; nothing public should.
+- Set `METRICS_TOKEN` (shared variable, `openssl rand -hex 32`) on `api` and `worker`. With a token set,
+  `/metrics` requires `Authorization: Bearer <token>`. With no token in production, `/metrics` returns 404.
+- Do **not** set `ALLOW_INSECURE_DEFAULT_SECRETS` on this deployment.
 
 ## 3. Bootstrap
 
@@ -350,21 +348,23 @@ provisioning; they start working once the site answers on its host.
 
 ## 6. DNS and Cloudflare
 
-Zone `loomwork.link`:
+Zone `loomwork.link`. **Only the apex is behind Cloudflare.** `api`, `cms`, `www`, the demo hosts and `media` are
+direct CNAMEs to Railway (or R2) with the orange cloud **off** (DNS only). A Cloudflare WAF or proxy rule cannot
+protect those hosts; the application settings in [step 2](#2-api-worker-and-admin-ui) and the variable reference
+do.
 
 | Record | Type | Target | Proxy |
 |--------|------|--------|-------|
-| `www` | CNAME | the target Railway shows for `website` (`*.up.railway.app`) | proxied |
-| `api` | CNAME | Railway target for `api` | proxied |
-| `cms` | CNAME | Railway target for `admin` | proxied |
-| `coffee`, `travel`, `restaurant`, `saas`, `agency`, `dj`, `launch` | CNAME | each site service's Railway target | proxied |
-| `media` | (created by R2's custom domain) | `loomwork-media` | proxied |
+| `www` | CNAME | the target Railway shows for `website` (`*.up.railway.app`) | DNS only |
+| `api` | CNAME | Railway target for `api` | DNS only |
+| `cms` | CNAME | Railway target for `admin` | DNS only |
+| `coffee`, `travel`, `restaurant`, `saas`, `agency`, `dj`, `launch` | CNAME | each site service's Railway target | DNS only |
+| `media` | (created by R2's custom domain) | `loomwork-media` | proxied (R2) |
 | `@` (apex) | A `192.0.2.1` (placeholder; the redirect rule answers) | | proxied |
 | `_railway-verify.*` | TXT | if Railway asks for domain verification | DNS only |
 
-- **SSL/TLS → Overview → Full (strict)**. Railway issues its own certificate per custom domain; if a host shows
-  error 526 right after adding it, wait for Railway to show the certificate as issued (switching that one record
-  to DNS only until then is fine), then turn the proxy back on.
+- **SSL/TLS**: Railway issues its own certificate per custom domain (DNS-only hosts). For the apex (proxied),
+  Cloudflare SSL/TLS → Overview → **Full (strict)** once Railway has a certificate on www.
 - **Apex redirect** (Rules → Redirect Rules → Create, "Redirect from root to WWW" template or by hand): when
   `http.host eq "loomwork.link"`, dynamic target `concat("https://www.loomwork.link", http.request.uri.path)`,
   status **301**, **preserve query string** on. `pnpm showcase:check` requests `http://loomwork.link/x?…` and accepts
@@ -372,9 +372,10 @@ Zone `loomwork.link`:
 - **Turnstile**: the existing widget's hostname list includes `loomwork.link` (Turnstile → widget → Hostnames), which
   covers its subdomains. Its site key goes to the sites (`TURNSTILE_SITE_KEY`) and its secret to the API
   (`TURNSTILE_SECRET_KEY`).
-- **WAF**: the rule from [step 2](#2-api-worker-and-admin-ui) blocking `/metrics` and `/v2/internal/*` on the API.
-- **Proxy hops**: with Cloudflare in front of Railway's edge the API sees two proxies, hence `TRUST_PROXY=2`. Check
-  after launch that the audit log shows visitors' addresses, not Cloudflare's or Railway's.
+- **Proxy hops**: the API sits behind Railway's edge only, so `TRUST_PROXY=1`. Site servers send
+  `X-Loomwork-Visitor-IP` from their own client-address API (or the right-most `X-Forwarded-For` after
+  `LOOMWORK_TRUSTED_PROXY_HOPS`, default `1`). Leave `LOOMWORK_TRUST_CF_CONNECTING_IP` unset (the demo hosts are
+  not behind Cloudflare). Check after launch that the audit log shows visitors' addresses, not Railway's.
 
 ## 7. Checks
 
@@ -471,7 +472,10 @@ reference variables.
 | `ADMIN_PUBLIC_URL` | `https://cms.loomwork.link` | |
 | `PREVIEW_BASE_URL` | `https://api.loomwork.link/preview` | |
 | `CORS_ORIGINS` | `https://cms.loomwork.link` | |
-| `TRUST_PROXY` | `2` (Cloudflare, then Railway's edge) | |
+| `TRUST_PROXY` | `1` (Railway's edge only; api is DNS-only, not behind Cloudflare) | |
+| `LEGACY_ADMIN_AUTH` | `false` | |
+| `METRICS_TOKEN` | generated (`openssl rand -hex 32`); `/metrics` needs `Authorization: Bearer <token>` | secret |
+| `OUTBOUND_ALLOWED_HOSTS` | leave empty while revalidation webhooks use the public `https://<host>/api/revalidate` URLs. If you point webhooks at private `*.railway.internal` hosts instead, set this to `.railway.internal` (or the specific service host names) **before** deploying the outbound guard | |
 | `STORAGE_DRIVER` | `s3` | |
 | `S3_ENDPOINT` | `https://<account-id>.r2.cloudflarestorage.com` | |
 | `S3_REGION` | `auto` | |
@@ -517,6 +521,7 @@ For `loomwork-release bootstrap` from the worker's shell, also the bootstrap var
 | `BETTER_AUTH_SECRET` | `${{shared.BETTER_AUTH_SECRET}}` | secret |
 | `PROVISIONING_SECRET` | `${{shared.PROVISIONING_SECRET}}` | secret |
 | `KEY_ENCRYPTION_SECRET` | `${{shared.KEY_ENCRYPTION_SECRET}}` | secret |
+| `ADMIN_SIGNUP` | `invite` (invitation-only; do not set `open` on the live site) | |
 | `ENABLE_GOOGLE_AUTH` | `true` once the client exists, else `false` | |
 | `GOOGLE_CLIENT_ID` | Google OAuth client (redirect URI `https://cms.loomwork.link/api/auth/callback/google`) | |
 | `GOOGLE_CLIENT_SECRET` | Google OAuth client | secret |
@@ -568,12 +573,55 @@ From `.showcase/railway-vars.env` (written by provisioning) unless a value is gi
 | `TURNSTILE_SITE_KEY` | Turnstile widget site key (public by design) | |
 | `POSTHOG_KEY` | PostHog project key (`phc_…`, public by design) | |
 | `POSTHOG_HOST` | `https://us.i.posthog.com` | |
+| `LOOMWORK_TRUSTED_PROXY_HOPS` | `1` (Railway's edge) | |
+| `LOOMWORK_TRUST_CF_CONNECTING_IP` | leave unset / `false` (demo hosts are not behind Cloudflare) | |
 
 The sites run posthog-js in its cookieless mode (`cookieless_mode: 'always'`). The PostHog project must have Settings → Web analytics → Cookieless tracking turned on, or PostHog drops the events.
 
 Per starter (see [starters.md](starters.md)): Next.js `LOOMWORK_MEDIA_ORIGINS`, `LOOMWORK_PRERENDER`; Astro
 `LOOMWORK_MEDIA_ORIGINS`, `LOOMWORK_CACHE_TTL`; ASP.NET Core `PORT=8080`. The Next.js and Astro Dockerfiles also
 read the API variables at build time (declared `ARG`s), so set them before the first build.
+
+## Deploying the security hardening release
+
+Do this before deploying the release that adds the startup secret guard, invite-only Admin sign-up, the outbound
+URL guard, `METRICS_TOKEN` and the visitor-IP header.
+
+### Before the deploy
+
+- [ ] Confirm every shared secret (`JWT_SECRET`, `PROVISIONING_SECRET`, `KEY_ENCRYPTION_SECRET`,
+      `BETTER_AUTH_SECRET`, `COMMERCE_SECRET_KEY`) is a real generated value, not a development default. Do **not**
+      set `ALLOW_INSECURE_DEFAULT_SECRETS`.
+- [ ] Set `METRICS_TOKEN` on `api` and `worker` (or accept that `/metrics` returns 404).
+- [ ] Set `ADMIN_SIGNUP=invite` on `admin` (the default once the release ships; set it explicitly so an old
+      service variable cannot leave sign-up open).
+- [ ] Leave `LEGACY_ADMIN_AUTH` unset or `false` on `api` and `worker`.
+- [ ] Leave `OUTBOUND_ALLOWED_HOSTS` empty while revalidation webhooks use the public site hosts. If any webhook
+      or media-from-URL call targets a private Railway host, set the narrowest allow list (for example
+      `.railway.internal`) first, or those deliveries will fail after the deploy.
+- [ ] Set `TRUST_PROXY=1` on `api` and `worker` (api is DNS-only to Railway).
+- [ ] On every site service, set `LOOMWORK_TRUSTED_PROXY_HOPS=1` and leave `LOOMWORK_TRUST_CF_CONNECTING_IP` off.
+- [ ] Have a working invite flow (Resend configured) or an existing super admin; new public sign-ups will stop.
+
+### What changes in behaviour
+
+- Admin UI sign-up becomes invitation-only.
+- Legacy `/v2/admin/auth/*` login and JWT acceptance stay off (and `POST /v2/admin/auth/register` is removed).
+- `/metrics` returns 404 without `METRICS_TOKEN`, or requires `Authorization: Bearer <token>` when it is set.
+- Workflow, bulk and preview-link API routes are unregistered until spec 051.
+- The API refuses webhook and media-from-URL requests to private addresses unless the host is listed in
+  `OUTBOUND_ALLOWED_HOSTS`.
+- Site servers send `X-Loomwork-Visitor-IP` on visitor-facing API calls; per-visitor form and commerce limits
+  prefer that header.
+
+### After the deploy
+
+- [ ] `curl -i https://api.loomwork.link/metrics` → 404 (or 401 without the bearer token when `METRICS_TOKEN` is set).
+- [ ] `curl -i https://api.loomwork.link/v2/internal/organizations/x` → 401 without the provisioning secret.
+- [ ] Sign-up page on cms.loomwork.link rejects an unsolicited registration; an invite still works.
+- [ ] Edit a page on a demo site (or run a content change that fires revalidation) and confirm the site updates.
+- [ ] Submit a contact form and a test checkout; confirm they are rate-limited per visitor and land in the Admin UI.
+- [ ] Audit log shows visitor IPs, not Railway's.
 
 ## Lighthouse
 

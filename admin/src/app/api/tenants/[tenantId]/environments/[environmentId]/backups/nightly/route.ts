@@ -19,7 +19,7 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
     if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const { tenantId, environmentId } = await params;
-    const denied = await backupAccessDenied(session.user.id, tenantId, ['OWNER'], 'Only tenant owners can access nightly backups');
+    const denied = await backupAccessDenied(session.user.id, tenantId, ['OWNER'], 'Only tenant owners can access nightly backups', environmentId);
     if (denied) return denied;
 
     const environment = await prisma.environment.findUnique({ where: { id: environmentId }, select: { tenantId: true } });

@@ -1,4 +1,5 @@
-import { getStorageDriver, type StorageDriver } from '../../shared/storage/index.js';
+import { getStorageDriver, type StorageDriver, type StoragePutOptions } from '../../shared/storage/index.js';
+import { objectHeadersFor } from './content-type.js';
 
 export interface StorageUploadResult {
   url: string;
@@ -33,7 +34,13 @@ export class StorageService {
 
   async upload(key: string, body: Buffer, contentType: string): Promise<StorageUploadResult> {
     const driver = await this.driver();
-    await driver.put(key, body, contentType);
+    const headers = objectHeadersFor(contentType);
+    const options: StoragePutOptions = {
+      ...(headers.contentDisposition && { contentDisposition: headers.contentDisposition }),
+      ...(headers.contentSecurityPolicy && { contentSecurityPolicy: headers.contentSecurityPolicy }),
+      ...(headers.contentTypeOptions && { contentTypeOptions: headers.contentTypeOptions }),
+    };
+    await driver.put(key, body, headers.contentType, Object.keys(options).length ? options : undefined);
     return { url: driver.publicUrl(key), key };
   }
 

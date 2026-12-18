@@ -9,9 +9,12 @@
 #     backups, which are stored in the database)
 #   - the Caddy data volume (TLS certificates and ACME account)
 #   - a copy of .env (the secrets; KEY_ENCRYPTION_SECRET is needed to read
-#     stored API keys after a restore)
+#     stored API keys after a restore). The copy is plaintext next to the dumps:
+#     protect BACKUP_DIR the same way you protect .env (mode 700; encrypt at rest
+#     if the disk is shared). Loomwork does not encrypt these files itself.
 # Media lives in your object storage; back that up with the provider's tools
 # (versioning / replication / rclone sync). Valkey only holds queued jobs.
+# CMS on-demand / nightly packages are content-only and separate from this script.
 #
 # Copy the result off the machine (rclone, restic, borg, provider snapshots).
 # Cron example (daily at 03:15):

@@ -25,6 +25,10 @@ export interface ContentCacheOptions {
   ttlMs: number;
   now?: () => number;
   log?: (message: string) => void;
+  /** Maximum stored entries (LRU). Default 500. Misses (null) use a short TTL and still count. */
+  maxEntries?: number;
+  /** How long to keep a null / miss under an attacker-chosen key. Default 30s. */
+  missTtlMs?: number;
 }
 
 interface Entry {
@@ -37,17 +41,38 @@ interface Entry {
 /** Shorten a value's lifetime once it is loaded: `(value, ttlMs) => ms`. */
 export type TtlCap<T> = (value: T, ttlMs: number) => number;
 
-export function createContentCache({ ttlMs, now = Date.now, log = (m) => console.warn(m) }: ContentCacheOptions) {
+const DEFAULT_MAX = 500;
+const DEFAULT_MISS_TTL = 30_000;
+
+export function createContentCache({
+  ttlMs,
+  now = Date.now,
+  log = (m) => console.warn(m),
+  maxEntries = DEFAULT_MAX,
+  missTtlMs = DEFAULT_MISS_TTL,
+}: ContentCacheOptions) {
   const entries = new Map<string, Entry>();
   const inflight = new Map<string, Promise<unknown>>();
   let generation = 0;
+
+  function touch(key: string, entry: Entry) {
+    entries.delete(key);
+    entries.set(key, entry);
+    while (entries.size > maxEntries) {
+      const oldest = entries.keys().next().value;
+      if (oldest === undefined) break;
+      entries.delete(oldest);
+    }
+  }
 
   async function load<T>(key: string, loader: () => Promise<T>, cap?: TtlCap<T>): Promise<T> {
     const gen = generation;
     try {
       const value = await loader();
+      const isMiss = value === null || value === undefined;
+      const ttl = isMiss ? Math.min(missTtlMs, ttlMs || missTtlMs) : cap ? cap(value, ttlMs) : undefined;
       // a load that started before invalidate() still counts as good, but stays stale
-      entries.set(key, { at: gen === generation ? now() : -Infinity, value, ...(cap && { ttl: cap(value, ttlMs) }) });
+      touch(key, { at: gen === generation ? now() : -Infinity, value, ...(ttl !== undefined && { ttl }) });
       return value;
     } catch (e) {
       const last = entries.get(key);
@@ -64,7 +89,10 @@ export function createContentCache({ ttlMs, now = Date.now, log = (m) => console
   return {
     get<T>(key: string, loader: () => Promise<T>, cap?: TtlCap<T>): Promise<T> {
       const hit = entries.get(key);
-      if (hit && ttlMs > 0 && now() - hit.at < (hit.ttl ?? ttlMs)) return Promise.resolve(hit.value as T);
+      if (hit && ttlMs > 0 && now() - hit.at < (hit.ttl ?? ttlMs)) {
+        touch(key, hit);
+        return Promise.resolve(hit.value as T);
+      }
       const running = inflight.get(key);
       if (running) return running as Promise<T>;
       const p = load(key, loader, cap);

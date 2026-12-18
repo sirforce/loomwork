@@ -136,8 +136,8 @@ export function Fields({ fields, compact = false, level = compact ? 4 : 2, bare 
         </dl>
       )}
       {long.map((f) => (
-        <section key={f.key} className={`field field--${f.kind}`} aria-label={f.kind === 'sections' ? f.label : undefined}>
-          {f.kind !== 'sections' && <H className="field__label">{f.label}</H>}
+        <section key={f.key} className={`field field--${f.kind}`} aria-label={f.kind === 'sections' ? f.label || undefined : undefined}>
+          {f.kind !== 'sections' && f.label ? <H className="field__label">{f.label}</H> : null}
           <FieldValue field={f} />
         </section>
       ))}

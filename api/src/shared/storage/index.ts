@@ -3,7 +3,7 @@ import type { StorageDriver } from './types.js';
 import { AzureBlobDriver } from './azure.driver.js';
 import { S3Driver } from './s3.driver.js';
 
-export type { StorageDriver, StorageObjectInfo } from './types.js';
+export type { StorageDriver, StorageObjectInfo, StoragePutOptions } from './types.js';
 export { resolveStorageConfig, type StorageConfig } from './config.js';
 
 let cached: StorageDriver | null | undefined;

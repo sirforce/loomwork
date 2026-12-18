@@ -204,6 +204,22 @@ describe('MediaService', () => {
         service.uploadFromUrl(orgId, 'https://example.com/file.exe', {})
       ).rejects.toThrow('File type not allowed');
     });
+
+    it('refuses a path-traversal folder', async () => {
+      await expect(
+        service.uploadFromUrl(orgId, 'https://example.com/a.png', { folder: '../other-org' })
+      ).rejects.toThrow(/Invalid folder/);
+    });
+  });
+
+  describe('uploadBuffer', () => {
+    it('refuses a path-traversal folder before storing', async () => {
+      await expect(
+        service.uploadBuffer(orgId, Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), 'a.png', {
+          folder: '../../x',
+        })
+      ).rejects.toThrow(/Invalid folder/);
+    });
   });
 
   describe('delete', () => {

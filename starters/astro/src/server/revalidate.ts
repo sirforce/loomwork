@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { LOOMWORK_BUILD_HOOK_URL, LOOMWORK_WEBHOOK_SECRET } from 'astro:env/server';
 import { clearCache, getIndex } from '@/lib/cms';
+import { isPlaceholderSecret, readBodyWithLimit } from '@/lib/loomwork/security';
 import { affectedPaths, verifyWebhook, type WebhookPayload } from '@/lib/loomwork/site';
 
 /**
@@ -10,7 +11,13 @@ import { affectedPaths, verifyWebhook, type WebhookPayload } from '@/lib/loomwor
  * alternative to pointing the webhook straight at an unauthenticated build hook.
  */
 export const POST: APIRoute = async ({ request }) => {
-  const body = await request.text();
+  if (!LOOMWORK_WEBHOOK_SECRET || isPlaceholderSecret(LOOMWORK_WEBHOOK_SECRET)) {
+    return Response.json({ ok: false, error: 'Webhook secret not configured' }, { status: 503 });
+  }
+  const capped = await readBodyWithLimit(request, 256_000);
+  if ('tooLarge' in capped) return Response.json({ ok: false, error: 'Too large' }, { status: 413 });
+  if ('empty' in capped) return Response.json({ ok: false, error: 'Empty body' }, { status: 400 });
+  const body = capped.text;
   if (!verifyWebhook(body, request.headers, LOOMWORK_WEBHOOK_SECRET)) {
     return Response.json({ ok: false, error: 'Invalid signature' }, { status: 401 });
   }

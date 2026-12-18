@@ -21,6 +21,7 @@ import { prisma } from '../../shared/database/client.js';
 import { getStorageDriver } from '../../shared/storage/index.js';
 import { ApiError } from '../../shared/errors/api-error.js';
 import { creditsFromPackage } from '../media/media-credits.js';
+import { prepareMediaBuffer, objectHeadersFor } from '../media/content-type.js';
 import { emitContentEvent } from '../webhooks/content-events.js';
 import { emptyCounts, type ImportReport, type LoomworkPackage, type PackageMedia } from './package.types.js';
 
@@ -32,7 +33,9 @@ type Tx = Prisma.TransactionClient;
  */
 export function replaceUrls<T>(value: T, urlMap: Map<string, string>): T {
   if (urlMap.size === 0) return value;
-  const keys = [...urlMap.keys()].sort((a, b) => b.length - a.length);
+  // Ignore empty or single-character keys: they would match almost every string
+  const keys = [...urlMap.keys()].filter((k) => k.length > 1).sort((a, b) => b.length - a.length);
+  if (keys.length === 0) return value;
   const pattern = new RegExp(keys.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g');
   const rewrite = (v: unknown): unknown => {
     if (typeof v === 'string') return v.replace(pattern, (m) => urlMap.get(m) ?? m);
@@ -133,6 +136,11 @@ export async function updateMediaFromPackage(
       continue;
     }
     const body = Buffer.from(m.data, 'base64');
+    const prepared = prepareMediaBuffer(m.filename, body);
+    if (!prepared.ok) {
+      throw ApiError.validationError({ package: [`Media "${m.filename}": ${prepared.error.message}`] });
+    }
+    const mimeType = prepared.value.mimeType;
     const hash = sha256(body);
     for (const row of matches) {
       let same = false;
@@ -143,8 +151,9 @@ export async function updateMediaFromPackage(
           same = false; // unreadable: upload the package's file
         }
       }
-      if (!same) plans.push({ row, m, body, replaceFile: true });
-      else if (detailsDiffer(row, m)) plans.push({ row, m, body, replaceFile: false });
+      const media = { ...m, mime_type: mimeType, size: body.length };
+      if (!same) plans.push({ row, m: media, body, replaceFile: true });
+      else if (detailsDiffer(row, media)) plans.push({ row, m: media, body, replaceFile: false });
       else report.skipped.media++;
     }
   }
@@ -158,7 +167,12 @@ export async function updateMediaFromPackage(
       const storageKey = `${organizationId}/imported/${randomUUID()}-${p.m.filename.replace(/[^\w.-]+/g, '_')}`;
       if (!dryRun) {
         await driver.ensureReady();
-        await driver.put(storageKey, p.body, p.m.mime_type);
+        const headers = objectHeadersFor(p.m.mime_type);
+        await driver.put(storageKey, p.body, p.m.mime_type, {
+          ...(headers.contentDisposition && { contentDisposition: headers.contentDisposition }),
+          ...(headers.contentSecurityPolicy && { contentSecurityPolicy: headers.contentSecurityPolicy }),
+          ...(headers.contentTypeOptions && { contentTypeOptions: headers.contentTypeOptions }),
+        });
       }
       up = { url: driver.publicUrl(storageKey), storageKey };
       uploads.set(p.m.filename, up);

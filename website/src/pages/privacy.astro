@@ -9,7 +9,8 @@ import { privacyDoc, type Run } from '../lib/loomwork/privacy';
 import { PAGES } from '../lib/pages';
 
 const p = PAGES.privacy;
-const doc = privacyDoc({ siteName: 'loomwork.link', demo: false, analytics: analyticsConfig(process.env), turnstile: !!siteConfig(process.env).turnstileSiteKey });
+const analytics = analyticsConfig(process.env);
+const doc = privacyDoc({ siteName: 'loomwork.link', demo: false, analytics, turnstile: !!siteConfig(process.env).turnstileSiteKey });
 const runs = (r: Run[]) => r;
 ---
 <Base title={p.title} description={p.description} trail={[{ name: 'Privacy', path: p.path }]}>
@@ -19,7 +20,7 @@ const runs = (r: Run[]) => r;
     <p class="lead">{runs(doc.intro).map((r) => (typeof r === 'string' ? r : <a href={r.href}>{r.text}</a>))}</p>
     {
       doc.sections.map((s) => (
-        <section>
+        <section id={/choices|cookie/i.test(s.heading) ? 'cookies' : undefined}>
           <h2>{s.heading}</h2>
           {s.paragraphs.map((para) => <p>{para.map((r) => (typeof r === 'string' ? r : <a href={r.href}>{r.text}</a>))}</p>)}
           {s.list && (

@@ -1,7 +1,10 @@
-version: '3.8'
-
 # Separate instance for ngrok/preview testing
 # Run alongside main docker-compose for parallel development
+#
+# For use on your own machine only. The ports are bound to BIND_ADDRESS (default 127.0.0.1): the passwords
+# are fixed development values, Valkey has no password and Azurite uses its public development key. A tunnel
+# such as ngrok runs on this machine and reaches the API through localhost, so nothing here needs to listen
+# on the network.
 
 services:
   postgres-content-preview:
@@ -9,7 +12,7 @@ services:
     container_name: cms-postgres-content-preview
     restart: unless-stopped
     ports:
-      - "${PREVIEW_CONTENT_DB_PORT:-5490}:5432"
+      - "${BIND_ADDRESS:-127.0.0.1}:${PREVIEW_CONTENT_DB_PORT:-5490}:5432"
     environment:
       POSTGRES_DB: cms_content_preview
       POSTGRES_USER: cms
@@ -27,7 +30,7 @@ services:
     container_name: cms-postgres-admin-preview
     restart: unless-stopped
     ports:
-      - "${PREVIEW_ADMIN_DB_PORT:-5491}:5432"
+      - "${BIND_ADDRESS:-127.0.0.1}:${PREVIEW_ADMIN_DB_PORT:-5491}:5432"
     environment:
       POSTGRES_DB: cms_admin_preview
       POSTGRES_USER: cms
@@ -45,7 +48,7 @@ services:
     container_name: cms-redis-preview
     restart: unless-stopped
     ports:
-      - "${PREVIEW_REDIS_PORT:-6390}:6379"
+      - "${BIND_ADDRESS:-127.0.0.1}:${PREVIEW_REDIS_PORT:-6390}:6379"
     volumes:
       - cms-valkey-preview-data:/data
     healthcheck:
@@ -56,12 +59,12 @@ services:
 
   azurite:
     # Azure Blob Storage emulator (MIT) for local media storage
-    image: mcr.microsoft.com/azure-storage/azurite:latest
+    image: mcr.microsoft.com/azure-storage/azurite:3.36.0
     container_name: cms-azurite-preview
     restart: unless-stopped
     command: azurite-blob --blobHost 0.0.0.0 --blobPort 10000 --location /data --loose --skipApiVersionCheck
     ports:
-      - "${AZURITE_BLOB_PORT:-10050}:10000"
+      - "${BIND_ADDRESS:-127.0.0.1}:${AZURITE_BLOB_PORT:-10050}:10000"
     volumes:
       - cms-azurite-preview-data:/data
 

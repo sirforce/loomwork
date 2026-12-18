@@ -59,7 +59,9 @@ export function isValidTokenFormat(token: string): boolean {
 }
 
 /**
- * Extract token from request - supports both header and query param
+ * Extract token from request - supports both header and query param.
+ * Write keys in the query string are refused (they land in proxy/CDN logs);
+ * use Authorization: Bearer for write keys. Read keys may stay in ?auth_token=.
  */
 export function extractToken(
   authHeader: string | undefined,
@@ -73,10 +75,18 @@ export function extractToken(
     }
   }
 
-  // Fall back to query param
+  // Fall back to query param for read keys only
   if (queryToken && typeof queryToken === 'string') {
+    if (queryToken.startsWith(TOKEN_PREFIX.WRITE)) {
+      return null; // Caller must send a write key in the Authorization header
+    }
     return queryToken;
   }
 
   return null;
+}
+
+/** True when the query string alone carried a write key (so we can return a clear 401). */
+export function writeKeyInQuery(queryToken: string | undefined): boolean {
+  return typeof queryToken === 'string' && queryToken.startsWith(TOKEN_PREFIX.WRITE);
 }

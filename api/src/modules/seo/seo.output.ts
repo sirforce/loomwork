@@ -327,26 +327,73 @@ export interface RedirectRule {
   status: number;
 }
 
+/** Paths longer than this are refused at lookup (and wildcards cannot be made to hang on them). */
+export const MAX_REDIRECT_PATH_LENGTH = 2048;
+/** At most this many `*` in a `from` pattern. Matching is linear in path length × segments. */
+export const MAX_REDIRECT_WILDCARDS = 2;
+
 export function normalizePath(path: string): string {
   const p = path.split('?')[0]!.split('#')[0]!;
   const withSlash = p.startsWith('/') ? p : `/${p}`;
   return withSlash.length > 1 ? withSlash.replace(/\/+$/, '') : withSlash;
 }
 
+/**
+ * Match a path against a `from` pattern with up to {@link MAX_REDIRECT_WILDCARDS} `*` wildcards.
+ * Linear in the length of the path: each `*` takes the shortest stretch that lets the rest match
+ * (standard non-backtracking wildcard match), so a pathological pattern cannot hang the event loop.
+ */
+export function matchWildcard(pattern: string, path: string): string[] | null {
+  const stars = (pattern.match(/\*/g) ?? []).length;
+  if (stars > MAX_REDIRECT_WILDCARDS) return null;
+  const parts = pattern.split('*');
+  if (parts.length === 1) return path === pattern ? [] : null;
+
+  // First literal must be a prefix; last literal (if any) must be a suffix
+  const head = parts[0]!;
+  const tail = parts[parts.length - 1]!;
+  if (!path.startsWith(head)) return null;
+  if (tail && !path.endsWith(tail)) return null;
+  if (head.length + (tail === head && parts.length === 2 ? 0 : tail.length) > path.length) return null;
+
+  const captures: string[] = [];
+  let cursor = head.length;
+  const end = path.length - tail.length;
+
+  for (let i = 1; i < parts.length - 1; i++) {
+    const lit = parts[i]!;
+    if (lit === '') {
+      // Adjacent wildcards: the earlier one takes nothing (shortest), the next continues
+      captures.push('');
+      continue;
+    }
+    const at = path.indexOf(lit, cursor);
+    if (at === -1 || at > end) return null;
+    captures.push(path.slice(cursor, at));
+    cursor = at + lit.length;
+  }
+  if (cursor > end) return null;
+  captures.push(path.slice(cursor, end));
+  return captures;
+}
+
 /** The redirect for a path: exact matches first, then the most specific wildcard. */
 export function matchRedirect(rules: RedirectRule[], path: string): { id: string; to: string; status: number } | null {
+  if (path.length > MAX_REDIRECT_PATH_LENGTH) return null;
   const target = normalizePath(path);
   const exact = rules.find((r) => !r.from.includes('*') && normalizePath(r.from) === target);
   if (exact) return { id: exact.id, to: exact.to, status: exact.status };
   const wildcards = rules
-    .filter((r) => r.from.includes('*'))
+    .filter((r) => {
+      const stars = (r.from.match(/\*/g) ?? []).length;
+      return stars >= 1 && stars <= MAX_REDIRECT_WILDCARDS;
+    })
     .sort((a, b) => b.from.indexOf('*') - a.from.indexOf('*') || b.from.length - a.from.length);
   for (const r of wildcards) {
-    const pattern = new RegExp(`^${r.from.split('*').map((s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('(.*)')}$`);
-    const m = pattern.exec(target) ?? pattern.exec(`${target}/`);
-    if (m) {
-      let i = 1;
-      const to = r.to.replace(/\*/g, () => m[i++] ?? '');
+    const captures = matchWildcard(r.from, target) ?? matchWildcard(r.from, `${target}/`);
+    if (captures) {
+      let i = 0;
+      const to = r.to.replace(/\*/g, () => captures[i++] ?? '');
       return { id: r.id, to, status: r.status };
     }
   }

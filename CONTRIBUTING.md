@@ -49,4 +49,6 @@ CI runs the same checks on every pull request.
 
 ## Reporting bugs and requesting features
 
-Use the issue templates. For security problems, don't open an issue: see [SECURITY.md](SECURITY.md).
+Use the issue templates. For security problems, don't open a public issue: email
+[info@loomwork.link](mailto:info@loomwork.link) with a subject that starts with `[security]`, or use GitHub
+private vulnerability reporting once it is enabled. See [SECURITY.md](SECURITY.md).

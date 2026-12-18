@@ -31,7 +31,16 @@ export interface ExpandOptions {
   locale: string;
   defaultLocale?: string | undefined;
   preview: boolean;
+  /**
+   * Max number of expanded reference nodes (page or collection item payloads) written into the
+   * response for this request. Further references are left as the original path / id. Default 200.
+   */
+  maxNodes?: number;
 }
+
+/** Default and hard ceiling for {@link ExpandOptions.maxNodes}. */
+export const DEFAULT_EXPAND_NODE_BUDGET = 200;
+export const MAX_EXPAND_NODE_BUDGET = 500;
 
 const PAGE_PATH = /^\/v2\/pages\/([^/]+)\/([^/]+)\/$/;
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -39,8 +48,14 @@ const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v =
 export class ReferenceExpander {
   private pageCache = new Map<string, Promise<{ data: Record<string, unknown>; schema: unknown } | null>>();
   private itemCache = new Map<string, Promise<{ data: Record<string, unknown>; schema: unknown } | null>>();
+  /** Distinct references already written into the output (dedupe across parallel array entries). */
+  private expanded = new Map<string, Record<string, unknown> | null>();
+  private nodesWritten = 0;
+  private readonly nodeBudget: number;
 
-  constructor(private opts: ExpandOptions) {}
+  constructor(private opts: ExpandOptions) {
+    this.nodeBudget = Math.min(Math.max(opts.maxNodes ?? DEFAULT_EXPAND_NODE_BUDGET, 1), MAX_EXPAND_NODE_BUDGET);
+  }
 
   /** Expand references in fields for the given number of levels (1 = none). */
   async expand(fields: Record<string, unknown>, schema: unknown, levels: number): Promise<Record<string, unknown>> {
@@ -48,6 +63,21 @@ export class ReferenceExpander {
     if (hops <= 0) return fields;
     const s = (schema ?? {}) as SchemaLike;
     return this.object(fields, s.fields ?? null, s, hops, new Set());
+  }
+
+  private takeNode(ref: string, built: Record<string, unknown> | null): Record<string, unknown> | null {
+    if (this.expanded.has(ref)) return this.expanded.get(ref) ?? null;
+    if (built === null) {
+      this.expanded.set(ref, null);
+      return null;
+    }
+    if (this.nodesWritten >= this.nodeBudget) {
+      // Over budget: leave the original reference in place (caller keeps the path / id)
+      return null;
+    }
+    this.nodesWritten += 1;
+    this.expanded.set(ref, built);
+    return built;
   }
 
   private async object(
@@ -107,26 +137,44 @@ export class ReferenceExpander {
 
   private async page(path: string, hops: number, seen: Set<string>): Promise<Record<string, unknown> | null> {
     if (seen.has(path)) return null; // cycle
+    // Same distinct reference already expanded in this request: reuse (no second budget hit)
+    if (this.expanded.has(path)) return this.expanded.get(path) ?? null;
+    if (this.nodesWritten >= this.nodeBudget) return null;
+
     const loaded = await this.loadPage(path);
-    if (!loaded) return null;
-    const result = { ...loaded.data };
+    if (!loaded) return this.takeNode(path, null);
+    const result: Record<string, unknown> = { ...loaded.data };
     if (hops > 1) {
       const s = (loaded.schema ?? {}) as SchemaLike;
-      result.fields = await this.object(result.fields as Record<string, unknown>, s.fields ?? null, s, hops - 1, new Set([...seen, path]));
+      result.fields = await this.object(
+        result.fields as Record<string, unknown>,
+        s.fields ?? null,
+        s,
+        hops - 1,
+        new Set([...seen, path])
+      );
     }
-    return result;
+    return this.takeNode(path, result);
   }
 
   private async item(collectionKey: string, id: number, hops: number, seen: Set<string>): Promise<Record<string, unknown> | null> {
     const ref = `${collectionKey}#${id}`;
     if (seen.has(ref)) return null;
+    if (this.expanded.has(ref)) return this.expanded.get(ref) ?? null;
+    if (this.nodesWritten >= this.nodeBudget) return null;
+
     const loaded = await this.loadItem(collectionKey, id);
-    if (!loaded) return null;
-    if (hops <= 1) return { ...loaded.data };
-    const s = (loaded.schema ?? {}) as SchemaLike;
-    const { meta, ...fields } = loaded.data;
-    const expanded = await this.object(fields, s.fields ?? null, s, hops - 1, new Set([...seen, ref]));
-    return { meta, ...expanded };
+    if (!loaded) return this.takeNode(ref, null);
+    let result: Record<string, unknown>;
+    if (hops <= 1) {
+      result = { ...loaded.data };
+    } else {
+      const s = (loaded.schema ?? {}) as SchemaLike;
+      const { meta, ...fields } = loaded.data;
+      const expanded = await this.object(fields, s.fields ?? null, s, hops - 1, new Set([...seen, ref]));
+      result = { meta, ...expanded };
+    }
+    return this.takeNode(ref, result);
   }
 
   private versionFilter() {

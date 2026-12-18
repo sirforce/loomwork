@@ -237,7 +237,8 @@ export function formatMediaDetail(media: Media): MediaDetail {
 }
 
 /**
- * Generate a unique storage key for a file
+ * Generate a unique storage key for a file.
+ * `folder` must already have been checked with `isValidFolder` (no `..` or absolute paths).
  */
 export function generateStorageKey(
   organizationId: string,

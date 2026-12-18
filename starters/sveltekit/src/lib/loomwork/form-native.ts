@@ -31,6 +31,7 @@ import {
   type FormVisitor,
   type FormsApi,
 } from './forms';
+import { sameOriginPath } from './url';
 
 /** What the form's page shows after a submit without JavaScript (also the state the script starts from). */
 export interface FormFlash {
@@ -215,7 +216,7 @@ export function nativeStateValue(form: FormPayload, state: FormState): string {
 
 /** A same-site path to come back to (the page the form is on); anything else falls back to the home page. */
 export function safeReturnPath(raw: unknown): string {
-  return typeof raw === 'string' && raw.length <= 300 && /^\/(?!\/)[A-Za-z0-9\-._~/%]*$/.test(raw) ? raw : '/';
+  return sameOriginPath(typeof raw === 'string' && raw.length <= 300 ? raw : null, '/');
 }
 
 function parseState(raw: string | null): NativeState {

@@ -5,7 +5,9 @@
  */
 import { fillPattern, getPath, localizeHref, splitFragment } from './routing';
 import { galleryCaption } from './lightbox';
+import { sanitizeCmsHtml } from './sanitize';
 import { isShowcaseSection, mediaKind } from './showcase';
+import { isUrlKey, safeUrl } from './url';
 import type { Card, ComponentDef, FieldDef, FieldView, Img, Resolved, SectionView } from './types';
 
 /** The eight section components every sample set shares. */
@@ -129,8 +131,10 @@ export function galleryTitle(fields: Record<string, unknown>): string | undefine
 
 export function toImg(url: unknown, alt: string, lookup: Pick<Lookup, 'media'>): Img | undefined {
   if (typeof url !== 'string' || !url) return undefined;
-  const size = lookup.media(url);
-  return { src: url, alt, ...(size?.width && { width: size.width }), ...(size?.height && { height: size.height }) };
+  const src = safeUrl(url);
+  if (!src || !/^https?:\/\//i.test(src) && !src.startsWith('/')) return undefined;
+  const size = lookup.media(src);
+  return { src, alt, ...(size?.width && { width: size.width }), ...(size?.height && { height: size.height }) };
 }
 
 /** A page reference value: an expanded page, or "/v2/pages/<type>/<slug>/". */
@@ -152,8 +156,26 @@ function pageFromRef(value: unknown, def: FieldDef, lookup: Lookup): Record<stri
 function hrefFor(pattern: string | undefined, item: Record<string, unknown>, lookup: Lookup): string | null {
   if (!pattern) return null;
   const url = fillPattern(pattern, item);
-  return url ? localizeHref(url, lookup.locale, lookup.defaultLocale, lookup.locales) : null;
+  const href = url ? localizeHref(url, lookup.locale, lookup.defaultLocale, lookup.locales) : null;
+  return href ? safeUrl(href) : null;
 }
+
+/** Schema.org / Offer enums → short human text. Unknown values fall back to humanize(). */
+const ENUM_LABELS: Record<string, string> = {
+  InStock: 'Available',
+  SoldOut: 'Sold out',
+  PreOrder: 'On sale soon',
+  LimitedAvailability: 'Limited seats',
+  OnlineOnly: 'Online only',
+  InStoreOnly: 'In store only',
+  EventScheduled: 'Scheduled',
+  EventPostponed: 'Postponed',
+  EventCancelled: 'Cancelled',
+  EventRescheduled: 'Rescheduled',
+  OfflineEventAttendanceMode: 'In person',
+  OnlineEventAttendanceMode: 'Online',
+  MixedEventAttendanceMode: 'In person and online',
+};
 
 /** Describe any item as a card: title, summary, image and link. */
 export function cardFor(item: Record<string, any>, href: string | null, lookup: Pick<Lookup, 'media'>, fieldsDefs?: FieldDef[]): Card {
@@ -172,7 +194,7 @@ export function cardFor(item: Record<string, any>, href: string | null, lookup: 
   const badges = (fieldsDefs ?? [])
     .filter((d) => d.type === 'dropdown' && typeof f[d.key] === 'string' && !HIDDEN.has(d.key))
     .slice(0, 2)
-    .map((d) => humanize(String(f[d.key])));
+    .map((d) => ENUM_LABELS[String(f[d.key])] ?? humanize(String(f[d.key])));
   const fit = image ? (imgVal![0] === 'logo' ? 'logo' : imgVal![0] === 'icon' || /\.svg(\?|#|$)/i.test(image.src) ? 'icon' : undefined) : undefined;
   return { href, title, ...(summary && { summary }), ...(image && { image }), ...(badges.length && { badges }), ...(fit && { fit }) };
 }
@@ -212,10 +234,15 @@ export function resolveValue(
     }
     case 'component_picker':
       return Array.isArray(value) ? value.map((s) => resolveSection(s, lookup, components, depth)) : value;
-    default:
-      if (typeof value === 'string' && isUrlKey(def.key)) return localizeHref(value, lookup.locale, lookup.defaultLocale, lookup.locales);
+      default: {
+      if (typeof value === 'string' && isUrlKey(def.key)) {
+        const safe = safeUrl(localizeHref(value, lookup.locale, lookup.defaultLocale, lookup.locales));
+        return safe ?? undefined;
+      }
+      if (typeof value === 'string' && def.type === 'wysiwyg') return sanitizeCmsHtml(value);
       if (def.multiple && !Array.isArray(value)) return [value];
       return value;
+    }
   }
 }
 
@@ -320,18 +347,47 @@ export function inferDefs(fields: Record<string, unknown>): FieldDef[] {
     });
 }
 
-const isUrlKey = (key: string) => /(^|_)(url|link|href|website)$/.test(key);
-
-function formatScalar(def: FieldDef, v: unknown, locale: string): string {
-  if (def.type === 'boolean') return v ? 'Yes' : 'No';
-  if (def.type === 'number' && typeof v === 'number') return new Intl.NumberFormat(locale).format(v);
-  if (def.type === 'date' && typeof v === 'string') {
-    const d = new Date(v);
-    if (!Number.isNaN(d.getTime())) {
-      const hasTime = /T\d\d:\d\d/.test(v) && !/T00:00(:00(\.000)?)?Z?$/.test(v);
-      return new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC', ...(hasTime && { timeStyle: 'short' }) }).format(d);
-    }
+/**
+ * Format a date/time for display. When the string carries an offset (`2027-01-23T18:30:00-05:00`), show that
+ * wall-clock time (the venue's own clock), not the visitor's local zone and not a UTC shift of the instant.
+ * A bare date or a `Z` / offset-less value is shown in UTC so the printed day does not jump.
+ */
+export function formatDateTime(value: string, locale: string): string | null {
+  const offset = /([+-]\d{2}):?(\d{2})$/.exec(value);
+  const hasTime = /T\d{2}:\d{2}/.test(value) && !/T00:00(:00(\.000)?)?(Z|[+-]\d{2}:?\d{2})?$/.test(value);
+  if (offset && hasTime) {
+    const m = /T(\d{2}):(\d{2})/.exec(value);
+    const datePart = value.slice(0, 10);
+    if (!m || !/^\d{4}-\d{2}-\d{2}$/.test(datePart)) return null;
+    const day = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${datePart}T00:00:00Z`));
+    const clock = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }).format(
+      new Date(Date.UTC(2000, 0, 1, Number(m[1]), Number(m[2])))
+    );
+    return `${day} at ${clock}`;
   }
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return null;
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC', ...(hasTime && { timeStyle: 'short' }) }).format(d);
+}
+
+function formatScalar(def: FieldDef, v: unknown, locale: string, fields?: Record<string, any>): string {
+  if (def.type === 'boolean') return v ? 'Yes' : 'No';
+  if (def.type === 'number' && typeof v === 'number') {
+    // Price next to a currency code: "$110" (or "110 USD" when the code is unknown to Intl)
+    if ((def.key === 'price' || /_price$/.test(def.key) || def.key === 'price_per_person') && fields) {
+      const cur = typeof fields.currency === 'string' ? fields.currency : typeof fields.price_currency === 'string' ? fields.price_currency : null;
+      if (cur && /^[A-Z]{3}$/.test(cur)) {
+        try {
+          return new Intl.NumberFormat(locale, { style: 'currency', currency: cur, maximumFractionDigits: Number.isInteger(v) ? 0 : 2 }).format(v);
+        } catch {
+          return `${new Intl.NumberFormat(locale).format(v)} ${cur}`;
+        }
+      }
+    }
+    return new Intl.NumberFormat(locale).format(v);
+  }
+  if (def.type === 'date' && typeof v === 'string') return formatDateTime(v, locale) ?? String(v);
+  if (typeof v === 'string' && ENUM_LABELS[v]) return ENUM_LABELS[v]!;
   if (def.type === 'dropdown' && typeof v === 'string') return humanize(v);
   return String(v);
 }
@@ -359,11 +415,18 @@ export function describeFields(fields: Record<string, any>, defs: FieldDef[], lo
   const views: FieldView[] = [];
   const keys = new Set(defs.map((d) => d.key));
   const location = locationView(fields);
+  const hasPrice = typeof fields.price === 'number' || typeof fields.price_per_person === 'number';
   for (const def of defs) {
     const { key } = def;
     const v = fields[key];
     if (HIDDEN.has(key) || v == null || v === '' || (Array.isArray(v) && v.length === 0) || isSetting(key, v)) continue;
     if (INTERNAL_FLAG_KEYS.has(key) && typeof v === 'boolean') continue;
+    // Currency rides with the price; schema.org status/mode/availability become human text or are folded into badges.
+    if (key === 'currency' || key === 'price_currency') {
+      if (hasPrice) continue;
+    }
+    // Internal authoring labels (billing note, annual discount label, tagline, category) are not facts for visitors.
+    if (key === 'billing_note' || key === 'annual_discount_label' || key === 'tagline') continue;
     if (location && (key === 'latitude' || key === 'longitude')) {
       if (key === 'latitude') views.push(location);
       continue;
@@ -375,13 +438,43 @@ export function describeFields(fields: Record<string, any>, defs: FieldDef[], lo
       views.push({ type: 'text', key, label: base, text: `${new Intl.NumberFormat(lookup.locale).format(v)} ${v === 1 ? unit.replace(/s$/, '') : unit}` });
       continue;
     }
+    if (key === 'capacity' && typeof v === 'number') {
+      views.push({ type: 'text', key, label: 'Capacity', text: `${new Intl.NumberFormat(lookup.locale).format(v)} ${v === 1 ? 'seat' : 'seats'}` });
+      continue;
+    }
     // "<x>_alt" belongs to the media field "<x>"; "<x>_label" to the link "<x>_url".
     if (/_alt$/.test(key) || key === 'alt') continue;
     if (/_label$/.test(key) && keys.has(key.replace(/_label$/, '_url'))) continue;
-    const l = label(def);
+    // Location name + address → one "Location" fact (or just the address when there is no name).
+    if (key === 'location_name' || key === 'location_address') {
+      if (key === 'location_name' || (key === 'location_address' && !fields.location_name)) {
+        const name = typeof fields.location_name === 'string' ? fields.location_name : '';
+        const address = typeof fields.location_address === 'string' ? fields.location_address : '';
+        const text = [name, address].filter(Boolean).join(' · ');
+        if (text) views.push({ type: 'text', key: 'location', label: 'Location', text });
+      }
+      continue;
+    }
+    const l =
+      key === 'price' || key === 'price_per_person'
+        ? 'Price'
+        : key === 'start_date'
+          ? 'Starts'
+          : key === 'end_date'
+            ? 'Ends'
+            : key === 'event_status'
+              ? 'Status'
+              : key === 'attendance_mode'
+                ? 'Attendance'
+                : key === 'availability'
+                  ? 'Availability'
+                  : label(def);
+    // Skip "Scheduled" / "In person" when they are the boring defaults and the page already has richer facts.
+    if (key === 'event_status' && v === 'EventScheduled') continue;
+    if (key === 'attendance_mode' && v === 'OfflineEventAttendanceMode') continue;
     switch (def.type) {
       case 'wysiwyg':
-        views.push({ type: 'html', key, label: l, html: String(v) });
+        views.push({ type: 'html', key, label: l, html: sanitizeCmsHtml(String(v)) });
         break;
       case 'long_text':
         views.push({ type: 'paragraph', key, label: l, text: String(v) });
@@ -430,16 +523,18 @@ export function describeFields(fields: Record<string, any>, defs: FieldDef[], lo
         break;
       default: {
         if (Array.isArray(v)) {
-          views.push({ type: 'tags', key, label: l, items: v.map((x) => formatScalar(def, x, lookup.locale)) });
-        } else if (typeof v === 'string' && isUrlKey(key) && /^(\/|https?:|mailto:|tel:)/.test(v)) {
+          views.push({ type: 'tags', key, label: l, items: v.map((x) => formatScalar(def, x, lookup.locale, fields)) });
+        } else if (typeof v === 'string' && isUrlKey(key)) {
+          const href = safeUrl(localizeHref(v, lookup.locale, lookup.defaultLocale, lookup.locales));
+          if (!href) break;
           const labelKey = key.replace(/_url$/, '_label');
           // Without a "<x>_label", the link says what it is for, not the field's name: "Tickets URL" → "Tickets"
           const text = typeof fields[labelKey] === 'string' && fields[labelKey] ? fields[labelKey] : l.replace(/\s+(url|link)$/i, '') || l;
-          views.push({ type: 'link', key, label: l, href: localizeHref(v, lookup.locale, lookup.defaultLocale, lookup.locales), text });
+          views.push({ type: 'link', key, label: l, href, text });
         } else if (typeof v === 'object') {
           views.push({ type: 'group', key, label: l, fields: describeFields(v, inferDefs(v), lookup) });
         } else {
-          views.push({ type: 'text', key, label: l, text: formatScalar(def, v, lookup.locale) });
+          views.push({ type: 'text', key, label: l, text: formatScalar(def, v, lookup.locale, fields) });
         }
       }
     }

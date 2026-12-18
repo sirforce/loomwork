@@ -1,6 +1,6 @@
 ---
 title: Deploying
-description: What a production Loomwork installation needs, and how it maps to a Docker host, Azure, AWS, Google Cloud and platform hosts. Templates are on the way.
+description: What a production Loomwork installation needs, and how it maps to a Docker host, Azure, AWS, Google Cloud and platform hosts. Ready-made templates live in deploy/.
 updated: 2026-12-17
 ---
 
@@ -39,6 +39,7 @@ Only the API (for your sites) and the Admin UI (for editors) need public HTTPS e
 | `CMS_API_URL` | Admin UI | The API's private URL |
 | `BETTER_AUTH_URL`, `NEXT_PUBLIC_APP_URL` | Admin UI | The Admin UI's public URL; `NEXT_PUBLIC_APP_URL` is also a build argument |
 | `CORS_ORIGINS` | API | Origins allowed to call the API from browsers |
+| `TRUST_PROXY` | API | Set when TLS terminates in front of the API so rate limits and visitor IP use the real client |
 | `STORAGE_DRIVER` and storage settings | API, worker | See [Media and storage](/docs/media-storage/) |
 | `AUDIT_RETENTION_UNSCOPED` | API, worker, Admin UI | Optional: how long to keep audit entries that belong to no tenant (`30d` … `730d`); unset keeps them |
 | Form email (`RESEND_API_KEY`, `FORMS_FROM`, optional `FORMS_NOTIFY_TO`) and form spam protection (`TURNSTILE_SECRET_KEY`) | API, worker | Optional; see [Forms](/docs/forms/#email-notifications) |

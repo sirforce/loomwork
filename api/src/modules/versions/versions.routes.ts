@@ -41,17 +41,23 @@ function validateContentType(type: string): ContentType {
   return type as ContentType;
 }
 
+/**
+ * Version history. Every route needs a write key: versions include drafts and unpublished
+ * changes, and read keys are published-only. The service checks that the content belongs to
+ * the key's organization before it touches a version.
+ */
 export async function versionsRoutes(fastify: FastifyInstance): Promise<void> {
   /**
    * GET /v2/content/:contentType/:contentId/versions/
    * List all versions for a content item
    */
   fastify.get<{ Params: { contentType: string; contentId: string } }>('/:contentType/:contentId/versions/', {
-    preHandler: apiAuth('READ'),
+    preHandler: apiAuth('WRITE'),
     schema: {
       tags: ['Versions'],
       summary: 'List versions',
-      security: [{ apiKeyQuery: [] }, { bearerAuth: [] }],
+      description: 'Needs a write key: version history includes drafts.',
+      security: [{ bearerAuth: [] }],
       params: {
         type: 'object',
         required: ['contentType', 'contentId'],
@@ -120,11 +126,12 @@ export async function versionsRoutes(fastify: FastifyInstance): Promise<void> {
    * Compare two versions
    */
   fastify.get<{ Params: { contentType: string; contentId: string } }>('/:contentType/:contentId/versions/compare/', {
-    preHandler: apiAuth('READ'),
+    preHandler: apiAuth('WRITE'),
     schema: {
       tags: ['Versions'],
       summary: 'Compare versions',
-      security: [{ apiKeyQuery: [] }, { bearerAuth: [] }],
+      description: 'Needs a write key: version history includes drafts.',
+      security: [{ bearerAuth: [] }],
       params: {
         type: 'object',
         required: ['contentType', 'contentId'],
@@ -178,11 +185,12 @@ export async function versionsRoutes(fastify: FastifyInstance): Promise<void> {
   fastify.get<{
       Params: { contentType: string; contentId: string; versionNumber: string };
     }>('/:contentType/:contentId/versions/:versionNumber/', {
-    preHandler: apiAuth('READ'),
+    preHandler: apiAuth('WRITE'),
     schema: {
       tags: ['Versions'],
       summary: 'Get specific version',
-      security: [{ apiKeyQuery: [] }, { bearerAuth: [] }],
+      description: 'Needs a write key: version history includes drafts.',
+      security: [{ bearerAuth: [] }],
       params: {
         type: 'object',
         required: ['contentType', 'contentId', 'versionNumber'],

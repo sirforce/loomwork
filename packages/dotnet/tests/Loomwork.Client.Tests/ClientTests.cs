@@ -213,10 +213,12 @@ public class ClientTests
     [Fact]
     public async Task Form_submissions_pass_on_the_visitor()
     {
-        var seen = new List<(string? Ip, string? Ua)>();
+        var seen = new List<(string? VisitorIp, string? Forwarded, string? Ua)>();
         var handler = new StubHandler(req =>
         {
-            seen.Add((req.Headers.TryGetValues("X-Forwarded-For", out var f) ? f.First() : null,
+            seen.Add((
+                req.Headers.TryGetValues("X-Loomwork-Visitor-IP", out var v) ? v.First() : null,
+                req.Headers.TryGetValues("X-Forwarded-For", out var f) ? f.First() : null,
                 req.Headers.TryGetValues("X-Loomwork-Visitor-User-Agent", out var u) ? u.First() : null));
             return StubHandler.Json("""{"data":{"received":true}}""", HttpStatusCode.Accepted);
         });
@@ -225,9 +227,9 @@ public class ClientTests
         await client.Forms.SubmitAsync("contact", new FormAnswersSubmission { Answers = answers }, new FormVisitor("203.0.113.9", "Mozilla/5.0 Firefox/128.0"));
         await client.Forms.SubmitAsync("contact", new FormSubmission { Email = "a@b.test", Message = "m" }, new FormVisitor(UserAgent: "UA"));
         await client.Forms.SubmitAsync("contact", new FormAnswersSubmission { Answers = answers });
-        Assert.Equal(("203.0.113.9", "Mozilla/5.0 Firefox/128.0"), seen[0]);
-        Assert.Equal((null, "UA"), seen[1]);
-        Assert.Equal((null, null), seen[2]);
+        Assert.Equal(("203.0.113.9", "203.0.113.9", "Mozilla/5.0 Firefox/128.0"), seen[0]);
+        Assert.Equal((null, null, "UA"), seen[1]);
+        Assert.Equal((null, null, null), seen[2]);
     }
 
     [Fact]
@@ -270,10 +272,12 @@ public class CommerceTests
     {
         var bodies = new List<string?>();
         var forwarded = new List<string?>();
+        var visitorIps = new List<string?>();
         var handler = new StubHandler(req =>
         {
             bodies.Add(req.Content?.ReadAsStringAsync().GetAwaiter().GetResult());
             forwarded.Add(req.Headers.TryGetValues("X-Forwarded-For", out var f) ? f.First() : null);
+            visitorIps.Add(req.Headers.TryGetValues("X-Loomwork-Visitor-IP", out var v) ? v.First() : null);
             return req.RequestUri!.AbsolutePath switch
             {
                 "/v2/commerce/quote/" => StubHandler.Json("""{"data":{"currency":"USD","subtotal":3600,"lines":[{"sku":"A","quantity":2,"unit_price":1800,"total":3600,"title":"T","variant_title":"V","image":null,"product_slug":"t"}],"problems":[],"providers":["stripe","paypal"],"test_mode":true}}"""),
@@ -288,6 +292,7 @@ public class CommerceTests
         Assert.Equal((3600L, 1800L, true), (q.Subtotal, q.Lines[0].UnitPrice, q.TestMode));
         Assert.Equal("""{"lines":[{"sku":"A","quantity":2}]}""", bodies[0]);
         Assert.Equal("203.0.113.9", forwarded[0]);
+        Assert.Equal("203.0.113.9", visitorIps[0]);
 
         var s = await client.Commerce.CheckoutAsync(new CheckoutRequest { Provider = "paypal", Lines = [new CartLine("A", 2)], SuccessUrl = "https://s/{ORDER_ID}", CancelUrl = "https://s/cart" });
         Assert.Equal(("o1", "PP1", "cid", null), (s.OrderId, s.PaypalOrderId, s.ClientId, s.RedirectUrl));

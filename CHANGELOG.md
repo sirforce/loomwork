@@ -89,6 +89,7 @@ When implementing specifications:
 
 
 #### Launch follow-ups
+- Publish scan: the env-file rule matches dotenv files only (`.env`, `.env.*`, `*.env`), not source files named `env.ts`; the scanner's own tests build their fake keys from parts.
 - Security: `fast-jwt` 6.3.8 (algorithm confusion, cache confusion, empty HMAC secret and unsigned-token advisories) and `fast-xml-parser` 5.12.1 (entity encoding bypass and entity expansion DoS, through the AWS SDK used for S3/R2 media), raised through the root `pnpm.overrides`.
 
 - **PostHog cookieless mode:** every starter (Next.js, Astro, Nuxt, SvelteKit, ASP.NET Core) and loomwork.link start posthog-js with `cookieless_mode: 'always'`. Nothing is stored in the browser, and PostHog counts unique visitors and sessions on its servers from a daily-salted hash of IP address and user agent, instead of counting every page load as a new visitor. The PostHog project needs Settings → Web analytics → Cookieless tracking turned on.

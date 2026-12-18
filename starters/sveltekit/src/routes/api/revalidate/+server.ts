@@ -9,8 +9,11 @@ import { error, json } from '@sveltejs/kit';
 import { loomwork, settings } from '#lib/server/loomwork';
 import { verifyWebhook } from '#lib/loomwork/security';
 
+const BODY_LIMIT = 100_000;
+
 export const POST = async ({ request }) => {
   const body = await request.text();
+  if (body.length > BODY_LIMIT) error(413, 'Payload too large');
   const ok = await verifyWebhook(
     body,
     { timestamp: request.headers.get('x-cms-timestamp'), signature: request.headers.get('x-cms-signature') },

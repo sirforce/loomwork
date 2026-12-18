@@ -11,12 +11,20 @@ import { NO_THEME, themeHead, type ThemeHead } from '../../loomwork/theme-head';
 import { commerceRoute, type CommerceRoute } from './commerce-http';
 import { createLoader, type Loader } from './loader';
 
+/** Refuse placeholder secrets such as `change-me` so a copied .env.example cannot open preview or webhooks. */
+function secretOrEmpty(value: string | undefined): string {
+  const v = (value ?? '').trim();
+  if (!v) return '';
+  if (/change.?me/i.test(v) || v === 'secret' || v === 'changeme') return '';
+  return v;
+}
+
 export const settings = () => ({
   apiUrl: env.LOOMWORK_API_URL ?? '',
   readToken: env.LOOMWORK_READ_TOKEN ?? '',
   previewToken: env.LOOMWORK_PREVIEW_TOKEN ?? '',
-  previewSecret: env.LOOMWORK_PREVIEW_SECRET ?? '',
-  webhookSecret: env.LOOMWORK_WEBHOOK_SECRET ?? '',
+  previewSecret: secretOrEmpty(env.LOOMWORK_PREVIEW_SECRET),
+  webhookSecret: secretOrEmpty(env.LOOMWORK_WEBHOOK_SECRET),
   siteUrl: env.SITE_URL ?? '',
 });
 
@@ -92,6 +100,15 @@ export async function hasPreviewCookie(cookie: string | undefined): Promise<bool
 export { PREVIEW_COOKIE };
 
 /** An /api/commerce/* route (spec 057): the CMS commerce API with the server-held read key. */
-export function commerce(route: CommerceRoute, request: Request, origin: string): Promise<Response> {
-  return commerceRoute(route, request, { api: (forward) => loomwork().commerce(forward), siteUrl: settings().siteUrl || origin, demo: siteConfig().demo });
+export function commerce(route: CommerceRoute, request: Request, origin: string, connection?: string | null): Promise<Response> {
+  return commerceRoute(route, request, {
+    api: (forward) => loomwork().commerce(forward),
+    siteUrl: settings().siteUrl || origin,
+    demo: siteConfig().demo,
+    connection,
+    env: {
+      LOOMWORK_TRUSTED_PROXY_HOPS: (env as { LOOMWORK_TRUSTED_PROXY_HOPS?: string }).LOOMWORK_TRUSTED_PROXY_HOPS,
+      LOOMWORK_TRUST_CF_CONNECTING_IP: (env as { LOOMWORK_TRUST_CF_CONNECTING_IP?: string }).LOOMWORK_TRUST_CF_CONNECTING_IP,
+    },
+  });
 }

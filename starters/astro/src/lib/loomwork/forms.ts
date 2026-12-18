@@ -21,6 +21,7 @@ import {
   type Step,
 } from '@loomwork/forms';
 import type { FormAnswersSubmission, FormEnding, FormReceipt, FormSubmission } from '@loomwork/client';
+import { visitorForwardHeaders, type VisitorIpOptions } from './visitor-ip';
 
 export type { FormDefinition, Field, Answers, Hidden, Step, Ending };
 
@@ -369,13 +370,17 @@ export async function handleFormDefinition(client: FormsClient, key: string): Pr
   }
 }
 
-/** Headers that let the API see the visitor (rate limits, Turnstile) when it trusts the site as a proxy. */
-export function forwardHeaders(get: (name: string) => string | null | undefined): Record<string, string> {
-  const out: Record<string, string> = {};
-  const ip = (get('cf-connecting-ip') ?? get('x-forwarded-for')?.split(',')[0] ?? get('x-real-ip') ?? '').trim();
-  if (ip && /^[0-9a-f:.]{3,45}$/i.test(ip)) out['X-Forwarded-For'] = ip;
-  const ua = get('user-agent');
-  // The API stores X-Loomwork-Visitor-User-Agent with the entry (requests with a key only); User-Agent for older APIs
-  if (ua) out['User-Agent'] = out['X-Loomwork-Visitor-User-Agent'] = ua.slice(0, 500);
-  return out;
+/**
+ * Headers that let the API see the visitor (rate limits, Turnstile). Sends `X-Loomwork-Visitor-IP` from a
+ * platform-controlled source (see visitor-ip.ts); keeps `X-Forwarded-For` for older API versions.
+ */
+export function forwardHeaders(
+  get: (name: string) => string | null | undefined,
+  opts: Omit<VisitorIpOptions, 'get'> = {}
+): Record<string, string> {
+  return visitorForwardHeaders({
+    get,
+    ...opts,
+    env: opts.env ?? (typeof process !== 'undefined' ? (process.env as VisitorIpOptions['env']) : undefined),
+  });
 }

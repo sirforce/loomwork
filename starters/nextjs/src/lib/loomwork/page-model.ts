@@ -13,6 +13,7 @@ import {
   formatDate,
   heroView,
   HERO_KEYS,
+  cmsHtml,
   href,
   img,
   itemCard,
@@ -247,7 +248,7 @@ export async function buildPageModel(index: SiteIndex, route: Route, ds: DataSou
         post: {
           title: post.title,
           summary: post.summary,
-          html: post.body ?? '',
+          html: cmsHtml(post.body ?? ''),
           image: post.featured_image ? img(ctx, post.featured_image, post.featured_image_alt ?? '') : null,
           date: post.published ? formatDate(post.published, route.locale) : null,
           iso: post.published,

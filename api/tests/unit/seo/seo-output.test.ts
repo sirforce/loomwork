@@ -222,4 +222,45 @@ describe('matchRedirect', () => {
     ];
     expect(matchRedirect(r, '/blog/x')!.id).toBe('b');
   });
+
+  it('matches two wildcards and ignores patterns with more', () => {
+    expect(
+      matchRedirect([{ id: '1', from: '/a/*/b/*', to: '/x/*/y/*', status: 301 }], '/a/1/b/2')
+    ).toEqual({ id: '1', to: '/x/1/y/2', status: 301 });
+    expect(
+      matchRedirect([{ id: '1', from: '/a*a*a*a*a*a*a*a*a*a*a*a*b', to: '/x', status: 301 }], '/aaaaaaaaaaaaab')
+    ).toBeNull();
+  });
+
+  it('finishes a pathological wildcard pattern quickly', () => {
+    const from = `/a${'*a'.repeat(12)}b`; // 12 wildcards — refused, must not backtrack
+    const path = `/${'a'.repeat(60)}`;
+    const started = Date.now();
+    expect(matchRedirect([{ id: '1', from, to: '/x', status: 301 }], path)).toBeNull();
+    expect(Date.now() - started).toBeLessThan(50);
+    // Even a two-wildcard pattern against a long non-matching path stays linear
+    const started2 = Date.now();
+    expect(
+      matchRedirect([{ id: '2', from: `/a${'*a'.repeat(2)}b`, to: '/x', status: 301 }], `/${'a'.repeat(10_000)}c`)
+    ).toBeNull();
+    expect(Date.now() - started2).toBeLessThan(100);
+  });
+
+  it('matches two wildcards linearly and substitutes both captures', () => {
+    const r = [{ id: '1', from: '/a/*/b/*', to: '/x/*/y/*', status: 301 }];
+    expect(matchRedirect(r, '/a/one/b/two')).toEqual({ id: '1', to: '/x/one/y/two', status: 301 });
+  });
+
+  it('finishes quickly on a pathological multi-wildcard pattern and a long path', () => {
+    // Old regex construction was catastrophic: 12 stars + ~30 chars took over a second.
+    const from = '/a' + '*a'.repeat(20) + '*b';
+    const path = '/a' + 'a'.repeat(60) + 'c';
+    const started = Date.now();
+    expect(matchRedirect([{ id: '1', from, to: '/x', status: 301 }], path)).toBeNull();
+    expect(Date.now() - started).toBeLessThan(50);
+  });
+
+  it('ignores an overlong path', () => {
+    expect(matchRedirect([{ id: '1', from: '/*', to: '/x', status: 301 }], '/' + 'a'.repeat(3000))).toBeNull();
+  });
 });

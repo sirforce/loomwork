@@ -160,7 +160,11 @@ export function flashCookies(key: string, path: string, chunks: string[], secure
 
 /** A same-site path to come back to (the page the form is on); anything else falls back to /forms/<key>. */
 export function safeReturnPath(raw: unknown, key: string): string {
-  return typeof raw === 'string' && raw.length <= 300 && /^\/(?!\/)[A-Za-z0-9\-._~/%]*$/.test(raw) ? raw : defaultReturnPath(key);
+  if (typeof raw !== 'string' || raw.length > 300) return defaultReturnPath(key);
+  // Refuse backslash / control / protocol-relative open redirects (`/\` → `//` in browsers)
+  if (/[\u0000-\u001F\u007F\\]/.test(raw) || /%(0[0-9a-f]|1[0-9a-f]|7f|5c)/i.test(raw)) return defaultReturnPath(key);
+  if (!/^\/(?!\/)[A-Za-z0-9\-._~/%]*$/.test(raw)) return defaultReturnPath(key);
+  return raw;
 }
 
 function parseState(raw: string | null): NativeState {

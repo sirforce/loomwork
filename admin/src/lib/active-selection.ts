@@ -64,7 +64,18 @@ export async function ensureActiveSelection(
   if (!record) return null;
 
   if (record.activeTenantId && record.activeEnvironmentId) {
-    return { tenantId: record.activeTenantId, environmentId: record.activeEnvironmentId };
+    const environment = await prisma.environment.findUnique({
+      where: { id: record.activeEnvironmentId },
+      select: { id: true, tenantId: true },
+    });
+    // Environment must belong to the session's tenant; otherwise fall through and re-select
+    if (environment && environment.tenantId === record.activeTenantId) {
+      const user = await prisma.user.findUnique({ where: { id: userId }, select: { isSuperAdmin: true } });
+      const isSuperAdmin = user?.isSuperAdmin === true;
+      if (await canOpenTenant(userId, environment.tenantId, isSuperAdmin)) {
+        return { tenantId: environment.tenantId, environmentId: environment.id };
+      }
+    }
   }
 
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { isSuperAdmin: true } });
@@ -86,10 +97,13 @@ export async function ensureActiveSelection(
   const environment = pickDefaultEnvironment(environments);
   if (!environment) return null;
 
-  await prisma.session.updateMany({
-    where: { userId, activeEnvironmentId: null },
-    data: { activeTenantId: tenantId, activeEnvironmentId: environment.id },
-  });
+  // Only the current session: other sign-ins of the same user (or the shared demo visitor) keep their own selection
+  if (record.id) {
+    await prisma.session.update({
+      where: { id: record.id },
+      data: { activeTenantId: tenantId, activeEnvironmentId: environment.id },
+    });
+  }
 
   return { tenantId, environmentId: environment.id };
 }

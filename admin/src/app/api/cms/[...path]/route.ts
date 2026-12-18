@@ -6,6 +6,7 @@ import { checkProxyEnvironment } from '@/lib/proxy-environment';
 import { checkPermission } from '@/lib/permissions';
 import { cmsRequiredRole, editorMaySaveSite, isSiteSettingsWrite } from '@/lib/cms-proxy-rules';
 import { isDemoVisitor, maskHeaders, visitorBlockReason } from '@/lib/demo-visitor';
+import { cmsNeedsWriteKey, isSafeProxyPath, proxyResponseHeaders, upstreamUrl } from '@/lib/proxy-path';
 
 const CMS_API_URL = process.env.CMS_API_URL || 'http://localhost:3800';
 
@@ -61,13 +62,26 @@ async function handleProxy(
 
     const { path } = await paramsPromise;
 
-    // Get API key for active environment. The CMS API's admin routes (schemas,
-    // webhooks) need the write key even to read, since they hold settings
-    // such as webhook secrets.
-    const isAdminRoute = path[0] === 'admin';
-    // Draft previews also need the write key: the API refuses preview with read keys
-    const isPreview = request.nextUrl.searchParams.get('preview') === '1';
-    const needsWriteKey = method !== 'GET' || isAdminRoute || isPreview;
+    // Next decodes each segment, so an encoded slash or ".." would otherwise reach routes the checks below never
+    // saw. From here on the role, the visitor rules, the key and the upstream URL all use these same segments.
+    if (!isSafeProxyPath(path, { wildcard: true })) {
+      return NextResponse.json({ error: 'Invalid path' }, { status: 400 });
+    }
+    // Provisioning routes take the provisioning secret, not an environment key: never through this proxy
+    if (path[0] === 'internal') {
+      return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    }
+
+    // Next.js strips the trailing slash from route params; the CMS API expects it, so carry it over
+    const url = upstreamUrl(CMS_API_URL, '/v2', path, request.nextUrl.pathname.endsWith('/'));
+    if (!url) {
+      return NextResponse.json({ error: 'Invalid path' }, { status: 400 });
+    }
+
+    // Get API key for active environment. The CMS API's admin routes (schemas, webhooks) need the write key even
+    // to read, since they hold settings such as webhook secrets; the role table below decides who may call them.
+    // Draft previews of content also need it: the API refuses preview with read keys.
+    const needsWriteKey = cmsNeedsWriteKey(method, path, request.nextUrl.searchParams);
     const envContext = await getActiveEnvironmentApiKey(
       (session as { session?: { id?: string } }).session?.id,
       session.user.id,
@@ -117,16 +131,9 @@ async function handleProxy(
       }
     }
 
-    // Build the CMS API URL
-    // Next.js strips the trailing slash from route params; the CMS API
-    // expects it, so carry it over from the request.
-    const trailingSlash = request.nextUrl.pathname.endsWith('/') ? '/' : '';
-    const cmsPath = `/v2/${path.join('/')}${trailingSlash}`;
-    const url = new URL(cmsPath, CMS_API_URL);
-
-    // Copy query parameters
+    // Copy query parameters; the key is never taken from, or sent in, the URL
     request.nextUrl.searchParams.forEach((value, key) => {
-      url.searchParams.set(key, value);
+      if (key !== 'auth_token') url.searchParams.set(key, value);
     });
 
     // Prepare headers for CMS API
@@ -141,13 +148,8 @@ async function handleProxy(
     const requestId = request.headers.get('x-request-id');
     if (requestId && /^[\w.:-]{1,100}$/.test(requestId)) cmsHeaders['X-Request-Id'] = requestId;
 
-    // Use Bearer token for write operations
-    if (method !== 'GET') {
-      cmsHeaders['Authorization'] = `Bearer ${envContext.apiKey}`;
-    } else {
-      // Use query param for read operations
-      url.searchParams.set('auth_token', envContext.apiKey);
-    }
+    // The key goes in the Authorization header for reads too, so it never appears in a URL or an access log
+    cmsHeaders['Authorization'] = `Bearer ${envContext.apiKey}`;
 
     // Forward request to CMS API
     const cmsResponse = await fetch(url.toString(), {
@@ -166,9 +168,7 @@ async function handleProxy(
 
     return new NextResponse(responseData, {
       status: cmsResponse.status,
-      headers: {
-        'Content-Type': cmsResponse.headers.get('Content-Type') || 'application/json',
-      },
+      headers: proxyResponseHeaders(cmsResponse.headers),
     });
   } catch (error) {
     console.error('CMS Proxy error:', error);

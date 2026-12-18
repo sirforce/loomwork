@@ -30,7 +30,7 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
     const { tenantId, environmentId } = await params;
 
     // Owners (and admins where allowed) or super admins; never the demo visitor (spec 058)
-    const denied = await backupAccessDenied(session.user.id, tenantId, ['OWNER', 'ADMIN'], 'Only admins and owners can access backups');
+    const denied = await backupAccessDenied(session.user.id, tenantId, ['OWNER', 'ADMIN'], 'Only admins and owners can access backups', environmentId);
     if (denied) return denied;
 
     // Verify environment belongs to tenant
@@ -78,7 +78,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     const { tenantId, environmentId } = await params;
 
     // Owners (and admins where allowed) or super admins; never the demo visitor (spec 058)
-    const denied = await backupAccessDenied(session.user.id, tenantId, ['OWNER', 'ADMIN'], 'Only admins and owners can create backups');
+    const denied = await backupAccessDenied(session.user.id, tenantId, ['OWNER', 'ADMIN'], 'Only admins and owners can create backups', environmentId);
     if (denied) return denied;
 
     // Verify environment belongs to tenant

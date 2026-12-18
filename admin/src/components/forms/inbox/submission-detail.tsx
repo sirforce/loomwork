@@ -1,3 +1,4 @@
+import { safeMailtoHref } from '@/lib/forms/safe-mailto';
 'use client';
 
 /**
@@ -76,8 +77,10 @@ export function AnswerValue({ field, value }: { field: Field | undefined; value:
     );
   }
   if (field?.type === 'email' && typeof value === 'string') {
+    const mailto = safeMailtoHref(value);
+    if (!mailto) return <span className="break-all">{value}</span>;
     return (
-      <a href={`mailto:${value}`} className="text-primary underline-offset-4 hover:underline">
+      <a href={mailto} className="text-primary underline-offset-4 hover:underline">
         {value}
       </a>
     );

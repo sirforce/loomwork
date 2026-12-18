@@ -260,8 +260,9 @@ export async function fetchMediaDims(baseUrl: string, token: string, doFetch: ty
   try {
     let page: number | null = 1;
     for (let guard = 0; page && guard < 50; guard++) {
-      const url = `${base}/v2/media/?auth_token=${encodeURIComponent(token)}&page_size=100&page=${page}`;
-      const res = await doFetch(url, init);
+      const url = `${base}/v2/media/?page_size=100&page=${page}`;
+      const headers = { Authorization: `Bearer ${token}`, ...(init?.headers as Record<string, string> | undefined) };
+      const res = await doFetch(url, { ...init, headers });
       if (!res.ok) break;
       const body = (await res.json()) as { data: Array<{ url: string; width?: number | null; height?: number | null }>; meta: { next_page: number | null } };
       for (const m of body.data) if (m.width && m.height) dims[m.url] = { width: m.width, height: m.height };

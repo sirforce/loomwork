@@ -128,7 +128,7 @@
       },
       {
         "network": "email",
-        "url": "mailto:hello@halcyonhart.example",
+        "url": "mailto:bookings@halcyonhart.example",
         "label": "Email us"
       }
     ],

@@ -1,4 +1,6 @@
 import { creditsFromPackage } from '../media/media-credits.js';
+import { prepareMediaBuffer, objectHeadersFor, extensionOf } from '../media/content-type.js';
+import { getMimeTypeFromExtension } from '../media/media.types.js';
 import { randomUUID } from 'node:crypto';
 import { Prisma, type ContentStatus, type VersionStatus } from '@prisma/client';
 import { prisma } from '../../shared/database/client.js';
@@ -77,10 +79,13 @@ function cleanSite(site: unknown, warnings: string[]): unknown {
 /** Replace every occurrence of each old URL with its new URL, in any string, recursively. */
 function rewriteUrls<T>(value: T, urlMap: Map<string, string>): T {
   if (urlMap.size === 0) return value;
+  // Ignore empty or single-character keys: splitting the whole package on them exhausts memory
+  const pairs = [...urlMap].filter(([from]) => from.length > 1);
+  if (pairs.length === 0) return value;
   const rewrite = (v: unknown): unknown => {
     if (typeof v === 'string') {
       let out = v;
-      for (const [from, to] of urlMap) if (out.includes(from)) out = out.split(from).join(to);
+      for (const [from, to] of pairs) if (out.includes(from)) out = out.split(from).join(to);
       return out;
     }
     if (Array.isArray(v)) return v.map(rewrite);
@@ -168,14 +173,37 @@ export async function importPackage(
         await driver.ensureReady();
         storageReady = true;
       }
+      const buffer = Buffer.from(m.data, 'base64');
+      // Derive type from the file name and the bytes; ignore the package's mime_type (it can claim text/html)
+      const prepared = prepareMediaBuffer(m.filename, buffer);
+      if (!prepared.ok) {
+        throw ApiError.validationError({
+          package: [`Media "${m.filename}": ${prepared.error.message}`],
+        });
+      }
+      const { mimeType } = prepared.value;
       const storageKey = `${organizationId}/imported/${randomUUID()}-${m.filename.replace(/[^\w.-]+/g, '_')}`;
-      if (!dryRun) await driver.put(storageKey, Buffer.from(m.data, 'base64'), m.mime_type);
+      if (!dryRun) {
+        const headers = objectHeadersFor(mimeType);
+        await driver.put(storageKey, buffer, mimeType, {
+          ...(headers.contentDisposition && { contentDisposition: headers.contentDisposition }),
+          ...(headers.contentSecurityPolicy && { contentSecurityPolicy: headers.contentSecurityPolicy }),
+          ...(headers.contentTypeOptions && { contentTypeOptions: headers.contentTypeOptions }),
+        });
+      }
       const url = driver.publicUrl(storageKey);
       urlMap.set(m.url, url);
-      mediaRows.push(mediaRow(organizationId, m, url, storageKey));
+      mediaRows.push(mediaRow(organizationId, { ...m, mime_type: mimeType, size: buffer.length }, url, storageKey));
     } else {
-      // Reference-only package: keep pointing at the same file
-      mediaRows.push(mediaRow(organizationId, m, m.url, storageKeyFromUrl(m.url)));
+      // Reference-only: no bytes to sniff. Require an allowlisted extension and store the MIME from that
+      // extension, never the package's mime_type (which can claim text/html).
+      if (!extensionOf(m.filename)) {
+        throw ApiError.validationError({
+          package: [`Media "${m.filename}": file type not allowed`],
+        });
+      }
+      const mimeType = getMimeTypeFromExtension(m.filename);
+      mediaRows.push(mediaRow(organizationId, { ...m, mime_type: mimeType }, m.url, storageKeyFromUrl(m.url)));
       report.warnings.push(`Media "${m.filename}" was exported without its file; it still points at ${m.url}`);
     }
     report.created.media++;
@@ -468,12 +496,12 @@ function mediaRow(organizationId: string, m: LoomworkPackage['media'][number], u
   };
 }
 
+/**
+ * Storage key for a reference-only media entry. Kept as a non-resolvable placeholder so a later
+ * inline export cannot pull an arbitrary object from the bucket by guessing a key in the package.
+ */
 function storageKeyFromUrl(url: string): string {
-  try {
-    return new URL(url).pathname.replace(/^\/+/, '');
-  } catch {
-    return url;
-  }
+  return `external/${Buffer.from(url).toString('base64url').slice(0, 200)}`;
 }
 
 /** Add new versions (next version number per locale and draft flag) to existing content. */

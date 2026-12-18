@@ -297,28 +297,50 @@ const path = z.string().min(1).max(2048).regex(/^\//, 'Must be a path starting w
 
 export const REDIRECT_STATUSES = [301, 302, 307, 308, 410] as const;
 
+/** At most two `*` in `from` (see matchRedirect); more would be ignored at lookup. */
+const fromPath = path.refine((v) => (v.match(/\*/g) ?? []).length <= 2, {
+  message: 'At most two * wildcards are allowed in "from"',
+});
+
+function refineRedirectTarget(
+  r: { from?: string | undefined; to?: string | undefined; status?: number | undefined },
+  ctx: z.RefinementCtx,
+  requireTo: boolean
+) {
+  if (r.status === 410) return;
+  if (r.to === undefined) {
+    if (requireTo) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['to'], message: 'Required unless status is 410' });
+    return;
+  }
+  if (!r.to) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['to'], message: 'Required unless status is 410' });
+    return;
+  }
+  // Paths (`/` or `/foo`), or http(s) URLs — not javascript:, data:, or protocol-relative `//host`
+  const okPath = r.to === '/' || /^\/[^/]/.test(r.to);
+  if (!okPath && !/^https?:\/\//i.test(r.to)) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['to'], message: 'Must be a path or an http(s) URL' });
+  }
+  if (r.from !== undefined && r.to === r.from) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['to'], message: 'Must differ from "from"' });
+  }
+}
+
 export const redirectInputSchema = z
   .object({
-    from: path,
+    from: fromPath,
     to: z.string().max(2048).default(''),
     status: z.union([z.literal(301), z.literal(302), z.literal(307), z.literal(308), z.literal(410)]).default(301),
     is_active: z.boolean().default(true),
   })
-  .superRefine((r, ctx) => {
-    if (r.status !== 410) {
-      if (!r.to) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['to'], message: 'Required unless status is 410' });
-      else if (!/^\//.test(r.to) && !/^https?:\/\//i.test(r.to)) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['to'], message: 'Must be a path or an http(s) URL' });
-      }
-      if (r.to === r.from) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['to'], message: 'Must differ from "from"' });
-    }
-  });
+  .superRefine((r, ctx) => refineRedirectTarget(r, ctx, true));
 
 export const redirectUpdateSchema = z
   .object({
-    from: path,
+    from: fromPath,
     to: z.string().max(2048),
     status: z.union([z.literal(301), z.literal(302), z.literal(307), z.literal(308), z.literal(410)]),
     is_active: z.boolean(),
   })
-  .partial();
+  .partial()
+  .superRefine((r, ctx) => refineRedirectTarget(r, ctx, false));

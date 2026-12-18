@@ -53,15 +53,38 @@ export function decodeEntities(text: string): string {
   });
 }
 
-/** Plain text from HTML: tags removed, entities decoded, whitespace collapsed. */
-export function stripHtml(html: string): string {
-  return decodeEntities(
-    html
-      .replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, ' ')
-      .replace(/<[^>]+>/g, ' ')
-  )
-    .replace(/\s+/g, ' ')
-    .trim();
+/**
+ * Plain text from HTML: tags removed, entities decoded, whitespace collapsed.
+ * Linear scan (no backtracking regex), and input longer than 100 KB is cut first so a huge
+ * field cannot stall the event loop.
+ */
+export function stripHtml(html: string, maxInput = 100_000): string {
+  const input = html.length > maxInput ? html.slice(0, maxInput) : html;
+  let out = '';
+  let i = 0;
+  while (i < input.length) {
+    if (input[i] !== '<') {
+      out += input[i++];
+      continue;
+    }
+    // Skip script / style blocks entirely (content and tag)
+    const rest = input.slice(i, i + 10).toLowerCase();
+    const skip = rest.startsWith('<script') ? 'script' : rest.startsWith('<style') ? 'style' : null;
+    if (skip) {
+      const close = input.toLowerCase().indexOf(`</${skip}>`, i + skip.length + 1);
+      i = close === -1 ? input.length : close + skip.length + 3;
+      out += ' ';
+      continue;
+    }
+    const end = input.indexOf('>', i + 1);
+    if (end === -1) {
+      out += input.slice(i);
+      break;
+    }
+    out += ' ';
+    i = end + 1;
+  }
+  return decodeEntities(out).replace(/\s+/g, ' ').trim();
 }
 
 /** Cut text to at most `max` characters at a word boundary, adding an ellipsis when cut. */

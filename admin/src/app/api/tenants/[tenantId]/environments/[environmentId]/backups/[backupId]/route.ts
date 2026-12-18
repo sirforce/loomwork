@@ -30,7 +30,7 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
     const { tenantId, environmentId, backupId } = await params;
 
     // Same access as listing and creating backups; never the demo visitor (spec 058)
-    const denied = await backupAccessDenied(session.user.id, tenantId, ['OWNER', 'ADMIN'], 'Only admins and owners can access backups');
+    const denied = await backupAccessDenied(session.user.id, tenantId, ['OWNER', 'ADMIN'], 'Only admins and owners can access backups', environmentId);
     if (denied) return denied;
 
     const backup = await getBackup(backupId);
@@ -71,7 +71,7 @@ export async function DELETE(_request: NextRequest, { params }: RouteParams) {
     const { tenantId, environmentId, backupId } = await params;
 
     // Same role check as creating a backup; never the demo visitor (spec 058)
-    const denied = await backupAccessDenied(session.user.id, tenantId, ['OWNER', 'ADMIN'], 'Only admins and owners can delete backups');
+    const denied = await backupAccessDenied(session.user.id, tenantId, ['OWNER', 'ADMIN'], 'Only admins and owners can delete backups', environmentId);
     if (denied) return denied;
 
     const backup = await getBackup(backupId);

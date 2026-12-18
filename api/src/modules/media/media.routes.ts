@@ -7,9 +7,8 @@ import { mediaCreditsSchema } from './media-credits.js';
 import {
   type MediaType,
   MAX_FILE_SIZES,
-  getMediaTypeFromExtension,
-  isAllowedFileSize,
 } from './media.types.js';
+import { isValidFolder } from './content-type.js';
 
 const mediaService = new MediaService();
 
@@ -34,9 +33,17 @@ const transformQuerySchema = z.object({
 });
 
 // Body schemas
+const folderSchema = z
+  .string()
+  .max(255)
+  .refine(isValidFolder, {
+    message:
+      'Invalid folder: use lowercase letters, digits, hyphens and underscores, with `/` between segments',
+  });
+
 const urlUploadSchema = z.object({
   url: z.string().url(),
-  folder: z.string().max(255).optional(),
+  folder: folderSchema.optional(),
 });
 
 export async function mediaRoutes(fastify: FastifyInstance): Promise<void> {
@@ -215,31 +222,21 @@ export async function mediaRoutes(fastify: FastifyInstance): Promise<void> {
         throw ApiError.badRequest('No file provided');
       }
 
-      const filename = data.filename;
-      const mediaType = getMediaTypeFromExtension(filename);
-
-      if (!mediaType) {
-        throw ApiError.badRequest('File type not allowed');
-      }
-
-      // Read file into buffer
+      // Read file into buffer (per-type size and content checks happen in uploadBuffer)
       const chunks: Buffer[] = [];
       for await (const chunk of data.file) {
         chunks.push(chunk);
       }
       const buffer = Buffer.concat(chunks);
 
-      // Validate file size
-      if (!isAllowedFileSize(buffer.length, mediaType)) {
+      const folder = (data.fields.folder as { value?: string })?.value;
+      if (folder !== undefined && !isValidFolder(folder)) {
         throw ApiError.badRequest(
-          `File size exceeds limit of ${MAX_FILE_SIZES[mediaType] / 1024 / 1024}MB`
+          'Invalid folder: use lowercase letters, digits, hyphens and underscores, with `/` between segments'
         );
       }
 
-      // Get folder from fields
-      const folder = (data.fields.folder as { value?: string })?.value;
-
-      const media = await mediaService.uploadBuffer(organizationId, buffer, filename, {
+      const media = await mediaService.uploadBuffer(organizationId, buffer, data.filename, {
         folder,
       });
 

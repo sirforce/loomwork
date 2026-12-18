@@ -218,6 +218,7 @@ export interface CreateCollectionItemInput {
 export interface UpdateCollectionItemInput {
   fields?: Record<string, unknown>;
   seo?: SeoFields;
+  status?: 'draft' | 'published';
 }
 
 class CMSApiClient {

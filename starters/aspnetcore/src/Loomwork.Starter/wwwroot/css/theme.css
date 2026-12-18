@@ -608,7 +608,9 @@ html[data-theme-hero='statement'] .hero h1 {
   line-height: 0.98;
   letter-spacing: -0.035em;
   overflow-wrap: break-word;
-  hyphens: auto;
+  /* Large display type: never hyphenate mid-word (e.g. "digi-tal"). */
+  hyphens: manual;
+  -webkit-hyphens: manual;
 }
 
 html[data-theme-hero='statement'] .hero__text::before {

@@ -39,7 +39,7 @@ export function startSchedulingWorker(): Worker<
   schedulingWorker.on('completed', (job, result) => {
     if (result.processed > 0) {
       console.log(
-        `Schedule processing job ${job.id} completed: ${result.processed} schedules processed, ${result.published} published, ${result.unpublished} unpublished`
+        `Schedule processing job ${job.id} completed: ${result.processed} schedules processed, ${result.published} published, ${result.unpublished} unpublished, ${result.failed} failed`
       );
     }
   });

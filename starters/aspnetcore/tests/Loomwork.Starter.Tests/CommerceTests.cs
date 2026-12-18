@@ -275,7 +275,7 @@ public sealed class CommerceTests
         await using var site = Shop();
         var client = site.Client();
         var req = new HttpRequestMessage(HttpMethod.Post, "/api/commerce/quote") { Content = new StringContent("""{ "lines": [{ "sku": "GC-50", "quantity": 1 }] }""", Encoding.UTF8, "application/json") };
-        req.Headers.Add("X-Forwarded-For", "203.0.113.9, 10.0.0.1");
+        req.Headers.Add("X-Forwarded-For", "203.0.113.9");
         req.Headers.UserAgent.ParseAdd("TestBrowser/1.0");
         var res = await client.SendAsync(req);
         var body = JsonNode.Parse(await res.Content.ReadAsStringAsync())!;
@@ -289,6 +289,7 @@ public sealed class CommerceTests
         Assert.Equal("""{"lines":[{"sku":"GC-50","quantity":1}]}""", site.Api.Calls[i].Body);
         Assert.Equal("Bearer cms_read_x", site.Api.Headers[i].Authorization!.ToString());
         Assert.Equal("203.0.113.9", site.Api.Headers[i].GetValues("X-Forwarded-For").Single());
+        Assert.Equal("203.0.113.9", site.Api.Headers[i].GetValues("X-Loomwork-Visitor-IP").Single());
         Assert.Contains("TestBrowser/1.0", site.Api.Headers[i].UserAgent.ToString());
 
         var before = site.Api.Calls.Count;

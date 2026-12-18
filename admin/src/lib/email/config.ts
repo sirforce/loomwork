@@ -20,7 +20,7 @@ export interface EmailConfig {
 const value = (v: string | undefined) => (v && v.trim() ? v.trim() : undefined);
 const noSlash = (url: string) => url.replace(/\/+$/, '');
 
-export function emailConfig(env: NodeJS.ProcessEnv = process.env): EmailConfig {
+export function emailConfig(env: NodeJS.Dict<string> = process.env): EmailConfig {
   const apiKey = value(env.RESEND_API_KEY);
   const from = value(env.EMAIL_FROM);
   const base = {

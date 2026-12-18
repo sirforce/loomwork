@@ -87,7 +87,7 @@ export async function adminCollectionsRoutes(fastify: FastifyInstance): Promise<
    * List all collections
    */
   fastify.get('/', {
-    preHandler: adminAuth(),
+    preHandler: adminAuth(undefined, { allowReadKey: true }),
     schema: {
       tags: ['Admin Collections'],
       summary: 'List all collections',
@@ -137,7 +137,7 @@ export async function adminCollectionsRoutes(fastify: FastifyInstance): Promise<
    * Get a single collection
    */
   fastify.get<{ Params: { id: string } }>('/:id', {
-    preHandler: adminAuth(),
+    preHandler: adminAuth(undefined, { allowReadKey: true }),
     schema: {
       tags: ['Admin Collections'],
       summary: 'Get collection by ID',

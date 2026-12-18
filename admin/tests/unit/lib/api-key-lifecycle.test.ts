@@ -59,7 +59,10 @@ describe('API key lifecycle reaches the CMS API', () => {
     const created = await generateSecondaryKey('p1', { name: 'Next', gracePeriodDays: 7, createdById: 'u1' });
 
     expect(created.key).toMatch(/^cms_read_[a-f0-9]{32}$/);
-    expect(registerToken).toHaveBeenCalledWith('env-1', { token: created.key, type: 'READ', name: 'Next' });
+    expect(registerToken).toHaveBeenCalledWith(
+      'env-1',
+      expect.objectContaining({ token: created.key, type: 'READ', name: 'Next', expires_at: expect.any(String) })
+    );
   });
 
   it('revokes a key in the API when it is revoked', async () => {

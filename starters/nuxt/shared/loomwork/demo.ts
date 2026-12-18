@@ -381,7 +381,8 @@ function fixFields(fields: Record<string, any>): { fields: Record<string, any>; 
 
 function fixSection(s: SectionView): SectionView {
   const { fields, changed } = fixFields(s.fields);
-  const notice = changed || needsNotice(s.type) ? DEMO_NOTICE : undefined;
+  // form_embed already gets the longer form note from the page; skip the short DEMO_NOTICE so notices do not stack.
+  const notice = s.type === 'form_embed' ? undefined : changed || needsNotice(s.type) ? DEMO_NOTICE : undefined;
   return { ...s, fields, views: fixViews(s.views), ...(notice && { notice }) };
 }
 
@@ -400,9 +401,11 @@ export function applyDemo(view: View, siteName: string): View {
     case 'page': {
       const hero = fixHero(view.hero);
       const pageNotice = needsNotice(view.page.slug) ? { ...hero, notice: DEMO_NOTICE } : hero;
+      // Contact pages show one form-specific demo note on the form; drop the short hero notice so they do not stack.
+      const heroOut = view.contact ? { ...pageNotice, notice: undefined } : pageNotice;
       return {
         ...view,
-        hero: pageNotice,
+        hero: heroOut,
         sections: view.sections.map(fixSection),
         details: fixViews(view.details),
         listings: view.listings.map(fixListing),

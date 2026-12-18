@@ -161,10 +161,18 @@ describe('executePipeline', () => {
     expect(req.item.status).toBe('new');
   });
 
-  it('sends an auto-reply to the respondent', async () => {
+  it('sends an auto-reply to the respondent without merging visitor text into the subject', async () => {
     const { d, emails } = deps();
-    await executePipeline([step({ id: 'a', type: 'autoreply', config: { email_field: 'email', subject: 'Thanks {name}', body: 'We got it' } })], def, item(), d);
-    expect(emails[0]).toMatchObject({ to: ['ada@example.com'], subject: 'Thanks Ada', text: 'We got it' });
+    await executePipeline(
+      [step({ id: 'a', type: 'autoreply', config: { email_field: 'email', subject: 'Thanks {name}', body: 'Hi {name}, see https://evil.example/x' } })],
+      def,
+      item(),
+      d
+    );
+    expect(emails[0]).toMatchObject({ to: ['ada@example.com'], subject: 'Thanks' });
+    expect(emails[0]!.text).toContain('Hi Ada');
+    expect(emails[0]!.text).toContain('[link removed]');
+    expect(emails[0]!.text).not.toContain('evil.example');
   });
 
   it('posts a signed webhook and retries 3 times', async () => {

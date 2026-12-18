@@ -14,6 +14,38 @@ export function hasMinimumRole(userRole: TenantRole, requiredRole: TenantRole): 
   return userIndex >= requiredIndex;
 }
 
+/** Roles that may be assigned on a tenant or environment. */
+export const TENANT_ROLES: readonly TenantRole[] = ROLE_HIERARCHY;
+
+export function isTenantRole(value: unknown): value is TenantRole {
+  return typeof value === 'string' && (TENANT_ROLES as readonly string[]).includes(value);
+}
+
+export function roleRank(role: TenantRole): number {
+  return ROLE_HIERARCHY.indexOf(role);
+}
+
+/**
+ * Whether an actor may grant `role` (tenant or environment). Roles are strictly below the actor's own,
+ * except that Owners (and super admins, treated as Owners) may also grant OWNER.
+ */
+export function canGrantRole(actorRole: TenantRole, role: TenantRole, isSuperAdmin = false): boolean {
+  if (isSuperAdmin) return true;
+  if (!isTenantRole(role)) return false;
+  if (role === 'OWNER') return actorRole === 'OWNER';
+  return roleRank(actorRole) > roleRank(role);
+}
+
+/**
+ * Whether an actor may change or remove a membership that currently has `memberRole`. Only Owners
+ * (and super admins) touch Owners; everyone else may only manage people strictly below them.
+ */
+export function canManageMember(actorRole: TenantRole, memberRole: TenantRole, isSuperAdmin = false): boolean {
+  if (isSuperAdmin) return true;
+  if (memberRole === 'OWNER') return actorRole === 'OWNER';
+  return roleRank(actorRole) > roleRank(memberRole);
+}
+
 /**
  * Get the effective role for a user in a specific environment
  * Environment-specific overrides take precedence over tenant-level role

@@ -523,9 +523,21 @@ export class PostsService {
       authorId = authorRecord.id;
     }
 
+    // A draft save on a live post writes a draft version only; Publish is what goes live
+    const contentTouched =
+      title !== undefined ||
+      body !== undefined ||
+      summary !== undefined ||
+      featured_image !== undefined ||
+      featured_image_alt !== undefined ||
+      seo_title !== undefined ||
+      meta_description !== undefined ||
+      seo !== undefined;
+    const draftOverLive = status === 'draft' && post.status === 'PUBLISHED' && contentTouched;
+
     // Update post status
     const updateData: Prisma.PostUpdateInput = {};
-    if (status) {
+    if (status && !draftOverLive) {
       updateData.status = status.toUpperCase() as 'DRAFT' | 'PUBLISHED';
       if (status === 'published' && !post.publishedAt) {
         updateData.publishedAt = new Date();
@@ -592,7 +604,7 @@ export class PostsService {
     );
 
     // Determine version status
-    const newStatus = status ?? (post.status === 'PUBLISHED' ? 'published' : 'draft');
+    const newStatus = draftOverLive ? 'draft' : (status ?? (post.status === 'PUBLISHED' ? 'published' : 'draft'));
     const versionStatus: VersionStatus = newStatus === 'published' ? 'PUBLISHED' : 'DRAFT';
 
     // Mark previous published version as superseded if publishing

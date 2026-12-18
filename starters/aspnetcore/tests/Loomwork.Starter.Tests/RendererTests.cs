@@ -31,13 +31,21 @@ public sealed partial class RendererTests
         var html = PageRenderer.Render(fields, def, page.Title, set.Context());
 
         Assert.Single(H1().Matches(html));
-        var sections = page.Fields["sections"] as JsonArray ?? [];
-        Assert.Equal(sections.Count, SectionAttr().Matches(html).Count);
-        foreach (var s in sections.OfType<JsonObject>())
+        var sections = (page.Fields["sections"] as JsonArray ?? []).OfType<JsonObject>().ToList();
+        var rendered = sections.Where(s =>
+        {
+            var type = Html.Str(s, "type") ?? "";
+            var f = s["fields"] as JsonObject ?? new JsonObject();
+            return !SectionRenderer.IsEmptyListSection(type, f);
+        }).ToList();
+        Assert.Equal(rendered.Count, SectionAttr().Matches(html).Count);
+        foreach (var s in rendered)
         {
             Assert.Contains($"data-section=\"{Html.Str(s, "type")}\"", html);
             if (Html.Str(s["fields"] as JsonObject, "heading") is { } heading) Assert.Contains(Html.E(heading), html);
         }
+        foreach (var s in sections.Except(rendered))
+            Assert.DoesNotContain($"data-section=\"{Html.Str(s, "type")}\"", html);
         AssertCleanHtml(html);
     }
 
@@ -161,7 +169,11 @@ public sealed partial class RendererTests
                 continue;
             }
             var html = FieldRenderer.Value(def, value, fields, set.Context(), owner);
-            Assert.False(string.IsNullOrEmpty(html), $"{owner.Key}.{def.Key} ({def.Type}) rendered nothing");
+            // Empty list sections (latest_posts with no posts) are omitted on purpose; a picker of only those is empty.
+            var emptyListPicker = def.Type == "component_picker" && value is JsonArray secs
+                && secs.OfType<JsonObject>().All(s =>
+                    SectionRenderer.IsEmptyListSection(Html.Str(s, "type") ?? "", s["fields"] as JsonObject ?? new JsonObject()));
+            Assert.False(string.IsNullOrEmpty(html) && !emptyListPicker, $"{owner.Key}.{def.Key} ({def.Type}) rendered nothing");
             seen[def.Type] = seen.GetValueOrDefault(def.Type) + 1;
             if (def.Type == "repeater" && value is JsonArray rows && def.Fields is { } sub)
                 foreach (var r in rows.OfType<JsonObject>()) Walk(owner, r, sub, set, seen);

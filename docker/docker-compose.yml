@@ -1,10 +1,19 @@
+# Infrastructure for local development with `pnpm dev`: PostgreSQL (content and admin), Valkey and Azurite.
+#
+#   docker compose -f docker/docker-compose.yml up -d
+#
+# For use on your own machine only. The ports are bound to BIND_ADDRESS (default 127.0.0.1), because the
+# passwords are development defaults, Valkey has no password and Azurite uses its public development key.
+# Ports published by Docker bypass host firewalls such as ufw. Set BIND_ADDRESS=0.0.0.0 only on a network
+# you trust.
+
 services:
   postgres-content:
     image: postgres:15-alpine
     container_name: cms-postgres-content
     restart: unless-stopped
     ports:
-      - "${CONTENT_DB_PORT:-5480}:5432"
+      - "${BIND_ADDRESS:-127.0.0.1}:${CONTENT_DB_PORT:-5480}:5432"
     environment:
       POSTGRES_DB: ${CONTENT_DB_NAME:-cms_content}
       POSTGRES_USER: ${CONTENT_DB_USER:-cms}
@@ -23,7 +32,7 @@ services:
     container_name: cms-postgres-admin
     restart: unless-stopped
     ports:
-      - "${ADMIN_DB_PORT:-5481}:5432"
+      - "${BIND_ADDRESS:-127.0.0.1}:${ADMIN_DB_PORT:-5481}:5432"
     environment:
       POSTGRES_DB: ${ADMIN_DB_NAME:-cms_admin}
       POSTGRES_USER: ${ADMIN_DB_USER:-cms}
@@ -42,7 +51,7 @@ services:
     container_name: cms-redis
     restart: unless-stopped
     ports:
-      - "${REDIS_PORT:-6380}:6379"
+      - "${BIND_ADDRESS:-127.0.0.1}:${REDIS_PORT:-6380}:6379"
     volumes:
       - cms-valkey-data:/data
     healthcheck:
@@ -74,12 +83,12 @@ services:
 
   azurite:
     # Azure Blob Storage emulator (MIT) for local media storage
-    image: mcr.microsoft.com/azure-storage/azurite:latest
+    image: mcr.microsoft.com/azure-storage/azurite:3.36.0
     container_name: cms-azurite
     restart: unless-stopped
     command: azurite-blob --blobHost 0.0.0.0 --blobPort 10000 --location /data --loose --skipApiVersionCheck
     ports:
-      - "${AZURITE_BLOB_PORT:-10000}:10000"
+      - "${BIND_ADDRESS:-127.0.0.1}:${AZURITE_BLOB_PORT:-10000}:10000"
     volumes:
       - cms-azurite-data:/data
 

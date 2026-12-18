@@ -82,7 +82,9 @@ export async function GET(
       invite: {
         email: invite.email,
         role: invite.role,
-        tenant: invite.tenant,
+        tenant: invite.tenant
+          ? { id: invite.tenant.id, name: invite.tenant.name, slug: invite.tenant.slug }
+          : null,
         sender: invite.sender,
         expiresAt: invite.expiresAt,
       },

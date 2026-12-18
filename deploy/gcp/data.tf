@@ -75,8 +75,8 @@ locals {
 }
 
 # -----------------------------------------------------------------------------
-# Memorystore for Redis (BullMQ queues). AUTH on; in-transit TLS off because
-# the app's Redis client does not speak TLS yet (private IP, VPC only).
+# Memorystore for Redis (BullMQ queues). AUTH and in-transit TLS on; private IP,
+# VPC only. The API speaks rediss:// (see api/src/shared/redis/options.ts).
 # -----------------------------------------------------------------------------
 resource "google_redis_instance" "this" {
   name                    = var.name
@@ -87,7 +87,7 @@ resource "google_redis_instance" "this" {
   authorized_network      = google_compute_network.this.id
   connect_mode            = "DIRECT_PEERING"
   auth_enabled            = true
-  transit_encryption_mode = "DISABLED"
+  transit_encryption_mode = "SERVER_AUTHENTICATION"
 
   redis_configs = {
     maxmemory-policy = "noeviction" # required by BullMQ
@@ -97,5 +97,5 @@ resource "google_redis_instance" "this" {
 }
 
 locals {
-  redis_url = "redis://:${google_redis_instance.this.auth_string}@${google_redis_instance.this.host}:${google_redis_instance.this.port}"
+  redis_url = "rediss://:${google_redis_instance.this.auth_string}@${google_redis_instance.this.host}:${google_redis_instance.this.port}"
 }

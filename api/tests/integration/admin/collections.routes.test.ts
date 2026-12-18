@@ -3,36 +3,14 @@ import request from 'supertest';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../../../src/app.js';
 import { generateApiToken } from '../../../src/shared/auth/token.js';
-
-vi.mock('../../../src/config/env.js', async (importOriginal) => {
-  const original = await importOriginal() as Record<string, unknown>;
-  return {
-    ...original,
-    loadEnv: vi.fn(() => ({
-      API_PORT: 3800,
-      API_HOST: '0.0.0.0',
-      NODE_ENV: 'test',
-      LOG_LEVEL: 'error',
-      DATABASE_URL: 'postgresql://test:test@localhost:5432/test',
-      REDIS_URL: 'redis://localhost:6379',
-      JWT_SECRET: 'test-secret-key-that-is-32-characters-long',
-      R2_ACCOUNT_ID: 'test-account',
-      R2_ACCESS_KEY_ID: 'test-key',
-      R2_SECRET_ACCESS_KEY: 'test-secret',
-      R2_BUCKET_NAME: 'test-bucket',
-      R2_PUBLIC_URL: 'https://pub-test.r2.dev',
-      IMAGEFLOW_URL: 'http://localhost:8080',
-      IMAGEFLOW_SECURITY_KEY: undefined,
-      IMAGEFLOW_ALLOW_UNSIGNED: true,
-      CORS_ORIGINS: ['http://localhost:3801'],
-      RATE_LIMIT_MAX: 1000,
-      RATE_LIMIT_WINDOW_MS: 60000,
-    })),
-  };
-});
+import { resetEnvCache } from '../../../src/config/env.js';
+import { resetConfigCache } from '../../../src/config/index.js';
 
 vi.mock('../../../src/shared/database/client.js', () => ({
   prisma: {
+    user: {
+      findUnique: vi.fn(),
+    },
     apiToken: {
       findUnique: vi.fn(),
       update: vi.fn(),
@@ -71,6 +49,10 @@ describe('Admin collections routes: API key access', () => {
   let writeToken: string;
 
   beforeAll(async () => {
+    process.env.LEGACY_ADMIN_AUTH = 'true';
+    process.env.JWT_SECRET = 'test-jwt-secret-not-a-known-default-value-32c';
+    resetEnvCache();
+    resetConfigCache();
     app = await buildApp({ logger: false });
     await app.ready();
     readToken = generateApiToken('READ');
@@ -82,7 +64,12 @@ describe('Admin collections routes: API key access', () => {
   });
 
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.mocked(prisma.user.findUnique).mockReset();
+    vi.mocked(prisma.apiToken.findUnique).mockReset();
+    vi.mocked(prisma.apiToken.update).mockReset();
+    vi.mocked(prisma.collection.findMany).mockReset();
+    vi.mocked(prisma.collection.findFirst).mockReset();
+    vi.mocked(prisma.collection.create).mockReset();
     vi.mocked(prisma.apiToken.update).mockReturnValue(Promise.resolve({}) as never);
     vi.mocked(prisma.apiToken.findUnique).mockImplementation((async () => ({
       id: 'tok-1',
@@ -142,6 +129,12 @@ describe('Admin collections routes: API key access', () => {
   });
 
   it('still accepts an admin JWT', async () => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({
+      id: 'user-1',
+      organizationId: 'org-1',
+      role: 'VIEWER',
+      isActive: true,
+    } as never);
     const jwt = app.jwt.sign({ sub: 'user-1', org: 'org-1', role: 'VIEWER' });
     await request(app.server)
       .get('/v2/admin/collections/')

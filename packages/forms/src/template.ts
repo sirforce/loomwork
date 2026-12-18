@@ -51,13 +51,18 @@ export function renderTemplate(
   return template.replace(/\{([a-z_$][a-z0-9_.]*)(?::(label))?\}/gi, (match, key: string, mod?: string) => {
     if (key === 'all_fields') {
       const lines = def.fields
-        .filter((f) => data.answers[f.key] !== undefined && f.type !== 'hidden')
+        .filter((f) => data.answers[f.key] !== undefined && f.type !== 'hidden' && !f.admin_only)
         .map((f) => `${f.label ?? f.key}: ${displayValue(f, data.answers[f.key])}`);
       return esc(lines.join('\n'));
     }
     if (key === 'score') return esc(String(data.score ?? 0));
     if (key === 'form_name') return esc(data.formName ?? '');
-    if (key.startsWith('hidden.')) return esc(data.hidden?.[key.slice(7)] ?? '');
+    if (key.startsWith('hidden.')) {
+      const hkey = key.slice(7);
+      // Field-key shape only (blocks __proto__ / constructor); own properties only
+      if (!/^[a-z][a-z0-9_]{0,39}$/i.test(hkey) || !Object.prototype.hasOwnProperty.call(data.hidden ?? {}, hkey)) return esc('');
+      return esc(String((data.hidden as Record<string, string>)[hkey] ?? ''));
+    }
     const f = fields.get(key);
     if (!f) return match;
     if (mod === 'label') return esc(f.label ?? f.key);

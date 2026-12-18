@@ -65,49 +65,53 @@ export class CollectionsService {
       where.status = 'PUBLISHED';
     }
 
-    // Build orderBy
+    const hasFieldFilters = !!(fieldFilters && Object.keys(fieldFilters).length > 0);
+    const fieldOrder = order && order.includes('fields.') ? parseSortOrder(order) : null;
+    const fieldName = fieldOrder ? fieldOrder.field.replace(/^fields\./, '') : null;
+
     let orderBy: Prisma.CollectionItemOrderByWithRelationInput = { createdAt: 'desc' };
-    if (order) {
+    if (order && !fieldOrder) {
       const { field, direction } = parseSortOrder(order);
-      if (field === 'created') {
-        orderBy = { createdAt: direction };
-      } else if (field === 'updated') {
-        orderBy = { updatedAt: direction };
-      }
-      // Field sorting handled via post-processing for JSONB fields
+      if (field === 'created') orderBy = { createdAt: direction };
+      else if (field === 'updated') orderBy = { updatedAt: direction };
     }
 
-    // Fetch versions for both requested locale and default (for fallback)
     const localesToFetch = locale !== defaultLocale ? [locale, defaultLocale] : [locale];
-
-    // Build versions filter
     const versionsWhere: Prisma.CollectionItemVersionWhereInput = {
       locale: { in: localesToFetch },
+      ...(!preview && { isDraft: false }),
     };
-    if (!preview) {
-      versionsWhere.isDraft = false;
+
+    if (hasFieldFilters) {
+      where.versions = {
+        some: {
+          ...versionsWhere,
+          AND: Object.entries(fieldFilters!).map(([field, value]) => ({
+            fields: { path: [field], equals: value },
+          })),
+        },
+      };
     }
 
-    // Get items with versions
-    const items = await prisma.collectionItem.findMany({
+    const LIST_INMEMORY_CAP = 10_000;
+    const paginateInMemory = hasFieldFilters || !!fieldOrder;
+
+    const listArgs = {
       where,
       include: {
-        collection: true,
+        collection: true as const,
         versions: {
           where: versionsWhere,
-          orderBy: { createdAt: 'desc' },
+          orderBy: { createdAt: 'desc' as const },
         },
       },
       orderBy,
-      skip,
-      take: pageSize + 1,
-    });
-
-    // Check for next page
-    const hasNextPage = items.length > pageSize;
-    if (hasNextPage) {
-      items.pop();
-    }
+      ...(paginateInMemory ? { take: LIST_INMEMORY_CAP as number } : { skip, take: pageSize as number }),
+    };
+    const [items, dbCount] = await Promise.all([
+      prisma.collectionItem.findMany(listArgs),
+      prisma.collectionItem.count({ where }),
+    ]);
 
     const seoCtx = options.seo ? await withMedia(await loadSeoContext(organizationId), organizationId, items.map((i) => i.versions)) : null;
     const seoLocales = seoCtx ? await localesById(seoCtx, 'collection_item', items.map((i) => i.id), preview) : null;
@@ -116,21 +120,16 @@ export class CollectionsService {
       ? new ReferenceExpander({ organizationId, locale, defaultLocale, preview })
       : null;
 
-    // Group by collection and transform
-    const grouped: Record<string, CollectionItemResponse[]> = {};
-    for (const collKey of collectionKeys) {
-      grouped[collKey] = [];
-    }
+    type Row = { key: string; response: CollectionItemResponse };
+    const rows: Row[] = [];
 
     for (const item of items) {
       const collKey = collectionKeyMap.get(item.collectionId);
       if (!collKey) continue;
 
-      // Find version with locale fallback
       const requestedVersion = item.versions.find(v => v.locale === locale);
       const fallbackVersion = item.versions.find(v => v.locale === defaultLocale);
       const version = requestedVersion ?? fallbackVersion;
-
       if (!version) continue;
 
       const response = this.transformItemToResponse({
@@ -138,7 +137,6 @@ export class CollectionsService {
         versions: [version],
       } as CollectionItemWithVersions);
 
-      // Add locale information to meta
       response.meta.locale = version.locale;
       if (!requestedVersion && fallbackVersion) {
         response.meta.locale_fallback = true;
@@ -151,16 +149,8 @@ export class CollectionsService {
         response.meta.seo_fields = subject.seo;
       }
 
-      // Apply field filters
-      if (fieldFilters && Object.keys(fieldFilters).length > 0) {
-        let matches = true;
-        for (const [field, value] of Object.entries(fieldFilters)) {
-          if (response[field] !== value) {
-            matches = false;
-            break;
-          }
-        }
-        if (!matches) continue;
+      if (hasFieldFilters) {
+        if (!Object.entries(fieldFilters!).every(([field, value]) => response[field] === value)) continue;
       }
 
       if (expander) {
@@ -168,39 +158,28 @@ export class CollectionsService {
         Object.assign(response, await expander.expand(fields, item.collection.schema, options.levels ?? 1), { meta });
       }
 
-      if (grouped[collKey]) {
-        grouped[collKey].push(response);
-      }
+      rows.push({ key: collKey, response });
     }
 
-    // Sort by field if needed
-    if (order && order.includes('fields.')) {
-      const { field, direction } = parseSortOrder(order);
-      const fieldName = field.replace('fields.', '');
-      for (const collKey of collectionKeys) {
-        if (grouped[collKey]) {
-          grouped[collKey].sort((a, b) => {
-            const aVal = String(a[fieldName] ?? '');
-            const bVal = String(b[fieldName] ?? '');
-            const cmp = aVal.localeCompare(bVal);
-            return direction === 'desc' ? -cmp : cmp;
-          });
-        }
-      }
+    if (fieldOrder && fieldName) {
+      rows.sort((a, b) => {
+        const cmp = String(a.response[fieldName] ?? '').localeCompare(String(b.response[fieldName] ?? ''));
+        return fieldOrder.direction === 'desc' ? -cmp : cmp;
+      });
     }
 
-    // Total matching items. Field filters are applied in memory, so with filters
-    // the count is the filtered total of what was examined.
-    const hasFieldFilters = !!fieldFilters && Object.keys(fieldFilters).length > 0;
-    const count = hasFieldFilters
-      ? Object.values(grouped).reduce((sum, arr) => sum + arr.length, 0) + skip
-      : await prisma.collectionItem.count({ where });
+    const exactCount = paginateInMemory ? rows.length : dbCount;
+    const pageRows = paginateInMemory ? rows.slice(skip, skip + pageSize) : rows;
+
+    const grouped: Record<string, CollectionItemResponse[]> = {};
+    for (const collKey of collectionKeys) grouped[collKey] = [];
+    for (const row of pageRows) grouped[row.key]!.push(row.response);
 
     return {
       meta: {
-        count,
+        count: exactCount,
         previous_page: page > 1 ? page - 1 : null,
-        next_page: hasNextPage ? page + 1 : null,
+        next_page: skip + pageRows.length < exactCount ? page + 1 : null,
       },
       data: grouped,
     };
@@ -348,12 +327,18 @@ export class CollectionsService {
       throw ApiError.notFound('CollectionItem', String(itemId));
     }
 
+    // A draft save on a live item writes a draft version only; Publish is what goes live
+    const draftOverLive =
+      status === 'draft' &&
+      item.status === 'PUBLISHED' &&
+      (fields !== undefined || seo !== undefined);
+
     // Update item status if provided
     const updateData: Prisma.CollectionItemUpdateInput = {
       updatedAt: new Date(),
     };
 
-    if (status) {
+    if (status && !draftOverLive) {
       updateData.status = status === 'published' ? 'PUBLISHED' : 'DRAFT';
     }
 
@@ -363,7 +348,7 @@ export class CollectionsService {
     });
 
     // Determine the effective status for isDraft
-    const effectiveStatus = status ?? (item.status === 'PUBLISHED' ? 'published' : 'draft');
+    const effectiveStatus = draftOverLive ? 'draft' : (status ?? (item.status === 'PUBLISHED' ? 'published' : 'draft'));
     const versionStatus: VersionStatus = effectiveStatus === 'published' ? 'PUBLISHED' : 'DRAFT';
 
     // Check if fields are localized (nested by locale)

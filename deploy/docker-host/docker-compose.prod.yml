@@ -48,6 +48,13 @@ x-api-env: &api-env
   ADMIN_PUBLIC_URL: https://${ADMIN_DOMAIN}
   # Caddy is one proxy hop in front of the API: real client IPs for rate limits and audit logs
   TRUST_PROXY: ${TRUST_PROXY:-1}
+  # Legacy /v2/admin/auth login routes stay off. /metrics is also blocked at Caddy; set
+  # METRICS_TOKEN to scrape it from the compose network with Authorization: Bearer <token>.
+  LEGACY_ADMIN_AUTH: ${LEGACY_ADMIN_AUTH:-false}
+  METRICS_TOKEN: ${METRICS_TOKEN:-}
+  # Comma-separated host names / .suffix / CIDR the API may call on a private network
+  # (webhooks, media from URL). Leave empty when every destination is a public address.
+  OUTBOUND_ALLOWED_HOSTS: ${OUTBOUND_ALLOWED_HOSTS:-}
   # Commerce (spec 057): seals payment provider credentials; never change it after first use
   COMMERCE_SECRET_KEY: ${COMMERCE_SECRET_KEY:?set COMMERCE_SECRET_KEY in .env (./generate-secrets.sh)}
   COMMERCE_TEST_ONLY: ${COMMERCE_TEST_ONLY:-false}
@@ -78,6 +85,8 @@ x-admin-env: &admin-env
   BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in .env}
   PROVISIONING_SECRET: ${PROVISIONING_SECRET}
   KEY_ENCRYPTION_SECRET: ${KEY_ENCRYPTION_SECRET:?set KEY_ENCRYPTION_SECRET in .env}
+  # invite (default): a new account needs an invitation. open: anyone who can reach the Admin UI can register.
+  ADMIN_SIGNUP: ${ADMIN_SIGNUP:-invite}
   EMAIL_PROVIDER: ${EMAIL_PROVIDER:-console}
   RESEND_API_KEY: ${RESEND_API_KEY:-}
   EMAIL_FROM: ${EMAIL_FROM:-}

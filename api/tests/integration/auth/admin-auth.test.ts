@@ -2,6 +2,8 @@ import { describe, it, expect, beforeAll, afterAll, vi, beforeEach } from 'vites
 import request from 'supertest';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../../../src/app.js';
+import { resetEnvCache } from '../../../src/config/env.js';
+import { resetConfigCache } from '../../../src/config/index.js';
 import { hashPassword } from '../../../src/shared/auth/password.js';
 
 // Mock prisma
@@ -44,11 +46,16 @@ vi.mock('../../../src/shared/database/client.js', () => ({
 }));
 
 import { prisma } from '../../../src/shared/database/client.js';
+import { resetLoginAttempts } from '../../../src/modules/admin/auth.routes.js';
 
 describe('Admin Auth Endpoints', () => {
   let app: FastifyInstance;
 
   beforeAll(async () => {
+    process.env.LEGACY_ADMIN_AUTH = 'true';
+    process.env.JWT_SECRET = 'test-jwt-secret-not-a-known-default-value-32c';
+    resetEnvCache();
+    resetConfigCache();
     app = await buildApp({ logger: false });
     await app.ready();
   });
@@ -59,6 +66,7 @@ describe('Admin Auth Endpoints', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    resetLoginAttempts();
   });
 
   describe('POST /v2/admin/auth/login', () => {
@@ -233,29 +241,18 @@ describe('Admin Auth Endpoints', () => {
     it('changes password with valid current password', async () => {
       const currentHash = await hashPassword('current-password-123');
 
-      vi.mocked(prisma.user.findUnique)
-        .mockResolvedValueOnce({
-          id: 'user-1',
-          email: 'test@example.com',
-          password: currentHash,
-          organizationId: 'org-1',
-          role: 'ADMIN',
-          isActive: true,
-          name: 'Test User',
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        } as never)
-        .mockResolvedValueOnce({
-          id: 'user-1',
-          email: 'test@example.com',
-          password: currentHash,
-          organizationId: 'org-1',
-          role: 'ADMIN',
-          isActive: true,
-          name: 'Test User',
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        } as never);
+      // login, jwtAuth on /password, and the handler each call findUnique
+      vi.mocked(prisma.user.findUnique).mockResolvedValue({
+        id: 'user-1',
+        email: 'test@example.com',
+        password: currentHash,
+        organizationId: 'org-1',
+        role: 'ADMIN',
+        isActive: true,
+        name: 'Test User',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      } as never);
 
       vi.mocked(prisma.user.update).mockResolvedValue({
         id: 'user-1',

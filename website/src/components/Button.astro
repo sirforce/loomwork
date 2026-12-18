@@ -4,13 +4,15 @@
  * `newTab`: opens in a new tab (the live demos, so visitors keep their place on www), said to screen readers.
  */
 import { trackAttrs } from '../lib/cta';
+import { safeUrl } from '../lib/safe-url';
 interface Props {
   href: string;
   variant?: 'primary' | 'secondary' | 'accent';
   class?: string;
   newTab?: boolean;
 }
-const { href, variant = 'primary', class: cls, newTab = false } = Astro.props;
+const { href: rawHref, variant = 'primary', class: cls, newTab = false } = Astro.props;
+const href = safeUrl(rawHref);
 const external = /^https?:\/\//.test(href);
 ---
-<a class:list={['btn', `btn-${variant}`, cls]} href={href} target={newTab ? '_blank' : undefined} rel={external || newTab ? 'noopener' : undefined} {...trackAttrs(href)}><slot />{newTab && <span class="visually-hidden"> (opens in a new tab)</span>}</a>
+<a class:list={['btn', `btn-${variant}`, cls]} href={href} target={newTab ? '_blank' : undefined} rel={external || newTab ? 'noopener noreferrer' : undefined} {...trackAttrs(href)}><slot />{newTab && <span class="visually-hidden"> (opens in a new tab)</span>}</a>

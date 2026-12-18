@@ -90,13 +90,21 @@ describe('runBootstrap', () => {
 
   it('promotes an existing user with the admin email instead of signing up again', async () => {
     const deps = makeDeps({
-      findUserByEmail: vi.fn().mockResolvedValue({ id: 'user_9', email: 'admin@loomwork.local' }),
+      findUserByEmail: vi.fn().mockResolvedValue({ id: 'user_9', email: 'admin@loomwork.local', emailVerified: true }),
     });
     const result = await runBootstrap(deps, options);
 
     expect(deps.signUp).not.toHaveBeenCalled();
     expect(deps.promoteToSuperAdmin).toHaveBeenCalledWith('user_9');
     expect(result.admin).toEqual({ status: 'promoted', email: 'admin@loomwork.local' });
+  });
+
+  it('refuses to promote an unverified existing user with the admin email', async () => {
+    const deps = makeDeps({
+      findUserByEmail: vi.fn().mockResolvedValue({ id: 'user_9', email: 'admin@loomwork.local', emailVerified: false }),
+    });
+    await expect(runBootstrap(deps, options)).rejects.toThrow(/unverified/);
+    expect(deps.promoteToSuperAdmin).not.toHaveBeenCalled();
   });
 
   it('creates the demo tenant owned by the super admin after the API is up', async () => {

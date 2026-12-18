@@ -552,7 +552,12 @@ describe('form routes', () => {
   it('forwards the visitor address and browser for rate limits and spam checks', () => {
     const h: Record<string, string> = { 'x-forwarded-for': '203.0.113.9, 10.0.0.1', 'user-agent': 'UA' };
     // The visitor's browser in its own header: the API stores it with the entry (the request's User-Agent is the server's)
-    expect(forwardHeaders((k) => h[k])).toEqual({ 'X-Forwarded-For': '203.0.113.9', 'User-Agent': 'UA', 'X-Loomwork-Visitor-User-Agent': 'UA' });
+    expect(forwardHeaders((k) => h[k])).toEqual({
+      'X-Loomwork-Visitor-IP': '10.0.0.1',
+      'X-Forwarded-For': '10.0.0.1',
+      'User-Agent': 'UA',
+      'X-Loomwork-Visitor-User-Agent': 'UA',
+    });
     expect(forwardHeaders((k) => ({ 'x-forwarded-for': '<script>' })[k])).toEqual({});
   });
 });

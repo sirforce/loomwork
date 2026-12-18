@@ -3,6 +3,8 @@ import { auth } from '@/lib/auth';
 import { headers } from 'next/headers';
 import { createShortLink, listUserShortLinks } from '@/lib/short-links';
 import { recordAudit } from '@/lib/audit';
+import { safeShortLinkTarget, validExpiresInDays } from '@/lib/short-links/target';
+import { isDemoVisitor, READ_ONLY_MESSAGE } from '@/lib/demo-visitor';
 
 export async function GET() {
   try {
@@ -36,20 +38,25 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const body = await request.json();
-    const { targetUrl, expiresInDays } = body;
+    // Spec 058: the shared demo account stores nothing
+    if (await isDemoVisitor(session.user.id)) {
+      return NextResponse.json({ error: READ_ONLY_MESSAGE }, { status: 403 });
+    }
 
+    const body = (await request.json().catch(() => null)) as { targetUrl?: unknown; expiresInDays?: unknown } | null;
+    const expiresInDays = body?.expiresInDays;
+
+    // Only a path on this site: `//host`, `/\host`, schemes and control characters are refused (and again in /go)
+    const targetUrl = safeShortLinkTarget(body?.targetUrl, request.nextUrl.origin);
     if (!targetUrl) {
       return NextResponse.json(
-        { error: 'targetUrl is required' },
+        { error: 'targetUrl must be a path on this site, starting with a single /' },
         { status: 400 }
       );
     }
-
-    // Validate targetUrl is a valid path (must start with /)
-    if (!targetUrl.startsWith('/')) {
+    if (!validExpiresInDays(expiresInDays)) {
       return NextResponse.json(
-        { error: 'targetUrl must be a valid path starting with /' },
+        { error: 'expiresInDays must be a whole number of days from 1 to 365' },
         { status: 400 }
       );
     }
@@ -57,7 +64,7 @@ export async function POST(request: NextRequest) {
     const shortLink = await createShortLink(
       targetUrl,
       session.user.id,
-      expiresInDays
+      (expiresInDays as number | null | undefined) ?? undefined
     );
 
     await recordAudit({

@@ -207,7 +207,8 @@ export function formHtml(form: SiteForm, opts: FormHtmlOptions = {}): string {
     `<div class="lw-hp" aria-hidden="true"><label>Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off" data-lw-honeypot></label></div>`,
     `<input type="hidden" name="${STATE_FIELD}" value="${esc(nativeStateValue(form, flash && !ending ? { ...flash, history: state.history, answers: state.answers } : null))}">`,
     `<input type="hidden" name="${RETURN_FIELD}" value="${esc(opts.returnTo ?? defaultReturnPath(form.key))}">`,
-    `<div class="lw-turnstile" data-lw-turnstile hidden></div>`,
+    // Reserve space so the spam-check widget does not shift the submit button when it appears.
+    `<div class="lw-turnstile" data-lw-turnstile hidden style="min-height:4.5rem"></div>`,
     closed
       ? ''
       : `<div class="lw-actions">${multi ? '<button type="button" class="button button--secondary" data-lw-back hidden>Back</button>' : ''}<button type="submit" class="button button--primary" data-lw-next>${last ? esc(opts.submitLabel ?? 'Send') : 'Next'}</button></div>`,

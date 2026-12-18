@@ -135,9 +135,9 @@ e2-small VM running the api image with `node dist/jobs/worker.js` is an option.
 
 - **Cloud SQL connection**: `postgresql://loomwork:…@localhost/<db>?host=/cloudsql/<connection name>`;
   the built-in connector handles TLS and IAM. No authorized networks are opened.
-- **Memorystore** has AUTH on and in-transit TLS off (the app's Redis client
-  does not support TLS yet). Memorystore for Valkey needs Private Service Connect
-  setup and is not used here.
+- **Memorystore** has AUTH and in-transit TLS on (`SERVER_AUTHENTICATION`);
+  `REDIS_URL` is a `rediss://` URL. Memorystore for Valkey needs Private Service
+  Connect setup and is not used here.
 - **Cloud Storage S3 API**: `AWS_REQUEST_CHECKSUM_CALCULATION=WHEN_REQUIRED` and
   `AWS_RESPONSE_CHECKSUM_VALIDATION=WHEN_REQUIRED` stop the AWS SDK from sending
   checksum headers that Cloud Storage's S3 API does not accept.

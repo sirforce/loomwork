@@ -386,6 +386,8 @@ var apiEnv = [
   { name: 'ADMIN_PUBLIC_URL', value: adminUrl }
   // Container Apps ingress + the gateway: two hops before the API (client IPs)
   { name: 'TRUST_PROXY', value: '2' }
+  // Legacy /v2/admin/auth login routes stay off; /metrics is 404 unless METRICS_TOKEN is set
+  { name: 'LEGACY_ADMIN_AUTH', value: 'false' }
   // 'true' refuses live payment keys (demos); 'true' serves the MCP server at /mcp
   { name: 'COMMERCE_TEST_ONLY', value: 'false' }
   { name: 'MCP_ENABLED', value: 'false' }
@@ -413,6 +415,7 @@ var adminEnv = [
   { name: 'CMS_API_URL', value: privateApiUrl }
   { name: 'NEXT_PUBLIC_APP_URL', value: adminUrl }
   { name: 'BETTER_AUTH_URL', value: adminUrl }
+  { name: 'ADMIN_SIGNUP', value: 'invite' }
   { name: 'EMAIL_PROVIDER', value: 'console' }
   { name: 'ENABLE_GOOGLE_AUTH', value: 'false' }
   { name: 'DATABASE_URL', secretRef: 'admin-db-url' }

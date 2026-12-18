@@ -205,7 +205,8 @@ public sealed class FormSubmitterTests
         var (submitter, api) = Submitter(202, """{ "data": { "received": true } }""");
         await submitter.SubmitAsync("contact", new FormAnswersSubmission { Answers = new JsonObject { ["email"] = "a@b.co" } },
             new FormVisitor("203.0.113.9", "Mozilla/5.0 Firefox/128.0"), CancellationToken.None);
-        Assert.Equal("203.0.113.9", api.Request!.Headers.GetValues("X-Forwarded-For").Single());
+        Assert.Equal("203.0.113.9", api.Request!.Headers.GetValues("X-Loomwork-Visitor-IP").Single());
+        Assert.Equal("203.0.113.9", api.Request.Headers.GetValues("X-Forwarded-For").Single());
         Assert.Equal("Mozilla/5.0 Firefox/128.0", api.Request.Headers.GetValues("X-Loomwork-Visitor-User-Agent").Single());
     }
 
@@ -213,10 +214,21 @@ public sealed class FormSubmitterTests
     public void Reads_the_visitor_from_the_request()
     {
         var ctx = new Microsoft.AspNetCore.Http.DefaultHttpContext();
+        ctx.Connection.RemoteIpAddress = System.Net.IPAddress.Parse("203.0.113.9");
         ctx.Request.Headers["X-Forwarded-For"] = "198.51.100.4, 10.0.0.1";
         ctx.Request.Headers.UserAgent = "Mozilla/5.0 Safari/18";
-        Assert.Equal(new FormVisitor("198.51.100.4", "Mozilla/5.0 Safari/18"), FormSubmitter.VisitorOf(ctx));
+        Assert.Equal(new FormVisitor("203.0.113.9", "Mozilla/5.0 Safari/18"), FormSubmitter.VisitorOf(ctx));
         Assert.Equal(new FormVisitor(null, null), FormSubmitter.VisitorOf(new Microsoft.AspNetCore.Http.DefaultHttpContext()));
+    }
+
+    [Fact]
+    public void Ignores_client_controlled_forwarded_headers_when_remote_is_set()
+    {
+        var ctx = new Microsoft.AspNetCore.Http.DefaultHttpContext();
+        ctx.Connection.RemoteIpAddress = System.Net.IPAddress.Parse("203.0.113.9");
+        ctx.Request.Headers["CF-Connecting-IP"] = "198.51.100.1";
+        ctx.Request.Headers["X-Forwarded-For"] = "198.51.100.2";
+        Assert.Equal("203.0.113.9", FormSubmitter.VisitorOf(ctx).Ip);
     }
 
     [Fact]

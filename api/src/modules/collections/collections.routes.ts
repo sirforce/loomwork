@@ -158,6 +158,7 @@ export async function collectionsRoutes(fastify: FastifyInstance): Promise<void>
     schema: {
       tags: ['Collections'],
       summary: 'Create collection item',
+      description: 'Creates the item before the response returns. Status is 202 Accepted for historical reasons; there is no job_id and nothing is queued.',
       security: [{ bearerAuth: [] }],
       body: {
         type: 'object',
@@ -198,7 +199,7 @@ export async function collectionsRoutes(fastify: FastifyInstance): Promise<void>
     reply.status(202);
     return {
       status: 'accepted',
-      message: 'Collection item creation queued for processing',
+      message: 'Collection item created; the change is applied before this response returns',
     };
   });
 
@@ -268,7 +269,7 @@ export async function collectionsRoutes(fastify: FastifyInstance): Promise<void>
     reply.status(202);
     return {
       status: 'accepted',
-      message: 'Collection item update queued for processing',
+      message: 'Collection item updated; the change is applied before this response returns',
     };
   });
 
@@ -338,7 +339,7 @@ export async function collectionsRoutes(fastify: FastifyInstance): Promise<void>
     reply.status(202);
     return {
       status: 'accepted',
-      message: 'Collection item update queued for processing',
+      message: 'Collection item updated; the change is applied before this response returns',
     };
   });
 

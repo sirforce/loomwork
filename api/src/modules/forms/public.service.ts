@@ -3,7 +3,15 @@
  * engine against the published version), and save and continue / partial entries.
  */
 import type { Form, Prisma } from '@prisma/client';
-import { endingFor, score, validateAnswers, type Answers, type FormDefinition } from '@loomwork/forms';
+import {
+  endingFor,
+  HIDDEN_MAX,
+  score,
+  validateAnswers,
+  validatePartialAnswers,
+  type Answers,
+  type FormDefinition,
+} from '@loomwork/forms';
 import { z } from 'zod';
 import { prisma } from '../../shared/database/client.js';
 import { ApiError } from '../../shared/errors/api-error.js';
@@ -17,16 +25,25 @@ import { sendEmail } from './resend.js';
 import { checkFileAnswers } from './uploads.js';
 import { emitFormWebhook } from './form-events.js';
 import { RESPONDENT_ACTOR } from './actor.js';
+import { assertStorable, isHttpUrl, sameOrigin } from './sanitize.js';
+import { testAuthorPattern } from './pattern.js';
+import { assertAutoreplyRecipient } from './autoreply-limit.js';
 
 export const DRAFT_DAYS = 30;
 
 const closedError = (message = 'This form is closed.') => new ApiError({ status: 409, code: 'FORM_CLOSED', message });
 
+const httpUrl = z
+  .string()
+  .trim()
+  .max(2000)
+  .refine((u) => isHttpUrl(u), { message: 'Must be an http(s) URL' });
+
 const answersSchema = z
   .object({
     answers: z.record(z.string().max(40), z.unknown()).refine((a) => Object.keys(a).length <= 200, { message: 'Too many answers' }),
-    hidden: z.record(z.string().max(40), z.string().max(500)).optional(),
-    page_url: z.string().trim().url().max(2000).optional(),
+    hidden: z.record(z.string().max(40), z.string().max(HIDDEN_MAX)).optional(),
+    page_url: httpUrl.optional(),
     referrer: z.string().trim().max(2000).optional(),
     started_token: z.string().max(200).optional(),
     turnstile_token: z.string().max(4096).optional(),
@@ -99,11 +116,35 @@ export function legacyToAnswers(body: Record<string, unknown>): Record<string, u
   return { answers: out, ...pick('page_url'), ...pick('turnstile_token'), ...pick('website'), ...pick('started_token') };
 }
 
+/** Only query-sourced hidden fields accept a visitor value; author-fixed ones are ignored here. */
+function visitorHidden(definition: FormDefinition, raw: Record<string, string> | undefined): Record<string, string> {
+  if (!raw) return {};
+  const out: Record<string, string> = {};
+  for (const f of definition.fields) {
+    if (f.type !== 'hidden' || f.source !== 'query') continue;
+    const v = raw[f.key];
+    if (typeof v === 'string' && v !== '') out[f.key] = v.slice(0, HIDDEN_MAX);
+  }
+  return out;
+}
+
+/** Re-check author patterns with a timed Node runner (ReDoS defence). */
+function patternErrors(def: FormDefinition, answers: Answers): Record<string, string[]> {
+  const errors: Record<string, string[]> = {};
+  for (const f of def.fields) {
+    const pattern = f.validation?.pattern;
+    if (!pattern || answers[f.key] === undefined) continue;
+    const s = String(answers[f.key]);
+    if (!testAuthorPattern(pattern, s)) errors[f.key] = ['Please match the requested format'];
+  }
+  return errors;
+}
+
 /** Metadata kept with a submission: page, referrer, UTM values, user agent and time taken. Never the IP. */
 function metaFor(body: AnswersBody, hidden: Record<string, string>, ctx: { userAgent?: string | undefined }, startedAt: number | null, now: number) {
   const meta: Record<string, string | number> = {};
   if (body.page_url) meta.page_url = body.page_url;
-  if (body.referrer) meta.referrer = body.referrer;
+  if (body.referrer && !hasControlOnly(body.referrer)) meta.referrer = body.referrer.slice(0, 2000);
   if (ctx.userAgent) meta.user_agent = ctx.userAgent.slice(0, 500);
   if (startedAt !== null) meta.duration_seconds = Math.max(0, Math.round((now - startedAt) / 1000));
   let query: URLSearchParams | null = null;
@@ -117,6 +158,10 @@ function metaFor(body: AnswersBody, hidden: Record<string, string>, ctx: { userA
     if (v) meta[k] = v.slice(0, 200);
   }
   return meta;
+}
+
+function hasControlOnly(s: string): boolean {
+  return /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(s);
 }
 
 export interface SubmitContext {
@@ -140,16 +185,32 @@ export async function submitAnswers(
     throw ApiError.validationError(errors);
   }
   const body = parsed.data;
+  assertStorable(body.answers, 'answers');
+  if (body.hidden) assertStorable(body.hidden, 'hidden');
+  if (body.page_url) assertStorable(body.page_url, 'page_url');
+  if (body.referrer) assertStorable(body.referrer, 'referrer');
+
   const pubDef = publicDefinition(definition);
-  const hidden = Object.fromEntries(
-    Object.entries(body.hidden ?? {}).filter(([k]) => definition.fields.some((f) => f.key === k && f.type === 'hidden'))
-  );
+  const hidden = visitorHidden(definition, body.hidden);
 
   // Turnstile (when on for this form and configured on the server)
   const secret = process.env.TURNSTILE_SECRET_KEY;
   if (secret && turnstileEnabled(settings, true)) {
     const { verifyTurnstile } = await import('./turnstile.js');
-    if (!(await verifyTurnstile({ secret, token: body.turnstile_token, ip: ctx.ip }))) {
+    const base = await siteBaseUrl(organizationId);
+    let expectedHostname: string | undefined;
+    try {
+      expectedHostname = base ? new URL(base).hostname : undefined;
+    } catch {
+      expectedHostname = undefined;
+    }
+    const turnstileOk = await verifyTurnstile({
+      secret,
+      token: body.turnstile_token,
+      ip: ctx.ip,
+      ...(expectedHostname ? { expectedHostname } : {}),
+    });
+    if (!turnstileOk) {
       throw new ApiError({ status: 403, code: 'TURNSTILE_FAILED', message: 'The spam check did not pass. Please try again.' });
     }
   }
@@ -171,24 +232,27 @@ export async function submitAnswers(
     throw ApiError.validationError(Object.fromEntries(Object.entries(result.errors).map(([k, m]) => [k, [m]])));
   }
   const answers = result.answers;
+  const rePattern = patternErrors(pubDef, answers);
+  if (Object.keys(rePattern).length) throw ApiError.validationError(rePattern);
   const fileErrors = checkFileAnswers(organizationId, form.id, pubDef, answers);
   if (Object.keys(fileErrors).length) throw ApiError.validationError(fileErrors);
   const total = score(pubDef, body.answers, hidden);
   const email = respondentEmail(pubDef, answers);
 
-  // One response per email
+  // One response per email: same ending as a success so the visitor learns nothing (L9)
   if (settings.limits?.one_per_email && email) {
     const dup = await prisma.formSubmission.findFirst({ where: { formId: form.id, email, spam: false, partial: false }, select: { id: true } });
-    if (dup) throw closedError('A response from this email address has already been received.');
+    if (dup) return { received: true, ending: endingOf(answers, total) };
   }
 
-  // Spam rules: stored and marked, never processed, and the respondent sees the normal ending
-  const verified = body.started_token ? verifyStartedToken(body.started_token, form.id, formsTokenSecret()) : null;
-  const startedAt: number | null | 'invalid' = body.started_token ? (verified ?? 'invalid') : null;
+  // Started token is required for builder forms (L1): missing, forged or expired → spam, normal ending
+  const verified = body.started_token ? verifyStartedToken(body.started_token, form.id, formsTokenSecret(), now.getTime()) : null;
+  const startedAt: number | null | 'invalid' = body.started_token ? (verified ?? 'invalid') : 'invalid';
   const spam = spamReason(settings.spam, { email, text: answerText(answers), startedAt, now: now.getTime() });
 
   const ending = endingFor(pubDef, answers, hidden);
   const meta = metaFor(body, hidden, ctx, typeof startedAt === 'number' ? startedAt : null, now.getTime());
+  assertStorable(meta, 'meta');
   const draft = body.resume_token
     ? await prisma.formDraft.findUnique({ where: { tokenHash: hashResumeToken(body.resume_token) } })
     : null;
@@ -253,19 +317,26 @@ export async function submitAnswers(
 
 const draftSchema = z.object({
   answers: z.record(z.string().max(40), z.unknown()).refine((a) => JSON.stringify(a).length <= 200_000, { message: 'Answers are too large' }),
-  hidden: z.record(z.string().max(40), z.string().max(500)).optional(),
+  hidden: z.record(z.string().max(40), z.string().max(HIDDEN_MAX)).optional(),
   step: z.string().max(40).optional(),
   resume_token: z.string().max(200).optional(),
   /** Email the resume link to this address (with the respondent's consent). */
   email: z.string().trim().email().max(320).optional(),
   consent: z.boolean().optional(),
-  /** The page to resume on; the token is added as `?resume=`. */
-  resume_url: z.string().trim().url().max(2000).optional(),
+  /** The page to resume on; must match the environment site base URL. The token is added as `?resume=`. */
+  resume_url: httpUrl.optional(),
 });
 
 function draftsAllowed(form: Form) {
   const s = settingsOf(form.settings);
   return s.save_and_continue === true || s.partial_entries === true;
+}
+
+async function siteBaseUrl(organizationId: string): Promise<string | null> {
+  const org = await prisma.organization.findUnique({ where: { id: organizationId }, select: { settings: true } });
+  const settings = (org?.settings ?? {}) as { site?: { base_url?: string | null } };
+  const base = settings.site?.base_url?.trim();
+  return base && isHttpUrl(base) ? base.replace(/\/+$/, '') : null;
 }
 
 export async function saveDraft(
@@ -285,10 +356,17 @@ export async function saveDraft(
     throw ApiError.validationError(errors);
   }
   const body = parsed.data;
+  assertStorable(body.answers, 'answers');
+  if (body.hidden) assertStorable(body.hidden, 'hidden');
   const pubDef = publicDefinition(definition);
-  const keys = new Set(pubDef.fields.map((f) => f.key));
-  const answers = Object.fromEntries(Object.entries(body.answers).filter(([k]) => keys.has(k)));
-  const hidden = Object.fromEntries(Object.entries(body.hidden ?? {}).filter(([k]) => keys.has(k)));
+  const hidden = visitorHidden(definition, body.hidden);
+  const partial = validatePartialAnswers(pubDef, body.answers, hidden);
+  if (!partial.ok) {
+    throw ApiError.validationError(Object.fromEntries(Object.entries(partial.errors).map(([k, m]) => [k, [m]])));
+  }
+  const answers = partial.answers;
+  const fileErrors = checkFileAnswers(organizationId, form.id, pubDef, answers);
+  if (Object.keys(fileErrors).length) throw ApiError.validationError(fileErrors);
   const expiresAt = new Date(now.getTime() + DRAFT_DAYS * 86_400_000);
   const settings = settingsOf(form.settings);
 
@@ -297,9 +375,13 @@ export async function saveDraft(
   if (existing && (existing.formId !== form.id || existing.expiresAt < now)) existing = null;
   if (!existing) tokenValue = newResumeToken();
 
-  // Partial entries: keep a partial submission in step with the draft, so editors see where people stop
+  // Cap open partial entries per form (M3 flooding)
   let submissionId = existing?.submissionId ?? null;
   if (settings.partial_entries) {
+    if (!submissionId) {
+      const open = await prisma.formSubmission.count({ where: { formId: form.id, partial: true } });
+      if (open >= 500) throw ApiError.rateLimited(600);
+    }
     const partialRow = {
       answers: answers as Prisma.InputJsonValue,
       hidden: hidden as Prisma.InputJsonValue,
@@ -336,22 +418,26 @@ export async function saveDraft(
     });
   }
 
-  // Email the resume link when asked, with consent
-  if (body.email && body.consent === true && body.resume_url && /^https?:\/\//i.test(body.resume_url)) {
-    const env = runnerIo.env();
-    if (env.resendApiKey && env.from) {
-      const url = new URL(body.resume_url);
-      url.searchParams.set('resume', tokenValue!);
-      await sendEmail(
-        {
-          apiKey: env.resendApiKey,
-          from: env.from,
-          to: body.email,
-          subject: `Continue your ${form.name.slice(0, 100)} response`,
-          text: `You saved your answers. Continue where you left off (the link works for ${DRAFT_DAYS} days):\n\n${url.toString()}\n`,
-        },
-        runnerIo.fetch
-      ).catch(() => {});
+  // Resume email: only when resume_url matches the environment's site base URL (M2)
+  if (body.email && body.consent === true && body.resume_url) {
+    const base = await siteBaseUrl(organizationId);
+    if (base && sameOrigin(base, body.resume_url)) {
+      assertAutoreplyRecipient(body.email);
+      const env = runnerIo.env();
+      if (env.resendApiKey && env.from) {
+        const url = new URL(body.resume_url);
+        url.searchParams.set('resume', tokenValue!);
+        await sendEmail(
+          {
+            apiKey: env.resendApiKey,
+            from: env.from,
+            to: body.email,
+            subject: `Continue your ${form.name.slice(0, 100)} response`,
+            text: `You saved your answers. Continue where you left off (the link works for ${DRAFT_DAYS} days):\n\n${url.toString()}\n`,
+          },
+          runnerIo.fetch
+        ).catch(() => {});
+      }
     }
   }
 

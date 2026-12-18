@@ -80,9 +80,12 @@ Rules for changing members:
 |---|---|
 | Methods | Email and password; Google (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`) |
 | Passwords | At least 12 characters, no composition rules |
-| Email verification | Sent on sign-up; not required to sign in |
+| Sign-up | `ADMIN_SIGNUP` on the Admin UI: `invite` (default) needs a valid invite; `open` allows self-registration |
+| Email verification | Required when email sending is configured; otherwise sent on sign-up and not required to sign in |
 | Password reset | Link valid for 1 hour; the request takes the same time whether or not the account exists |
 | Sessions | 7 days, extended once a day while in use |
+
+The legacy API routes under `/v2/admin/auth/*` (register, login, JWTs) are off by default. `POST /v2/admin/auth/register` is removed; login and JWT acceptance only run when `LEGACY_ADMIN_AUTH=true` on the API. Nothing in the Admin UI, clients or starters uses them.
 
 Not available yet: two-factor authentication and a breached-password check.
 

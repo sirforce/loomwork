@@ -98,8 +98,8 @@ describe('localized routes', () => {
     expect(model?.chrome.languages.find((l) => l.current)?.locale).toBe('fr');
     const html = renderToStaticMarkup(<PageRenderer model={model!} />);
     expect(html).toMatch(/hreflang="en"/i);
-    // untranslated pages don't exist under /fr
-    expect(resolveRoute(f.index, '/fr/wholesale')).toBeNull();
+    // Untranslated pages still resolve under /fr (content falls back) so the locale is not a dead end
+    expect(resolveRoute(f.index, '/fr/wholesale')).toMatchObject({ kind: 'page', locale: 'fr', path: '/wholesale' });
   });
 });
 

@@ -1,5 +1,17 @@
 import { describe, it, expect } from 'vitest';
-import { calculate, formulaRefs, renderTemplate, validateAnswers, validateStep, cleanAnswers, stepsFor, validateDefinition, type FormDefinition } from '../src/index.js';
+import {
+  calculate,
+  formulaRefs,
+  renderTemplate,
+  validateAnswers,
+  validatePartialAnswers,
+  validateStep,
+  cleanAnswers,
+  stepsFor,
+  validateDefinition,
+  isSafeAuthorPattern,
+  type FormDefinition,
+} from '../src/index.js';
 
 describe('calculate', () => {
   it('evaluates arithmetic, precedence, functions and references', () => {
@@ -107,5 +119,106 @@ describe('meta conditions', () => {
     expect(evaluate({ field: '$meta.utm_source', op: 'eq', value: 'ads' }, { answers: {}, meta: { utm_source: 'ads' } })).toBe(true);
     expect(validateCondition({ all: [{ field: '$meta.page_url', op: 'contains', value: '/catering' }] }, new Set())).toEqual([]);
     expect(validateCondition({ field: 'x', op: 'eq' }, new Set(['y']))[0]).toContain('unknown field "x"');
+  });
+});
+
+describe('security hardening', () => {
+  it('rejects emails with query strings, spaces, control characters or more than one @', () => {
+    const def: FormDefinition = { layout: 'single', fields: [{ key: 'email', type: 'email', label: 'E' }] };
+    for (const email of [
+      'a@b.co?bcc=x%40evil.example&body=hi',
+      'a@b.co&cc=x',
+      'a b@c.co',
+      'a@b@c.co',
+      'a\u0000@b.co',
+      'a@b',
+      '@b.co',
+      'a@.co',
+      'a@b.',
+    ]) {
+      expect(validateAnswers(def, { email }).errors.email, email).toBe('Please enter a valid email address');
+    }
+    expect(validateAnswers(def, { email: 'ada+tag@example.com' }).ok).toBe(true);
+    expect(validateAnswers(def, { email: 'a@b.co' }).ok).toBe(true);
+  });
+
+  it('does not let answers override author-fixed hidden fields; query-sourced ones take the hidden map only', () => {
+    const def: FormDefinition = {
+      layout: 'single',
+      fields: [
+        { key: 'fixed', type: 'hidden', default: 'server' },
+        { key: 'utm_source', type: 'hidden', source: 'query' },
+        { key: 'name', type: 'short_text', label: 'N' },
+      ],
+    };
+    expect(cleanAnswers(def, { fixed: 'attacker', utm_source: 'from-answers', name: 'Ada' }, { utm_source: 'ads', fixed: 'ignored' })).toEqual({
+      fixed: 'server',
+      utm_source: 'ads',
+      name: 'Ada',
+    });
+  });
+
+  it('rejects nested-quantifier patterns and overlong formulas when the definition is saved', () => {
+    expect(isSafeAuthorPattern('^[A-Z0-9-]{3,12}$')).toBe(true);
+    expect(isSafeAuthorPattern('^(a+)+$')).toBe(false);
+    const nested = validateDefinition({
+      layout: 'single',
+      fields: [{ key: 'code', type: 'short_text', label: 'Code', validation: { pattern: '^(a+)+$' } }],
+    });
+    expect(nested.errors.join()).toMatch(/unsafe pattern|nested quantifier/i);
+    const long = validateDefinition({
+      layout: 'single',
+      fields: [{ key: 't', type: 'calculation', formula: '{a} + '.repeat(200) + '1' }],
+    });
+    expect(long.errors.join()).toMatch(/formula/i);
+  });
+
+  it('rejects non-finite numbers and bounds name/address parts', () => {
+    const def: FormDefinition = {
+      layout: 'single',
+      fields: [
+        { key: 'n', type: 'number', label: 'N' },
+        { key: 'who', type: 'name', label: 'Name' },
+      ],
+    };
+    expect(validateAnswers(def, { n: '1e999' }).errors.n).toMatch(/number/i);
+    expect(validateAnswers(def, { who: { first: 'x'.repeat(300), last: 'L' } }).errors.who).toMatch(/at most|characters/i);
+  });
+
+  it('skips required checks for partial validation but still type-checks present values', () => {
+    const def: FormDefinition = {
+      layout: 'single',
+      fields: [
+        { key: 'name', type: 'short_text', label: 'Name', required: true },
+        { key: 'email', type: 'email', label: 'Email', required: true },
+        { key: 'rating', type: 'rating', label: 'R', max: 5 },
+        { key: 'site', type: 'url', label: 'URL' },
+      ],
+    };
+    const empty = validatePartialAnswers(def, {});
+    expect(empty.ok).toBe(true);
+    expect(empty.answers).toEqual({});
+    const bad = validatePartialAnswers(def, { email: 'nope', rating: 500000000, site: 'javascript:alert(1)' });
+    expect(bad.ok).toBe(false);
+    expect(Object.keys(bad.errors).sort()).toEqual(['email', 'rating', 'site']);
+  });
+
+  it('does not resolve inherited Object names as formula functions, and ignores __proto__ hidden keys', () => {
+    expect(calculate('constructor(1)', {})).toBeUndefined();
+    const def: FormDefinition = { layout: 'single', fields: [{ key: 'n', type: 'short_text', label: 'N' }] };
+    const hidden = Object.create(null) as Record<string, string>;
+    (hidden as Record<string, string>).__proto__ = 'x';
+    expect(renderTemplate('{hidden.__proto__} ok', def, { answers: {}, hidden: { __proto__: 'bad' } as never })).toBe(' ok');
+  });
+
+  it('excludes admin-only fields from {all_fields}', () => {
+    const def: FormDefinition = {
+      layout: 'single',
+      fields: [
+        { key: 'name', type: 'short_text', label: 'Name' },
+        { key: 'note', type: 'long_text', label: 'Internal', admin_only: true },
+      ],
+    };
+    expect(renderTemplate('{all_fields}', def, { answers: { name: 'Ada', note: 'secret' } })).toBe('Name: Ada');
   });
 });

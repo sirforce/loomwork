@@ -62,6 +62,7 @@ export default function PostEditorPage() {
     seo: {},
   });
   const [status, setStatus] = useState<'draft' | 'published'>('draft');
+  const [hasUnpublishedChanges, setHasUnpublishedChanges] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -140,6 +141,7 @@ export default function PostEditorPage() {
   async function handleSave(dataToSave: PostData) {
     try {
       await cmsApi.updatePost(slug, {
+        status: 'draft',
         title: dataToSave.title,
         body: dataToSave.body,
         summary: dataToSave.summary,
@@ -150,6 +152,7 @@ export default function PostEditorPage() {
         tags: dataToSave.tags,
         seo: cleanSeo(dataToSave.seo),
       });
+      if (status === 'published') setHasUnpublishedChanges(true);
     } catch (err) {
       console.error('Failed to save:', err);
       throw err;
@@ -177,6 +180,7 @@ export default function PostEditorPage() {
         status: 'published',
       });
       setStatus('published');
+      setHasUnpublishedChanges(false);
       await fetchPost();
     } catch (err) {
       console.error('Failed to publish:', err);
@@ -289,6 +293,11 @@ export default function PostEditorPage() {
               <Save className="h-4 w-4 mr-2" />
               Save
             </Button>
+            {hasUnpublishedChanges && status === 'published' && (
+              <span className="rounded-md bg-amber-100 px-2 py-1 text-xs font-medium text-amber-900 dark:bg-amber-950 dark:text-amber-100" data-testid="unpublished-changes">
+                Unpublished changes
+              </span>
+            )}
             {status === 'draft' ? (
               <Button onClick={handlePublish} disabled={saving}>
                 Publish

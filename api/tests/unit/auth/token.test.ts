@@ -4,6 +4,8 @@ import {
   hashToken,
   getTokenType,
   isValidTokenFormat,
+  extractToken,
+  writeKeyInQuery,
   TOKEN_PREFIX,
 } from '../../../src/shared/auth/token.js';
 
@@ -105,6 +107,25 @@ describe('Token Utilities', () => {
     it('exports correct prefixes', () => {
       expect(TOKEN_PREFIX.READ).toBe('cms_read_');
       expect(TOKEN_PREFIX.WRITE).toBe('cms_write_');
+    });
+  });
+
+  describe('extractToken', () => {
+    it('prefers the Authorization header', () => {
+      const write = generateApiToken('WRITE');
+      expect(extractToken(`Bearer ${write}`, generateApiToken('READ'))).toBe(write);
+    });
+
+    it('accepts a read key in the query string', () => {
+      const read = generateApiToken('READ');
+      expect(extractToken(undefined, read)).toBe(read);
+    });
+
+    it('refuses a write key in the query string', () => {
+      const write = generateApiToken('WRITE');
+      expect(extractToken(undefined, write)).toBeNull();
+      expect(writeKeyInQuery(write)).toBe(true);
+      expect(writeKeyInQuery(generateApiToken('READ'))).toBe(false);
     });
   });
 });

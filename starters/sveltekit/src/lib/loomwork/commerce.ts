@@ -11,6 +11,7 @@
  *
  * Framework-neutral and free of DOM and Node APIs; identical in all four JavaScript starters.
  */
+import { visitorForwardHeaders, visitorIp, type VisitorIpEnv } from './visitor-ip';
 
 // =============================================================================
 // Public API types (the fixed contract)
@@ -724,14 +725,22 @@ export async function handleOrderStatus(api: Pick<CommerceApi, 'orderStatus'>, o
   }
 }
 
-/** Headers that let the API see the visitor (rate limits) when it trusts the site as a proxy. */
-export function commerceForwardHeaders(get: (name: string) => string | null | undefined): Record<string, string> {
-  const out: Record<string, string> = {};
-  const ip = (get('cf-connecting-ip') ?? get('x-forwarded-for')?.split(',')[0] ?? get('x-real-ip') ?? '').trim();
-  if (ip && /^[0-9a-f:.]{3,45}$/i.test(ip)) out['X-Forwarded-For'] = ip;
-  const ua = get('user-agent');
-  if (ua) out['User-Agent'] = ua.slice(0, 500);
-  return out;
+/**
+ * Headers that let the API see the visitor (rate limits). The IP comes from a platform-controlled source
+ * (`connection` / trusted proxy hops), never from a client-set header. Sends `X-Loomwork-Visitor-IP` and
+ * keeps `X-Forwarded-For` for older API versions.
+ */
+export function commerceForwardHeaders(
+  get: (name: string) => string | null | undefined,
+  opts: { connection?: string | null; env?: VisitorIpEnv } = {}
+): Record<string, string> {
+  const ip = visitorIp({
+    connection: opts.connection,
+    xForwardedFor: get('x-forwarded-for'),
+    cfConnectingIp: get('cf-connecting-ip'),
+    env: opts.env,
+  });
+  return visitorForwardHeaders(ip, get('user-agent'));
 }
 
 // =============================================================================

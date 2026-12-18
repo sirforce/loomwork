@@ -114,16 +114,32 @@ describe('mixes and the persistent player', () => {
 
 describe('Spotify and Mixcloud behind consent', () => {
   it('shows click-to-load placeholders naming the platform, never an iframe, before consent', () => {
-    const h = html([section('/mixes', 'streaming_embeds')]);
+    const s: SectionView = {
+      type: 'streaming_embeds',
+      core: false,
+      fields: {
+        spotify_url: 'https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M',
+        spotify_profile_url: 'https://open.spotify.com/user/spotify',
+        mixcloud_url: 'https://www.mixcloud.com/halcyonhart/sunset-session/',
+        mixcloud_profile_url: 'https://www.mixcloud.com/halcyonhart/',
+      },
+      views: [],
+    };
+    const h = html([s]);
     expect(h).not.toContain('<iframe');
     expect(text(h)).toContain('Spotify player');
     expect(text(h)).toContain('Load Spotify player');
     expect(text(h)).toContain('Load Mixcloud player');
     expect(text(h)).toContain('which sets cookies');
     expect(h).toContain('Always load music players on this site');
-    expect(h).toContain('href="https://open.spotify.com/playlist/0000000000000000000000"');
-    expect(h).toContain('href="https://www.mixcloud.com/halcyon-hart-example/"');
-    expect(text(h)).toContain('Placeholder IDs');
+  });
+
+  it('demo sample content points streaming links at /demo instead of fake third-party IDs', () => {
+    const h = html([section('/mixes', 'streaming_embeds')]);
+    expect(h).toContain('href="/demo"');
+    expect(h).not.toContain('open.spotify.com');
+    expect(h).not.toContain('mixcloud.com');
+    expect(text(h)).toContain('Why there is no streaming link');
   });
 
   it('falls back to a plain link for an URL it cannot embed', () => {

@@ -78,7 +78,7 @@ export async function pageTypesRoutes(fastify: FastifyInstance): Promise<void> {
    * List all page types
    */
   fastify.get('/', {
-    preHandler: adminAuth(),
+    preHandler: adminAuth(undefined, { allowReadKey: true }),
     schema: {
       tags: ['Admin Page Types'],
       summary: 'List all page types',
@@ -128,7 +128,7 @@ export async function pageTypesRoutes(fastify: FastifyInstance): Promise<void> {
    * Get a single page type
    */
   fastify.get<{ Params: { id: string } }>('/:id', {
-    preHandler: adminAuth(),
+    preHandler: adminAuth(undefined, { allowReadKey: true }),
     schema: {
       tags: ['Admin Page Types'],
       summary: 'Get page type by ID',

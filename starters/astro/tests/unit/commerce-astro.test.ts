@@ -178,7 +178,12 @@ describe('commerce routes', () => {
     expect(res.headers.get('cache-control')).toBe('no-store');
     expect(await res.json()).toMatchObject({ ok: true, quote: { subtotal: 5000 } });
     expect(state.api.quote).toHaveBeenCalledWith([{ sku: 'GC-50', quantity: 1 }]);
-    expect(state.forward[0]).toEqual({ 'X-Forwarded-For': '203.0.113.9', 'User-Agent': 'test' });
+    expect(state.forward[0]).toEqual({
+      'X-Loomwork-Visitor-IP': '203.0.113.9',
+      'X-Forwarded-For': '203.0.113.9',
+      'User-Agent': 'test',
+      'X-Loomwork-Visitor-User-Agent': 'test',
+    });
   });
 
   it('quote: 400 for a bad or oversized body', async () => {

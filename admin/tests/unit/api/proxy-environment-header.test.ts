@@ -13,7 +13,7 @@ const sessionUpdateMany = vi.fn();
 
 vi.mock('next/headers', () => ({ headers: vi.fn(async () => new Headers()) }));
 vi.mock('../../../src/lib/auth', () => ({ auth: { api: { getSession: (...a: unknown[]) => getSession(...a) } } }));
-vi.mock('../../../src/lib/permissions', () => ({ checkPermission: vi.fn(async () => ({ allowed: true, role: 'OWNER' })) }));
+vi.mock('../../../src/lib/permissions', async (importOriginal) => ({ ...(await importOriginal() as object), checkPermission: vi.fn(async () => ({ allowed: true, role: 'OWNER' })) }));
 vi.mock('../../../src/lib/demo-visitor', async (importOriginal) => ({
   ...((await importOriginal()) as object),
   isDemoVisitor: vi.fn(async () => false),
@@ -34,6 +34,13 @@ vi.mock('../../../src/lib/db', () => ({
 }));
 vi.mock('../../../src/lib/environment-keys', () => ({
   getProxyKey: vi.fn(async (_env: string, type: 'READ' | 'WRITE') => (type === 'WRITE' ? 'cms_write_' + 'e'.repeat(32) : 'cms_read_' + 'e'.repeat(32))),
+}));
+vi.mock('../../../src/lib/active-environment', () => ({
+  getActiveEnvironmentApiKey: vi.fn(async () => ({
+    apiKey: 'cms_write_' + 'e'.repeat(32),
+    tenantId: 't-volta',
+    environmentId: 'e-volta',
+  })),
 }));
 
 import * as cms from '../../../src/app/api/cms/[...path]/route';

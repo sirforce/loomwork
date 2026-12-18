@@ -8,20 +8,53 @@ import { json } from '@sveltejs/kit';
 import { formVisitor, submitForm } from '#lib/loomwork/forms';
 import { handleNativeSubmit, isNativePost, isSameOrigin, nativeHeaders } from '#lib/loomwork/form-native';
 import { formOnPage, forms, settings } from '#lib/server/loomwork';
+import * as env from '$app/env/private';
 import type { RequestHandler } from './$types';
 
-export const POST: RequestHandler = async ({ params, request }) => {
+/** Hard byte cap on form bodies (chunked requests omit Content-Length). */
+const FORM_BODY_LIMIT = 100_000;
+
+export const POST: RequestHandler = async ({ params, request, getClientAddress }) => {
   const get = (name: string) => request.headers.get(name);
   if (!isSameOrigin(get)) return json({ ok: false, code: 'CROSS_SITE', message: 'Cross-site form posts are not accepted.' }, { status: 403 });
-  const visitor = formVisitor(get);
+  let connection: string | null = null;
+  try {
+    connection = getClientAddress();
+  } catch {
+    /* adapter without address */
+  }
+  const visitor = formVisitor(get, {
+    connection,
+    env: {
+      LOOMWORK_TRUSTED_PROXY_HOPS: env.LOOMWORK_TRUSTED_PROXY_HOPS,
+      LOOMWORK_TRUST_CF_CONNECTING_IP: env.LOOMWORK_TRUST_CF_CONNECTING_IP,
+    },
+  });
   if (isNativePost(get('content-type'))) {
     const form = await request.formData().catch(() => null);
     const body = new URLSearchParams();
-    for (const [k, v] of form ?? []) if (typeof v === 'string') body.append(k, v);
+    let size = 0;
+    for (const [k, v] of form ?? []) {
+      if (typeof v === 'string') {
+        size += k.length + v.length;
+        if (size > 200_000) break;
+        body.append(k, v);
+      }
+    }
+    if (size > 200_000) return json({ ok: false, code: 'BAD_REQUEST', message: 'The form could not be read. Please reload the page and try again.' }, { status: 413 });
     const r = await handleNativeSubmit(forms(), params.key, body, { secret: settings().readToken, get, url: request.url, visitor, loadForm: formOnPage });
     return new Response(r.text ?? null, { status: r.status, headers: nativeHeaders(r) });
   }
-  const body = await request.json().catch(() => null);
+  const raw = await request.text().catch(() => '');
+  if (raw.length > FORM_BODY_LIMIT) {
+    return json({ ok: false, code: 'BAD_REQUEST', message: 'The form could not be read. Please reload the page and try again.' }, { status: 413 });
+  }
+  let body: unknown = null;
+  try {
+    body = raw ? JSON.parse(raw) : null;
+  } catch {
+    body = null;
+  }
   const result = await submitForm(forms(), params.key, body, visitor);
   return json(result.body, { status: result.status, headers: { 'cache-control': 'private, no-store' } });
 };

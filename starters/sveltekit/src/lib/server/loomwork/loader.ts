@@ -57,7 +57,9 @@ import {
   type RouteTable,
 } from '../../loomwork/routing';
 import { embedProvidersFor, eventIcs, eventJsonLd, icsDataUrl, toCalendarEvent } from '../../loomwork/showcase';
+import { sanitizeCmsHtml } from '../../loomwork/sanitize';
 import { listingSeo, rewriteOrigin, rewriteText } from '../../loomwork/seo';
+import { safeUrl } from '../../loomwork/url';
 import type {
   Card,
   Chrome,
@@ -112,10 +114,18 @@ export function createLoader(config: LoomworkConfig) {
   const cache = new SwrCache(config.ttlMs ?? 60_000);
   const apiBase = config.apiUrl.replace(/\/+$/, '');
   const pageSize = config.pageSize ?? 9;
+  /** How long a single API call may take before the page fails gracefully (ms). */
+  const FETCH_TIMEOUT_MS = 12_000;
+  const fetchWithTimeout: typeof fetch = (input, init) => {
+    const timeout = AbortSignal.timeout(FETCH_TIMEOUT_MS);
+    const signals = [timeout, init?.signal].filter((s): s is AbortSignal => !!s);
+    const signal = signals.length === 1 ? signals[0]! : AbortSignal.any(signals);
+    return fetch(input, { ...init, signal });
+  };
 
-  const readClient = createClient({ baseUrl: apiBase, token: config.readToken });
+  const readClient = createClient({ baseUrl: apiBase, token: config.readToken, fetch: fetchWithTimeout });
   const previewClient = config.previewToken
-    ? createClient({ baseUrl: apiBase, token: config.previewToken, preview: true })
+    ? createClient({ baseUrl: apiBase, token: config.previewToken, preview: true, fetch: fetchWithTimeout })
     : null;
   const client = (preview: boolean): LoomworkClient => (preview && previewClient ? previewClient : readClient);
   const cached = <T>(preview: boolean, key: string, load: () => Promise<T>, maxAge?: MaxAge<T>) =>
@@ -130,13 +140,13 @@ export function createLoader(config: LoomworkConfig) {
   /** GET a JSON route the client doesn't wrap (schemas, media). The key goes in a header. */
   async function getJson<T>(path: string, preview: boolean): Promise<T> {
     const token = preview && config.previewToken ? config.previewToken : config.readToken;
-    const res = await fetch(`${apiBase}/v2${path}`, { headers: { Authorization: `Bearer ${token}` } });
+    const res = await fetchWithTimeout(`${apiBase}/v2${path}`, { headers: { Authorization: `Bearer ${token}` } });
     if (!res.ok) throw new Error(`GET ${path} failed: ${res.status}`);
     return (await res.json()) as T;
   }
 
   async function getText(path: string): Promise<{ status: number; body: string; type: string }> {
-    const res = await fetch(`${apiBase}/v2${path}`, { headers: { Authorization: `Bearer ${config.readToken}` } });
+    const res = await fetchWithTimeout(`${apiBase}/v2${path}`, { headers: { Authorization: `Bearer ${config.readToken}` } });
     return { status: res.status, body: await res.text(), type: res.headers.get('content-type') ?? 'text/plain' };
   }
 
@@ -306,7 +316,8 @@ export function createLoader(config: LoomworkConfig) {
       const href = fields[`${k}_cta_url`];
       const label = fields[`${k}_cta_label`];
       if (typeof href === 'string' && href && typeof label === 'string' && label) {
-        actions.push({ href: localizeHref(href, locale, ctx.defaultLocale, ctx.locales), label });
+        const safe = safeUrl(localizeHref(href, locale, ctx.defaultLocale, ctx.locales));
+        if (safe) actions.push({ href: safe, label });
       }
     }
     const subtitle = [fields.subheadline, fields.summary, fields.intro, fields.tagline].find((v) => typeof v === 'string' && v);
@@ -501,7 +512,8 @@ export function createLoader(config: LoomworkConfig) {
     let event: Extract<View, { kind: 'item' }>['event'];
     if (calendar) {
       const siteUrl = config.siteUrl ?? ctx.site.base_url ?? undefined;
-      if (calendar.url && calendar.availability !== 'SoldOut') hero.actions.push({ href: calendar.url, label: 'Get tickets' });
+      const ticket = calendar.url ? safeUrl(calendar.url) : null;
+      if (ticket && calendar.availability !== 'SoldOut') hero.actions.push({ href: ticket, label: 'Get tickets' });
       consumed.add('ticket_url');
       const hasEventLd = ((seo.json_ld ?? []) as Array<Record<string, unknown> | null>).some((n) => n?.['@type'] === 'Event');
       event = {
@@ -554,7 +566,7 @@ export function createLoader(config: LoomworkConfig) {
         ...(post.featured_image && { image: toImg(post.featured_image, post.featured_image_alt ?? '', lookup) }),
         actions: [],
       },
-      body: lazyImages(post.body ?? ''),
+      body: lazyImages(sanitizeCmsHtml(post.body ?? '')),
       related,
       nav: { previous: neighbours.previous && navLink(neighbours.previous), next: neighbours.next && navLink(neighbours.next) },
       authorCard: {

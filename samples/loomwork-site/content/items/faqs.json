@@ -4,7 +4,7 @@
     "fields": {
       "question": "Is there a paid version?",
       "slug": "paid-version",
-      "answer": "<p>There is one version of Loomwork, free and open source under the AGPL-3.0, with no seat limits or feature gates. A commercial license is available for organizations that can't meet the AGPL's terms.</p>",
+      "answer": "<p>There is one version of Loomwork, free and open source under the AGPL-3.0, with no seat limits or feature gates. A commercial license is available for organizations that cannot meet the AGPL's terms. For a commercial licence and pricing, contact <a href=\"mailto:info@loomwork.link\">info@loomwork.link</a>.</p>",
       "topic": "licensing",
       "sort_order": 10
     },
@@ -55,7 +55,7 @@
     "fields": {
       "question": "When do I need a commercial license?",
       "slug": "commercial-license",
-      "answer": "<p>Only if you modify the Loomwork server and run it for others, or build it into a product, without publishing your changes under the AGPL-3.0. Unchanged installs, and your own sites, never need one.</p>",
+      "answer": "<p>Only if you modify the Loomwork server and run it for others, or build it into a product, without publishing your changes under the AGPL-3.0. Unchanged installs, and your own sites, never need one. For a commercial licence and pricing, contact <a href=\"mailto:info@loomwork.link\">info@loomwork.link</a>.</p>",
       "topic": "licensing",
       "sort_order": 40
     },

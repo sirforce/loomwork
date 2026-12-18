@@ -166,17 +166,11 @@ public static partial class CommerceHandlers
     private static bool ValidOrder(string? order, string? token) =>
         order is not null && OrderId().IsMatch(order) && token is not null && OrderToken().IsMatch(token);
 
-    /// <summary>Headers that let the API see the visitor (rate limits) when it trusts the site as a proxy.</summary>
+    /// <summary>Headers that let the API see the visitor (rate limits). See <see cref="Security.VisitorIp"/>.</summary>
     public static IReadOnlyDictionary<string, string> ForwardHeaders(HttpContext ctx)
     {
-        var h = ctx.Request.Headers;
-        var out_ = new Dictionary<string, string>();
-        var ip = (h["CF-Connecting-IP"].FirstOrDefault() ?? h["X-Forwarded-For"].FirstOrDefault()?.Split(',')[0] ?? h["X-Real-IP"].FirstOrDefault()
-                  ?? ctx.Connection.RemoteIpAddress?.ToString() ?? "").Trim();
-        if (Ip().IsMatch(ip)) out_["X-Forwarded-For"] = ip;
-        var ua = h.UserAgent.ToString();
-        if (ua.Length > 0) out_["User-Agent"] = ua.Length > 500 ? ua[..500] : ua;
-        return out_;
+        var options = ctx.RequestServices.GetService<StarterOptions>() ?? new StarterOptions();
+        return Security.VisitorIp.ForwardHeaders(ctx, options);
     }
 
     [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,79}$")] public static partial Regex Sku();
@@ -184,7 +178,6 @@ public static partial class CommerceHandlers
     [GeneratedRegex(@"^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$")] private static partial Regex Locale();
     [GeneratedRegex(@"^[A-Za-z0-9_-]{1,100}$")] private static partial Regex OrderId();
     [GeneratedRegex(@"^[A-Za-z0-9_.-]{8,200}$")] private static partial Regex OrderToken();
-    [GeneratedRegex(@"^[0-9a-fA-F:.]{3,45}$")] private static partial Regex Ip();
     [GeneratedRegex(@"^[A-Z_]{1,40}$")] private static partial Regex SafeCode();
 }
 

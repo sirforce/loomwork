@@ -97,7 +97,6 @@ export function ContactPage({ contact, sections, form, demo, siteName }: { conta
       <section className="section">
         <div className="container contact">
           <div className="contact__details">
-            {demo && <DemoNotice />}
             <dl className="facts">
               {contact.email && (
                 <div className="facts__row">

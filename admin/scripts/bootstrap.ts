@@ -37,6 +37,7 @@ async function main() {
   const { runBootstrap, waitForApi, generatePassword, formatCredentialsBanner } = await import(
     '../src/lib/bootstrap'
   );
+  const { BOOTSTRAP_SIGNUP_HEADER } = await import('../src/lib/signup-mode');
 
   const apiUrl = process.env.CMS_API_URL || 'http://localhost:3800';
   const adminUrl =
@@ -54,12 +55,15 @@ async function main() {
           prisma.user.findFirst({
             where: { isSuperAdmin: true },
             orderBy: { createdAt: 'asc' },
-            select: { id: true, email: true },
+            select: { id: true, email: true, emailVerified: true },
           }),
         findUserByEmail: (email) =>
-          prisma.user.findUnique({ where: { email }, select: { id: true, email: true } }),
+          prisma.user.findUnique({ where: { email }, select: { id: true, email: true, emailVerified: true } }),
         signUp: async ({ email, password, name }) => {
-          const { user } = await auth.api.signUpEmail({ body: { email, password, name } });
+          const headers = new Headers();
+          const secret = process.env.PROVISIONING_SECRET?.trim();
+          if (secret) headers.set(BOOTSTRAP_SIGNUP_HEADER, secret);
+          const { user } = await auth.api.signUpEmail({ body: { email, password, name }, headers });
           return { id: user.id, email: user.email };
         },
         promoteToSuperAdmin: async (userId) => {

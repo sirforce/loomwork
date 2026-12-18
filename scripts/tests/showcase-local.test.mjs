@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  PROJECT, PORTS, TURNSTILE_TEST, parseArgs, localLinks, publicUrls, ngrokConfig, ngrokNames, ensureSecrets, stackEnv, plannedSites, siteEnv, composeOverride, summary, parseServiceBlocks,
+  PROJECT, PORTS, TURNSTILE_TEST, parseArgs, localLinks, publicUrls, ngrokConfig, ngrokNames, ensureSecrets, stackEnv, outboundHostsFor, plannedSites, siteEnv, composeOverride, summary, parseServiceBlocks,
 } from '../showcase/local.mjs';
 
 const manifest = JSON.parse(readFileSync(new URL('../showcase/showcase.json', import.meta.url), 'utf8'));
@@ -20,6 +20,19 @@ test('uses its own project and ports, away from the demo and dev stacks', () => 
   assert.equal(env.COMMERCE_TEST_ONLY, 'true');
   assert.equal(env.LOOMWORK_DEMO_TENANT, 'false');
   assert.equal(env.SHOWCASE_VISITOR_PASSWORD, undefined);
+  // Generated secrets, not the compose defaults: the insecure-default opt-in stays off
+  assert.equal(env.ALLOW_INSECURE_DEFAULT_SECRETS, 'false');
+  assert.equal(env.ADMIN_SIGNUP, 'invite');
+  assert.equal(env.BIND_ADDRESS, '127.0.0.1');
+});
+
+test('outbound allow list is the showcase site service names (private-network webhooks)', () => {
+  const hosts = outboundHostsFor(manifest);
+  assert.match(hosts, /site-coffee/);
+  assert.match(hosts, /website/);
+  assert.equal(hosts.split(',').length, manifest.tenants.length);
+  const env = stackEnv(ensureSecrets({}), { outboundAllowedHosts: hosts });
+  assert.equal(env.OUTBOUND_ALLOWED_HOSTS, hosts);
 });
 
 test('generates secrets once and keeps them', () => {
@@ -74,8 +87,10 @@ test('compose override: gallery from samples/dist, Turnstile test secret, one se
   assert.match(yml, new RegExp(`TURNSTILE_SECRET_KEY: "${TURNSTILE_TEST.secretKey}"`));
   assert.match(yml, /  site-coffee:\n    build:\n      context: \.\n      dockerfile: starters\/nextjs\/Dockerfile/);
   assert.match(yml, /env_file: \["\.showcase\/sites\/site-agency\.env"\]/);
-  assert.match(yml, /ports: \["4505:4505"\]/);
+  assert.match(yml, /ports: \["\$\{BIND_ADDRESS:-127\.0\.0\.1\}:4505:4505"\]/);
   assert.doesNotMatch(composeOverride([], { turnstile: false }), /TURNSTILE/);
+  const withHosts = composeOverride([], { turnstile: false, outboundAllowedHosts: 'site-coffee,website' });
+  assert.match(withHosts, /OUTBOUND_ALLOWED_HOSTS: "site-coffee,website"/);
 });
 
 test('summary lists URLs and the visitor email, never a secret', () => {

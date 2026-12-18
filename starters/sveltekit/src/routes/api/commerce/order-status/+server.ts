@@ -2,4 +2,8 @@
 import { commerce } from '#lib/server/loomwork';
 import type { RequestHandler } from './$types';
 
-export const GET: RequestHandler = ({ request, url }) => commerce('order-status', request, url.origin);
+export const GET: RequestHandler = ({ request, url, getClientAddress }) => {
+  let connection: string | null = null;
+  try { connection = getClientAddress(); } catch { /* adapter without address */ }
+  return commerce('order-status', request, url.origin, connection);
+};

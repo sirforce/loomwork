@@ -94,7 +94,7 @@
         "id": "platform-maintenance",
         "tone": "warning",
         "title": "Scheduled maintenance",
-        "message": "Relay is moving to new infrastructure in stages. Schedules may be read-only on **Sundays 02:00–04:00 UTC** until 30 April. [See the changelog](/changelog)",
+        "message": "Relay is moving to new infrastructure in stages. Schedules may be read-only on **Sundays 02:00\u201304:00 UTC** until 30 April. [See the changelog](/changelog)",
         "starts_at": "2026-12-14T00:00:00Z",
         "ends_at": "2027-05-01T00:00:00Z",
         "timezone": "UTC",
@@ -164,11 +164,6 @@
       "from": "/release-notes",
       "to": "/changelog",
       "status": 301
-    },
-    {
-      "from": "/demo",
-      "to": "/book-a-demo",
-      "status": 302
     },
     {
       "from": "/features/kiosk-clock-in",
