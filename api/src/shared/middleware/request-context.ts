@@ -18,7 +18,7 @@ declare module 'fastify' {
 }
 
 export const requestContextPlugin = fp(async (fastify: FastifyInstance) => {
-  fastify.decorateRequest('ctx', null);
+  fastify.decorateRequest('ctx', null as unknown as RequestContext);
 
   fastify.addHook('onRequest', async (request: FastifyRequest) => {
     request.ctx = {

@@ -11,6 +11,7 @@ import { describeBody, sanitizeMetadata } from './metadata.js';
 import { isAuditScope, isAuditedRoute, resolveAuditRoute, resourceFor } from './route-map.js';
 import { recordAuditEvent, getAuditWriter } from './writer.js';
 import type { AuditEventInput, AuditOutcome } from './types.js';
+import { routePattern } from '../http/route-pattern.js';
 
 const DENIED = new Set([401, 403, 429]);
 const MAX_PARSED_PAYLOAD = 256 * 1024;
@@ -72,7 +73,7 @@ function responseInfo(payload: unknown): { id?: string; version?: number } | und
 }
 
 export function buildRequestAuditEvent(request: FastifyRequest, reply: FastifyReply): AuditEventInput | null {
-  const routeUrl = request.routeOptions?.url;
+  const routeUrl = routePattern(request);
   const status = reply.statusCode;
   const denied = DENIED.has(status);
   const path = stripQuery(request.url);

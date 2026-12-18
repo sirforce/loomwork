@@ -89,6 +89,7 @@ When implementing specifications:
 
 
 #### Launch follow-ups
+- Security: the API runs on Fastify 5.12 (from 4.29) with its plugins (`@fastify/cors` 11, `helmet` 13, `jwt` 10, `multipart` 10, `rate-limit` 11, `sensible` 6, `swagger` 9), clearing Fastify's high advisories. Kept the same on purpose: a JSON content type with no body is still accepted (the Admin UI sends it on DELETEs; Fastify 5 refuses it by default), and lookups by route pattern (demo-visitor masking, audit actions, metrics labels) still see `/v2/pages/` for a prefix root route through the new `routePattern()` helper. Changed: `Strict-Transport-Security` is one year (was 180 days); a `;` in a path is no longer a query separator.
 - Admin: the Content-Security-Policy allows images from any https host (media storage or a CDN, tenant logos, profile pictures, sample previews), as the sites' policy does; scripts and connections stay limited to known hosts. Sample previews from www.loomwork.link were blocked.
 - Security: Astro 7.5.2 and `@astrojs/node` 11.2.1 in the Astro starter and the website (remote code execution through AVIF image optimization in Astro before 7.2.8); the website adds `@astrojs/markdown-remark` for its rehype plugin, which Astro 7 no longer installs by default.
 - Admin: the Docker build takes `S3_PUBLIC_URL` / `AZURE_STORAGE_PUBLIC_URL` as build arguments, so the Content-Security-Policy allows the media host; with media on its own host every image in the Admin UI was blocked. Set the variable on the Admin service too.

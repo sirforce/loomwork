@@ -73,6 +73,15 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   } as FastifyServerOptions;
   const fastify = Fastify(serverOptions);
 
+  // A JSON content type with no body is accepted (the Admin UI's content proxy sends the header on every request,
+  // DELETEs included). Fastify 5 refuses it by default. Everything else goes through Fastify's own parser, which
+  // rejects malformed JSON and prototype-poisoning keys.
+  const parseJson = fastify.getDefaultJsonParser('error', 'error');
+  fastify.addContentTypeParser('application/json', { parseAs: 'string' }, (request, body, done) => {
+    if (body === '') return done(null, undefined);
+    parseJson(request, body as string, done);
+  });
+
   // Set up error handling
   setupErrorHandler(fastify);
 

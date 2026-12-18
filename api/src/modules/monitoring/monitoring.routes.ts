@@ -2,6 +2,7 @@ import fp from 'fastify-plugin';
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify';
 import { getConfig } from '../../config/index.js';
 import { getMonitoringService } from './monitoring.service.js';
+import { routePattern } from '../../shared/http/route-pattern.js';
 
 /** Never return raw database or Redis error text to the public. */
 function publicCheckError(error: string | undefined): string | undefined {
@@ -186,7 +187,7 @@ export const metricsPlugin: FastifyPluginAsync = fp(async (fastify) => {
     const duration = reply.elapsedTime / 1000; // Convert to seconds
     // Route pattern only: never the raw URL (query strings can contain auth_token).
     // Unmatched routes share one fixed label so cardinality stays bounded.
-    const route = request.routeOptions?.url || 'unmatched';
+    const route = routePattern(request) || 'unmatched';
 
     monitoringService.recordHttpRequest(
       request.method,

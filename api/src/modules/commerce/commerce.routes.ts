@@ -182,7 +182,7 @@ export async function commercePublicRoutes(fastify: FastifyInstance): Promise<vo
     },
     async (request, reply) => {
       const to = await amazonPayReturn(request.query as Record<string, unknown>, request.log);
-      return reply.redirect(303, to);
+      return reply.redirect(to, 303);
     }
   );
 

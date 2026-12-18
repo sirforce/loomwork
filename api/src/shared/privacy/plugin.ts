@@ -14,6 +14,7 @@ import type { FastifyInstance, FastifyRequest, preHandlerHookHandler, RouteOptio
 import { prisma } from '../database/client.js';
 import { ApiError } from '../errors/api-error.js';
 import '../audit/request-augment.js';
+import { routePattern } from '../http/route-pattern.js';
 import {
   maskAuditEvent,
   maskLegacySubmission,
@@ -113,7 +114,7 @@ export const privacyPlugin = fp(async (fastify: FastifyInstance) => {
 
   fastify.addHook('preSerialization', async (request: FastifyRequest, _reply, payload: unknown) => {
     if (!isObj(payload) || !wantsMasking(request)) return payload;
-    const masker = MASKERS[`${request.method} ${request.routeOptions?.url ?? ''}`];
+    const masker = MASKERS[`${request.method} ${routePattern(request) ?? ''}`];
     return masker ? masker(request, payload) : payload;
   });
 });
