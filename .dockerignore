@@ -22,3 +22,6 @@ brand
 specs
 docs
 INTEGRATION_TESTING_PLAN.md
+# Tests are not part of any image (and the Admin build would type-check them)
+admin/tests
+admin/e2e

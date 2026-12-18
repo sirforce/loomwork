@@ -89,6 +89,7 @@ When implementing specifications:
 
 
 #### Launch follow-ups
+- Docker: `admin/tests` and `admin/e2e` are left out of the build context; Next.js 16.5 type-checks them during `next build`, and one test imports from `api/`, which the Admin image does not contain.
 - Security: Admin UI on Next.js 16.5.3 (from 16.1.6) and better-auth 1.7.30 (from 1.4.18), clearing their critical and high advisories; sign-up, sign-in, session, password change and reset, sign-out and the auth audit events were exercised against a real database.
 - Repository: `internal/` holds private notes (the security status) and is left out of the public repository.
 - Media uploads: M4A audio is recognised (it was taken for video), and zip files are accepted and always served as a download with `nosniff`; the database tests use real file bytes now that uploads are checked against their content.
