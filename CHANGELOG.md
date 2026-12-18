@@ -221,7 +221,7 @@ When implementing specifications:
   The API validates them and sets `updated_at` on save, keeping it when a banner is unchanged.
 - **`GET /v2/seo/site/`** returns only the banners active now, plus `banners_next_change_at`. With `preview=1` (write
   key) it returns all banners. Changes are audited as `seo.site.updated`, with field names only.
-- **`@loomwork/client`:** `SiteBanner`, `BannerLink`, `BannerText` and `BannerTone` types, and `seo.site({ preview })`.
+- **`@loomwork-cms/client`:** `SiteBanner`, `BannerLink`, `BannerText` and `BannerTone` types, and `seo.site({ preview })`.
 - **Admin UI, Settings → Banners:**
   - status chips, and reorder by drag or buttons;
   - an editor with time-zone pickers showing UTC, path suggestions and a warning when a path matches no page;
@@ -290,7 +290,7 @@ When implementing specifications:
   notification banners is gone.
 - **Fixed, deployment:**
   - the release image includes and builds the workspace packages, so the worker no longer fails with
-    `ERR_MODULE_NOT_FOUND` for `@loomwork/forms`;
+    `ERR_MODULE_NOT_FOUND` for `@loomwork-cms/forms`;
   - the Dockerfiles have no build-cache mounts, which Railway's builder rejects.
 - **Added:** `scripts/publish-public.sh` publishes HEAD to the public repository as one clean commit.
 
@@ -491,7 +491,7 @@ When implementing specifications:
 
 #### Spec 052/055 - Website
 
-- **Website on Loomwork:** www.loomwork.link renders its marketing pages, quick starts and blog on request from the Loomwork tenant through `@loomwork/client`.
+- **Website on Loomwork:** www.loomwork.link renders its marketing pages, quick starts and blog on request from the Loomwork tenant through `@loomwork-cms/client`.
   - Content is cached in memory for 5 minutes and cleared by a signed `/api/revalidate` webhook.
   - When the CMS is down, the last good copy is served; a freshly started server answers with a 503 page.
   - The developer guide stays Markdown in the repo. The site runs on Astro's Node adapter, with a Dockerfile and `railway.json`.
@@ -529,7 +529,7 @@ When implementing specifications:
   - a cart in `localStorage`, re-priced through the site's `/api/commerce/quote` on every change;
   - hosted checkout through the site's server routes. PayPal's SDK and Amazon Pay's checkout.js load only after a visitor chooses them;
   - ecommerce analytics events for GA4, Google Tag Manager, PostHog and Plausible.
-- **Clients:** `commerce.*` in `@loomwork/client`, `Commerce.*Async` in `Loomwork.Client`.
+- **Clients:** `commerce.*` in `@loomwork-cms/client`, `Commerce.*Async` in `Loomwork.Client`.
 - **Sample sets:** a shop catalog in all five, and a developer guide page "Commerce".
 - **Changed:** collections can have repeater fields, and schemas keep extra field properties.
 - **Security:**
@@ -571,7 +571,7 @@ When implementing specifications:
 
 #### Spec 052/053 - Starters: demo mode, CMS forms, analytics
 
-- **Nuxt and SvelteKit** render CMS forms with `@loomwork/forms`:
+- **Nuxt and SvelteKit** render CMS forms with `@loomwork-cms/forms`:
   - step-by-step and single-page layouts, progress, Back/Next and Enter, conditional fields, jump rules, calculations and hidden query fields;
   - accessible native controls for every field type, errors linked with `aria-describedby`, and focus moving to the first error;
   - the site's own `/api/forms/<key>/submit` and `/events` routes forward with the server-held key and map 422/403/409/429 errors;
@@ -582,7 +582,7 @@ When implementing specifications:
   - a Content-Security-Policy built from configuration;
   - the site listens on `$PORT`, and the container trusts forwarded headers.
 - **Demo mode** (`LOOMWORK_DEMO=true`) in every starter: a banner saying the business and everything offered are fictitious, "Fictitious, for demonstration only" notices on listings, buy/book/sign-up actions pointing to `/demo`, "(Loomwork demo)" page titles, and a fictitious-business description in the organization JSON-LD.
-- **Next.js and Astro** use a shared renderer on `@loomwork/forms`:
+- **Next.js and Astro** use a shared renderer on `@loomwork-cms/forms`:
   - `/contact`, `/forms/<key>`, `/privacy` and `/demo`;
   - the site's own `/api/forms/<key>` and `/events` routes, plus `/api/site-config`, which serves the public analytics and Turnstile settings at run time, so prerendered pages pick up the deployed environment without a rebuild.
 - **The Astro starter now always uses the Node adapter:**
@@ -595,31 +595,31 @@ When implementing specifications:
 
 #### Spec 054 - AI agents and MCP
 
-- `@loomwork/mcp` (MIT): an MCP server for AI coding agents, run with `npx @loomwork/mcp` (stdio) or served by the API at `/mcp` (stateless Streamable HTTP, `MCP_ENABLED=true`, same bearer keys; read keys get read tools only)
+- `@loomwork-cms/mcp` (MIT): an MCP server for AI coding agents, run with `npx @loomwork-cms/mcp` (stdio) or served by the API at `/mcp` (stateless Streamable HTTP, `MCP_ENABLED=true`, same bearer keys; read keys get read tools only)
   - Read tools: `describe_content_model`, `list_content`, `get_content`, `search_content`, `get_seo`, `list_forms`, `get_form`
   - Write tools, registered only with a write key: `seo_audit`, `create_page_type`, `update_page_type`, `create_collection`, `create_draft`, `update_draft`, `publish`, `upload_media`, `form_submissions`, `form_report`, `export_content`
   - Resources: the developer guide, page-type and collection schemas, and the OpenAPI document; prompts: `implement_page_type`, `model_content`, `migrate_content`, `add_form`
   - Safety: drafts never publish; `publish`, edits to published content and removing page-type fields need `confirm: true`; results are size-capped and paginated; no tool reaches keys, users, tenants or webhooks; every request carries `X-Loomwork-Actor: mcp`
 - `AGENTS.md` for the repository, the website, the packages and every starter (each with a `CLAUDE.md` pointer), an "AI-assisted development" section in each starter README, and the developer guide page "Build with AI agents"
-- The API Docker image builds the workspace packages it depends on (`@loomwork/client`, `@loomwork/forms`, `@loomwork/mcp`)
+- The API Docker image builds the workspace packages it depends on (`@loomwork-cms/client`, `@loomwork-cms/forms`, `@loomwork-cms/mcp`)
 
 #### Spec 055 - Implementor tooling
 
 - `create-loomwork-site` (MIT): scaffold a site from any of the five starters, interactively or with `--framework`, `--sample`, `--dir`, `--yes`, `--force`. It uses published dependency versions instead of workspace links, writes a standalone Dockerfile and a `.env` with fresh secrets (plus the demo stack's keys from `.env.demo`), prints the next steps, and refuses non-empty folders without `--force`. Templates are bundled at build time; inside the repository it copies `starters/` directly
-- `@loomwork/cli` (MIT): `loomwork codegen` generates TypeScript declarations or C# records (System.Text.Json) for page types, collections, components and published forms' answers, plus a `ContentTypes` map. Output is deterministic; `--check` is for CI and `--input` for offline models; settings come from the environment or `.env`
+- `@loomwork-cms/cli` (MIT): `loomwork codegen` generates TypeScript declarations or C# records (System.Text.Json) for page types, collections, components and published forms' answers, plus a `ContentTypes` map. Output is deterministic; `--check` is for CI and `--input` for offline models; settings come from the environment or `.env`
 - Railway config as code (`railway.json`) for every starter, a "Deploy on Railway" section in each starter README, and `deploy/railway/starters.md` (variables and template steps)
 - Dev container (`.devcontainer/`) for GitHub Codespaces: Docker in Docker, Node 22 with pnpm, .NET 11 and 8, `pnpm install` on create, forwarded API, Admin UI and Next.js starter ports; an "Open in Codespaces" badge in the README
 - Root scripts: `pnpm create-site`, `pnpm codegen`, `pnpm tooling:test`
 
 #### Spec 053 - Form builder
 
-- **`@loomwork/forms`** (`packages/forms`, MIT): the shared form engine. It covers definitions (21 input types plus statement, heading and section), conditional logic (`all`, `any`, 12 operators, `$score`, `$hidden.*`, `$meta.*`), cascading visibility, step paths and forward jump rules, coercion and cleaning, validation with readable messages, scoring, endings, safe calculation formulas (no `eval`), merge tags, and definition validation. 49 tests
+- **`@loomwork-cms/forms`** (`packages/forms`, MIT): the shared form engine. It covers definitions (21 input types plus statement, heading and section), conditional logic (`all`, `any`, 12 operators, `$score`, `$hidden.*`, `$meta.*`), cascading visibility, step paths and forward jump rules, coercion and cleaning, validation with readable messages, scoring, endings, safe calculation formulas (no `eval`), merge tags, and definition validation. 49 tests
 
 - **Forms API:**
   - forms with draft definitions and published versions; publish, close, duplicate and versions; import and export of one form; nine built-in templates;
   - `GET /v2/forms/:key/` (the published definition without admin-only fields, public settings and a signed started token), view and start counters, file uploads (images and PDFs, 10 MB), and save and continue (30-day resume tokens, partial entries).
 - **Submissions:**
-  - validated with `@loomwork/forms` against the published version; a 422 lists field errors;
+  - validated with `@loomwork-cms/forms` against the published version; a 422 lists field errors;
   - Turnstile, honeypot and per-visitor rate limits use the forwarded visitor IP for key-authenticated server-to-server requests;
   - limits and scheduling return 409 `FORM_CLOSED`; spam rules (blocked emails or words, minimum time) mark responses without telling the sender;
   - endings render merge tags.
@@ -641,7 +641,7 @@ When implementing specifications:
 - **Admin UI, Forms** (under Content):
   - a list with status, responses and last response; a template gallery; blank forms; duplicate; JSON import and export; delete with typed confirmation;
   - a three-pane builder: a searchable palette with saved presets; a drag-and-drop canvas on a 12-column grid (reorder, move between pages, drag to resize, duplicate, delete); page and ending rails; and an inspector with General, Options (bulk paste, scores), Rules, Logic (nested condition builder) and Advanced tabs;
-  - undo and redo, draft autosave, live desktop and mobile preview through `@loomwork/forms`, publish with inline definition errors, version history with a field-level diff and restore, and keyboard shortcuts plus a keyboard alternative for every drag.
+  - undo and redo, draft autosave, live desktop and mobile preview through `@loomwork-cms/forms`, publish with inline definition errors, version history with a field-level diff and restore, and keyboard shortcuts plus a keyboard alternative for every drag.
 - **Admin UI, pipeline designer:** a visual designer with branch lanes, review steps with approve and reject exits, a step palette, a side panel per step with a merge-tag picker, validation on the canvas, and a dry run in the browser.
 - **Admin UI, entries:**
   - an inbox with filters, search, bulk actions, star and read state, and CSV/JSON export;
@@ -654,7 +654,7 @@ When implementing specifications:
 #### Spec 052 - Launch, live demos (in progress)
 
 - **Forms API**: `POST /v2/forms/:form/submissions/` (read key) stores contact and other submissions (`FormSubmission`; no IP stored), verifies Cloudflare Turnstile when `TURNSTILE_SECRET_KEY` is set, drops honeypot (`website`) submissions silently, limits each IP to 5 per 10 minutes, and emails the environment's `settings.forms.notify_to` (or `FORMS_NOTIFY_TO`) through Resend (`RESEND_API_KEY`, `FORMS_FROM`) with Reply-To set to the sender; failed sends are recorded, not fatal. `GET /v2/admin/forms/submissions/` (write key) lists them
-- **Client support**: `forms.submit()` in `@loomwork/client`, `Forms.SubmitAsync()` in `Loomwork.Client`
+- **Client support**: `forms.submit()` in `@loomwork-cms/client`, `Forms.SubmitAsync()` in `Loomwork.Client`
 - **robots.txt rules**: `settings.site.robots.rules` (Allow/Disallow paths per user agent, merged into that agent's group) and `robots.extra` (verbatim lines, control characters stripped); `noindex` still wins
 
 - **CLA check** (`.github/workflows/cla.yml`, `scripts/cla-check.mjs`): every commit author in a pull request must be a maintainer, a bot, listed in `.github/cla-signatures.json`, or sign with the line from `CLA.md` (their own @username) in the description; unlinked commit authors fail. Tests in `scripts/tests/cla-check.test.mjs`
@@ -744,7 +744,7 @@ When implementing specifications:
 - Typed client for .NET 8+ (pages, posts, collections, taxonomy, SEO endpoints), `LoomworkException`, `GetOrNullAsync`, `AddLoomworkClient()` for ASP.NET Core DI
 - `HeadTags.Render(seo)`: HTML-encoded head tags with safely escaped JSON-LD
 
-#### `@loomwork/client` (TypeScript client library)
+#### `@loomwork-cms/client` (TypeScript client library)
 - Typed, dependency-free client for pages, posts, collections, authors, categories, tags, SEO endpoints and feeds; locale/preview/levels defaults; `LoomworkError`; `getOrNull`
 - `headTags()` / `renderHeadTags()` turn an item's `seo` block into `<head>` elements, with JSON-LD escaped so content can't break out of the script tag
 
@@ -1995,7 +1995,7 @@ When implementing specifications:
 - A redirect lookup miss (`/v2/seo/redirects/?path=`) says which path had no match; a page whose type is `FAQPage` gets its FAQ questions in that node instead of a second `FAQPage` node
 - Reference expansion follows the schema into `component_picker` sections, components and repeaters, and expands collection references (`{ meta: { id, collection, locale }, ...fields }`) as well as page references (now with `page_type` and `title`), in page reads and collection lists. `levels` counts reference hops (cycle-safe). Collections default to `levels=2`, so their references now arrive expanded; all five starters accept both forms
 - RSS/Atom/feed sitemap use the site settings (name, base URL, posts `url_pattern`) and write valid XML (`isPermaLink="true"`, was a bare attribute); the legacy `blog_*` settings still apply
-- `@loomwork/client`: `headTags` uses the API's ready-made `meta_tags`/`link_tags` (so `article:*` and `twitter:image:alt` are rendered); `SeoBlock` gains `url`, `answer`, tag lists and `article`; collection item `seo` lives in `meta` as the API returns it; new `media.list()`
+- `@loomwork-cms/client`: `headTags` uses the API's ready-made `meta_tags`/`link_tags` (so `article:*` and `twitter:image:alt` are rendered); `SeoBlock` gains `url`, `answer`, tag lists and `article`; collection item `seo` lives in `meta` as the API returns it; new `media.list()`
 - Single author, category and tag reads return `{ data: … }` like every other delivery route (they returned the bare object, so the clients' `get` returned nothing)
 - Collection item lists report the real total in `meta.count` (it was the page size plus one)
 - hreflang alternates include every locale the site declares (`site.locales`), so translations get `hreflang` links
