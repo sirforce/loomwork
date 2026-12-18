@@ -225,10 +225,13 @@
     "note": "all code findings fixed and deployed; details are private"
   },
   "demo_checkout_test_mode": [
-    "launch",
-    "restaurant",
+    "coffee",
     "travel",
+    "restaurant",
+    "saas",
     "agency",
+    "dj",
+    "launch",
     "www"
   ]
 }

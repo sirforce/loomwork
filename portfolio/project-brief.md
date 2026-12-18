@@ -278,8 +278,7 @@ From `specs/038`, `051`, `052`, `054` and `055`, checked against the code:
 1. **Identities for workflow, scheduling, preview links and bulk operations** (spec 051), then their Admin UI
    screens and version history in the UI
 2. **Schema editing in the Admin UI** (today schemas come from the API and sample packages)
-3. **Finish the launch** (spec 052): payment test mode on the remaining demo stores, publishing the npm and
-   NuGet packages
+3. **Finish the launch** (spec 052): publishing the npm and NuGet packages
 4. **The rest of 054 and 055:** more agent tooling and the conversion site
 5. **Security follow-ups:** a scheduled job for expiring API keys, two-factor sign-in, and a breached-password
    check (documented as planned)
@@ -372,8 +371,8 @@ best current view of the demos.
   Astro 7, and the API and Admin UI to zod 4.
 - **Numbers:** code from about 279,000 to about 298,000 lines; tests run from 5,180 to 6,019, plus 203 against
   a real database; commits from 441 to 609; documentation to 275 files.
-- **Shopping works on five demo stores** in payment-provider test mode: Volta One, Harbor Table, Wayfarer
-  Journal, Northlight Studio and the Loomwork site's own store. The others still stop at a notice.
+- **Shopping works on every demo store** in payment-provider test mode: all seven demos and the Loomwork
+  site's own store take a test payment end to end. No real money can change hands.
 - **Sample photos** that had come from another product's photo directory were replaced with CC0 or
   public-domain photos (16 images across four demos), swapped in place on the live sites.
 - **The Admin post editor bugs** from the first brief are fixed; post creation can be featured.
@@ -401,8 +400,8 @@ Short, checkable claims for the project page or launch posts:
   not been watched on production yet (the signed audit actor needs someone to save something in the Admin UI).
 - **Workflow, scheduling, preview links and bulk operations** exist in the API only (spec 051); don't show them
   as working.
-- **Demo checkout** works on five stores, in test mode only (see section 11). Don't claim every demo store takes
-  payments, and never suggest real money can change hands.
+- **Demo checkout** works on every demo store, in test mode only (see section 11). Never suggest real money can
+  change hands.
 - **Demo visitor credentials** are shown on the website by design; don't copy them onto brentferree.com.
 - **Commit dates:** git shows only four distinct commit dates, so "days of work" can't be derived from history.
 - **Brent to decide or do:** whether to anonymise IPs in PostHog; GitHub private vulnerability reporting on the
