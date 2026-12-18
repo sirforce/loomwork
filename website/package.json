@@ -19,7 +19,8 @@
     "screenshots": "node scripts/capture-screenshots.mjs"
   },
   "dependencies": {
-    "@astrojs/node": "^10.1.4",
+    "@astrojs/markdown-remark": "^7.4.0",
+    "@astrojs/node": "^11.2.1",
     "@astrojs/rss": "^4.0.20",
     "@fontsource/anton": "^5.3.1",
     "@fontsource/archivo": "^5.3.1",
@@ -39,7 +40,7 @@
     "@fontsource/syne": "^5.3.1",
     "@loomwork/client": "workspace:*",
     "@loomwork/forms": "workspace:*",
-    "astro": "^6.4.8",
+    "astro": "^7.5.2",
     "opentype.js": "^2.0.2",
     "pagefind": "^1.6.0",
     "posthog-js": "^1.465.1",

@@ -18,7 +18,7 @@
     "screenshots": "node scripts/screenshots.mjs"
   },
   "dependencies": {
-    "@astrojs/node": "^10.1.4",
+    "@astrojs/node": "^11.2.1",
     "@fontsource/anton": "^5.3.1",
     "@fontsource/archivo": "^5.3.1",
     "@fontsource/bebas-neue": "^5.3.1",
@@ -37,7 +37,7 @@
     "@fontsource/syne": "^5.3.1",
     "@loomwork/client": "workspace:*",
     "@loomwork/forms": "workspace:*",
-    "astro": "^6.4.8",
+    "astro": "^7.5.2",
     "posthog-js": "^1.465.1",
     "sanitize-html": "^2",
     "sharp": "^0.35.6"

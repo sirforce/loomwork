@@ -89,6 +89,8 @@ When implementing specifications:
 
 
 #### Launch follow-ups
+- Admin: the Content-Security-Policy allows images from any https host (media storage or a CDN, tenant logos, profile pictures, sample previews), as the sites' policy does; scripts and connections stay limited to known hosts. Sample previews from www.loomwork.link were blocked.
+- Security: Astro 7.5.2 and `@astrojs/node` 11.2.1 in the Astro starter and the website (remote code execution through AVIF image optimization in Astro before 7.2.8); the website adds `@astrojs/markdown-remark` for its rehype plugin, which Astro 7 no longer installs by default.
 - Admin: the Docker build takes `S3_PUBLIC_URL` / `AZURE_STORAGE_PUBLIC_URL` as build arguments, so the Content-Security-Policy allows the media host; with media on its own host every image in the Admin UI was blocked. Set the variable on the Admin service too.
 - Security: overrides raise `proxy-addr` to 2.0.8 (IP spoofing through IPv4-mapped IPv6 trust), `cross-spawn` to 7.1.x and `tar` to 7.5.24.
 - Docker: `admin/tests` and `admin/e2e` are left out of the build context; Next.js 16.5 type-checks them during `next build`, and one test imports from `api/`, which the Admin image does not contain.

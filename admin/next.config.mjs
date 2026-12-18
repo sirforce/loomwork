@@ -6,8 +6,15 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 /** Storage / CDN hosts the media library and rich-text images may load from (Azurite, Azure Blob, S3, local API). */
 function mediaHosts() {
   const hosts = new Set(['localhost', '127.0.0.1']);
-  for (const key of ['AZURE_STORAGE_PUBLIC_URL', 'S3_PUBLIC_URL', 'CMS_API_URL', 'NEXT_PUBLIC_APP_URL']) {
-    const raw = process.env[key];
+  // The sample gallery (Settings → Samples) links its preview images from the index's own host
+  const samplesIndex = process.env.SAMPLES_INDEX_URL?.trim() || 'https://www.loomwork.link/samples/index.json';
+  for (const raw of [
+    process.env.AZURE_STORAGE_PUBLIC_URL,
+    process.env.S3_PUBLIC_URL,
+    process.env.CMS_API_URL,
+    process.env.NEXT_PUBLIC_APP_URL,
+    samplesIndex,
+  ]) {
     if (!raw) continue;
     try {
       hosts.add(new URL(raw).hostname);
@@ -19,7 +26,9 @@ function mediaHosts() {
 }
 
 const imgHosts = mediaHosts();
-const imgSrc = ["'self'", 'data:', 'blob:', ...imgHosts.map((h) => `https://${h}`), ...imgHosts.map((h) => `http://${h}`)].join(' ');
+// Images may come from any https host: media storage or a CDN, tenant logos, profile pictures, sample previews.
+// (The sites' own policy does the same.) Plain http only for the known hosts, which covers local development.
+const imgSrc = ["'self'", 'data:', 'blob:', 'https:', ...imgHosts.map((h) => `http://${h}`)].join(' ');
 const connectSrc = [
   "'self'",
   ...imgHosts.map((h) => `https://${h}`),

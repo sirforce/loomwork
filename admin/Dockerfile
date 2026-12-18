@@ -58,10 +58,13 @@ ARG NEXT_PUBLIC_LOOMWORK_SOURCE_URL=
 # Content-Security-Policy and image hosts are fixed at build time; without this, media from another host is blocked.
 ARG S3_PUBLIC_URL=
 ARG AZURE_STORAGE_PUBLIC_URL=
+# Only when the sample gallery reads another index than the default (its preview images come from that host)
+ARG SAMPLES_INDEX_URL=
 ENV NEXT_PUBLIC_APP_URL=${NEXT_PUBLIC_APP_URL} \
     NEXT_PUBLIC_LOOMWORK_SOURCE_URL=${NEXT_PUBLIC_LOOMWORK_SOURCE_URL} \
     S3_PUBLIC_URL=${S3_PUBLIC_URL} \
     AZURE_STORAGE_PUBLIC_URL=${AZURE_STORAGE_PUBLIC_URL} \
+    SAMPLES_INDEX_URL=${SAMPLES_INDEX_URL} \
     NEXT_OUTPUT=standalone
 # Route modules construct the Prisma client at import time; no connection is made
 RUN DATABASE_URL=postgresql://build:build@localhost:5432/build node_modules/.bin/next build
