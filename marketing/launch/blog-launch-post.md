@@ -160,7 +160,7 @@ We'd rather tell you what isn't done than have you find out. On the roadmap, in 
    .NET clients can already render that block.
 2. **Sample content** for realistic demo sites.
 3. **Starter sites** for Next.js, Astro, Nuxt, SvelteKit and ASP.NET Core, plus a
-   `create-loomwork` command.
+   `create-loomwork-site` command.
 4. **Deploy guides and templates** for a Docker host and the major clouds.
 
 Loomwork is pre-1.0. Expect the API to change before 1.0, and expect every change to be

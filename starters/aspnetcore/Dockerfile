@@ -15,6 +15,8 @@ RUN dotnet publish starters/aspnetcore/src/Loomwork.Starter/Loomwork.Starter.csp
     -c Release -f ${TARGET_FRAMEWORK} -o /app /p:UseAppHost=false
 
 FROM mcr.microsoft.com/dotnet/aspnet:${DOTNET_VERSION}
+# Bring the operating-system packages up to date: the base image is rebuilt less often than fixes are published
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /app .
 ENV ASPNETCORE_HTTP_PORTS=8080

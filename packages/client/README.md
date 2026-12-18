@@ -3,6 +3,13 @@
 TypeScript client for the [Loomwork](https://loomwork.link) headless CMS API. No dependencies; works in
 Node 18+, browsers and edge runtimes.
 
+```bash
+npm install @loomwork-cms/client
+```
+
+> Version 0.x: early releases. Minor versions may change the API until 1.0; pin a version and read the
+> [changelog](https://github.com/sirforce/loomwork/blob/main/CHANGELOG.md) before upgrading.
+
 ```ts
 import { createClient, headTags, renderHeadTags } from '@loomwork-cms/client';
 

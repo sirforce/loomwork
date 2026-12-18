@@ -86,6 +86,15 @@ describe.each(FRAMEWORKS)('%s', (framework) => {
 });
 
 describe('Node starters', () => {
+  it.each(FRAMEWORKS.filter((f) => f !== 'aspnetcore'))('%s: the image that runs the site has no package manager and current OS packages', (framework) => {
+    const dockerfile = readFileSync(join(temp, `site-${framework}`, 'Dockerfile'), 'utf8');
+    const runtime = dockerfile.slice(dockerfile.lastIndexOf('FROM '));
+    expect(runtime).toContain('apk upgrade --no-cache');
+    expect(runtime).toContain('rm -rf /usr/local/lib/node_modules/npm');
+    // It still starts with plain node
+    expect(runtime).toMatch(/CMD \["node"/);
+  });
+
   it.each(FRAMEWORKS.filter((f) => f !== 'aspnetcore'))('%s depends on the published client and keeps dev/build scripts', (framework) => {
     const pkg = JSON.parse(readFileSync(join(temp, `site-${framework}`, 'package.json'), 'utf8'));
     expect(pkg.name).toBe(`site-${framework}`);
@@ -191,7 +200,8 @@ describe('next steps', () => {
     const npm = nextSteps({ framework: 'nextjs', sample: 'relay', dir: '/x/my site', relativeDir: 'my site', keysFromDemo: false, pm: 'npm' });
     expect(npm).toContain('cd "my site"');
     expect(npm).toContain('npm run dev');
-    expect(npm).toContain('Copy LOOMWORK_READ_TOKEN');
+    expect(npm).toContain('Put LOOMWORK_READ_TOKEN and LOOMWORK_PREVIEW_TOKEN into .env');
+    expect(npm).toContain('a key is shown once');
     expect(detectPackageManager('npm/10.8.2 node/v22.0.0')).toBe('npm');
     expect(detectPackageManager('')).toBe('pnpm');
   });

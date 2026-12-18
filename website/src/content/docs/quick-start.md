@@ -1,7 +1,7 @@
 ---
 title: Quick start
 description: Run the CMS API, job worker, Admin UI, PostgreSQL, Valkey and local media storage with one command, then fetch your first content.
-updated: 2026-12-16
+updated: 2026-12-18
 ---
 
 ## Run everything with Docker
@@ -45,7 +45,13 @@ To stop, press Ctrl+C or run `docker compose down`. To start over with empty dat
 
 ## Fetch your first content
 
-Sign in to the Admin UI, open **Settings → API Keys** for the Demo tenant's Development environment and copy the read key. Keys look like `cms_read_` followed by 32 hexadecimal characters.
+Sign in to the Admin UI and open **Settings → API Keys** for the Demo tenant's Development environment. Choose
+**Create key**, give it a name, pick **Read**, and copy the key from the dialog: a key's value is shown once, when it is
+created (the keys already listed are the ones the Admin UI itself uses, and only show their first characters). Keys
+look like `cms_read_` followed by 32 hexadecimal characters.
+
+A fresh install has no content yet, so lists come back empty. To have something to fetch, open **Settings → Samples**
+and import one of the sample sites (Ember & Oak, for example): it brings pages, posts, collections and media.
 
 ```bash
 export LOOMWORK_API_URL=http://localhost:3800

@@ -8,6 +8,10 @@
     <Version>0.1.0</Version>
     <Description>Typed .NET client for the Loomwork headless CMS API, with SEO head-tag rendering.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <Authors>Loomwork</Authors>
+    <PackageProjectUrl>https://www.loomwork.link</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/sirforce/loomwork</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
     <PackageTags>loomwork;headless-cms;cms;seo;json-ld</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>

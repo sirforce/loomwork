@@ -7,6 +7,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Framework } from './frameworks.js';
+import { withoutRepoOnlyTests } from './repo-only.js';
 
 export interface TemplateFile {
   /** POSIX path relative to the starter root. */
@@ -83,7 +84,8 @@ export function collectStarter(root: string): TemplateFile[] {
     }
   };
   walk(root);
-  return out.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  // A new project keeps the tests of its own code, not the ones that read this repository (see repo-only.ts)
+  return withoutRepoOnlyTests(out).sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
 }
 
 /** Versions of the workspace packages a starter can depend on, read from a repository checkout. */

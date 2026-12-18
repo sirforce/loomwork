@@ -12,7 +12,7 @@ block out, until the feature ships.
   in images. Never "LoomWork", "LOOMWORK" or "Loom Work".
 - **In prose:** "Loomwork", capitalized, like any product name. It starts sentences normally.
 - **Domain:** loomwork.link (lowercase, no "www" in copy).
-- **Packages:** `@loomwork-cms/client` (npm), `Loomwork.Client` (NuGet), `create-loomwork`
+- **Packages:** `@loomwork-cms/client` (npm), `Loomwork.Client` (NuGet), `create-loomwork-site`
   (coming). Always in code formatting.
 - **Product terms** (use consistently):
   - *tenant*: an organization or client in a Loomwork install. With non-technical readers,

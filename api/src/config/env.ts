@@ -10,7 +10,7 @@ const booleanFlag = (defaultValue: boolean) =>
       return val === 'true' || val === '1';
     });
 
-const envSchema = z.object({
+export const envSchema = z.object({
   // Server
   API_PORT: z.coerce.number().int().positive().default(3800),
   API_HOST: z.string().default('0.0.0.0'),
@@ -80,12 +80,21 @@ const DEV_JWT_FALLBACK = 'development-jwt-secret-change-in-production-32chars';
 
 let cachedEnv: Env | null = null;
 
+/**
+ * The environment without settings that are empty or blank: an empty setting is one that is not set. Compose
+ * files pass optional settings as `${NAME:-}`, which is an empty string unless the person set a value, and an
+ * empty string would otherwise fail a rule meant for real values (a minimum length, a URL).
+ */
+export function withoutEmpty(env: Record<string, string | undefined>): Record<string, string> {
+  return Object.fromEntries(Object.entries(env).filter((e): e is [string, string] => typeof e[1] === 'string' && e[1].trim() !== ''));
+}
+
 export function loadEnv(): Env {
   if (cachedEnv) {
     return cachedEnv;
   }
 
-  const result = envSchema.safeParse(process.env);
+  const result = envSchema.safeParse(withoutEmpty(process.env));
 
   if (!result.success) {
     const errors = result.error.flatten().fieldErrors;

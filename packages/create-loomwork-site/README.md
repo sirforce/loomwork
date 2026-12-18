@@ -3,6 +3,9 @@
 Start a website on [Loomwork](https://loomwork.link), the open-source headless CMS, from one of its five
 starter kits.
 
+> Version 0.x: early releases. Minor versions may change the API until 1.0; pin a version and read the
+> [changelog](https://github.com/sirforce/loomwork/blob/main/CHANGELOG.md) before upgrading.
+
 ```bash
 npx create-loomwork-site                      # asks for the framework, sample content and folder
 npx create-loomwork-site my-site --framework astro --sample harbor-table --yes

@@ -89,6 +89,16 @@ When implementing specifications:
 
 
 #### Launch follow-ups
+- Pre-publish checks for the first npm release, and what they found:
+  - **Packages are published under `@loomwork-cms`** (`@loomwork-cms/client`, `/forms`, `/mcp`, `/cli`); the `@loomwork` scope on npm belongs to another project. `create-loomwork-site` keeps its name.
+  - **Fixed: `npm install` failed in every JavaScript starter.** vitest 4.1 crashes npm 10 (the npm that ships with Node 22) while it resolves peer dependencies. The starters use vitest 5; the Next.js starter also lists `vite`, which Yarn does not install as a peer.
+  - **Fixed: a new project's own tests failed.** Starter tests that read this repository (its sample sets, the other starters, its Dockerfile), or use a helper that does, are no longer copied into scaffolded projects. What is copied passes: 115 to 163 tests per JavaScript kit, 125 for ASP.NET Core.
+  - **Fixed: CommonJS TypeScript users got the wrong types** from `client`, `forms` and `mcp`: the `exports` map now points `require` at the `.d.cts` declarations.
+  - **Fixed: `npx @loomwork-cms/mcp --help` printed nothing and waited forever.** It has `--help` and `--version`, and says so when given an argument it does not know.
+  - **Security: runtime images no longer contain a package manager.** A scan of the built images reported 1 critical and 37 high advisories per Node image, 35 of them in the npm bundled with the base image. The runtime stages remove npm, npx, corepack and Yarn (the worker image pnpm too) and run `apk upgrade`; the ASP.NET image runs `apt-get upgrade`. The Dockerfiles that `create-loomwork-site` writes do the same. What remains is in operating-system packages whose fixes are not published yet.
+  - **Security:** the public repository's full history was scanned for secrets: 101 pattern matches, all test placeholders or public emulator values. One hard-coded home folder path was removed from the ASP.NET starter's tests.
+  - Package READMEs gained install commands and a note that 0.x versions may change; `scripts/publish-npm.sh` publishes the five packages in order (`--dry-run` to rehearse); `pnpm starters:audit` also checks that npm can install each starter.
+  - Known, not fixed: the ASP.NET Core kit needs `Loomwork.Client` on NuGet, which is not published yet; Astro carries one moderate advisory (`css-what`) with no compatible fix.
 - Starter kits audited as a person gets them (installed on their own, without this repository's root overrides):
   - **Security:** a project made from the **Nuxt** starter resolved a vulnerable `tar` (1 high advisory, reached through 21 dependency paths) and `minimatch` (moderate), because the patched versions were pinned only in this repository's root. The starter now carries them (`loomwork.overrides` in its `package.json`), and `create-loomwork-site` writes them into the new project as `overrides`, `resolutions` and `pnpm.overrides`, so npm, Yarn and pnpm all apply them. Next.js, SvelteKit and ASP.NET Core were clean; Astro has one moderate advisory (`css-what`, through Astro itself) with no compatible patched version yet.
   - `pnpm starters:audit` repeats the check (fails on high or critical; `--all` on any).

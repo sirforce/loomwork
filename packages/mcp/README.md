@@ -4,6 +4,9 @@ An [MCP](https://modelcontextprotocol.io) server for the [Loomwork](https://loom
 your AI coding agent (Claude Code, Cursor or any MCP client) read your content model and content, and, with a
 write key, create page types and draft content safely.
 
+> Version 0.x: early releases. Minor versions may change the API until 1.0; pin a version and read the
+> [changelog](https://github.com/sirforce/loomwork/blob/main/CHANGELOG.md) before upgrading.
+
 It runs two ways:
 
 - **stdio**: `npx -y @loomwork-cms/mcp`, configured with environment variables;

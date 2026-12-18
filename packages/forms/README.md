@@ -3,6 +3,13 @@
 The Loomwork form engine: form definitions, conditional logic, validation, step-by-step flow, scoring,
 calculations, endings and merge tags. It has no dependencies and runs in browsers, Node and edge runtimes.
 
+```bash
+npm install @loomwork-cms/forms
+```
+
+> Version 0.x: early releases. Minor versions may change the API until 1.0; pin a version and read the
+> [changelog](https://github.com/sirforce/loomwork/blob/main/CHANGELOG.md) before upgrading.
+
 The Loomwork API validates submissions with it, the Admin UI previews forms with it, and sites render forms with
 it, so a form behaves the same everywhere. See `specs/implemented/053-form-builder.md` for the definition format.
 

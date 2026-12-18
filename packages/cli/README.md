@@ -2,6 +2,9 @@
 
 The `loomwork` command line for sites built on [Loomwork](https://loomwork.link), the open-source headless CMS.
 
+> Version 0.x: early releases. Minor versions may change the API until 1.0; pin a version and read the
+> [changelog](https://github.com/sirforce/loomwork/blob/main/CHANGELOG.md) before upgrading.
+
 ## `loomwork codegen`
 
 Generates types from your content model: one interface (or C# record) per page type's fields, per

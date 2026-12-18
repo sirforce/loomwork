@@ -150,7 +150,7 @@ export function nextSteps(options: {
   lines.push(
     options.keysFromDemo
       ? '   .env already has the demo stack\'s keys.'
-      : '2. Copy LOOMWORK_READ_TOKEN and LOOMWORK_PREVIEW_TOKEN from .env.demo (or the Admin UI) into .env.'
+      : '2. Put LOOMWORK_READ_TOKEN and LOOMWORK_PREVIEW_TOKEN into .env: copy them from .env.demo, or create keys in the\n   Admin UI (Settings → API Keys → Create key; a key is shown once, when it is created).'
   );
   const step = options.keysFromDemo ? 2 : 3;
   lines.push(`${step}. Run the site:`, ...cd);

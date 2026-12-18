@@ -57,6 +57,11 @@ COPY deploy/images/release.sh /usr/local/bin/loomwork-release
 RUN chmod 0755 /usr/local/bin/loomwork-release
 
 ENV NODE_ENV=production
+# Migrations and the worker run with the binaries in node_modules; no package manager is needed once the image is
+# built. Removing npm, corepack and pnpm removes the advisories a scanner reports against their own dependencies.
+RUN apk upgrade --no-cache \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn-v* /usr/local/bin/yarn /usr/local/bin/yarnpkg \
+       /usr/local/lib/node_modules/pnpm /usr/local/bin/pnpm /usr/local/bin/pnpx /pnpm
 USER node
 WORKDIR /repo/api
 CMD ["node", "dist/jobs/worker.js"]

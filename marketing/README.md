@@ -88,7 +88,7 @@ Search the kit for `[[OWNER` to find each one. In summary:
 ## Pre-launch checklist
 
 - [ ] Trademark search for "Loomwork" (USPTO/EUIPO) done
-- [ ] npm scope `@loomwork-cms`, `create-loomwork`, NuGet `Loomwork.Client` and the GitHub
+- [ ] npm scope `@loomwork-cms`, `create-loomwork-site`, NuGet `Loomwork.Client` and the GitHub
       organization name secured
 - [ ] Repository made public; README, LICENSE, CONTRIBUTING, CODE_OF_CONDUCT and SECURITY present
 - [ ] `GOVERNANCE.md` written (or the governance line removed from `positioning.md`)

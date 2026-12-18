@@ -5,7 +5,7 @@
  * bring in; a project made from a starter has only what the starter's own package.json carries
  * (`loomwork.overrides`, which create-loomwork-site turns into the package manager's overrides).
  *
- *   pnpm starters:audit            fails on a high or critical advisory
+ *   pnpm starters:audit            fails on a high or critical advisory, or when npm cannot install a starter
  *   pnpm starters:audit --all      fails on any advisory
  *
  * Needs the network (it resolves versions and asks the registry's advisory database). The ASP.NET starter is
@@ -39,6 +39,15 @@ function audit(starter) {
   try {
     const pkg = JSON.parse(readFileSync(join(root, 'starters', starter, 'package.json'), 'utf8'));
     writeFileSync(join(dir, 'package.json'), JSON.stringify(standalonePackage(pkg), null, 2));
+    // npm is what most new users run, and its resolver is the strictest: a dependency set it cannot resolve
+    // (vitest 4.1 crashed npm 10 this way) fails a new project on its first command
+    let npm = 'ok';
+    try {
+      execFileSync('npm', ['install', '--package-lock-only', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: dir, stdio: 'pipe' });
+    } catch (e) {
+      npm = (e.stderr?.toString() ?? '').split('\n').find((l) => l.startsWith('npm error') && !l.includes('complete log')) ?? 'npm install failed';
+    }
+    rmSync(join(dir, 'package-lock.json'), { force: true });
     execFileSync('pnpm', ['install', '--lockfile-only', '--ignore-workspace', '--ignore-scripts'], { cwd: dir, stdio: 'pipe' });
     let text;
     try {
@@ -57,7 +66,7 @@ function audit(starter) {
       seen.add(key);
       lines.push(`    ${a.severity.padEnd(8)} ${a.module_name} ${a.vulnerable_versions} (patched ${a.patched_versions}): ${a.title}`);
     }
-    return { starter, counts, lines, packages: report.metadata?.totalDependencies ?? 0 };
+    return { starter, counts, lines, npm, packages: report.metadata?.totalDependencies ?? 0 };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -70,6 +79,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     const summary = ['critical', 'high', 'moderate', 'low'].map((s) => `${r.counts[s] ?? 0} ${s}`).join(', ');
     console.log(`${starter}: ${summary} (${r.packages} packages)`);
     for (const line of r.lines) console.log(line);
+    if (r.npm !== 'ok') {
+      console.log(`    npm cannot install it: ${r.npm}`);
+      failed = true;
+    }
     if (failOn.some((s) => (r.counts[s] ?? 0) > 0)) failed = true;
   }
   if (failed) {

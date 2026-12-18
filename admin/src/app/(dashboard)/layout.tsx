@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useSession, signOut } from '@/lib/auth-client';
 import { Sidebar } from '@/components/layout/sidebar';
@@ -11,7 +11,7 @@ import { ScopeRemount } from '@/components/layout/scope-remount';
 import { DocumentTitle } from '@/components/layout/document-title';
 import { ThemeSync } from '@/components/providers';
 import { ViewerAccessProvider } from '@/lib/viewer-access';
-import { setDisplayedEnvironment } from '@/lib/proxy-fetch';
+import { environmentLoading, setDisplayedEnvironment } from '@/lib/proxy-fetch';
 import { EnvironmentChangedNotice } from '@/components/layout/environment-changed-notice';
 import type { SessionContext, TenantRole, EnvironmentType } from '@/types';
 
@@ -53,15 +53,25 @@ export default function DashboardLayout({
 
   // Fetch active tenant/environment context
   const userId = session?.user?.id;
+  // Pages inside this layout start their own requests as they mount, before the effect below has run. Mark the
+  // environment as being looked up as soon as there is a signed-in user, so those requests wait for it too.
+  const lookedUp = useRef(false);
+  if (userId && !lookedUp.current) {
+    lookedUp.current = true;
+    environmentLoading();
+  }
   useEffect(() => {
     if (userId) {
+      // Requests made before the answer arrives wait for it (lib/proxy-fetch)
       fetch('/api/session/context', { cache: 'no-store' })
         .then((res) => res.ok ? res.json() : null)
         .then((data) => {
           if (data) showContext(data);
+          else setDisplayedEnvironment(null);
         })
         .catch(() => {
           // Context not available - user needs to select tenant
+          setDisplayedEnvironment(null);
         });
     }
   }, [userId, showContext]);

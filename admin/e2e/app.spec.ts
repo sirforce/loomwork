@@ -80,11 +80,11 @@ test.describe('Loomwork Admin UI', () => {
     const row = page.getByRole('listitem').filter({ hasText: label });
     await expect(row).toBeVisible();
 
-    await row.getByRole('button', { name: 'Restore' }).click();
+    await row.getByRole('button', { name: 'Restore', exact: true }).click();
     await expect(page.getByRole('alertdialog')).toContainText('Restore this backup?');
     await expect(page.getByRole('alertdialog')).toContainText(/Preview/);
     // Spec 064: nothing is restored until the environment's name is typed
-    const go = page.getByRole('alertdialog').getByRole('button', { name: 'Restore' });
+    const go = page.getByRole('alertdialog').getByRole('button', { name: 'Restore', exact: true });
     await expect(go).toBeDisabled();
     await page.getByLabel(/environment's name/).fill('Development');
     await expect(go).toBeEnabled();

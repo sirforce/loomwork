@@ -65,7 +65,7 @@ Hi [[first name | there]],
 Now that Loomwork is running, let's put a site in front of it.
 
 ```
-npx create-loomwork@latest
+npx create-loomwork-site@latest
 ```
 
 Pick Next.js, Astro, Nuxt, SvelteKit or ASP.NET Core, point it at
