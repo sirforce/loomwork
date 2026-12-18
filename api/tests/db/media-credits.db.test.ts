@@ -14,7 +14,7 @@ import { resetStorageDriver } from '../../src/shared/storage/index.js';
 import { importPackage } from '../../src/modules/transfer/import.service.js';
 import { exportPackage } from '../../src/modules/transfer/export.service.js';
 import type { LoomworkPackage } from '../../src/modules/transfer/package.types.js';
-import { createOrganization, memoryStorage } from './fixtures.js';
+import { createOrganization, memoryStorage, TINY_JPEG, TINY_PNG } from './fixtures.js';
 
 const DIST = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../samples/dist');
 const EMBER = path.join(DIST, 'ember-and-oak.loomwork.json');
@@ -58,12 +58,24 @@ describe('Media credits and discovery (database)', () => {
     };
     pkg.media = [
       {
-        ref: 'beans', filename: 'beans.jpg', mime_type: 'image/jpeg', size: 4, width: 10, height: 10, duration: null, metadata: { alt: 'Beans' },
-        url: 'https://samples.loomwork.local/x/beans.jpg', data: Buffer.from('JPEG').toString('base64'),
+        ref: 'beans', filename: 'beans.jpg', mime_type: 'image/jpeg', size: TINY_JPEG.length, width: 10, height: 10, duration: null, metadata: { alt: 'Beans' },
+        url: 'https://samples.loomwork.local/x/beans.jpg',
+        data: TINY_JPEG.toString('base64'),
         credit: 'Photo: Ada Example (CC0 1.0), via Flickr', creator: 'Ada Example', creator_url: 'https://photos.example/ada',
         license: 'CC0 1.0', license_url: 'https://creativecommons.org/publicdomain/zero/1.0/', acquire_license_page: 'https://photos.example/beans',
       },
-      { ref: 'old', filename: 'old.png', mime_type: 'image/png', size: 3, width: 1, height: 1, duration: null, metadata: null, url: 'https://samples.loomwork.local/x/old.png', data: Buffer.from('PNG').toString('base64') },
+      {
+        ref: 'old',
+        filename: 'old.png',
+        mime_type: 'image/png',
+        size: TINY_PNG.length,
+        width: 1,
+        height: 1,
+        duration: null,
+        metadata: null,
+        url: 'https://samples.loomwork.local/x/old.png',
+        data: TINY_PNG.toString('base64'),
+      },
     ];
     await importPackage(orgId, pkg);
     const beans = await prisma.media.findFirstOrThrow({ where: { organizationId: orgId, filename: 'beans.jpg' } });

@@ -13,8 +13,8 @@ import {
   type MediaType,
 } from './media.types.js';
 
-/** MIME types that can run script when served with their native Content-Type. */
-export const ACTIVE_MEDIA_TYPES = new Set(['image/svg+xml']);
+/** MIME types that can run script or that must never be opened inline on the media origin. */
+export const ACTIVE_MEDIA_TYPES = new Set(['image/svg+xml', 'application/zip']);
 
 /** Headers set on the stored object for active types (and any other type that needs them). */
 export function objectHeadersFor(contentType: string): {
@@ -24,6 +24,13 @@ export function objectHeadersFor(contentType: string): {
   contentTypeOptions?: string;
 } {
   if (!ACTIVE_MEDIA_TYPES.has(contentType)) return { contentType };
+  if (contentType === 'application/zip') {
+    return {
+      contentType,
+      contentDisposition: 'attachment',
+      contentTypeOptions: 'nosniff',
+    };
+  }
   return {
     contentType,
     contentDisposition: 'attachment',
@@ -85,11 +92,13 @@ export function sniffMediaType(buf: Buffer): string | null {
   if (buf.length >= 4 && buf[0] === 0x1a && buf[1] === 0x45 && buf[2] === 0xdf && buf[3] === 0xa3) {
     return 'video/webm';
   }
-  // ISO base media (mp4 / mov / avif): "ftyp" at offset 4
+  // ISO base media (mp4 / mov / m4a / avif): "ftyp" at offset 4
   if (buf.length >= 12 && buf.subarray(4, 8).toString('latin1') === 'ftyp') {
     const brand = buf.subarray(8, 12).toString('latin1');
     const brands = brand + (buf.length >= 32 ? buf.subarray(16, Math.min(buf.length, 64)).toString('latin1') : '');
     if (/avif|avis|mif1|miaf/.test(brands)) return 'image/avif';
+    // M4A audio (major brand or compatible brand)
+    if (brand === 'M4A ' || /\bM4A /.test(brands) || brands.includes('M4A ')) return 'audio/mp4';
     if (/qt  /.test(brands)) return 'video/quicktime';
     return 'video/mp4';
   }
@@ -97,11 +106,11 @@ export function sniffMediaType(buf: Buffer): string | null {
   if (buf.length >= 8 && buf.subarray(0, 8).equals(Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]))) {
     return 'application/msword';
   }
-  // ZIP: .docx (and we refuse other zips)
+  // ZIP: .docx when the central directory mentions word/; otherwise application/zip
   if (buf.length >= 4 && buf[0] === 0x50 && buf[1] === 0x4b && (buf[2] === 0x03 || buf[2] === 0x05 || buf[2] === 0x07) && (buf[3] === 0x04 || buf[3] === 0x06 || buf[3] === 0x08)) {
     const probe = buf.subarray(0, Math.min(buf.length, 4096)).toString('latin1');
     if (probe.includes('word/')) return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-    return null;
+    return 'application/zip';
   }
   // SVG: optional BOM / XML declaration / doctype, then <svg
   if (looksLikeSvg(buf)) return 'image/svg+xml';
@@ -219,6 +228,10 @@ function sniffMatches(extension: string, declared: string, sniffed: string): boo
     (extension === 'mp4' || extension === 'mov') &&
     (sniffed === 'video/mp4' || sniffed === 'video/quicktime')
   ) {
+    return true;
+  }
+  // m4a is ISO-BMFF audio; some encoders still write a video/mp4 brand set
+  if (extension === 'm4a' && (sniffed === 'audio/mp4' || sniffed === 'video/mp4')) {
     return true;
   }
   return false;

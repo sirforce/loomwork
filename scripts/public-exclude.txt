@@ -1,3 +1,5 @@
 # Paths left out of the public repository by scripts/publish-public.sh (git pathspec globs, one per line).
 # The marketing videos (about 80 MB) stay private until Brent decides where they are hosted.
 marketing/videos/*/*.mp4
+# Private notes that list open issues (security status and the like).
+internal/*

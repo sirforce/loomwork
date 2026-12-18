@@ -6,7 +6,7 @@ import { prisma } from '../../src/shared/database/client.js';
 import { resetStorageDriver } from '../../src/shared/storage/index.js';
 import { exportPackage } from '../../src/modules/transfer/export.service.js';
 import { importPackage } from '../../src/modules/transfer/import.service.js';
-import { createOrganization, memoryStorage, seedRichContent } from './fixtures.js';
+import { createOrganization, memoryStorage, seedRichContent, TINY_PNG } from './fixtures.js';
 
 /** Everything an environment holds, in comparable natural-key form. */
 async function snapshot(organizationId: string) {
@@ -86,7 +86,7 @@ describe('content transfer (database)', () => {
 
     const media = await prisma.media.findFirstOrThrow({ where: { organizationId: target } });
     expect(media.url).not.toBe(heroUrl);
-    expect(storage.files.get(media.storageKey)?.body.toString()).toBe('PNGDATA');
+    expect(storage.files.get(media.storageKey)?.body.equals(TINY_PNG)).toBe(true);
 
     const json = JSON.stringify(await snapshot(target));
     expect(json).not.toContain(heroUrl);

@@ -1,5 +1,14 @@
 import { prisma } from '../../src/shared/database/client.js';
 
+/** Minimal 1×1 PNG (valid signature + IHDR) for content-sniff tests and seed media. */
+export const TINY_PNG = Buffer.from([
+  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00,
+  0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x02, 0x00, 0x00, 0x00, 0x90, 0x77, 0x53, 0xde,
+]);
+
+/** JPEG SOI + APP0 marker stub for content-sniff tests. */
+export const TINY_JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01]);
+
 export async function createOrganization(slug = 'test-org') {
   return prisma.organization.create({ data: { name: `Org ${slug}`, slug } });
 }
@@ -50,10 +59,19 @@ export function memoryStorage(base = 'http://blob.test/media') {
 /** A small but complete content set: every kind of content and their links. */
 export async function seedRichContent(organizationId: string, storage: ReturnType<typeof memoryStorage>) {
   const key = `${organizationId}/uploads/hero.png`;
-  storage.files.set(key, { body: Buffer.from('PNGDATA'), contentType: 'image/png' });
+  storage.files.set(key, { body: Buffer.from(TINY_PNG), contentType: 'image/png' });
   const heroUrl = storage.driver.publicUrl(key);
   const media = await prisma.media.create({
-    data: { organizationId, filename: 'hero.png', mimeType: 'image/png', size: 7, url: heroUrl, storageKey: key, width: 1200, height: 630 },
+    data: {
+      organizationId,
+      filename: 'hero.png',
+      mimeType: 'image/png',
+      size: TINY_PNG.length,
+      url: heroUrl,
+      storageKey: key,
+      width: 1200,
+      height: 630,
+    },
   });
 
   const landing = await prisma.pageType.create({

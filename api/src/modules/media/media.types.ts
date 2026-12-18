@@ -11,8 +11,10 @@ export type MediaType = 'image' | 'video' | 'document' | 'raw';
  */
 export const ALLOWED_EXTENSIONS: Record<MediaType, string[]> = {
   image: ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'avif'],
-  video: ['mp4', 'webm', 'mov', 'avi'],
-  document: ['pdf', 'doc', 'docx'],
+  // m4a is ISO-BMFF audio (same container family as mp4); samples ship press mixes as .m4a
+  video: ['mp4', 'webm', 'mov', 'avi', 'm4a'],
+  // zip is download-only (attachment headers); samples ship a press-photos archive
+  document: ['pdf', 'doc', 'docx', 'zip'],
   raw: [],
 };
 
@@ -38,12 +40,14 @@ export const MIME_TYPE_MAP: Record<string, MediaType> = {
   'image/svg+xml': 'image',
   'image/avif': 'image',
   'video/mp4': 'video',
+  'audio/mp4': 'video',
   'video/webm': 'video',
   'video/quicktime': 'video',
   'video/x-msvideo': 'video',
   'application/pdf': 'document',
   'application/msword': 'document',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'document',
+  'application/zip': 'document',
 };
 
 /**
@@ -58,12 +62,14 @@ export const EXTENSION_TO_MIME: Record<string, string> = {
   svg: 'image/svg+xml',
   avif: 'image/avif',
   mp4: 'video/mp4',
+  m4a: 'audio/mp4',
   webm: 'video/webm',
   mov: 'video/quicktime',
   avi: 'video/x-msvideo',
   pdf: 'application/pdf',
   doc: 'application/msword',
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  zip: 'application/zip',
 };
 
 /**

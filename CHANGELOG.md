@@ -89,6 +89,8 @@ When implementing specifications:
 
 
 #### Launch follow-ups
+- Repository: `internal/` holds private notes (the security status) and is left out of the public repository.
+- Media uploads: M4A audio is recognised (it was taken for video), and zip files are accepted and always served as a download with `nosniff`; the database tests use real file bytes now that uploads are checked against their content.
 - Admin: the cross-origin guard on `/api/*` also accepts the configured public address (`NEXT_PUBLIC_APP_URL`, `BETTER_AUTH_URL`, `ADMIN_PUBLIC_URL`). Behind a TLS-terminating proxy the server sees its internal address, so every save was refused with "Cross-origin request refused".
 - SvelteKit starter: `sanitize-html` is a devDependency, so adapter-node bundles it into the server; the Docker image (which carries no `node_modules`) crashed at start with it under `dependencies`.
 - Railway runbook: two proxy hops, `TRUST_PROXY=2` on the API and `LOOMWORK_TRUSTED_PROXY_HOPS=2` on the sites (measured; with 1 the audit log recorded a Railway proxy address for every caller).

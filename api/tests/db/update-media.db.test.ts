@@ -14,7 +14,11 @@ import { exportPackage } from '../../src/modules/transfer/export.service.js';
 import { importPackage } from '../../src/modules/transfer/import.service.js';
 import { saveSite } from '../../src/modules/seo/site.service.js';
 import type { LoomworkPackage } from '../../src/modules/transfer/package.types.js';
-import { createOrganization, memoryStorage, seedRichContent } from './fixtures.js';
+import { createOrganization, memoryStorage, seedRichContent, TINY_PNG } from './fixtures.js';
+
+/** Distinct PNG bodies so update_media can tell "same file" from "changed photo". */
+const LOGO_PNG = Buffer.concat([TINY_PNG, Buffer.from('LOGO')]);
+const NEW_PHOTO_PNG = Buffer.concat([TINY_PNG, Buffer.from('NEWPHOTO')]);
 
 /** Every version of every content row, for "nothing else changed" checks. */
 async function versions(organizationId: string) {
@@ -39,8 +43,17 @@ describe('import mode update_media (database)', () => {
     await seedRichContent(source, storage);
     // A second media item that doesn't change
     const logoKey = `${source}/uploads/logo.png`;
-    storage.files.set(logoKey, { body: Buffer.from('LOGO'), contentType: 'image/png' });
-    await prisma.media.create({ data: { organizationId: source, filename: 'logo.png', mimeType: 'image/png', size: 4, url: storage.driver.publicUrl(logoKey), storageKey: logoKey } });
+    storage.files.set(logoKey, { body: Buffer.from(LOGO_PNG), contentType: 'image/png' });
+    await prisma.media.create({
+      data: {
+        organizationId: source,
+        filename: 'logo.png',
+        mimeType: 'image/png',
+        size: LOGO_PNG.length,
+        url: storage.driver.publicUrl(logoKey),
+        storageKey: logoKey,
+      },
+    });
 
     pkg = await exportPackage(source, { includeMedia: 'inline' });
     // The environment as provisioned from the package, plus things that happened since
@@ -55,8 +68,8 @@ describe('import mode update_media (database)', () => {
   function updated(): LoomworkPackage {
     const next = structuredClone(pkg);
     const hero = next.media.find((m) => m.filename === 'hero.png')!;
-    hero.data = Buffer.from('NEWPHOTO').toString('base64');
-    hero.size = 8;
+    hero.data = NEW_PHOTO_PNG.toString('base64');
+    hero.size = NEW_PHOTO_PNG.length;
     hero.width = 900;
     hero.height = 1200;
     hero.credit = 'Photo: Ada Example (CC0 1.0), via Wikimedia Commons';
@@ -79,11 +92,18 @@ describe('import mode update_media (database)', () => {
 
     const hero = await prisma.media.findFirstOrThrow({ where: { organizationId: target, filename: 'hero.png' } });
     expect(hero.url).not.toBe(oldUrl);
-    expect(storage.files.get(hero.storageKey)?.body.toString()).toBe('NEWPHOTO');
-    expect(hero).toMatchObject({ size: 8, width: 900, height: 1200, creator: 'Ada Example', credit: 'Photo: Ada Example (CC0 1.0), via Wikimedia Commons', acquireLicensePage: 'https://commons.wikimedia.org/wiki/File:Example.jpg' });
+    expect(storage.files.get(hero.storageKey)?.body.equals(NEW_PHOTO_PNG)).toBe(true);
+    expect(hero).toMatchObject({
+      size: NEW_PHOTO_PNG.length,
+      width: 900,
+      height: 1200,
+      creator: 'Ada Example',
+      credit: 'Photo: Ada Example (CC0 1.0), via Wikimedia Commons',
+      acquireLicensePage: 'https://commons.wikimedia.org/wiki/File:Example.jpg',
+    });
     expect(hero.metadata).toEqual({ alt: 'A new photo' });
     // The old file stays: order history, backups and caches may still point at it
-    expect([...storage.files.values()].some((f) => f.body.toString() === 'PNGDATA')).toBe(true);
+    expect([...storage.files.values()].some((f) => f.body.equals(TINY_PNG))).toBe(true);
     expect(await prisma.media.count({ where: { organizationId: target } })).toBe(2);
 
     // Every reference now points at the new file: page fields (both locales), post body and featured image,

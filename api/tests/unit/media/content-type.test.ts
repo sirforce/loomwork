@@ -44,6 +44,17 @@ describe('sniffMediaType', () => {
     expect(sniffMediaType(pdf)).toBe('application/pdf');
   });
 
+  it('recognises M4A audio and generic ZIP archives', () => {
+    const m4a = Buffer.alloc(32);
+    m4a.writeUInt32BE(28, 0);
+    m4a.write('ftyp', 4);
+    m4a.write('M4A ', 8);
+    expect(sniffMediaType(m4a)).toBe('audio/mp4');
+
+    const zip = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00, 0x00, 0x00, 0x00, 0x00]);
+    expect(sniffMediaType(zip)).toBe('application/zip');
+  });
+
   it('refuses HTML and empty buffers', () => {
     expect(sniffMediaType(html)).toBeNull();
     expect(sniffMediaType(Buffer.alloc(0))).toBeNull();
@@ -85,5 +96,32 @@ describe('objectHeadersFor', () => {
     expect(svgHeaders.contentSecurityPolicy).toMatch(/sandbox/);
     expect(svgHeaders.contentTypeOptions).toBe('nosniff');
     expect(objectHeadersFor('image/png')).toEqual({ contentType: 'image/png' });
+  });
+
+  it('serves ZIP as an attachment with nosniff', () => {
+    expect(objectHeadersFor('application/zip')).toEqual({
+      contentType: 'application/zip',
+      contentDisposition: 'attachment',
+      contentTypeOptions: 'nosniff',
+    });
+  });
+});
+
+describe('prepareMediaBuffer for zip and m4a', () => {
+  it('accepts a ZIP archive named .zip', () => {
+    const zip = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00, 0x00, 0x00]);
+    const ok = prepareMediaBuffer('press.zip', zip);
+    expect(ok.ok).toBe(true);
+    if (ok.ok) expect(ok.value.mimeType).toBe('application/zip');
+  });
+
+  it('accepts an M4A named .m4a', () => {
+    const m4a = Buffer.alloc(32);
+    m4a.writeUInt32BE(28, 0);
+    m4a.write('ftyp', 4);
+    m4a.write('M4A ', 8);
+    const ok = prepareMediaBuffer('mix.m4a', m4a);
+    expect(ok.ok).toBe(true);
+    if (ok.ok) expect(ok.value.mimeType).toBe('audio/mp4');
   });
 });
