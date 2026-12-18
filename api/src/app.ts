@@ -1,3 +1,4 @@
+import { BlockList, isIP } from 'node:net';
 import { requestSerializer } from './shared/logging/redact.js';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
 import './shared/types/fastify.js'; // Augment Fastify types
@@ -30,12 +31,35 @@ import swaggerPlugin from './shared/plugins/swagger.js';
 import { mcpRoutes } from './modules/mcp/mcp.routes.js';
 import { closeRateLimitRedis, rateLimitRedis, rateStoreKind } from './shared/rate-limit/store.js';
 
+const PRIVATE_PEERS = new BlockList();
+PRIVATE_PEERS.addSubnet('127.0.0.0', 8, 'ipv4');
+PRIVATE_PEERS.addSubnet('10.0.0.0', 8, 'ipv4');
+PRIVATE_PEERS.addSubnet('172.16.0.0', 12, 'ipv4');
+PRIVATE_PEERS.addSubnet('192.168.0.0', 16, 'ipv4');
+PRIVATE_PEERS.addSubnet('100.64.0.0', 10, 'ipv4');
+PRIVATE_PEERS.addAddress('::1', 'ipv6');
+PRIVATE_PEERS.addSubnet('fc00::', 7, 'ipv6');
+
+/** Loopback, the private ranges and the shared (carrier-grade NAT) range platforms use for their own network. */
+function isPrivatePeer(address: string): boolean {
+  const ip = address.replace(/^::ffff:(?=\d+\.\d+\.\d+\.\d+$)/i, '');
+  const family = isIP(ip);
+  return family !== 0 && PRIVATE_PEERS.check(ip, family === 6 ? 'ipv6' : 'ipv4');
+}
+
 /**
  * TRUST_PROXY: a hop count ("2"), a comma-separated list of addresses/CIDRs, or "true" (trust every hop). Needed
- * behind a load balancer so rate limits and the audit log see real client IPs. "true" is refused in production:
- * with every hop trusted, a caller chooses its own address with an `X-Forwarded-For` header.
+ * behind a load balancer so rate limits and the audit log see real client IPs.
+ *
+ * - A hop count is honoured only when the nearest peer is a private address (the platform's gateway). Fastify 5
+ *   ignores a bare count, because a client that connects directly could forge `X-Forwarded-For`; checking the peer
+ *   closes that. When the nearest proxy reaches the API from a public address, list the proxy addresses instead.
+ * - "true" is refused in production: with every hop trusted, a caller chooses its own address.
  */
-export function trustProxySetting(value: string | undefined, nodeEnv: string | undefined = process.env.NODE_ENV): boolean | number | string | undefined {
+export function trustProxySetting(
+  value: string | undefined,
+  nodeEnv: string | undefined = process.env.NODE_ENV
+): boolean | string | ((address: string, hop: number) => boolean) | undefined {
   if (!value || value === 'false') return undefined;
   if (value === 'true') {
     if (nodeEnv === 'production') {
@@ -43,7 +67,11 @@ export function trustProxySetting(value: string | undefined, nodeEnv: string | u
     }
     return true;
   }
-  if (/^\d+$/.test(value)) return parseInt(value, 10);
+  if (/^\d+$/.test(value)) {
+    const hops = parseInt(value, 10);
+    if (hops === 0) return undefined;
+    return (address, hop) => (hop === 0 ? isPrivatePeer(address) : hop < hops);
+  }
   return value;
 }
 

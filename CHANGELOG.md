@@ -89,6 +89,7 @@ When implementing specifications:
 
 
 #### Launch follow-ups
+- API: `TRUST_PROXY` as a hop count works again. Fastify 5 ignores a numeric `trustProxy`, so after the upgrade the API saw the platform gateway's address for every caller (rate limits and audit addresses). A count is now honoured when the nearest peer is a private address; forged entries to the left of the trusted hops are still ignored, and a peer that connects directly from a public address is not trusted.
 - Security (review findings, medium):
   - Visitor address: the API never reads a caller-supplied `X-Forwarded-For` for forms and commerce; without `X-Loomwork-Visitor-IP` the caller is the visitor (`request.ip`). New `VISITOR_IP_TRUSTED_PROXIES` (addresses, CIDRs or `private`) limits who may send that header; unset, any caller with a key may, as before. Site servers on a starter from before the header existed must update, or all their visitors share one limit.
   - Rate limits live in Redis in production (`RATE_LIMIT_STORE`), so replicas share one count and a restart does not reset it: the global limiter and the per-visitor and per-key limits on forms and commerce. A Redis outage falls back to memory. `TRUST_PROXY=true` is refused in production. The MCP server's in-process calls count against the caller's address.

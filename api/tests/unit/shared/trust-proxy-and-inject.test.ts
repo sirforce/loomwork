@@ -6,7 +6,8 @@ import { rateStoreKind } from '../../../src/shared/rate-limit/store.js';
 
 describe('trustProxySetting', () => {
   it('reads a hop count, a list, or nothing', () => {
-    expect(trustProxySetting('2', 'production')).toBe(2);
+    expect(typeof trustProxySetting('2', 'production')).toBe('function');
+    expect(trustProxySetting('0', 'production')).toBeUndefined();
     expect(trustProxySetting('10.0.0.0/8, 192.0.2.1', 'production')).toBe('10.0.0.0/8, 192.0.2.1');
     expect(trustProxySetting(undefined, 'production')).toBeUndefined();
     expect(trustProxySetting('false', 'production')).toBeUndefined();
