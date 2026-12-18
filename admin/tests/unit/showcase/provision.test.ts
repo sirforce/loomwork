@@ -4,6 +4,7 @@ import path from 'node:path';
 import {
   runShowcaseProvision,
   runShowcaseReset,
+  runShowcaseUpdateMedia,
   productionTarget,
   formatVarsFile,
   parseVarsFile,
@@ -265,6 +266,64 @@ describe('showcase reset', () => {
   it('never resets the Loomwork tenant and rejects unknown sets', async () => {
     const w = world();
     await expect(runShowcaseReset(manifest, w.deps, 'loomwork-site')).rejects.toThrow(/No demo tenant/);
+  });
+});
+
+describe('showcase update-media', () => {
+  const pkgWith = (set: string) => ({
+    format: 'loomwork-package', set, pages: [{ slug: 'home' }], posts: [{ slug: 'p' }], collection_items: [{ ref: 1 }],
+    media: [{ filename: 'a.jpg', data: 'QQ==' }, { filename: 'b.jpg', data: 'Qg==' }, { filename: 'c.png', data: 'Qw==' }],
+  });
+
+  it('sends only the media (optionally only some files) with mode update_media, dry run first', async () => {
+    const w = world();
+    await runShowcaseProvision(manifest, target, w.deps);
+    w.deps.loadPackage = async (set) => pkgWith(set);
+    const importPackage = vi.mocked(w.deps.cms.importPackage);
+    importPackage.mockClear();
+
+    const out = await runShowcaseUpdateMedia(manifest, w.deps, { set: 'harbor-table', only: ['a.jpg', 'c.png'] });
+    expect(out).toEqual([{ slug: 'harbor-table', service: 'site-restaurant', status: 'provisioned' }]);
+    expect(importPackage.mock.calls.map(([env, , o]) => [env, o])).toEqual([
+      ['harbor-table-production', { mode: 'update_media', dryRun: true }],
+      ['harbor-table-production', { mode: 'update_media', dryRun: false }],
+    ]);
+    const sent = importPackage.mock.calls[1]![1] as { media: Array<{ filename: string }>; pages: unknown[]; posts: unknown[]; collection_items: unknown[] };
+    expect(sent.media.map((m) => m.filename)).toEqual(['a.jpg', 'c.png']);
+    expect([sent.pages, sent.posts, sent.collection_items]).toEqual([[], [], []]);
+  });
+
+  it('stops after the dry run with dryRun, and covers every demo with no set', async () => {
+    const w = world();
+    await runShowcaseProvision(manifest, target, w.deps);
+    w.deps.loadPackage = async (set) => (set === 'volta' || set === 'halcyon-hart' ? null : pkgWith(set));
+    const importPackage = vi.mocked(w.deps.cms.importPackage);
+    importPackage.mockClear();
+    const out = await runShowcaseUpdateMedia(manifest, w.deps, { dryRun: true });
+    expect(importPackage.mock.calls.every(([, , o]) => o.dryRun && o.mode === 'update_media')).toBe(true);
+    expect(out.filter((t) => t.status === 'provisioned')).toHaveLength(5);
+  });
+
+  it('sends the text that changed since the previous package as replacements', async () => {
+    const w = world();
+    await runShowcaseProvision(manifest, target, w.deps);
+    const withAlt = (alt: string) => ({ ...pkgWith('harbor-table'), collection_items: [{ collection: 'dishes', ref: 1, versions: [{ locale: 'en', is_draft: false, fields: { image_alt: alt } }] }] });
+    w.deps.loadPackage = async () => withAlt('Two golden crab cakes with remoulade');
+    const importPackage = vi.mocked(w.deps.cms.importPackage);
+    importPackage.mockClear();
+    await runShowcaseUpdateMedia(manifest, w.deps, { set: 'harbor-table', loadPrevious: async () => withAlt('Crab cakes benedict with an orange slice') });
+    expect(importPackage.mock.calls[1]![2]).toEqual({
+      mode: 'update_media', dryRun: false,
+      replaceText: [{ from: 'Crab cakes benedict with an orange slice', to: 'Two golden crab cakes with remoulade' }],
+    });
+  });
+
+  it('rejects files that are not in the package and unknown sets', async () => {
+    const w = world();
+    await runShowcaseProvision(manifest, target, w.deps);
+    w.deps.loadPackage = async (set) => pkgWith(set);
+    await expect(runShowcaseUpdateMedia(manifest, w.deps, { set: 'harbor-table', only: ['nope.jpg'] })).rejects.toThrow(/nope\.jpg/);
+    await expect(runShowcaseUpdateMedia(manifest, w.deps, { set: 'loomwork-site' })).rejects.toThrow(/No demo tenant/);
   });
 });
 

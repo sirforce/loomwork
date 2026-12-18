@@ -60,7 +60,7 @@ Winter Hearth is forgiving, which is part of the point. A few starting points:
 - **French press:** 30 g to 500 g of water at 94 °C, four minutes, then let it settle for five. Our [French press guide](/brew-guides/french-press) has the details.
 - **Stovetop pot:** a 3-cup pot, 17 g, medium-fine grind, low heat. This is my own morning cup through December.
 
-![A metal coffee pot on a stove surrounded by roasted beans](media:stovetop-pot-beans.jpg "My December routine: Winter Hearth in a stovetop pot")
+![A stovetop moka pot filled with ground coffee on a wooden table](media:stovetop-pot-beans.jpg "My December routine: Winter Hearth in a stovetop pot")
 
 ## The details
 

@@ -52,7 +52,7 @@ Winter Hearth est un café indulgent, et c'est voulu. Quelques points de départ
 - **Cafetière à piston :** 30 g pour 500 g d'eau à 94 °C, quatre minutes d'infusion, puis cinq minutes de repos. Tous les détails dans notre [guide de la cafetière à piston](/brew-guides/french-press).
 - **Cafetière italienne :** une cafetière de 3 tasses, 17 g, mouture moyenne-fine, feu doux. C'est mon café du matin pendant tout le mois de décembre.
 
-![Une cafetière en métal sur le feu, entourée de grains torréfiés](media:stovetop-pot-beans.jpg "Ma routine de décembre : du Winter Hearth à la cafetière italienne")
+![Une cafetière italienne remplie de café moulu, sur une table en bois](media:stovetop-pot-beans.jpg "Ma routine de décembre : du Winter Hearth à la cafetière italienne")
 
 ## En pratique
 

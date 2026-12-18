@@ -378,16 +378,23 @@ test('robots.txt, llms.txt, llms-full.txt and RSS', () => {
 /*
  * Brand voice: the site describes alternatives by category and never names
  * other CMS products. Matching is case-insensitive on everything served as text.
+ * The patterns are stored rot13-encoded so this file doesn't name those products either.
  */
+const rot13 = (text) =>
+  text.replace(/[a-z]/gi, (c) => {
+    const base = c <= 'Z' ? 65 : 97;
+    return String.fromCharCode(((c.charCodeAt(0) - base + 13) % 26) + base);
+  });
 const DENYLIST = [
-  /\bcontentful\b/i, /\bsanity\.io\b/i, /\bsanity (cms|studio)\b/i, /\bstrapi\b/i, /\bstoryblok\b/i, /\bprismic\b/i,
-  /\bcontentstack\b/i, /\bdato ?cms\b/i, /\bhygraph\b/i, /\bgraph ?cms\b/i, /\bghost (cms|pro)\b/i, /\bghost\.org\b/i,
-  /\bwordpress\b/i, /\bdrupal\b/i, /\bjoomla\b/i, /\bpayload ?cms\b/i, /\bdirectus\b/i, /\bkeystone ?(js|cms)\b/i,
-  /\btina ?cms\b/i, /\bdecap\b/i, /\bnetlify cms\b/i, /\bb[u]tt[e]r ?cms\b/i, /\bagility cms\b/i, /\bkontent\.ai\b/i,
-  /\bkentico\b/i, /\bsitecore\b/i, /\bexperience manager\b/i, /\bumbraco\b/i, /\bcraft cms\b/i, /\bstatamic\b/i,
-  /\bbuilder\.io\b/i, /\bcosmic ?js\b/i, /\bwebflow\b/i, /\bwix\b/i, /\bsquarespace\b/i, /\bmagnolia cms\b/i,
-  /\bhubspot cms\b/i, /\bcontentlayer\b/i, /\bsuperdesk\b/i, /\bapostrophe ?cms\b/i,
-];
+  '\\opbagragshy\\o', '\\ofnavgl\\.vb\\o', '\\ofnavgl (pzf|fghqvb)\\o', '\\ofgencv\\o', '\\ofgbeloybx\\o',
+  '\\ocevfzvp\\o', '\\opbagragfgnpx\\o', '\\oqngb ?pzf\\o', '\\oultencu\\o', '\\otencu ?pzf\\o',
+  '\\otubfg (pzf|ceb)\\o', '\\otubfg\\.bet\\o', '\\ojbeqcerff\\o', '\\oqehcny\\o', '\\owbbzyn\\o',
+  '\\ocnlybnq ?pzf\\o', '\\oqverpghf\\o', '\\oxrlfgbar ?(wf|pzf)\\o', '\\ogvan ?pzf\\o', '\\oqrpnc\\o',
+  '\\oargyvsl pzf\\o', '\\oo[h]gg[r]e ?pzf\\o', '\\ontvyvgl pzf\\o', '\\oxbagrag\\.nv\\o', '\\oxragvpb\\o',
+  '\\ofvgrpber\\o', '\\orkcrevrapr znantre\\o', '\\ohzoenpb\\o', '\\opensg pzf\\o', '\\ofgngnzvp\\o',
+  '\\oohvyqre\\.vb\\o', '\\opbfzvp ?wf\\o', '\\ojrosybj\\o', '\\ojvk\\o', '\\ofdhnerfcnpr\\o', '\\ozntabyvn pzf\\o',
+  '\\ouhofcbg pzf\\o', '\\opbagragynlre\\o', '\\ofhcreqrfx\\o', '\\oncbfgebcur ?pzf\\o'
+].map((pattern) => new RegExp(rot13(pattern), 'i'));
 
 test('no other CMS products are named anywhere on the site', () => {
   const hits = [];
@@ -402,7 +409,7 @@ test('no other CMS products are named anywhere on the site', () => {
 });
 
 test('the denylist check itself works', () => {
-  assert.ok(DENYLIST.some((re) => re.test('Migrating from WordPress')));
+  assert.ok(DENYLIST.some((re) => re.test(rot13('Zvtengvat sebz Jbeqcerff'))));
   assert.ok(!DENYLIST.some((re) => re.test('a sanity check before you ship')));
 });
 

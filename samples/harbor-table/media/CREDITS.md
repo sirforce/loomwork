@@ -1,10 +1,11 @@
 # Photo credits: harbor-table
 
 Every photo in this folder is in the public domain or dedicated to it (CC0 1.0 or the
-Public Domain Mark), found through Openverse or Wikimedia Commons. Attribution is not
-required, but we credit the photographers here with thanks. Photos were resized and
-re-compressed. Files not listed here (logos, share images, icons, avatars) were generated
-for this project and are listed in `generated.json`.
+Public Domain Mark), found through Openverse, Wikimedia Commons or the Library of Congress.
+Attribution is not required, but we credit the photographers here with thanks. Photos
+were resized (some cropped) and re-compressed. Files not listed here (logos, share images,
+icons, avatars, illustrations) were generated for this project and are listed in
+`generated.json`.
 
 | File | Title | Creator | License | Source |
 |------|-------|---------|---------|--------|
@@ -47,6 +48,6 @@ for this project and are listed in `generated.json`.
 | `grilled-toasts.jpg` | Free bruschetta image | Unknown | CC0 1.0 | [source](https://www.rawpixel.com/image/5920525/photo-image-background-public-domain-food) |
 | `lobster-tail-dinner.jpg` | Lobster for dinner | sarahstierch | CC0 1.0 | [source](https://www.flickr.com/photos/7633518@N08/55105611486) |
 | `sorbet-glass.jpg` | Shaved Ice: Cucumber, Juniper and Sorbet with Cucumber Sorbet | yanayrosen | Public Domain Mark 1.0 | [source](https://www.flickr.com/photos/187878392@N04/52205082934) |
-| `crab-cakes-benedict.jpg` | Crab Cakes Benedict breakfast plate with potato wedges and an orange slice | mdburnette | CC0 1.0 | [source](https://wordpress.org/photos/photo/4446562dd6/) |
+| `crab-cakes-benedict.jpg` | Crab cakes (Pier Market), July 2022 | Benoît Prieur | CC0 1.0 | [source](https://commons.wikimedia.org/wiki/File:Crab_Cakes_(Pier_Market)_July_2022.jpg) |
 | `skillet-hash.jpg` | epic is your matchstick coffee breakfast hash | roland | CC0 1.0 | [source](https://www.flickr.com/photos/35034347371@N01/17043359102) |
 | `harvest-turnips.jpg` | 20120106-OC-AMW-0582 | USDAgov | Public Domain Mark 1.0 | [source](https://www.flickr.com/photos/41284017@N08/7414362638) |

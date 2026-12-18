@@ -35,7 +35,7 @@
       ],
       "gallery_alt": [
         "Close-up of medium-dark roasted coffee beans",
-        "Coffee drying on raised wooden beds under a sliding glass cover",
+        "Red coffee cherries and pale parchment coffee drying on a raised bed in the sun",
         "A hand sorting unroasted coffee beans in a wide basket"
       ],
       "related": [
@@ -700,7 +700,7 @@
         "media:drying-beds.jpg"
       ],
       "gallery_alt": [
-        "Coffee drying on raised wooden beds under a sliding glass cover"
+        "Red coffee cherries and pale parchment coffee drying on a raised bed in the sun"
       ],
       "related": [
         "@products/guji-highlands",
@@ -791,7 +791,7 @@
       "title": "Tarrazú Quebrada Alta yellow honey | Ember & Oak",
       "description": "Yellow-honey Costa Rican coffee from the Solano family micromill in Tarrazú: apricot, wildflower honey and almond. Medium-light.",
       "og_image": "media:drying-beds.jpg",
-      "og_image_alt": "Coffee drying on raised beds under a clear roof",
+      "og_image_alt": "Coffee cherries and parchment coffee drying on raised beds in the sun",
       "twitter_card": "summary_large_image",
       "focus_keyword": "costa rica honey coffee",
       "schema_type": "Product",
@@ -1092,7 +1092,7 @@
         "media:stovetop-pot-beans.jpg"
       ],
       "gallery_alt": [
-        "Dark-roasted coffee beans in a blackened iron pot"
+        "Ground coffee in the base of a stovetop moka pot"
       ],
       "related": [
         "@products/foundry-espresso",
@@ -1187,7 +1187,7 @@
       "title": "Winter Hearth Blend, seasonal coffee | Ember & Oak",
       "description": "Our winter blend of Colombia, Brazil and Sumatra: dark chocolate, cherry and gingerbread spice. Available November to January.",
       "og_image": "media:stovetop-pot-beans.jpg",
-      "og_image_alt": "A stovetop pot surrounded by roasted coffee beans",
+      "og_image_alt": "A stovetop moka pot filled with ground coffee",
       "twitter_card": "summary_large_image",
       "focus_keyword": "winter coffee blend",
       "schema_type": "Product",

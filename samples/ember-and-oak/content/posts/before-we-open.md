@@ -62,6 +62,6 @@ The last thing before opening is a five-minute tasting with the shift lead: a sh
 
 Music on, chairs down, card machine on, a final wipe of the bar. At Foundry Street the first customers are usually the same three people: a nurse coming off a night shift, a contractor who orders four drinks for his crew, and one of our own roasters, who always wants a cortado before the first batch goes in.
 
-![A cosy café room with wooden chairs, brick walls and framed pictures](media:cafe-wood.jpg "Quiet for another few minutes")
+![An empty café with a long wooden table, stools and a brick wall](media:cafe-wood.jpg "Quiet for another few minutes")
 
 If you're ever in at opening, ask whoever's on bar how the dial-in went. They'll tell you, and they'll probably let you taste the guest espresso.

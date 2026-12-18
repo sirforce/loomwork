@@ -4,7 +4,7 @@
   "fields": {
     "summary": "A rich, full-bodied cup with almost no technique. Our method adds one step most people skip: break the crust, skim the foam and let the grounds settle for five minutes before you press. The coffee comes out cleaner and less muddy.",
     "hero_image": "media:french-press-row.jpg",
-    "hero_image_alt": "A row of French presses steeping in front of an espresso machine",
+    "hero_image_alt": "Illustration of three French presses steeping on a wooden café counter",
     "method": "immersion",
     "difficulty": "easy",
     "total_minutes": 10,
@@ -89,7 +89,7 @@
     "title": "French press coffee: the clean method | Ember & Oak",
     "description": "French press with less sludge: 30 g coarse coffee, 500 g water at 95 °C, steep 4 minutes, skim, settle 5 minutes, press gently.",
     "og_image": "media:french-press-row.jpg",
-    "og_image_alt": "A row of French presses steeping in front of an espresso machine",
+    "og_image_alt": "Illustration of three French presses steeping on a wooden café counter",
     "twitter_card": "summary_large_image",
     "focus_keyword": "french press coffee",
     "schema_type": "HowTo",

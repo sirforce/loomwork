@@ -37,7 +37,7 @@ Hassan explained the water as we walked. Each family's fields get the flow for a
 
 We crossed a low pass in the early afternoon and dropped into a village of flat-roofed houses built from the same red-brown earth as the hillside, so that from a distance they almost disappear. Tea was waiting. In the High Atlas, tea is always waiting.
 
-![Silver teapots and small glasses of mint tea on a tray](media:morocco-mint-tea.jpg "Mint tea, poured from a height to raise a froth, sweet enough to stand a spoon in. You will be offered it in every house you enter, and refusing is harder than it sounds.")
+![Engraved silver teapots for mint tea hanging in a souk](media:morocco-mint-tea.jpg "Mint tea, poured from a height to raise a froth, sweet enough to stand a spoon in. You will be offered it in every house you enter, and refusing is harder than it sounds.")
 
 ## Day two: the pass
 

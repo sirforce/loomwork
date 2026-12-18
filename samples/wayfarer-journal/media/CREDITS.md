@@ -1,10 +1,11 @@
 # Photo credits: wayfarer-journal
 
 Every photo in this folder is in the public domain or dedicated to it (CC0 1.0 or the
-Public Domain Mark), found through Openverse or Wikimedia Commons. Attribution is not
-required, but we credit the photographers here with thanks. Photos were resized and
-re-compressed. Files not listed here (logos, share images, icons, avatars) were generated
-for this project and are listed in `generated.json`.
+Public Domain Mark), found through Openverse, Wikimedia Commons or the Library of Congress.
+Attribution is not required, but we credit the photographers here with thanks. Photos
+were resized (some cropped) and re-compressed. Files not listed here (logos, share images,
+icons, avatars, illustrations) were generated for this project and are listed in
+`generated.json`.
 
 | File | Title | Creator | License | Source |
 |------|-------|---------|---------|--------|
@@ -24,16 +25,16 @@ for this project and are listed in `generated.json`.
 | `kyoto-torii.jpg` | Kyoto 2 day: Fushimi Inari & Nara | Lottie's pets & stuff | CC0 1.0 | [source](https://www.flickr.com/photos/36943025@N07/25511244713) |
 | `kyoto-bamboo.jpg` | Arashiyama Bamboo Forest Kyoto | roan.retera | CC0 1.0 | [source](https://www.flickr.com/photos/147881710@N02/32663187511) |
 | `kyoto-golden-pavilion.jpg` | Temple of the Golden Pavilion, Kyoto Japan | Mustang Joe | CC0 1.0 | [source](https://www.flickr.com/photos/63234672@N04/14437492520) |
-| `hoi-an-basket-boats.jpg` | Palm tree and round boats in Hoi An, Vietnam | Reyes Martínez | CC0 1.0 | [source](https://wordpress.org/photos/photo/21262aa545/) |
+| `hoi-an-basket-boats.jpg` | Basket boat and the bamboo forest, Cẩm Thanh, Hội An | Chester Ho | CC0 1.0 | [source](https://commons.wikimedia.org/wiki/File:Basket_Boat_and_the_Bamboo_forest_(Unsplash).jpg) |
 | `hoi-an-bridge.jpg` | Japanese Covered Bridge | Gary Lee Todd, Ph.D. | CC0 1.0 | [source](https://www.flickr.com/photos/101561334@N08/15241765447) |
 | `hoi-an-gateway.jpg` | Hoi An Art Gallery | Gary Lee Todd, Ph.D. | CC0 1.0 | [source](https://www.flickr.com/photos/101561334@N08/15428612072) |
 | `hoi-an-lanterns.jpg` | Lit lamp city skyline | Unknown | CC0 1.0 | [source](https://www.rawpixel.com/image/3301982/free-photo-image-chinese-lantern-moon-asia) |
-| `luang-prabang-stupa.jpg` | The historic That Makmo stupa at Wat Wisunarat in Luang Prabang, Laos, stands in a peaceful courtyard, reflecting centuries of Lao Buddhist heritage. | vgnavada | CC0 1.0 | [source](https://wordpress.org/photos/photo/874696f39c/) |
-| `luang-prabang-kuang-si.jpg` | Kuang Si Waterfalls near Luang Prabang, Laos, cascade gracefully over limestone terraces into turquoise pools, surrounded by dense tropical forest, creating one of the country’s most scenic natural landmarks and a serene jungle retreat. | vgnavada | CC0 1.0 | [source](https://wordpress.org/photos/photo/215696f3a1/) |
+| `luang-prabang-stupa.jpg` | White stupas at Wat Xieng Thong, Luang Prabang | Balon Greyjoy | Public Domain Mark 1.0 | [source](https://commons.wikimedia.org/wiki/File:20191212_Wat_Xieng_Thong_white_shrines-2.jpg) |
+| `luang-prabang-kuang-si.jpg` | Kuang Si Falls, top waterfall | Balon Greyjoy | Public Domain Mark 1.0 | [source](https://commons.wikimedia.org/wiki/File:20191212_Kuang_Si_Falls_top_waterfall-3.jpg) |
 | `mekong-village.jpg` | Mekong River Village | othalan | CC0 1.0 | [source](https://www.flickr.com/photos/112466437@N03/20312953091) |
 | `marrakech-gate.jpg` | Marrakech | puffin11uk | CC0 1.0 | [source](https://www.flickr.com/photos/48125931@N00/5696893307) |
-| `marrakech-spices.jpg` | Spice market in Marrakech (Morocco) | Reyes Martínez | CC0 1.0 | [source](https://wordpress.org/photos/photo/7462250872/) |
-| `morocco-mint-tea.jpg` | Moroccan mint tea | Reyes Martínez | CC0 1.0 | [source](https://wordpress.org/photos/photo/7316225090/) |
+| `marrakech-spices.jpg` | Covered Souk Semmarine, Marrakech | DimiTalen | CC0 1.0 | [source](https://commons.wikimedia.org/wiki/File:Covered_Souk_Semmarine,_Marrakech,_2008.jpg) |
+| `morocco-mint-tea.jpg` | Traditional Moroccan teapots | weimerjessica0 (Pixabay) | CC0 1.0 | [source](https://commons.wikimedia.org/wiki/File:Morocco-Western-Beverage-Berber-Tea-Ethnic-1046535.jpg) |
 | `atlas-valley.jpg` | STA50057 | caff_17 | CC0 1.0 | [source](https://www.flickr.com/photos/123610138@N02/18647006772) |
 | `atlas-toubkal.jpg` | Toubkal mountain peak (Unsplash) | Dan Gold danielcgold | CC0 1.0 | [source](https://commons.wikimedia.org/w/index.php?curid=61893748) |
 | `atlas-imlil.jpg` | File:Imlil Atlas moutains Toubkal NP.jpg | Mpb eu | CC0 1.0 | [source](https://commons.wikimedia.org/w/index.php?curid=18288625) |

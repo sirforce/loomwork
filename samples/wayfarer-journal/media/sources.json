@@ -84,8 +84,15 @@
     },
     {
       "file": "hoi-an-basket-boats.jpg",
-      "openverse_id": "07cf0c6b-1d27-4b1d-8a9a-369829e19b48",
-      "alt": "Round woven basket boats on a beach beneath a leaning palm"
+      "url": "https://upload.wikimedia.org/wikipedia/commons/8/82/Basket_Boat_and_the_Bamboo_forest_%28Unsplash%29.jpg",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Basket_Boat_and_the_Bamboo_forest_(Unsplash).jpg",
+      "creator": "Chester Ho",
+      "license": "cc0",
+      "title": "Basket boat and the bamboo forest, Cẩm Thanh, Hội An",
+      "provider": "wikimedia",
+      "alt": "A round woven basket boat among water palms in Cẩm Thanh, near Hội An",
+      "crop": "3:4",
+      "crop_position": "left"
     },
     {
       "file": "hoi-an-bridge.jpg",
@@ -104,13 +111,27 @@
     },
     {
       "file": "luang-prabang-stupa.jpg",
-      "openverse_id": "95999db2-144f-4476-b9e0-a99e25edca2a",
-      "alt": "A rounded whitewashed stupa in a temple courtyard in Luang Prabang"
+      "url": "https://upload.wikimedia.org/wikipedia/commons/0/0a/20191212_Wat_Xieng_Thong_white_shrines-2.jpg",
+      "source_url": "https://commons.wikimedia.org/wiki/File:20191212_Wat_Xieng_Thong_white_shrines-2.jpg",
+      "creator": "Balon Greyjoy",
+      "license": "pdm",
+      "title": "White stupas at Wat Xieng Thong, Luang Prabang",
+      "provider": "wikimedia",
+      "alt": "Whitewashed stupas in the temple courtyard of Wat Xieng Thong in Luang Prabang",
+      "crop": "4:3",
+      "crop_position": "centre"
     },
     {
       "file": "luang-prabang-kuang-si.jpg",
-      "openverse_id": "51b6a738-5162-4b5a-815b-8f62aef7aa75",
-      "alt": "Turquoise water cascading over limestone terraces in the forest"
+      "url": "https://upload.wikimedia.org/wikipedia/commons/f/f2/20191212_Kuang_Si_Falls_top_waterfall-3.jpg",
+      "source_url": "https://commons.wikimedia.org/wiki/File:20191212_Kuang_Si_Falls_top_waterfall-3.jpg",
+      "creator": "Balon Greyjoy",
+      "license": "pdm",
+      "title": "Kuang Si Falls, top waterfall",
+      "provider": "wikimedia",
+      "alt": "Kuang Si Falls spilling over limestone terraces into a turquoise pool",
+      "crop": "3:4",
+      "crop_position": "centre"
     },
     {
       "file": "mekong-village.jpg",
@@ -124,13 +145,27 @@
     },
     {
       "file": "marrakech-spices.jpg",
-      "openverse_id": "67f379b4-5484-4e0e-aa3e-f1db488ce75c",
-      "alt": "Cones of ground spice stacked on a market stall in Marrakech"
+      "url": "https://upload.wikimedia.org/wikipedia/commons/d/da/Covered_Souk_Semmarine%2C_Marrakech%2C_2008.jpg",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Covered_Souk_Semmarine,_Marrakech,_2008.jpg",
+      "creator": "DimiTalen",
+      "license": "cc0",
+      "title": "Covered Souk Semmarine, Marrakech",
+      "provider": "wikimedia",
+      "alt": "Slatted shade striping the covered Souk Semmarine in Marrakech",
+      "crop": "3:2",
+      "crop_position": "centre"
     },
     {
       "file": "morocco-mint-tea.jpg",
-      "openverse_id": "6cb45e91-c51c-4494-b938-fe32e28ef9cb",
-      "alt": "Silver teapots and small glasses of mint tea on a tray"
+      "url": "https://upload.wikimedia.org/wikipedia/commons/5/58/Morocco-Western-Beverage-Berber-Tea-Ethnic-1046535.jpg",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Morocco-Western-Beverage-Berber-Tea-Ethnic-1046535.jpg",
+      "creator": "weimerjessica0 (Pixabay)",
+      "license": "cc0",
+      "title": "Traditional Moroccan teapots",
+      "provider": "wikimedia",
+      "alt": "Engraved silver teapots for mint tea hanging in a Moroccan souk",
+      "crop": "3:2",
+      "crop_position": "centre"
     },
     {
       "file": "atlas-valley.jpg",

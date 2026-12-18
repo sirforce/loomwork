@@ -146,7 +146,7 @@ export function registerPrompts(server: McpServer, ctx: Context): void {
           '',
           source,
           '',
-          'Loomwork imports packages (JSON, format "loomwork-package", version 1) through the Admin UI or POST /v2/admin/import/ (modes merge, skip_existing, replace; dry_run first). A package has page_types, collections, authors, categories, tags, pages (slug, page_type, status, versions per locale with title, fields, seo), posts (slug, author, categories, tags, versions with title, body HTML, summary, featured_image), collection_items (collection, ref, versions with fields), media (ref, filename, url or inline data) and redirects (from, to, status). Content refers to other content by slug or key, so packages move between environments.',
+          'Loomwork imports packages (JSON, format "loomwork-package", version 1) through the Admin UI or POST /v2/admin/import/ (modes merge, skip_existing, replace, and update_media to refresh existing media files and their references only; dry_run first). A package has page_types, collections, authors, categories, tags, pages (slug, page_type, status, versions per locale with title, fields, seo), posts (slug, author, categories, tags, versions with title, body HTML, summary, featured_image), collection_items (collection, ref, versions with fields), media (ref, filename, url or inline data) and redirects (from, to, status). Content refers to other content by slug or key, so packages move between environments.',
           'To see the exact shape, call export_content with a small selection (e.g. ["page_types", "collections"] or one page) and read the result; read loomwork://guide/backups for the format.',
           '',
           'Produce:',

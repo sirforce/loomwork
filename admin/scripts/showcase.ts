@@ -3,6 +3,11 @@
  *
  *   pnpm showcase:provision [--local] [--reimport | --merge] [--only <set>,<set>]
  *   pnpm showcase:reset [set]
+ *   pnpm showcase:update-media [set] [--only <file>,<file>] [--previous <dir>] [--dry-run]
+ *                              Refresh the demos' media files from the sample packages (import mode update_media):
+ *                              changed files get new URLs everywhere they're used; content and form entries stay.
+ *                              --previous: a folder of <set>.loomwork.json built before the change; text that
+ *                              changed since (alt text, captions) is replaced in place too
  *
  * Production content is imported once and then kept. --reimport replaces it with the package (everything else in
  * the environment is deleted); --merge imports the package over it (items created or updated with a new version,
@@ -35,12 +40,14 @@ for (const file of ['.env.local', '.env']) {
 const REPO = process.env.SHOWCASE_REPO || path.resolve(process.cwd(), path.basename(process.cwd()) === 'admin' ? '..' : '.');
 
 function parseArgs(argv: string[]) {
-  const out = { command: argv[0], local: false, reimport: false, merge: false, only: [] as string[], set: undefined as string | undefined };
+  const out = { command: argv[0], local: false, reimport: false, merge: false, dryRun: false, only: [] as string[], previous: undefined as string | undefined, set: undefined as string | undefined };
   for (let i = 1; i < argv.length; i++) {
     const a = argv[i]!;
     if (a === '--local') out.local = true;
     else if (a === '--reimport') out.reimport = true;
     else if (a === '--merge') out.merge = true;
+    else if (a === '--dry-run') out.dryRun = true;
+    else if (a === '--previous') out.previous = argv[++i];
     else if (a === '--only') out.only = (argv[++i] ?? '').split(',').filter(Boolean);
     else if (!a.startsWith('--') && !out.set) out.set = a;
   }
@@ -48,9 +55,9 @@ function parseArgs(argv: string[]) {
 }
 
 async function main() {
-  const { command, local, reimport, merge, only, set } = parseArgs(process.argv.slice(2));
-  if ((command !== 'provision' && command !== 'reset') || (reimport && merge)) {
-    console.error('Usage: showcase provision [--local] [--reimport | --merge] [--only <set>,...] | showcase reset [set]');
+  const { command, local, reimport, merge, dryRun, only, previous: previousDir, set } = parseArgs(process.argv.slice(2));
+  if ((command !== 'provision' && command !== 'reset' && command !== 'update-media') || (reimport && merge)) {
+    console.error('Usage: showcase provision [--local] [--reimport | --merge] [--only <set>,...] | showcase reset [set] | showcase update-media [set] [--only <file>,...] [--previous <dir>] [--dry-run]');
     process.exit(2);
   }
   for (const name of ['DATABASE_URL', 'PROVISIONING_SECRET', 'KEY_ENCRYPTION_SECRET']) {
@@ -131,7 +138,7 @@ async function main() {
         return (body.meta?.count ?? body.data?.length ?? 0) > 0;
       },
       importPackage: async (env, pkg, o) =>
-        ((await api(env, 'POST', '/v2/admin/import/', { mode: o.mode, dry_run: o.dryRun, package: pkg })) as { data: Report }).data,
+        ((await api(env, 'POST', '/v2/admin/import/', { mode: o.mode, dry_run: o.dryRun, ...(o.replaceText && { replace_text: o.replaceText }), package: pkg })) as { data: Report }).data,
       getSite: async (env) => ((await api(env, 'GET', '/v2/admin/seo/site/')) as { data?: Record<string, unknown> }).data ?? {},
       putSite: async (env, site) => void (await api(env, 'PUT', '/v2/admin/seo/site/', site)),
       listWebhooks: async (env) => ((await api(env, 'GET', '/v2/admin/webhooks')) as { data?: Array<{ id: string; url: string }> }).data ?? [],
@@ -194,6 +201,16 @@ async function main() {
 
     if (command === 'reset') {
       await sc.runShowcaseReset(manifest, deps, set);
+      return;
+    }
+    if (command === 'update-media') {
+      const loadPrevious = previousDir
+        ? async (s: string) => {
+            const file = path.resolve(previousDir, `${s}.loomwork.json`);
+            return existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
+          }
+        : undefined;
+      await sc.runShowcaseUpdateMedia(manifest, deps, { set, only, dryRun, loadPrevious });
       return;
     }
 

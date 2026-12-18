@@ -15,17 +15,17 @@
   },
   {
     "file": "stovetop-pot-beans.jpg",
-    "title": "Metal pot with roasted coffee beans on a stove, surrounded by rustic and earthy surroundings. Viñales, Cuba.",
-    "creator": "Carlos Longarela",
-    "creator_url": "https://tabernawp.com/",
+    "title": "Moka pot filled with ground coffee",
+    "creator": "Irene Coco",
+    "creator_url": null,
     "license": "cc0",
     "license_name": "CC0 1.0",
     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-    "source_url": "https://wordpress.org/photos/photo/8067af4d11/",
-    "original_url": "https://pd.w.org/2025/02/8067af4d11d36bb4.79727483-2048x1536.jpg",
-    "provider": "wordpress",
-    "openverse_id": "df9884c8-43d2-4f13-947a-63dae71b26e0",
-    "alt": "A metal coffee pot on a stove surrounded by roasted beans"
+    "source_url": "https://commons.wikimedia.org/wiki/File:IRENE_COCO_2016_(Unsplash).jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/5/51/IRENE_COCO_2016_%28Unsplash%29.jpg",
+    "provider": "wikimedia",
+    "openverse_id": null,
+    "alt": "A stovetop moka pot filled with ground coffee on a wooden table"
   },
   {
     "file": "cherries-ripe.jpg",
@@ -57,17 +57,17 @@
   },
   {
     "file": "drying-beds.jpg",
-    "title": "Coffee cherries driying in the sun on coffee beds",
-    "creator": "Roberto Vázquez",
-    "creator_url": "https://robertovazquez.es",
-    "license": "cc0",
-    "license_name": "CC0 1.0",
-    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-    "source_url": "https://wordpress.org/photos/photo/34679696ab/",
-    "original_url": "https://pd.w.org/2025/01/34679696ab7cd968.65102231-1536x2048.jpeg",
-    "provider": "wordpress",
-    "openverse_id": "2f52e050-35a4-49e7-9652-e35cfa9655ca",
-    "alt": "Coffee cherries drying on raised beds under a clear roof"
+    "title": "Coffee cherries under the sun, San Marcos de Tarrazú, Costa Rica",
+    "creator": "Tarrazu (English Wikipedia)",
+    "creator_url": null,
+    "license": "pdm",
+    "license_name": "Public Domain Mark 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "source_url": "https://commons.wikimedia.org/wiki/File:Coffee-cherries-green-coffee-tarrazu-costa-rica.jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/3/31/Coffee-cherries-green-coffee-tarrazu-costa-rica.jpg",
+    "provider": "wikimedia",
+    "openverse_id": null,
+    "alt": "Coffee cherries and parchment coffee drying on raised beds in Tarrazú, Costa Rica"
   },
   {
     "file": "cherries-sack.jpg",
@@ -238,20 +238,6 @@
     "alt": "A dripper and glass server on a scale beside a window"
   },
   {
-    "file": "french-press-row.jpg",
-    "title": "Five French press coffee makers are displayed in a row in front of the exposed brass boiler tank of a coffee machine.",
-    "creator": "Alina Kakshapati",
-    "creator_url": "https://wordpress.org/photos/author/aleenak19/",
-    "license": "cc0",
-    "license_name": "CC0 1.0",
-    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-    "source_url": "https://wordpress.org/photos/photo/44469325f1/",
-    "original_url": "https://pd.w.org/2025/12/44469325f18a12088.80104958-2048x1536.jpeg",
-    "provider": "wordpress",
-    "openverse_id": "9d18170c-73be-4e9e-9ba2-fd135c05d524",
-    "alt": "A row of French presses steeping in front of an espresso machine"
-  },
-  {
     "file": "french-press-table.jpg",
     "title": "Coffee cup table creamer, french",
     "creator": "Unknown",
@@ -379,17 +365,17 @@
   },
   {
     "file": "cafe-wood.jpg",
-    "title": "A cozy cafe interior with wooden chairs and tables arranged neatly on a patterned tile floor. Large windows allow natural light to illuminate the space. The decor features rustic elements, creating a warm and inviting atmosphere.",
-    "creator": "Nilo Velez",
-    "creator_url": "https://www.nilovelez.com",
+    "title": "Empty coffee shop interior with wooden table",
+    "creator": "Drew Coffman",
+    "creator_url": null,
     "license": "cc0",
     "license_name": "CC0 1.0",
     "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
-    "source_url": "https://wordpress.org/photos/photo/78067a4728/",
-    "original_url": "https://pd.w.org/2025/02/78067a47285796801.29683074-2048x1365.jpg",
-    "provider": "wordpress",
-    "openverse_id": "5f2a5fb5-2313-4d62-a9cb-a6ec1686222e",
-    "alt": "A cosy café room with wooden chairs, brick walls and framed pictures"
+    "source_url": "https://commons.wikimedia.org/wiki/File:Empty_coffee_shop_interior_with_wooden_table_and_water_skis.jpg",
+    "original_url": "https://upload.wikimedia.org/wikipedia/commons/c/cb/Empty_coffee_shop_interior_with_wooden_table_and_water_skis.jpg",
+    "provider": "wikimedia",
+    "openverse_id": null,
+    "alt": "An empty café with a long wooden table, stools and a brick wall"
   },
   {
     "file": "cafe-stools.jpg",

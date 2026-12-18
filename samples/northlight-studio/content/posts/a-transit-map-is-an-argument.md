@@ -27,7 +27,7 @@ To a rider, they don't. A bus that comes every eight minutes and a bus that come
 
 In 2024 Alder Bay Transit redesigned its network around four frequent lines, running every ten minutes or better from early morning until nine at night. It was a big investment, and ridership on those corridors had not moved as much as the agency hoped. Gideon Marsh, who runs customer information, had a theory: riders didn't know the frequent lines existed, because the map didn't show them.
 
-![An empty train platform under a long canopy](media:station-canopy.jpg "Frequency is freedom: if the next vehicle is ten minutes away, you don't need a timetable.")
+![An empty train platform under a long steel and glass canopy](media:station-canopy.jpg "Frequency is freedom: if the next vehicle is ten minutes away, you don't need a timetable.")
 
 ## Two layers
 
@@ -45,7 +45,7 @@ The median time to plan all three fell by 40 percent with the frequent network m
 
 One finding changed the design. On our first draft, riders with color vision deficiencies couldn't tell the Red and Green lines apart where they ran close together. We darkened the green, added the line letter in a circle at every interchange, and re-tested.
 
-![A quiet concrete station platform beside two sets of tracks](media:concrete-platform.jpg "Stop flags now carry the same line colors and letters as the map.")
+![A modern concrete station platform beside the tracks, with a train arriving](media:concrete-platform.jpg "Stop flags now carry the same line colors and letters as the map.")
 
 ## Making the case to the board
 

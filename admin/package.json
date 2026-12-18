@@ -24,7 +24,8 @@
     "provision:backfill": "tsx scripts/provision-backfill.ts",
     "audit:prune": "tsx scripts/audit-prune.ts",
     "showcase:provision": "tsx scripts/showcase.ts provision",
-    "showcase:reset": "tsx scripts/showcase.ts reset"
+    "showcase:reset": "tsx scripts/showcase.ts reset",
+    "showcase:update-media": "tsx scripts/showcase.ts update-media"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

@@ -51,7 +51,7 @@
         "overnight": "Riad in the medina",
         "distance_km": 5,
         "image": "media:marrakech-spices.jpg",
-        "image_alt": "Cones of ground spice stacked on a market stall in Marrakech",
+        "image_alt": "The covered Souk Semmarine in Marrakech, striped with slatted shade",
         "destination": "@destinations/marrakech-high-atlas"
       },
       {
@@ -112,7 +112,7 @@
         "overnight": "Kasbah guesthouse in Skoura",
         "distance_km": 90,
         "image": "media:morocco-mint-tea.jpg",
-        "image_alt": "Silver teapots and small glasses of mint tea on a tray"
+        "image_alt": "Engraved silver teapots for mint tea hanging in a souk"
       },
       {
         "day": 8,
@@ -140,8 +140,8 @@
       "Bare brown folded ridges of the High Atlas above a winding mountain road",
       "Rooftop terrace with sofas and chairs facing snow-capped mountains above bare trees",
       "Horse-drawn carriage passing a carved stone gate in Marrakech's red city walls",
-      "Cone-shaped spice displays above sacks of minerals and bark at a market stall",
-      "Silver teapots and glasses of mint tea on engraved metal trays"
+      "Shoppers walking through the covered Souk Semmarine under slatted shade",
+      "Engraved silver teapots hanging in a Moroccan souk"
     ],
     "destinations": [
       "@destinations/marrakech-high-atlas"

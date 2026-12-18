@@ -10,7 +10,7 @@
     "headline": "Redrawing a city’s transit map around frequency",
     "summary": "Alder Bay Transit runs 38 bus routes and four frequent lines. Its old map drew every route the same, so the buses that come every eight minutes looked no different from the ones that come twice a day. We redrew the map, the stop signs and the timetable panels.",
     "cover_image": "media:station-canopy.jpg",
-    "cover_image_alt": "An empty train platform under a long canopy on steel supports",
+    "cover_image_alt": "An empty train platform under a long steel and glass canopy",
     "services": [
       "@services/packaging-and-wayfinding",
       "@services/brand-strategy"
@@ -52,7 +52,7 @@
       "Alder Bay Transit network map with red, green, blue and gold lines meeting at Central Station",
       "Alder Bay Transit identity sheet with the A logo, five colour swatches and Grotesk type",
       "Alder Bay Transit stop sign for Pell Street beside a Red line to Harbor timetable panel",
-      "Empty concrete railway platform with escalators and tracks in low afternoon light"
+      "A modern concrete station platform beside the tracks, with a train arriving"
     ],
     "deliverables": [
       "Frequent network map",

@@ -1,10 +1,11 @@
 # Photo credits: northlight-studio
 
 Every photo in this folder is in the public domain or dedicated to it (CC0 1.0 or the
-Public Domain Mark), found through Openverse or Wikimedia Commons. Attribution is not
-required, but we credit the photographers here with thanks. Photos were resized and
-re-compressed. Files not listed here (logos, share images, icons, avatars) were generated
-for this project and are listed in `generated.json`.
+Public Domain Mark), found through Openverse, Wikimedia Commons or the Library of Congress.
+Attribution is not required, but we credit the photographers here with thanks. Photos
+were resized (some cropped) and re-compressed. Files not listed here (logos, share images,
+icons, avatars, illustrations) were generated for this project and are listed in
+`generated.json`.
 
 | File | Title | Creator | License | Source |
 |------|-------|---------|---------|--------|
@@ -28,12 +29,12 @@ for this project and are listed in `generated.json`.
 | `pottery-shaping.jpg` | Clay pottery process image | Unknown | CC0 1.0 | [source](https://www.rawpixel.com/image/5911709/image-public-domain-plant-art) |
 | `pottery-sponge.jpg` | Pottery class, Jaycee Park, USA | Unknown | CC0 1.0 | [source](https://www.rawpixel.com/image/9658656/pottery-class-jaycee-park-usa) |
 | `carrots-crate.jpg` | Carrots in a crate | Jakub Kapusnak | CC0 1.0 | [source](https://www.rawpixel.com/image/447869/free-photo-image-farmer-food-carrot) |
-| `tomatoes-crate.jpg` | Red tomatoes displayed in a green plastic crate lined with newspaper at a local market in Asalpha, Mumbai, Maharashtra. | Bigul Malayi | CC0 1.0 | [source](https://wordpress.org/photos/photo/737690ece5/) |
-| `station-canopy.jpg` | A train station platform with metal supports and a roof is visible, featuring several train carriages on the adjacent tracks. | Faisal Ahammad | CC0 1.0 | [source](https://wordpress.org/photos/photo/185684275c/) |
-| `concrete-platform.jpg` | A train station platform with two sets of tracks in the foreground. There are escalators and stairs leading up to another level, concrete walls and pillars, and overhead lighting. | Nilo Velez | CC0 1.0 | [source](https://wordpress.org/photos/photo/453678aaf5/) |
-| `ridge-above-clouds.jpg` | Daikiretto Ridge cuts through the sea of clouds in the Japanese Northern Alps Yari-Hotaka circuit, the crown jewel among all the mountain trailing hikes available in Japan. Mount Yari’s spear-like summit is perfectly visible in the background. This image was taken from the Kitahotaka Mountain Hut. | Jos Velasco | CC0 1.0 | [source](https://wordpress.org/photos/photo/7716528963/) |
+| `tomatoes-crate.jpg` | Jersey tomatoes at The Corn Stop Farmer's Market in Mount Holly, New Jersey | Carol M. Highsmith | Public Domain Mark 1.0 | [source](https://www.loc.gov/item/2017882343/) |
+| `station-canopy.jpg` | Train platform, 30th Street station, Philadelphia, Pennsylvania | Carol M. Highsmith | Public Domain Mark 1.0 | [source](https://www.loc.gov/item/2011630498/) |
+| `concrete-platform.jpg` | Inaugural train in the new underground Gothenburg Central Station | PicturElements | CC0 1.0 | [source](https://commons.wikimedia.org/wiki/File:V%C3%A4stl%C3%A4nken_inaugural_train_(cropped).jpg) |
+| `ridge-above-clouds.jpg` | Sea of clouds behind mountains | Julian Mora | CC0 1.0 | [source](https://commons.wikimedia.org/wiki/File:Sea_of_clouds_behind_mountains_(Unsplash).jpg) |
 | `tent-at-dusk.jpg` | Tent Camping | Ben Duchac | CC0 1.0 | [source](https://stocksnap.io/photo/tent-camping-6PIG1JQLBY) |
 | `foggy-trail.jpg` | empty leaf-covered trail foggy forest | Unknown | CC0 1.0 | [source](https://www.rawpixel.com/image/3292611/free-photo-image-abies-belgium-cc0) |
 | `server-racks.jpg` | Free computer server room image | Unknown | CC0 1.0 | [source](https://www.rawpixel.com/image/5906639/photo-image-light-desktop-wallpapers-public-domain) |
-| `concrete-stairs.jpg` | Black and white image. Concrete stairs with metal railings made of tubes. View from the lower level. | María Cortés | CC0 1.0 | [source](https://wordpress.org/photos/photo/533672f93f/) |
-| `glass-facade.jpg` | A close-up view of a modern glass building facade featuring vertical reflective panels and metal framing. | cbaile19 | CC0 1.0 | [source](https://wordpress.org/photos/photo/473683479b/) |
+| `concrete-stairs.jpg` | Kungstorget 8, Lysekil (black and white) | W.carter | CC0 1.0 | [source](https://commons.wikimedia.org/wiki/File:Kungstorget_8_Lysekil_-_bw.jpg) |
+| `glass-facade.jpg` | Architecture | fotokoci | CC0 1.0 | [source](https://commons.wikimedia.org/wiki/File:Architecture_(14376757178).jpg) |

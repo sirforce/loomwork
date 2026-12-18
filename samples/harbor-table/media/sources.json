@@ -41,7 +41,7 @@
     { "file": "grilled-toasts.jpg", "openverse_id": "ee98fdef-54fe-4cbc-be13-c9e656434922", "alt": "Grilled bread piled with a bright topping, served on long white plates" },
     { "file": "lobster-tail-dinner.jpg", "openverse_id": "326ab998-6e8a-4644-bb07-47a876a04169", "alt": "A lobster tail with green beans and mashed potatoes on a plate" },
     { "file": "sorbet-glass.jpg", "openverse_id": "28d219e4-86a8-4f3c-84a3-2bd1168d2ce5", "alt": "A scoop of pink sorbet in a stemmed glass on a wooden bar" },
-    { "file": "crab-cakes-benedict.jpg", "openverse_id": "1d4bbb62-9a04-48eb-b47d-87bd3a3b3560", "alt": "Crab cakes benedict with hollandaise, roast potatoes and an orange slice" },
+    { "file": "crab-cakes-benedict.jpg", "url": "https://upload.wikimedia.org/wikipedia/commons/0/08/Crab_Cakes_%28Pier_Market%29_July_2022.jpg", "source_url": "https://commons.wikimedia.org/wiki/File:Crab_Cakes_(Pier_Market)_July_2022.jpg", "creator": "Benoît Prieur", "license": "cc0", "title": "Crab cakes (Pier Market), July 2022", "provider": "wikimedia", "alt": "Two golden crab cakes with a dish of remoulade", "crop": "3:4", "crop_position": "centre" },
     { "file": "skillet-hash.jpg", "openverse_id": "79173264-7f40-4c07-a62d-e35f689c17ae", "alt": "A skillet of crisp breakfast hash topped with greens and egg" },
     { "file": "harvest-turnips.jpg", "openverse_id": "84ede9c5-4371-4fdb-b739-baa55293ac21", "alt": "A heap of freshly harvested turnips" }
   ]

@@ -154,7 +154,8 @@ export interface ImportReport {
   warnings: string[];
 }
 
-export type ImportMode = 'merge' | 'skip_existing' | 'replace';
+/** `update_media` refreshes existing media (matched by file name) and their references only; see update-media.service.ts. */
+export type ImportMode = 'merge' | 'skip_existing' | 'replace' | 'update_media';
 
 /** Fields in a page type / collection schema that hold collection item ids. */
 export function collectionReferenceFields(schema: unknown): string[] {

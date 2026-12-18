@@ -112,6 +112,19 @@ describe('Transfer routes (spec 050)', () => {
     expect(importPackage).toHaveBeenCalledWith('org-1', big, { mode: 'skip_existing', dryRun: true });
   });
 
+  it('imports with update_media (refresh existing media only), which restores do not take', async () => {
+    asKey('WRITE');
+    const pkg = { format: 'loomwork-package', version: 1, media: [] };
+    await request(app.server).post('/v2/admin/import/').set('Authorization', `Bearer ${write}`).send({ package: pkg, mode: 'update_media' }).expect(200);
+    expect(importPackage).toHaveBeenCalledWith('org-1', pkg, { mode: 'update_media', dryRun: undefined });
+    await request(app.server).post('/v2/admin/backups/b1/restore/').set('Authorization', `Bearer ${write}`).send({ mode: 'update_media' }).expect(422);
+    const replaceText = [{ from: 'Old alt text', to: 'New alt text' }];
+    await request(app.server).post('/v2/admin/import/').set('Authorization', `Bearer ${write}`).send({ package: pkg, mode: 'update_media', replace_text: replaceText }).expect(200);
+    expect(importPackage).toHaveBeenLastCalledWith('org-1', pkg, { mode: 'update_media', dryRun: undefined, replaceText });
+    await request(app.server).post('/v2/admin/import/').set('Authorization', `Bearer ${write}`).send({ package: pkg, mode: 'merge', replace_text: replaceText }).expect(422);
+    await request(app.server).post('/v2/admin/import/').set('Authorization', `Bearer ${write}`).send({ package: pkg, mode: 'update_media', replace_text: [{ from: 'short', to: 'x' }] }).expect(422);
+  });
+
   it('rejects an unknown import mode', async () => {
     asKey('WRITE');
     await request(app.server)

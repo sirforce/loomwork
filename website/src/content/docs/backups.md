@@ -76,6 +76,9 @@ curl -X POST "$LOOMWORK_API_URL/v2/admin/import/" \
 | `merge` (default) | Creates what's missing and updates what exists, matched by natural key (slugs and keys; collection items from another environment by their `slug` field) |
 | `skip_existing` | Creates what's missing and leaves existing items alone |
 | `replace` | Deletes the environment's content of every kind in the package, then creates. Use it to restore |
+| `update_media` | Updates only media that already exist, matched by file name: a changed file is uploaded under a new URL and every reference to the old one (all versions of pages, posts and collection items, author photos, site settings) is rewritten in place; credits are updated. Nothing is created or deleted and no versions are added |
+
+`update_media` also takes `replace_text`, a list of `{ "from": "…", "to": "…" }` replacements (each `from` at least 8 characters) applied the same way, for alt text and captions that described the old file. Sites are told to revalidate through the content webhooks. Old files stay in storage, since orders, backups and caches may still point at them. Restores don't take this mode.
 
 `dry_run: true` returns the same report without writing anything:
 

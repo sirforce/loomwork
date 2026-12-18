@@ -79,6 +79,7 @@
     "tooling:test": "pnpm --filter create-loomwork-site --filter @loomwork/cli test",
     "showcase:provision": "pnpm --filter admin showcase:provision",
     "showcase:reset": "pnpm --filter admin showcase:reset",
+    "showcase:update-media": "pnpm --filter admin showcase:update-media",
     "showcase:local": "node scripts/showcase/local.mjs",
     "showcase:lighthouse": "node scripts/showcase/lighthouse.mjs"
   },

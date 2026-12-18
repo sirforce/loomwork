@@ -10,7 +10,7 @@
     "headline": "A trail app that works with one bar of signal",
     "summary": "Kestrel Outfitters sells hiking and camping gear from six shops. Its app was a catalogue nobody opened on the trail. We redesigned it around offline maps, shared pack lists and conditions reports, and refreshed the identity to match.",
     "cover_image": "media:ridge-above-clouds.jpg",
-    "cover_image_alt": "A mountain ridge cutting through a sea of clouds",
+    "cover_image_alt": "Mountain peaks rising out of a sea of clouds",
     "services": [
       "@services/product-design",
       "@services/visual-identity",

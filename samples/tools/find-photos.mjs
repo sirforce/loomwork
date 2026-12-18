@@ -11,17 +11,25 @@
  */
 import fs from 'node:fs';
 import { loadSharp } from './lib/media.mjs';
+import { EXCLUDED_OPENVERSE_SOURCES } from './lib/photo-sources.mjs';
 
 export const OPENVERSE = 'https://api.openverse.org/v1/images/';
 export const USER_AGENT = 'loomwork-samples/1.0 (sample content builder)';
 
-export async function search(q, { n = 20, page = 1 } = {}) {
+/** The Openverse search URL: CC0 and public domain only, never from excluded sources (lib/photo-sources.mjs). */
+export function searchUrl(q, { n = 20, page = 1 } = {}) {
   const url = new URL(OPENVERSE);
   url.searchParams.set('q', q);
   url.searchParams.set('license', 'cc0,pdm');
   url.searchParams.set('page_size', String(n));
   url.searchParams.set('page', String(page));
   url.searchParams.set('mature', 'false');
+  url.searchParams.set('excluded_source', EXCLUDED_OPENVERSE_SOURCES.join(','));
+  return url.toString();
+}
+
+export async function search(q, { n = 20, page = 1 } = {}) {
+  const url = searchUrl(q, { n, page });
   const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT } });
   if (!res.ok) throw new Error(`Openverse search failed: HTTP ${res.status} ${await res.text()}`);
   return (await res.json()).results;

@@ -1,13 +1,15 @@
 /**
  * Set-specific graphics for Ember & Oak Coffee: a roast-level chart, a chart of
  * the green coffee prices we paid in 2025, a simple map of the three cafés and a
- * product shot (a labelled bag) for every coffee in content/items/products.json.
+ * product shot (a labelled bag) for every coffee in content/items/products.json,
+ * and an illustration of French presses steeping (ember-and-oak/french-presses.mjs).
  * Called by generate-graphics.mjs.
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { frenchPressesSvg } from './ember-and-oak/french-presses.mjs';
 
-export default async ({ brand, mediaDir, png, helpers }) => {
+export default async ({ brand, mediaDir, png, jpg, helpers }) => {
   const { esc, wrap, markSvg, FONTS } = helpers;
   const { primary, accent, background, ink } = brand.colors;
   const serif = FONTS.serif;
@@ -144,6 +146,8 @@ export default async ({ brand, mediaDir, png, helpers }) => {
   const KIND = { 'single-origin': 'Single origin', blend: 'House blend', limited: 'Limited release', decaf: 'Decaf' };
   for (const [n, item] of products.entries()) {
     const f = item.fields;
+    // Coffees only: brewing equipment in the shop has photos, not bags
+    if (!f.kind || !f.roast_level) continue;
     const label = LABEL[item.id] ?? primary;
     const bag = BAG[item.id] ?? '#C9A57C';
     const darkBag = ['#1F1B19', '#2B211C'].includes(bag);
@@ -200,4 +204,7 @@ export default async ({ brand, mediaDir, png, helpers }) => {
     await png(svg, `bag-${item.id}.png`, `A ${f.bag_grams} g bag of Ember & Oak ${f.name.replace(/ \(limited\)$/, '')} with a ${f.roast_level} roast label and tasting notes of ${(f.tasting_notes ?? []).join(', ')}`, 'product');
     void n;
   }
+
+  // --- French presses (the brew guide's hero and the shop category) ------------------------
+  await jpg(frenchPressesSvg(), 'french-press-row.jpg', 'Illustration of three French presses steeping on a wooden café counter', 'illustration');
 };

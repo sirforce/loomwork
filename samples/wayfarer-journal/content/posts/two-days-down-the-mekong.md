@@ -52,7 +52,7 @@ The second day is quieter. Half the card school is asleep. The hills close in, s
 
 Around mid-afternoon, the boat passes the mouth of the Nam Ou, and not long afterwards the caves at Pak Ou appear in the cliff on the far side, their entrances crowded with small Buddha statues left by pilgrims over centuries. Then the river widens, the first roofs of Luang Prabang appear through the palms, and after two days of near silence the engine cuts out and the boat bumps gently against the bank.
 
-![A whitewashed stupa in a temple courtyard in Luang Prabang](media:luang-prabang-stupa.jpg "Luang Prabang is a town of temples, many of them a short walk from where the boat lands.")
+![Whitewashed stupas in a temple courtyard in Luang Prabang](media:luang-prabang-stupa.jpg "Luang Prabang is a town of temples, many of them a short walk from where the boat lands.")
 
 ## Luang Prabang, at river speed
 

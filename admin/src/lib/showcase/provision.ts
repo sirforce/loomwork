@@ -9,6 +9,7 @@
  * Secrets (read keys, webhook and preview secrets) are returned in `services`
  * for the caller to write to a gitignored file; they are never logged.
  */
+import { textChanges, type TextChange } from './text-changes';
 
 export interface ShowcaseTenant {
   slug: string;
@@ -103,7 +104,11 @@ export interface ProvisionDeps {
   /** CMS API calls with the environment's write key */
   cms: {
     hasContent(environmentId: string): Promise<boolean>;
-    importPackage(environmentId: string, pkg: unknown, opts: { mode: 'merge' | 'replace'; dryRun: boolean }): Promise<ImportReport>;
+    importPackage(
+      environmentId: string,
+      pkg: unknown,
+      opts: { mode: 'merge' | 'replace' | 'update_media'; dryRun: boolean; replaceText?: TextChange[] }
+    ): Promise<ImportReport>;
     getSite(environmentId: string): Promise<Record<string, unknown>>;
     putSite(environmentId: string, site: Record<string, unknown>): Promise<void>;
     listWebhooks(environmentId: string): Promise<Array<{ id: string; url: string }>>;
@@ -331,6 +336,67 @@ export async function runShowcaseReset(
     out.push({ slug: t.slug, service: t.service, status: 'provisioned', imported: true });
   }
   return out;
+}
+
+/**
+ * pnpm showcase:update-media [set] [--only <file>,...] [--dry-run]: refresh the demo sites' media from the sample
+ * packages without touching their content (import mode update_media). Media are matched by file name; changed files
+ * are uploaded and every reference moves to the new URL in place; content, form entries, keys and settings stay.
+ */
+export async function runShowcaseUpdateMedia(
+  manifest: ShowcaseManifest,
+  deps: Pick<ProvisionDeps, 'log' | 'findTenant' | 'loadPackage' | 'cms'>,
+  options: {
+    set?: string;
+    only?: string[];
+    dryRun?: boolean;
+    /** The set's package as built before the change (e.g. from the last deployed commit): text that changed
+     * between it and the current package (alt text, captions) is replaced in place too. */
+    loadPrevious?: (set: string) => Promise<unknown | null>;
+  } = {}
+): Promise<TenantOutcome[]> {
+  const { set, only, dryRun = false, loadPrevious } = options;
+  const tenants = manifest.tenants.filter((t) => t.demo && (!set || t.set === set || t.slug === set));
+  if (set && tenants.length === 0) throw new Error(`No demo tenant uses the sample set "${set}"`);
+  const out: TenantOutcome[] = [];
+  for (const t of tenants) {
+    const tenant = await deps.findTenant(t.slug);
+    const pkg = tenant ? ((await deps.loadPackage(t.set)) as { media?: Array<{ filename: string }> } | null) : null;
+    if (!tenant || !pkg) {
+      const note = !tenant ? `${t.name}: not provisioned yet (run pnpm showcase:provision)` : `${t.name}: no sample package samples/dist/${t.set}.loomwork.json`;
+      deps.log(note);
+      out.push({ slug: t.slug, service: t.service, status: 'skipped', note });
+      continue;
+    }
+    const media = (pkg.media ?? []).filter((m) => !only?.length || only.includes(m.filename));
+    if (only?.length && set) {
+      const missing = only.filter((f) => !media.some((m) => m.filename === f));
+      if (missing.length) throw new Error(`${t.name}: not in the package: ${missing.join(', ')}`);
+    }
+    // Only the media travel: the mode ignores every other kind anyway
+    const slim = { ...pkg, page_types: [], collections: [], authors: [], categories: [], tags: [], pages: [], posts: [], collection_items: [], redirects: [], forms: [], site: undefined, media };
+    const previous = loadPrevious ? await loadPrevious(t.set) : null;
+    if (loadPrevious && !previous) deps.log(`${t.name}: no previous package; text is left as it is`);
+    const replaceText = previous ? textChanges(previous, pkg) : [];
+    for (const c of replaceText) deps.log(`  text: "${shortText(c.from)}" -> "${shortText(c.to)}"`);
+    const opts = { mode: 'update_media' as const, ...(replaceText.length && { replaceText }) };
+    const prod = production(tenant);
+    const dry = await deps.cms.importPackage(prod.id, slim, { ...opts, dryRun: true });
+    const report = dryRun ? dry : await deps.cms.importPackage(prod.id, slim, { ...opts, dryRun: false });
+    deps.log(`${t.name}: ${dryRun ? 'dry run, would update' : 'updated'} ${summarizeMedia(report)}`);
+    for (const w of report.warnings ?? []) deps.log(`  warning: ${w}`);
+    out.push({ slug: t.slug, service: t.service, status: 'provisioned' });
+  }
+  return out;
+}
+
+const shortText = (s: string) => (s.length > 70 ? `${s.slice(0, 67)}...` : s).replace(/\n/g, ' ');
+
+function summarizeMedia(report: ImportReport): string {
+  const u = (report.updated ?? {}) as Record<string, number>;
+  const media = u.media ?? 0;
+  const skipped = ((report as { skipped?: Record<string, number> }).skipped ?? {}).media ?? 0;
+  return `${media} media (${skipped} unchanged); references in ${u.pages ?? 0} pages, ${u.posts ?? 0} posts, ${u.collection_items ?? 0} items, ${u.authors ?? 0} authors`;
 }
 
 function summarize(report: ImportReport): string {

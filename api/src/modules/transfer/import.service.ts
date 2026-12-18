@@ -11,6 +11,7 @@ import { validateDefinition, type FormDefinition } from '@loomwork/forms';
 import { parseSettings } from '../forms/settings.js';
 import { stableJson } from '../forms/definition.js';
 import { remapFieldReferences } from './remap-references.js';
+import { updateMediaFromPackage } from './update-media.service.js';
 import {
   PACKAGE_FORMAT,
   PACKAGE_VERSION,
@@ -27,6 +28,8 @@ import {
 export interface ImportOptions {
   mode?: ImportMode | undefined;
   dryRun?: boolean | undefined;
+  /** update_media only: text replacements applied in place to all content (see update-media.service.ts) */
+  replaceText?: Array<{ from: string; to: string }> | undefined;
 }
 
 type Tx = Prisma.TransactionClient;
@@ -124,6 +127,7 @@ export async function importPackage(
   validatePackage(input);
   const mode: ImportMode = options.mode ?? 'merge';
   const dryRun = options.dryRun === true;
+  if (mode === 'update_media') return updateMediaFromPackage(organizationId, { ...input, media: input.media ?? [] }, dryRun, options.replaceText ?? []);
   const report: ImportReport = {
     dry_run: dryRun,
     mode,

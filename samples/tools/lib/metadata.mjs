@@ -54,10 +54,10 @@ export const WEBSITE_MEDIA_LICENSE = 'agpl-3.0';
 
 const PROVIDERS = {
   flickr: 'Flickr',
+  loc: 'Library of Congress',
   rawpixel: 'rawpixel',
   stocksnap: 'StockSnap',
   wikimedia: 'Wikimedia Commons',
-  wordpress: 'WordPress Photo Directory',
 };
 
 /** File extensions this step writes metadata into. SVG, GIF and ZIP are left as they are. */

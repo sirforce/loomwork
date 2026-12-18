@@ -25,7 +25,7 @@
       ],
       "price_range": "$$",
       "image": "media:cafe-wood.jpg",
-      "image_alt": "The Foundry Street café room with wooden chairs and brick walls",
+      "image_alt": "The Foundry Street café room with a long wooden table and a brick wall",
       "gallery": [
         "media:roaster-cooling-tray.jpg",
         "media:latte-pour.jpg"
@@ -44,7 +44,7 @@
       "title": "Foundry Street Roastery Café, Cedar Falls",
       "description": "Our flagship café and roastery at 418 Foundry Street, Cedar Falls. Open daily from 06:30 on weekdays, with free cupping on Saturdays.",
       "og_image": "media:cafe-wood.jpg",
-      "og_image_alt": "The Foundry Street café room with wooden chairs and brick walls",
+      "og_image_alt": "The Foundry Street café room with a long wooden table and a brick wall",
       "twitter_card": "summary_large_image",
       "focus_keyword": "coffee roastery cafe cedar falls",
       "schema_type": "CafeOrCoffeeShop",

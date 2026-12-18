@@ -48,7 +48,13 @@ const importOptions = z.object({
   mode: z.enum(['merge', 'skip_existing', 'replace']).optional(),
   dry_run: z.boolean().optional(),
 });
-const importBody = importOptions.extend({ package: z.record(z.unknown()) });
+/** Imports also take `update_media` (refresh existing media files and their references only); restores don't. */
+const importBody = importOptions.extend({
+  mode: z.enum(['merge', 'skip_existing', 'replace', 'update_media']).optional(),
+  /** update_media only: replace text in place in all content (alt text and captions of replaced media) */
+  replace_text: z.array(z.object({ from: z.string().min(8).max(2000), to: z.string().max(2000) })).max(500).optional(),
+  package: z.record(z.unknown()),
+}).refine((b) => !b.replace_text || b.mode === 'update_media', { message: 'replace_text needs mode update_media', path: ['replace_text'] });
 const backupBody = z.object({ label: z.string().max(200).optional(), include_media: z.boolean().optional() });
 
 function parse<T>(schema: z.ZodType<T>, body: unknown): T {
@@ -78,6 +84,7 @@ export async function transferRoutes(fastify: FastifyInstance): Promise<void> {
       const report = await importPackage(request.user!.organizationId, body.package as unknown as LoomworkPackage, {
         mode: body.mode,
         dryRun: body.dry_run,
+        ...(body.replace_text && { replaceText: body.replace_text }),
       });
       request.auditContext = { metadata: { ...reportCounts(report), fields: ['package'] } };
       return { data: report };
