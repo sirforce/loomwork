@@ -5,6 +5,7 @@ import {
   useContext,
   useState,
   useEffect,
+  useMemo,
   useCallback,
   type ReactNode,
 } from 'react';
@@ -110,22 +111,28 @@ export function TenantProvider({
     setLoading(false);
   }, [fetchActiveSession, fetchTenants, fetchEnvironments, currentTenant]);
 
-  // Follow the layout: it owns the active tenant and environment (the header's pickers change them). These used
-  // to be copied once only, so after a switch pages kept the previous environment's name and id; the Backups
-  // page listed, and would have restored, another environment's nightly backups.
+  // The layout owns the active tenant and environment (the header's pickers change them). What it passes is what
+  // pages see, in the same render: these used to be copied once only, and then with one render's delay, so after a
+  // switch pages kept the previous environment (the Backups page listed, and would have restored, its nightly
+  // backups) or started loading its data. Keyed by value, because the layout builds a new object each render.
   const tenantKey = initialTenant ? `${initialTenant.id}:${initialTenant.name}:${initialTenant.slug}` : null;
-  useEffect(() => {
-    if (initialTenant) setCurrentTenant(initialTenant);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by value: the layout builds a new object each render
-  }, [tenantKey]);
-
   const environmentKey = initialEnvironment
     ? `${initialEnvironment.id}:${initialEnvironment.name}:${initialEnvironment.type}:${initialEnvironment.color ?? ''}`
     : null;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const fromLayoutTenant = useMemo(() => initialTenant, [tenantKey]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const fromLayoutEnvironment = useMemo(() => initialEnvironment, [environmentKey]);
+  const activeTenant = fromLayoutTenant ?? currentTenant;
+  const activeEnvironment = fromLayoutEnvironment ?? currentEnvironment;
+
+  // Keep the state in step too, for the provider's own reads (the environment list of the tenant)
   useEffect(() => {
-    if (initialEnvironment) setCurrentEnvironment(initialEnvironment);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by value: the layout builds a new object each render
-  }, [environmentKey]);
+    if (fromLayoutTenant) setCurrentTenant(fromLayoutTenant);
+  }, [fromLayoutTenant]);
+  useEffect(() => {
+    if (fromLayoutEnvironment) setCurrentEnvironment(fromLayoutEnvironment);
+  }, [fromLayoutEnvironment]);
 
   useEffect(() => {
     async function initialize() {
@@ -191,8 +198,8 @@ export function TenantProvider({
   return (
     <TenantContext.Provider
       value={{
-        currentTenant,
-        currentEnvironment,
+        currentTenant: activeTenant,
+        currentEnvironment: activeEnvironment,
         tenants,
         environments,
         loading,

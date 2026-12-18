@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { CalendarClock, Loader2, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -37,11 +37,18 @@ export function NightlyBackups({ tenantId, environmentId, envName }: { tenantId:
   const [preview, setPreview] = useState<ImportReport | null>(null);
   const [restored, setRestored] = useState<string | null>(null);
 
+  // Only the newest request may fill the list: after a switch an older answer (another environment's backups)
+  // can arrive last, and Restore acts on what the list shows
+  const latest = useRef(0);
   const refresh = useCallback(async () => {
+    const request = ++latest.current;
     try {
-      setList(await listNightlyBackups(tenantId, environmentId));
+      const next = await listNightlyBackups(tenantId, environmentId);
+      if (request !== latest.current) return;
+      setList(next);
       setError(null);
     } catch (e) {
+      if (request !== latest.current) return;
       setError(e instanceof Error ? e.message : 'Failed to load nightly backups');
     }
   }, [tenantId, environmentId]);

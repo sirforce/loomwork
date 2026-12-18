@@ -52,4 +52,23 @@ describe('NightlyBackups (spec 058 §5)', () => {
     expect(JSON.parse((fetchMock.mock.calls[2]![1] as RequestInit).body as string)).toEqual({ dryRun: false });
     expect(await screen.findByText(/Restored the nightly backup of 2026-12-16/)).toBeTruthy();
   });
+
+  it("after the environment changes, an older answer arriving last does not replace the new environment's list", async () => {
+    // The first request (for the previous environment) answers only after the second one has
+    let answerOld: (r: Response) => void = () => {};
+    fetchMock
+      .mockImplementationOnce(() => new Promise<Response>((resolve) => { answerOld = resolve; }))
+      .mockResolvedValueOnce(json({ configured: true, data: [{ key: 'acme/development/2026-12-18.loomwork.json.gz', date: '2026-12-18', size: 248 }] }));
+
+    const view = render(<NightlyBackups tenantId="t-1" environmentId="prod" envName="Production" />);
+    view.rerender(<NightlyBackups tenantId="t-1" environmentId="dev" envName="Development" />);
+    expect(await screen.findByText(/248 B/)).toBeTruthy();
+
+    answerOld(json({ configured: true, data: [{ key: 'acme/production/2026-12-18.loomwork.json.gz', date: '2026-12-18', size: 4300000 }] }));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.getByText(/248 B/)).toBeTruthy();
+    expect(screen.queryByText(/4\.1 MB/)).toBeNull();
+    expect(String(fetchMock.mock.calls[1]![0])).toContain('/environments/dev/');
+  });
 });
+

@@ -43,4 +43,29 @@ describe('TenantProvider follows the layout', () => {
     );
     await waitFor(() => expect(screen.getByTestId('where').textContent).toBe('Harbor Table / Production / prod2'));
   });
+
+  it('never shows the previous environment for even one render after a switch', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 404 })));
+    const seen: string[] = [];
+    function Record() {
+      const { currentEnvironment } = useTenant();
+      seen.push(currentEnvironment?.id ?? '-');
+      return null;
+    }
+    const view = render(
+      <TenantProvider initialTenant={tenant('t1', 'Ember & Oak')} initialEnvironment={env('prod', 'Production')}>
+        <Record />
+      </TenantProvider>
+    );
+    seen.length = 0;
+    // The layout remounts the page for the new environment: its first render must already be in it,
+    // or the page starts loading the previous environment's data (and that answer can arrive last)
+    view.rerender(
+      <TenantProvider initialTenant={tenant('t1', 'Ember & Oak')} initialEnvironment={env('dev', 'Development')}>
+        <Record key="remounted" />
+      </TenantProvider>
+    );
+    await waitFor(() => expect(seen.length).toBeGreaterThan(0));
+    expect(seen.every((id) => id === 'dev')).toBe(true);
+  });
 });
