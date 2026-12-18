@@ -89,6 +89,7 @@ When implementing specifications:
 
 
 #### Launch follow-ups
+- Admin: pages that read the active tenant and environment from the tenant context follow a switch. The context copied them once, so after switching environment the Backups page still named the previous one ("Import into Production" while in Development), and its Nightly backups card listed, and would have restored, the previous environment's backups. Commerce, banners and other screens that key reloads on the environment id were affected the same way.
 - Editing published content (pages, posts, collection items):
   - The editors say "Unpublished changes" for as long as a draft is waiting, also after a reload, and have a **Publish changes** button. Before, the notice was lost on reload and a published page or post with a draft had no way to publish it.
   - The collection item editor has a status, **Publish**, **Publish changes** and **Unpublish**. Since autosave began writing drafts it had none, so edits to items (products, menu items, FAQs) could not go live from the Admin UI. It and the collection list now read drafts too.

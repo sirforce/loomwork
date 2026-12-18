@@ -110,18 +110,22 @@ export function TenantProvider({
     setLoading(false);
   }, [fetchActiveSession, fetchTenants, fetchEnvironments, currentTenant]);
 
-  // Sync with props when they change (from parent layout)
+  // Follow the layout: it owns the active tenant and environment (the header's pickers change them). These used
+  // to be copied once only, so after a switch pages kept the previous environment's name and id; the Backups
+  // page listed, and would have restored, another environment's nightly backups.
+  const tenantKey = initialTenant ? `${initialTenant.id}:${initialTenant.name}:${initialTenant.slug}` : null;
   useEffect(() => {
-    if (initialTenant && !currentTenant) {
-      setCurrentTenant(initialTenant);
-    }
-  }, [initialTenant, currentTenant]);
+    if (initialTenant) setCurrentTenant(initialTenant);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by value: the layout builds a new object each render
+  }, [tenantKey]);
 
+  const environmentKey = initialEnvironment
+    ? `${initialEnvironment.id}:${initialEnvironment.name}:${initialEnvironment.type}:${initialEnvironment.color ?? ''}`
+    : null;
   useEffect(() => {
-    if (initialEnvironment && !currentEnvironment) {
-      setCurrentEnvironment(initialEnvironment);
-    }
-  }, [initialEnvironment, currentEnvironment]);
+    if (initialEnvironment) setCurrentEnvironment(initialEnvironment);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by value: the layout builds a new object each render
+  }, [environmentKey]);
 
   useEffect(() => {
     async function initialize() {
