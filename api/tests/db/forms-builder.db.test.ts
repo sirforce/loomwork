@@ -412,14 +412,14 @@ describe('Form builder (database)', () => {
         expect((await from({ 'x-loomwork-visitor-ip': '198.51.100.9' }, `?auth_token=junk${i}`)).status).toBe(202);
       }
       expect((await from({ 'x-loomwork-visitor-ip': '198.51.100.9' }, '?auth_token=junk-last')).status).toBe(429);
-      // X-Forwarded-For remains a fallback for older site servers
-      expect((await from({ 'x-forwarded-for': '2001:db8::1' })).status).toBe(202);
+      // The dedicated header also carries IPv6
+      expect((await from({ 'x-loomwork-visitor-ip': '2001:db8::1' })).status).toBe(202);
     });
 
     it('passes the forwarded visitor IP to Turnstile', async () => {
       await publishedForm();
       vi.stubEnv('TURNSTILE_SECRET_KEY', 'secret');
-      await request(app.server).post(`/v2/forms/inquiry/submissions/?auth_token=${read}`).set('x-forwarded-for', '203.0.113.50').send({ answers, turnstile_token: 'good' });
+      await request(app.server).post(`/v2/forms/inquiry/submissions/?auth_token=${read}`).set('x-loomwork-visitor-ip', '203.0.113.50').send({ answers, turnstile_token: 'good' });
       const call = calls.find((c) => c.url.includes('turnstile'))!;
       expect((call.init!.body as URLSearchParams).get('remoteip')).toBe('203.0.113.50');
     });

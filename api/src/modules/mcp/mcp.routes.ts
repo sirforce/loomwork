@@ -8,9 +8,10 @@ const INTERNAL_BASE = 'http://loomwork.internal';
 
 /**
  * A fetch that answers from this Fastify app with inject(), so the MCP tools go through the same routes,
- * validation and auth as any other API client, without a network hop.
+ * validation and auth as any other API client, without a network hop. `remoteAddress` is the outer caller's
+ * address: the inner requests then count against that caller's rate limit, not one bucket shared by everybody.
  */
-export function injectFetch(app: FastifyInstance): typeof fetch {
+export function injectFetch(app: FastifyInstance, remoteAddress?: string): typeof fetch {
   return (async (input: string | URL | Request, init?: RequestInit) => {
     const req = new Request(input, init);
     const url = new URL(req.url);
@@ -19,6 +20,7 @@ export function injectFetch(app: FastifyInstance): typeof fetch {
       method: req.method as 'GET',
       url: url.pathname + url.search,
       headers: Object.fromEntries(req.headers),
+      ...(remoteAddress && { remoteAddress }),
       ...(body && { payload: body }),
     });
     const headers = new Headers();
@@ -43,8 +45,6 @@ export interface McpRoutesOptions {
 export async function mcpRoutes(fastify: FastifyInstance, opts: McpRoutesOptions = {}): Promise<void> {
   const enabled = opts.enabled ?? process.env.MCP_ENABLED === 'true';
   if (!enabled) return;
-  const fetchImpl = injectFetch(fastify);
-
   const handler = async (request: FastifyRequest, reply: FastifyReply) => {
     const queryToken = (request.query as Record<string, unknown> | undefined)?.auth_token;
     const token = extractToken(request.headers.authorization, typeof queryToken === 'string' ? queryToken : undefined)!;
@@ -57,7 +57,7 @@ export async function mcpRoutes(fastify: FastifyInstance, opts: McpRoutesOptions
         apiUrl: INTERNAL_BASE,
         readToken: token,
         writeToken: write ? token : undefined,
-        fetch: fetchImpl,
+        fetch: injectFetch(fastify, request.ip),
         audit: (event) => request.log.info({ audit: event, organization: request.organization?.id }, 'mcp write'),
       },
       request.body

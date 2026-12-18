@@ -29,6 +29,9 @@ Loomwork is pre-1.0. Security fixes go into the latest release only.
 | `ADMIN_SIGNUP` | Admin | `invite` | `invite` or `open`. Invite mode requires a valid invite for new accounts. |
 | `METRICS_TOKEN` | API | unset | When set, `/metrics` needs Bearer auth. Production with no token: 404. |
 | `OUTBOUND_ALLOWED_HOSTS` | API | empty | Exempt hosts / suffixes / CIDRs from the private-address refusal on outbound HTTP. |
+| `WEBHOOK_ALLOWED_HOSTS` | API | empty | When set, the only hosts webhooks may call (host names and `.suffix` patterns). Webhook URLs must be https in production. |
+| `VISITOR_IP_TRUSTED_PROXIES` | API | empty | Callers allowed to send `X-Loomwork-Visitor-IP`: addresses, CIDRs or `private`. Empty means any caller with a key. |
+| `RATE_LIMIT_STORE` | API | `redis` in production | `redis` shares rate-limit counts between API replicas; `memory` keeps them per process. |
 | `X-Loomwork-Visitor-IP` | Site → API | (header) | Sites send one visitor IP on form and commerce calls. Derive it from the connection remote address or the right-most `X-Forwarded-For` after `LOOMWORK_TRUSTED_PROXY_HOPS` (default `1`). Honour `CF-Connecting-IP` only when `LOOMWORK_TRUST_CF_CONNECTING_IP=true` (default off). |
 | Rich-text sanitization | Starters, website | on | CMS HTML is sanitized at render time; `javascript:` and unsafe schemes are blocked in links. |
 | Security headers | Starters, website | on | At least `nosniff`, Referrer-Policy, Permissions-Policy, HSTS in production, and a CSP with `base-uri 'self'`, `object-src 'none'`, `form-action 'self'`, `frame-ancestors 'self'`. |

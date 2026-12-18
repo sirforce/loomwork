@@ -1,6 +1,7 @@
 import { prisma } from '../../shared/database/client.js';
 import { ApiError } from '../../shared/errors/api-error.js';
 import { assertOutboundUrlAllowed, OutboundRequestError } from '../../shared/net/index.js';
+import { checkWebhookDestination } from '../../shared/net/webhook-policy.js';
 import {
   type WebhookEventString,
   type WebhookListItem,
@@ -115,14 +116,19 @@ export class WebhooksService {
     return formatWebhookDetail(webhook);
   }
 
-  /** Refuse a URL that the outbound guard would block (scheme, and in production the resolved addresses). */
+  /** Refuse a URL webhooks may not call (https and the host list, see webhook-policy.ts) or the outbound guard would block. */
   private async assertUrl(url: string): Promise<void> {
     try {
+      checkWebhookDestination(url);
       await assertOutboundUrlAllowed(url);
     } catch (err) {
       if (err instanceof OutboundRequestError) {
         throw ApiError.badRequest(
-          err.code === 'INVALID_URL' ? 'Invalid webhook URL: only http and https are allowed' : 'Destination not allowed'
+          err.code !== 'INVALID_URL'
+            ? 'Destination not allowed'
+            : err.message === 'Webhook URLs must use https'
+              ? 'Invalid webhook URL: https is required'
+              : 'Invalid webhook URL: only http and https are allowed'
         );
       }
       throw err;

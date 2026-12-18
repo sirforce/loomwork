@@ -259,7 +259,7 @@ describe('Commerce (database)', () => {
     await enable('stripe', { secret_key: STRIPE_KEY, webhook_secret: STRIPE_WHSEC });
     onFetch(/api\.stripe\.com\/v1\/checkout\/sessions$/, { body: { id: 'cs_test_1', url: 'https://checkout.stripe.com/c/pay/cs_test_1' } });
 
-    const res = await pub('POST', 'checkout/', checkoutBody('stripe'), { 'x-forwarded-for': '203.0.113.9' });
+    const res = await pub('POST', 'checkout/', checkoutBody('stripe'), { 'x-loomwork-visitor-ip': '203.0.113.9' });
     expect(res.statusCode, res.body).toBe(201);
     const { data } = res.json();
     expect(data).toEqual({ order_id: expect.any(String), token: expect.any(String), provider: 'stripe', redirect_url: 'https://checkout.stripe.com/c/pay/cs_test_1' });
@@ -339,9 +339,9 @@ describe('Commerce (database)', () => {
   it('rate-limits checkout per forwarded visitor IP', async () => {
     await seedCatalog();
     let last = 0;
-    for (let i = 0; i < 11; i++) last = (await pub('POST', 'checkout/', checkoutBody('paypal'), { 'x-forwarded-for': '198.51.100.7' })).statusCode;
+    for (let i = 0; i < 11; i++) last = (await pub('POST', 'checkout/', checkoutBody('paypal'), { 'x-loomwork-visitor-ip': '198.51.100.7' })).statusCode;
     expect(last).toBe(429);
-    expect((await pub('POST', 'checkout/', checkoutBody('paypal'), { 'x-forwarded-for': '198.51.100.8' })).statusCode).toBe(422);
+    expect((await pub('POST', 'checkout/', checkoutBody('paypal'), { 'x-loomwork-visitor-ip': '198.51.100.8' })).statusCode).toBe(422);
   });
 
   // --- PayPal ----------------------------------------------------------------------------------------

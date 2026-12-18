@@ -155,9 +155,20 @@ describe('WebhooksService', () => {
       process.env.NODE_ENV = 'production';
       try {
         await expect(
-          service.create(orgId, { name: 'Bad', url: 'http://127.0.0.1/hook', events: ['page.published'] })
+          service.create(orgId, { name: 'Bad', url: 'https://127.0.0.1/hook', events: ['page.published'] })
         ).rejects.toThrow(/not allowed/i);
+        // Plain http is refused in production
+        await expect(
+          service.create(orgId, { name: 'Bad', url: 'http://example.com/hook', events: ['page.published'] })
+        ).rejects.toThrow(/https is required/i);
+        // WEBHOOK_ALLOWED_HOSTS is the complete list when set
+        process.env.WEBHOOK_ALLOWED_HOSTS = '.sites.example';
+        await expect(
+          service.create(orgId, { name: 'Bad', url: 'https://elsewhere.example/hook', events: ['page.published'] })
+        ).rejects.toThrow(/not allowed/i);
+        expect(prisma.webhook.create).not.toHaveBeenCalled();
       } finally {
+        delete process.env.WEBHOOK_ALLOWED_HOSTS;
         process.env.NODE_ENV = prev;
       }
     });

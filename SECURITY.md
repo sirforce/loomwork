@@ -37,3 +37,9 @@ Loomwork is pre-1.0. Security fixes go into the latest release only.
 - The API refuses webhook and media-from-URL requests to private addresses in production. Set
   `OUTBOUND_ALLOWED_HOSTS` (comma-separated host names, `.suffix` patterns or CIDR ranges) when the API must
   reach sites on a private network.
+- Webhooks must use https in production. Set `WEBHOOK_ALLOWED_HOSTS` to limit which hosts webhooks may call: a
+  write key can register a webhook, so without the list the API calls any public address a key holder names.
+- Set `VISITOR_IP_TRUSTED_PROXIES` to your site servers (or `private`) so only they can tell the API a visitor's
+  address. Unset, any caller with an API key can, and so can pick the address its requests are limited by.
+- Rate limits are counted in Redis in production. Set `TRUST_PROXY` to the number of proxies in front of the API;
+  `TRUST_PROXY=true` is refused in production.

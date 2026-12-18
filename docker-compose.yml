@@ -63,6 +63,8 @@ x-api-env: &api-env
   # webhooks reach a site running on this machine, name its host here, for example host.docker.internal
   # (comma-separated host names, .suffix patterns or CIDR ranges).
   OUTBOUND_ALLOWED_HOSTS: ${OUTBOUND_ALLOWED_HOSTS:-}
+  WEBHOOK_ALLOWED_HOSTS: ${WEBHOOK_ALLOWED_HOSTS:-}
+  VISITOR_IP_TRUSTED_PROXIES: ${VISITOR_IP_TRUSTED_PROXIES:-}
   # /metrics answers 404 in production mode unless a token is set; then it needs Authorization: Bearer <token>
   METRICS_TOKEN: ${METRICS_TOKEN:-}
   # Media storage: Azurite. The account key is Azurite's public, well-known

@@ -28,14 +28,21 @@ import { registerModules } from './modules/index.js';
 import { monitoringRoutes, metricsPlugin } from './modules/monitoring/index.js';
 import swaggerPlugin from './shared/plugins/swagger.js';
 import { mcpRoutes } from './modules/mcp/mcp.routes.js';
+import { closeRateLimitRedis, rateLimitRedis, rateStoreKind } from './shared/rate-limit/store.js';
 
 /**
- * TRUST_PROXY: "true" (trust all), a hop count ("1"), or a comma-separated list
- * of addresses/CIDRs. Needed behind a load balancer so rate limits see real client IPs.
+ * TRUST_PROXY: a hop count ("2"), a comma-separated list of addresses/CIDRs, or "true" (trust every hop). Needed
+ * behind a load balancer so rate limits and the audit log see real client IPs. "true" is refused in production:
+ * with every hop trusted, a caller chooses its own address with an `X-Forwarded-For` header.
  */
-export function trustProxySetting(value: string | undefined): boolean | number | string | undefined {
+export function trustProxySetting(value: string | undefined, nodeEnv: string | undefined = process.env.NODE_ENV): boolean | number | string | undefined {
   if (!value || value === 'false') return undefined;
-  if (value === 'true') return true;
+  if (value === 'true') {
+    if (nodeEnv === 'production') {
+      throw new Error('TRUST_PROXY=true is not allowed in production. Set the number of proxies in front of the API (for example 2) or their addresses.');
+    }
+    return true;
+  }
   if (/^\d+$/.test(value)) return parseInt(value, 10);
   return value;
 }
@@ -127,9 +134,14 @@ async function registerPlugins(
   });
 
   // Rate limiting
+  // Counted in Redis in production, so replicas share one count; if Redis is down the limiter lets requests
+  // through (the per-visitor limits on forms and commerce fall back to memory on their own).
+  const sharedLimits = rateStoreKind() === 'redis';
+  if (sharedLimits) fastify.addHook('onClose', async () => closeRateLimitRedis());
   await fastify.register(rateLimit, {
     max: config.rateLimit.max,
     timeWindow: config.rateLimit.windowMs,
+    ...(sharedLimits && { redis: rateLimitRedis(), nameSpace: 'lw:rl:', skipOnError: true }),
     // Thrown as an ApiError so the error handler answers 429 RATE_LIMITED (not 500)
     errorResponseBuilder: (_request, context) => ApiError.rateLimited(Math.ceil(context.ttl / 1000)),
   });

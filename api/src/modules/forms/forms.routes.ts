@@ -125,7 +125,7 @@ export async function formsPublicRoutes(fastify: FastifyInstance): Promise<void>
     },
     async (request, reply) => {
       checkKey(request.params.form);
-      const ticket = assertVisitorLimits(request, `form-events:${request.params.form}`, dual(EVENTS_VISITOR_LIMIT, EVENTS_SHARED_LIMIT));
+      const ticket = await assertVisitorLimits(request, `form-events:${request.params.form}`, dual(EVENTS_VISITOR_LIMIT, EVENTS_SHARED_LIMIT));
       try {
         await recordFunnelEvent(request.organization!.id, request.params.form, request.body);
       } catch (err) {
@@ -151,7 +151,7 @@ export async function formsPublicRoutes(fastify: FastifyInstance): Promise<void>
     async (request, reply) => {
       const { form } = request.params;
       checkKey(form);
-      const ticket = assertVisitorLimits(request, `forms:${form}`, dual(FORMS_VISITOR_LIMIT, FORMS_SHARED_LIMIT));
+      const ticket = await assertVisitorLimits(request, `forms:${form}`, dual(FORMS_VISITOR_LIMIT, FORMS_SHARED_LIMIT));
       try {
         const orgId = request.organization!.id;
         const ctx = { ip: clientIp(request), userAgent: clientUserAgent(request) };
@@ -202,7 +202,7 @@ export async function formsPublicRoutes(fastify: FastifyInstance): Promise<void>
     },
     async (request, reply) => {
       checkKey(request.params.form);
-      const ticket = assertVisitorLimits(request, `form-files:${request.params.form}`, dual(UPLOADS_VISITOR_LIMIT, UPLOADS_SHARED_LIMIT));
+      const ticket = await assertVisitorLimits(request, `form-files:${request.params.form}`, dual(UPLOADS_VISITOR_LIMIT, UPLOADS_SHARED_LIMIT));
       try {
         const found = await findPublishedForm(request.organization!.id, request.params.form);
         if (!found) throw ApiError.notFound('Form', request.params.form);
@@ -239,7 +239,7 @@ export async function formsPublicRoutes(fastify: FastifyInstance): Promise<void>
     },
     async (request, reply) => {
       checkKey(request.params.form);
-      const ticket = assertVisitorLimits(request, `form-drafts:${request.params.form}`, dual(DRAFTS_VISITOR_LIMIT, DRAFTS_SHARED_LIMIT));
+      const ticket = await assertVisitorLimits(request, `form-drafts:${request.params.form}`, dual(DRAFTS_VISITOR_LIMIT, DRAFTS_SHARED_LIMIT));
       try {
         const found = await findPublishedForm(request.organization!.id, request.params.form);
         if (!found) throw ApiError.notFound('Form', request.params.form);
@@ -260,7 +260,7 @@ export async function formsPublicRoutes(fastify: FastifyInstance): Promise<void>
     },
     async (request) => {
       checkKey(request.params.form);
-      assertVisitorLimits(request, `form-drafts-get:${request.params.form}`, dual(DRAFTS_VISITOR_LIMIT, DRAFTS_SHARED_LIMIT));
+      await assertVisitorLimits(request, `form-drafts-get:${request.params.form}`, dual(DRAFTS_VISITOR_LIMIT, DRAFTS_SHARED_LIMIT));
       return getDraft(request.organization!.id, request.params.form, request.params.token);
     }
   );

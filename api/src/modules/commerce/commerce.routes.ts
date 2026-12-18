@@ -111,7 +111,7 @@ export async function commercePublicRoutes(fastify: FastifyInstance): Promise<vo
       },
     },
     async (request) => {
-      const ticket = assertVisitorLimits(request, 'commerce-quote', dual(QUOTE_VISITOR_LIMIT, QUOTE_SHARED_LIMIT));
+      const ticket = await assertVisitorLimits(request, 'commerce-quote', dual(QUOTE_VISITOR_LIMIT, QUOTE_SHARED_LIMIT));
       try {
         return await quote(org(request), request.body);
       } catch (err) {
@@ -134,7 +134,7 @@ export async function commercePublicRoutes(fastify: FastifyInstance): Promise<vo
       },
     },
     async (request, reply) => {
-      const ticket = assertVisitorLimits(request, 'commerce-checkout', dual(CHECKOUT_VISITOR_LIMIT, CHECKOUT_SHARED_LIMIT));
+      const ticket = await assertVisitorLimits(request, 'commerce-checkout', dual(CHECKOUT_VISITOR_LIMIT, CHECKOUT_SHARED_LIMIT));
       try {
         const result = await checkout(org(request), request.body, { apiBase: apiBase(request), log: request.log });
         return reply.status(201).send(result);
@@ -152,7 +152,7 @@ export async function commercePublicRoutes(fastify: FastifyInstance): Promise<vo
       schema: { tags, security: publicSecurity, summary: 'Capture a PayPal order', description: 'Body `{ order_id, token }` after the PayPal buttons\' onApprove. Captures on the server and returns `{ status, test_mode }`. Safe to retry.' },
     },
     async (request) => {
-      const ticket = assertVisitorLimits(request, 'commerce-capture', dual(CHECKOUT_VISITOR_LIMIT, CHECKOUT_SHARED_LIMIT));
+      const ticket = await assertVisitorLimits(request, 'commerce-capture', dual(CHECKOUT_VISITOR_LIMIT, CHECKOUT_SHARED_LIMIT));
       try {
         return await capturePayPal(org(request), request.body, request.log);
       } catch (err) {
@@ -169,7 +169,7 @@ export async function commercePublicRoutes(fastify: FastifyInstance): Promise<vo
       schema: { tags, security: publicSecurity, summary: 'Get an order\'s status', description: 'Query `token` (from checkout). Returns `{ status: "pending"|"paid"|"failed"|"canceled"|"refunded", test_mode }` and no personal data; 404 when the id or token is wrong.' },
     },
     async (request) => {
-      assertVisitorLimits(request, 'commerce-status', dual(STATUS_VISITOR_LIMIT, STATUS_SHARED_LIMIT));
+      await assertVisitorLimits(request, 'commerce-status', dual(STATUS_VISITOR_LIMIT, STATUS_SHARED_LIMIT));
       return orderStatus(org(request), request.params.id, (request.query as { token?: string }).token);
     }
   );

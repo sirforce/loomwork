@@ -96,6 +96,9 @@ in the platform's secret store; never commit it.
 | `LEGACY_ADMIN_AUTH` | `true` enables the legacy `/v2/admin/auth` login routes and JWT acceptance | no | `false` |
 | `METRICS_TOKEN` | When set, `/metrics` requires `Authorization: Bearer <token>`. In production with no token, `/metrics` returns 404 | **yes** when used | unset (404 in production) |
 | `OUTBOUND_ALLOWED_HOSTS` | Comma-separated host names, `.suffix` patterns or CIDR ranges the API may call even when they resolve to private addresses (webhooks, media from URL). Outside production, private addresses are allowed without this | no | unset |
+| `WEBHOOK_ALLOWED_HOSTS` | Comma-separated host names and `.suffix` patterns. When set, webhooks (content webhooks and the form pipeline's webhook step) may call only these hosts. Set it when every site you serve is under hosts you know, for example `.example.com`. In production webhook URLs must also be https. |
+| `VISITOR_IP_TRUSTED_PROXIES` | Which callers may tell the API a visitor's address with `X-Loomwork-Visitor-IP`: addresses, CIDR ranges, or `private` (loopback and the private ranges). Set it to your site servers' addresses, or to `private` when they reach the API over a private network. Unset, any caller with an API key may, which lets a key holder choose the address their requests are counted and stored under. |
+| `RATE_LIMIT_STORE` | `redis` or `memory`. Defaults to `redis` in production, so API replicas share one count and a restart does not reset it; if Redis is unreachable, counting falls back to memory. |
 | `API_PORT` | Listen port | no | `3800` |
 | `API_HOST` | Listen address (`0.0.0.0`; `::` on IPv6 private networks) | no | `0.0.0.0` |
 | `NODE_ENV` | `production` in every deployment | no | `development` (images set `production`) |

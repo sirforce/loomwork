@@ -2,17 +2,20 @@
  * Visitor identity for public form and commerce endpoints.
  *
  * Sites submit server-to-server with a server-held key and send the visitor's address in
- * `X-Loomwork-Visitor-IP` (one IP). Older callers still send `X-Forwarded-For`; that remains the
- * fallback. The header is only honoured when the request carries an API key (as today).
+ * `X-Loomwork-Visitor-IP` (one IP). The header is honoured only when the request carries an API key, and, when
+ * `VISITOR_IP_TRUSTED_PROXIES` is set, only from the callers listed there (the site servers). Every other caller
+ * is its own visitor: the address is `request.ip`, which follows `TRUST_PROXY`. A caller-supplied
+ * `X-Forwarded-For` is never read here.
  *
- * Per-visitor limits keep the existing numbers. A second, larger bucket is keyed on the form (or
- * commerce action) and the API key only, so rotating the visitor IP cannot produce unlimited
- * traffic.
+ * Per-visitor limits keep the existing numbers. A second, larger bucket is keyed on the form (or commerce
+ * action) and the API key only, so rotating the visitor IP cannot produce unlimited traffic. Counts are kept in
+ * the shared rate store (Redis in production), so replicas share them.
  */
-import { isIP } from 'node:net';
+import { BlockList, isIP } from 'node:net';
 import type { FastifyRequest } from 'fastify';
 import { extractToken } from '../../shared/auth/token.js';
 import { ApiError } from '../../shared/errors/api-error.js';
+import { memoryBucketCount, rateStore, resetRateStore } from '../../shared/rate-limit/store.js';
 
 export const VISITOR_IP_HEADER = 'x-loomwork-visitor-ip';
 export const VISITOR_USER_AGENT_HEADER = 'x-loomwork-visitor-user-agent';
@@ -48,71 +51,74 @@ function singleIp(value: string | undefined): string | null {
   return candidate && isIP(candidate) ? candidate : null;
 }
 
+const PRIVATE_RANGES: Array<[string, number, 'ipv4' | 'ipv6']> = [
+  ['127.0.0.0', 8, 'ipv4'],
+  ['10.0.0.0', 8, 'ipv4'],
+  ['172.16.0.0', 12, 'ipv4'],
+  ['192.168.0.0', 16, 'ipv4'],
+  ['100.64.0.0', 10, 'ipv4'],
+  ['::1', 128, 'ipv6'],
+  ['fc00::', 7, 'ipv6'],
+];
+
 /**
- * The visitor's IP for public endpoints. Prefer `X-Loomwork-Visitor-IP` (one IP) when a key is
- * present; else the left-most valid IP in `X-Forwarded-For`; else `request.ip`.
+ * Parse `VISITOR_IP_TRUSTED_PROXIES`: comma-separated addresses, CIDR ranges, or the word `private` (loopback and
+ * the private ranges, for site servers that reach the API over a private network). Null when unset: any caller
+ * with a key may name the visitor. Entries that are not an address or range are ignored.
+ */
+export function parseTrustedProxies(raw: string | undefined): BlockList | null {
+  const entries = (raw ?? '').split(',').map((e) => e.trim()).filter(Boolean);
+  if (!entries.length) return null;
+  const list = new BlockList();
+  for (const entry of entries) {
+    if (entry.toLowerCase() === 'private') {
+      for (const [net, prefix, family] of PRIVATE_RANGES) list.addSubnet(net, prefix, family);
+      continue;
+    }
+    const [addr, bits] = entry.split('/');
+    const family = isIP(addr ?? '');
+    if (!family) continue;
+    const type = family === 6 ? 'ipv6' : 'ipv4';
+    if (bits === undefined) list.addAddress(addr!, type);
+    else if (/^\d+$/.test(bits) && Number(bits) <= (family === 6 ? 128 : 32)) list.addSubnet(addr!, Number(bits), type);
+  }
+  return list;
+}
+
+let trusted: { raw: string | undefined; list: BlockList | null } | undefined;
+
+/** May this caller name the visitor's address? */
+function callerMayNameVisitor(req: FastifyRequest): boolean {
+  const raw = process.env.VISITOR_IP_TRUSTED_PROXIES;
+  if (!trusted || trusted.raw !== raw) trusted = { raw, list: parseTrustedProxies(raw) };
+  if (!trusted.list) return true;
+  // IPv4-mapped IPv6 (::ffff:10.0.0.5) is checked as the IPv4 address it carries
+  const ip = req.ip.replace(/^::ffff:(?=\d+\.\d+\.\d+\.\d+$)/i, '');
+  const family = isIP(ip);
+  return family !== 0 && trusted.list.check(ip, family === 6 ? 'ipv6' : 'ipv4');
+}
+
+/**
+ * The visitor's IP for public endpoints: `X-Loomwork-Visitor-IP` (one IP) from a caller that has a key and may
+ * name the visitor; otherwise `request.ip`.
  */
 export function clientIp(req: FastifyRequest): string {
-  if (!authKeyMaterial(req)) return req.ip;
+  if (!authKeyMaterial(req) || !callerMayNameVisitor(req)) return req.ip;
   const dedicated = req.headers[VISITOR_IP_HEADER];
-  const fromDedicated = singleIp(Array.isArray(dedicated) ? dedicated[0] : dedicated);
-  if (fromDedicated) return fromDedicated;
-  const header = req.headers['x-forwarded-for'];
-  const value = Array.isArray(header) ? header.join(',') : header;
-  if (!value) return req.ip;
-  for (const part of value.split(',')) {
-    const candidate = singleIp(part);
-    if (candidate) return candidate;
-  }
-  return req.ip;
+  return singleIp(Array.isArray(dedicated) ? dedicated[0] : dedicated) ?? req.ip;
 }
 
 /** The visitor's browser for stored submissions (sites pass it in X-Loomwork-Visitor-User-Agent). */
 export function clientUserAgent(req: FastifyRequest): string | undefined {
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)?.trim() || undefined;
-  const forwarded = authKeyMaterial(req) ? one(req.headers[VISITOR_USER_AGENT_HEADER]) : undefined;
+  const forwarded = authKeyMaterial(req) && callerMayNameVisitor(req) ? one(req.headers[VISITOR_USER_AGENT_HEADER]) : undefined;
   return (forwarded ?? one(req.headers['user-agent']))?.slice(0, 500);
-}
-
-interface Bucket {
-  count: number;
-  resetAt: number;
-}
-
-const buckets = new Map<string, Bucket>();
-
-function touch(key: string, max: number, windowMs: number, now: number): { ok: boolean; retryAfter: number } {
-  const cur = buckets.get(key);
-  if (!cur || cur.resetAt <= now) {
-    buckets.set(key, { count: 1, resetAt: now + windowMs });
-    return { ok: true, retryAfter: 0 };
-  }
-  if (cur.count >= max) {
-    return { ok: false, retryAfter: Math.max(1, Math.ceil((cur.resetAt - now) / 1000)) };
-  }
-  cur.count += 1;
-  return { ok: true, retryAfter: 0 };
-}
-
-/** Periodically drop expired buckets so the map cannot grow without bound. */
-let lastSweep = 0;
-function sweep(now: number) {
-  if (now - lastSweep < 60_000) return;
-  lastSweep = now;
-  for (const [k, b] of buckets) if (b.resetAt <= now) buckets.delete(k);
 }
 
 export interface DualLimit {
   visitorMax: number;
   sharedMax: number;
   timeWindow: number;
-}
-
-function release(key: string): void {
-  const cur = buckets.get(key);
-  if (!cur) return;
-  cur.count = Math.max(0, cur.count - 1);
-  if (cur.count === 0) buckets.delete(key);
 }
 
 export interface LimitTicket {
@@ -125,17 +131,16 @@ export interface LimitTicket {
  * is exhausted. `scope` should include the form key or commerce action so forms do not share a pot.
  * Returns a ticket whose `refund()` undoes the count so a flood of invalid bodies cannot lock others out.
  */
-export function assertVisitorLimits(req: FastifyRequest, scope: string, limit: DualLimit): LimitTicket {
-  const now = Date.now();
-  sweep(now);
+export async function assertVisitorLimits(req: FastifyRequest, scope: string, limit: DualLimit): Promise<LimitTicket> {
+  const store = rateStore();
   const keyTail = authKeyMaterial(req).slice(-16) || 'anon';
   const visitorKey = `v:${scope}:${clientIp(req)}:${keyTail}`;
   const sharedKey = `s:${scope}:${keyTail}`;
-  const visitor = touch(visitorKey, limit.visitorMax, limit.timeWindow, now);
+  const visitor = await store.hit(visitorKey, limit.visitorMax, limit.timeWindow);
   if (!visitor.ok) throw ApiError.rateLimited(visitor.retryAfter);
-  const shared = touch(sharedKey, limit.sharedMax, limit.timeWindow, now);
+  const shared = await store.hit(sharedKey, limit.sharedMax, limit.timeWindow);
   if (!shared.ok) {
-    release(visitorKey);
+    await store.release(visitorKey);
     throw ApiError.rateLimited(shared.retryAfter);
   }
   let spent = true;
@@ -145,7 +150,7 @@ export function assertVisitorLimits(req: FastifyRequest, scope: string, limit: D
     refund: () => {
       if (!spent) return;
       spent = false;
-      release(sharedKey);
+      void store.release(sharedKey);
     },
   };
 }
@@ -159,11 +164,10 @@ export function shouldRefundLimit(err: unknown): boolean {
 
 /** Test helper: clear every bucket (so unit/DB tests do not leak limits across cases). */
 export function resetVisitorLimits(): void {
-  buckets.clear();
-  lastSweep = 0;
+  resetRateStore();
 }
 
-/** Test helper: how many hits are currently counted for a key prefix (approximate). */
+/** Test helper: how many buckets are currently counted in memory. */
 export function visitorBucketCount(): number {
-  return buckets.size;
+  return memoryBucketCount();
 }

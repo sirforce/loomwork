@@ -243,15 +243,14 @@ describe('uploads', () => {
 });
 
 describe('clientIp', () => {
-  it('prefers X-Loomwork-Visitor-IP, then left-most valid X-Forwarded-For, only for keyed requests', async () => {
+  it('takes X-Loomwork-Visitor-IP for keyed requests and never a caller-supplied X-Forwarded-For', async () => {
     const { clientIp } = await import('../../../src/modules/forms/forms.routes.js');
     const req = (headers: Record<string, string>, query: Record<string, string> = {}) => ({ ip: '10.0.0.2', headers, query }) as never;
     expect(clientIp(req({ 'x-loomwork-visitor-ip': '198.51.100.9', 'x-forwarded-for': '203.0.113.7', authorization: 'Bearer k' }))).toBe('198.51.100.9');
-    expect(clientIp(req({ 'x-loomwork-visitor-ip': 'not-an-ip', 'x-forwarded-for': '203.0.113.7, 10.0.0.1', authorization: 'Bearer k' }))).toBe('203.0.113.7');
-    expect(clientIp(req({ 'x-forwarded-for': 'junk, 198.51.100.1' }, { auth_token: 'k' }))).toBe('198.51.100.1');
-    expect(clientIp(req({ 'x-forwarded-for': '[2001:db8::1]', authorization: 'Bearer k' }))).toBe('2001:db8::1');
-    expect(clientIp(req({ 'x-forwarded-for': 'junk', authorization: 'Bearer k' }))).toBe('10.0.0.2');
-    expect(clientIp(req({ 'x-forwarded-for': '203.0.113.7' }))).toBe('10.0.0.2');
+    expect(clientIp(req({ 'x-loomwork-visitor-ip': '[2001:db8::1]' }, { auth_token: 'k' }))).toBe('2001:db8::1');
+    expect(clientIp(req({ 'x-loomwork-visitor-ip': 'not-an-ip', 'x-forwarded-for': '203.0.113.7, 10.0.0.1', authorization: 'Bearer k' }))).toBe('10.0.0.2');
+    expect(clientIp(req({ 'x-forwarded-for': 'junk, 198.51.100.1' }, { auth_token: 'k' }))).toBe('10.0.0.2');
+    expect(clientIp(req({ 'x-loomwork-visitor-ip': '203.0.113.7' }))).toBe('10.0.0.2');
     expect(clientIp(req({ 'x-loomwork-visitor-ip': '203.0.113.1, 10.0.0.1', authorization: 'Bearer k' }))).toBe('10.0.0.2');
   });
 });

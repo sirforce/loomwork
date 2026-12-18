@@ -596,6 +596,9 @@ New settings (names and defaults fixed across API, Admin UI, compose and deploy 
 | `LEGACY_ADMIN_AUTH` | API | `false` | enables legacy `/v2/admin/auth` login and JWT acceptance when true; `POST …/register` is removed |
 | `METRICS_TOKEN` | API | unset | when set, `/metrics` needs `Authorization: Bearer <token>`; in production with no token, `/metrics` returns 404 |
 | `OUTBOUND_ALLOWED_HOSTS` | API | unset | host names / `.suffix` / CIDR exempt from the private-address refusal for webhooks and media-from-URL (enforced in production) |
+| `WEBHOOK_ALLOWED_HOSTS` | API | unset | when set, the complete list of hosts webhooks may call (host names / `.suffix`); webhooks also need https in production |
+| `VISITOR_IP_TRUSTED_PROXIES` | API | unset | callers that may send `X-Loomwork-Visitor-IP` (addresses, CIDRs or `private`); unset = any caller with a key |
+| `RATE_LIMIT_STORE` | API | `redis` in production, else `memory` | where rate-limit counts live; Redis shares them between replicas |
 | `LOOMWORK_TRUSTED_PROXY_HOPS` | site servers | `1` | how many proxy hops to skip when deriving `X-Loomwork-Visitor-IP` |
 | `LOOMWORK_TRUST_CF_CONNECTING_IP` | site servers | false | use `CF-Connecting-IP` only when true |
 | `BIND_ADDRESS` | compose | `127.0.0.1` | host side of every published port |

@@ -1,9 +1,10 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import type { FastifyRequest } from 'fastify';
 import {
   assertVisitorLimits,
   authKeyMaterial,
   clientIp,
+  parseTrustedProxies,
   FORMS_SHARED_LIMIT,
   FORMS_VISITOR_LIMIT,
   resetVisitorLimits,
@@ -23,9 +24,53 @@ function req(opts: { auth?: string; visitorIp?: string; xff?: string; ip?: strin
 describe('visitor limits', () => {
   beforeEach(() => resetVisitorLimits());
 
-  it('prefers X-Loomwork-Visitor-IP over X-Forwarded-For when a key is present', () => {
-    const r = req({ auth: 'cms_read_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', visitorIp: '203.0.113.9', xff: '198.51.100.1' });
-    expect(clientIp(r)).toBe('203.0.113.9');
+  const KEY = 'cms_read_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+  afterEach(() => {
+    delete process.env.VISITOR_IP_TRUSTED_PROXIES;
+  });
+
+  it('takes X-Loomwork-Visitor-IP when a key is present', () => {
+    expect(clientIp(req({ auth: KEY, visitorIp: '203.0.113.9', xff: '198.51.100.1' }))).toBe('203.0.113.9');
+    expect(clientIp(req({ auth: KEY, visitorIp: '[2001:db8::1]' }))).toBe('2001:db8::1');
+  });
+
+  it('never reads a caller-supplied X-Forwarded-For: without the dedicated header the caller is the visitor', () => {
+    expect(clientIp(req({ auth: KEY, xff: '198.51.100.1', ip: '192.0.2.44' }))).toBe('192.0.2.44');
+    expect(clientIp(req({ auth: KEY, visitorIp: 'not-an-ip', xff: '198.51.100.1', ip: '192.0.2.44' }))).toBe('192.0.2.44');
+    expect(clientIp(req({ auth: KEY, visitorIp: '203.0.113.1, 10.0.0.1', ip: '192.0.2.44' }))).toBe('192.0.2.44');
+  });
+
+  it('with VISITOR_IP_TRUSTED_PROXIES, only listed callers may name the visitor', () => {
+    process.env.VISITOR_IP_TRUSTED_PROXIES = '10.0.0.0/8, 192.0.2.10, fd12::/16';
+    expect(clientIp(req({ auth: KEY, visitorIp: '203.0.113.9', ip: '10.1.2.3' }))).toBe('203.0.113.9');
+    expect(clientIp(req({ auth: KEY, visitorIp: '203.0.113.9', ip: '::ffff:10.1.2.3' }))).toBe('203.0.113.9');
+    expect(clientIp(req({ auth: KEY, visitorIp: '203.0.113.9', ip: '192.0.2.10' }))).toBe('203.0.113.9');
+    expect(clientIp(req({ auth: KEY, visitorIp: '203.0.113.9', ip: 'fd12:1::5' }))).toBe('203.0.113.9');
+    // Anyone else with the key (it is in a browser, or leaked) is its own visitor
+    expect(clientIp(req({ auth: KEY, visitorIp: '203.0.113.9', ip: '198.51.100.77' }))).toBe('198.51.100.77');
+    expect(clientIp(req({ auth: KEY, visitorIp: '203.0.113.9', ip: '192.0.2.11' }))).toBe('192.0.2.11');
+  });
+
+  it('`private` trusts loopback and the private ranges; junk entries are ignored', () => {
+    const list = parseTrustedProxies('private, nonsense, 300.1.1.1/8, 203.0.113.0/33')!;
+    for (const ip of ['127.0.0.1', '10.9.9.9', '172.20.0.4', '192.168.1.1', '100.64.0.9']) expect(list.check(ip, 'ipv4')).toBe(true);
+    expect(list.check('fd00::1', 'ipv6')).toBe(true);
+    expect(list.check('::1', 'ipv6')).toBe(true);
+    expect(list.check('203.0.113.5', 'ipv4')).toBe(false);
+    expect(list.check('8.8.8.8', 'ipv4')).toBe(false);
+    expect(parseTrustedProxies('')).toBeNull();
+    expect(parseTrustedProxies(undefined)).toBeNull();
+  });
+
+  it('a spoofing caller cannot rotate its way past the visitor limit once proxies are listed', async () => {
+    process.env.VISITOR_IP_TRUSTED_PROXIES = '10.0.0.0/8';
+    const limit = { visitorMax: 2, sharedMax: 50, timeWindow: 60_000 };
+    const attacker = (n: number) => req({ auth: KEY, visitorIp: `198.51.100.${n}`, ip: '203.0.113.200' });
+    await assertVisitorLimits(attacker(1), 'forms:contact', limit);
+    await assertVisitorLimits(attacker(2), 'forms:contact', limit);
+    await expect(assertVisitorLimits(attacker(3), 'forms:contact', limit)).rejects.toBeInstanceOf(ApiError);
+    // The site server is unaffected and still speaks for its visitors
+    await assertVisitorLimits(req({ auth: KEY, visitorIp: '198.51.100.3', ip: '10.0.0.5' }), 'forms:contact', limit);
   });
 
   it('ignores visitor IP headers when no key is present', () => {
@@ -43,33 +88,33 @@ describe('visitor limits', () => {
     expect(authKeyMaterial(a)).toBe(authKeyMaterial(b));
   });
 
-  it('refunds the shared bucket so validation failures cannot lock other visitors out', () => {
+  it('refunds the shared bucket so validation failures cannot lock other visitors out', async () => {
     const key = 'cms_read_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
     const limit = { visitorMax: 5, sharedMax: 3, timeWindow: FORMS_SHARED_LIMIT.timeWindow };
     for (let i = 0; i < 10; i++) {
-      const ticket = assertVisitorLimits(req({ auth: key, visitorIp: `198.51.100.${i}` }), 'forms:contact', limit);
+      const ticket = await assertVisitorLimits(req({ auth: key, visitorIp: `198.51.100.${i}` }), 'forms:contact', limit);
       ticket.refund();
     }
     // Shared bucket still has room after refunds (each request used a different visitor IP)
-    expect(() => assertVisitorLimits(req({ auth: key, visitorIp: '203.0.113.1' }), 'forms:contact', limit)).not.toThrow();
+    await expect(assertVisitorLimits(req({ auth: key, visitorIp: '203.0.113.1' }), 'forms:contact', limit)).resolves.toBeDefined();
   });
 
-  it('still counts the visitor bucket after a refund', () => {
+  it('still counts the visitor bucket after a refund', async () => {
     const key = 'cms_read_dddddddddddddddddddddddddddddddd';
     const limit = { visitorMax: 2, sharedMax: 100, timeWindow: FORMS_SHARED_LIMIT.timeWindow };
     const ip = '198.51.100.77';
-    assertVisitorLimits(req({ auth: key, visitorIp: ip }), 'forms:contact', limit).refund();
-    assertVisitorLimits(req({ auth: key, visitorIp: ip }), 'forms:contact', limit).refund();
-    expect(() => assertVisitorLimits(req({ auth: key, visitorIp: ip }), 'forms:contact', limit)).toThrow(ApiError);
+    (await assertVisitorLimits(req({ auth: key, visitorIp: ip }), 'forms:contact', limit)).refund();
+    (await assertVisitorLimits(req({ auth: key, visitorIp: ip }), 'forms:contact', limit)).refund();
+    await expect(assertVisitorLimits(req({ auth: key, visitorIp: ip }), 'forms:contact', limit)).rejects.toBeInstanceOf(ApiError);
   });
 
-  it('enforces the shared ceiling when IPs rotate without refund', () => {
+  it('enforces the shared ceiling when IPs rotate without refund', async () => {
     const key = 'cms_read_cccccccccccccccccccccccccccccccc';
     const limit = { visitorMax: FORMS_VISITOR_LIMIT.max, sharedMax: 3, timeWindow: FORMS_SHARED_LIMIT.timeWindow };
     for (let i = 0; i < 3; i++) {
-      assertVisitorLimits(req({ auth: key, visitorIp: `198.51.100.${i}` }), 'forms:contact', limit);
+      await assertVisitorLimits(req({ auth: key, visitorIp: `198.51.100.${i}` }), 'forms:contact', limit);
     }
-    expect(() => assertVisitorLimits(req({ auth: key, visitorIp: '203.0.113.50' }), 'forms:contact', limit)).toThrow(ApiError);
+    await expect(assertVisitorLimits(req({ auth: key, visitorIp: '203.0.113.50' }), 'forms:contact', limit)).rejects.toBeInstanceOf(ApiError);
   });
 
   it('shouldRefundLimit only for 422 and 403', () => {

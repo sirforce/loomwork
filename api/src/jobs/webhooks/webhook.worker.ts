@@ -6,6 +6,7 @@ import { WebhooksService } from '../../modules/webhooks/webhooks.service.js';
 import type { WebhookJobData, WebhookJobResult } from './webhook.queue.js';
 import { recordAuditEvent } from '../../shared/audit/writer.js';
 import { outboundRequest, OutboundRequestError } from '../../shared/net/index.js';
+import { checkWebhookDestination, deliveryFailureText } from '../../shared/net/webhook-policy.js';
 
 /** Spec 056: a delivery that ends up failing (no retries left) is audited. */
 function auditFailedDelivery(
@@ -62,6 +63,7 @@ async function processWebhookJob(job: Job<WebhookJobData>): Promise<WebhookJobRe
   let error: string | null = null;
 
   try {
+    checkWebhookDestination(webhook.url);
     const response = await outboundRequest(webhook.url, {
       method: 'POST',
       headers,
@@ -105,14 +107,8 @@ async function processWebhookJob(job: Job<WebhookJobData>): Promise<WebhookJobRe
       auditFailedDelivery(webhook, event, null, job.attemptsMade + 1, error);
       return { statusCode: null, error, delivered: false, noRetry: true };
     }
-    if (err instanceof OutboundRequestError) {
-      error = err.code === 'TIMEOUT' ? 'Connection timeout' : err.message;
-    } else if (err instanceof Error) {
-      if (err.name === 'AbortError') error = 'Connection timeout';
-      else if (!error) error = err.message;
-    } else {
-      error = 'Unknown error';
-    }
+    // History says what the receiver answered, never how the connection failed (see webhook-policy.ts)
+    error = deliveryFailureText(err);
 
     // Record failed delivery
     await webhooksService.recordDelivery(

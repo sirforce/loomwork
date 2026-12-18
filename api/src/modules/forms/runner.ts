@@ -26,6 +26,7 @@ import { PIPELINE_ACTOR } from './actor.js';
 import { emitTimelineWebhooks } from './form-events.js';
 import { addFormsJob, formsPipelineMode, STEP_RETRY_ATTEMPTS } from '../../jobs/forms/forms.queue.js';
 import { outboundRequest } from '../../shared/net/index.js';
+import { checkWebhookDestination } from '../../shared/net/webhook-policy.js';
 
 export { PIPELINE_ACTOR };
 
@@ -130,6 +131,7 @@ export function liveDeps(
     postWebhook: async (url, body, headers) => {
       // SSRF guard (forms.md M5): same outbound helper as media-from-URL and webhook delivery.
       // Outside production the helper uses fetch (runnerIo.fetch so tests can stub it).
+      checkWebhookDestination(url);
       const res = await outboundRequest(url, {
         method: 'POST',
         headers,
