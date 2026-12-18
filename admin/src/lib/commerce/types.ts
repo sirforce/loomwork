@@ -17,6 +17,8 @@ export interface ProviderSettings {
   mode: ProviderMode;
   credentials: Record<string, CredentialStatus>;
   webhookUrl: string | null;
+  /** The events the API says to subscribe to, when it says */
+  webhookEvents?: string[];
   /** When the connection test last ran (if the API keeps it). */
   lastTest: { ok: boolean; message: string; at: string | null } | null;
   /** The last check of whether the provider has this environment's webhook address (spec 064 §7.3) */

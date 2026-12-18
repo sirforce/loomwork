@@ -206,12 +206,13 @@ export function ProviderCard({
           )}
           <p className="text-xs text-muted-foreground">{info.webhookHelp} Subscribe to:</p>
           <ul className="flex flex-wrap gap-1.5">
-            {info.webhookEvents.map((event) => (
+            {(settings.webhookEvents ?? info.webhookEvents).map((event) => (
               <li key={event}>
                 <code className="rounded bg-muted px-1.5 py-0.5 text-xs">{event}</code>
               </li>
             ))}
           </ul>
+          {info.webhookNote && <p className="text-xs text-muted-foreground">{info.webhookNote}</p>}
         </section>
 
         <div className="flex flex-col gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">

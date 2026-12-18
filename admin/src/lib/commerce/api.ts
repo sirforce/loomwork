@@ -89,6 +89,7 @@ export function toProvider(o: Json, id?: ProviderId): ProviderSettings {
     mode: o.mode === 'live' ? 'live' : 'test',
     credentials: toCredentials(o.credentials),
     webhookUrl: str(pick(o, 'webhook_url', 'webhookUrl')),
+    ...(Array.isArray(o.webhook_events) && o.webhook_events.every((e: unknown) => typeof e === 'string') && o.webhook_events.length > 0 && { webhookEvents: o.webhook_events as string[] }),
     lastTest: test ? { ok: Boolean(test.ok), message: String(test.message ?? ''), at: str(pick(test, 'at', 'tested_at')) } : null,
     webhookCheck: toWebhookCheck(pick<Json>(o, 'webhook_check', 'webhookCheck')),
   };

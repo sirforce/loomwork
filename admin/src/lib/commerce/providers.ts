@@ -23,7 +23,10 @@ export interface ProviderInfo {
   name: string;
   description: string;
   credentials: CredentialField[];
+  /** The events to subscribe to. Must equal the API's list (a test compares them); the API's own answer is shown when it gives one. */
   webhookEvents: string[];
+  /** Why an event that is easy to leave out matters */
+  webhookNote?: string;
   webhookHelp: string;
   links: { label: string; href: string }[];
   testHelp: string;
@@ -38,7 +41,8 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
       { key: 'secret_key', label: 'Secret key', help: 'Starts with sk_test_ in test mode (sk_live_ in live mode). A restricted key with Checkout Sessions write access also works.', placeholder: 'sk_test_…' },
       { key: 'webhook_secret', label: 'Webhook signing secret', help: 'Shown after you add the endpoint below in Stripe; starts with whsec_.', placeholder: 'whsec_…' },
     ],
-    webhookEvents: ['checkout.session.completed', 'checkout.session.expired', 'charge.refunded'],
+    webhookEvents: ['checkout.session.completed', 'checkout.session.async_payment_succeeded', 'checkout.session.async_payment_failed', 'checkout.session.expired', 'charge.refunded'],
+    webhookNote: 'The two async_payment events confirm payment methods that settle later, such as bank debits. Without them such an order is never marked paid or failed.',
     webhookHelp: 'In Stripe: Developers → Webhooks → Add endpoint.',
     links: [
       { label: 'API keys', href: 'https://dashboard.stripe.com/test/apikeys' },
@@ -56,7 +60,7 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
       { key: 'client_secret', label: 'Client secret', help: 'From the same REST app.' },
       { key: 'webhook_id', label: 'Webhook ID', help: 'Shown after you add the webhook below to the app; used to verify signatures.' },
     ],
-    webhookEvents: ['CHECKOUT.ORDER.APPROVED', 'PAYMENT.CAPTURE.COMPLETED', 'PAYMENT.CAPTURE.DENIED', 'PAYMENT.CAPTURE.REFUNDED'],
+    webhookEvents: ['PAYMENT.CAPTURE.COMPLETED', 'PAYMENT.CAPTURE.DENIED', 'PAYMENT.CAPTURE.REFUNDED', 'PAYMENT.CAPTURE.REVERSED', 'CHECKOUT.ORDER.VOIDED'],
     webhookHelp: 'In the PayPal developer dashboard: Apps & Credentials → your app → Add webhook.',
     links: [
       { label: 'Apps & credentials', href: 'https://developer.paypal.com/dashboard/applications/sandbox' },
@@ -74,7 +78,7 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
       { key: 'storefront_access_token', label: 'Storefront API access token', help: 'From a custom app or the Headless channel, with unauthenticated checkout scopes.' },
       { key: 'webhook_secret', label: 'Webhook signing secret', help: 'Used to verify the HMAC on order webhooks (Settings → Notifications → Webhooks, or the app’s API secret).' },
     ],
-    webhookEvents: ['orders/create', 'orders/paid', 'orders/cancelled', 'refunds/create'],
+    webhookEvents: ['orders/create', 'orders/paid', 'orders/updated', 'orders/cancelled'],
     webhookHelp: 'In Shopify admin: Settings → Notifications → Webhooks → Create webhook (JSON format).',
     links: [
       { label: 'Headless setup', href: 'https://shopify.dev/docs/storefronts/headless/building-with-the-storefront-api/getting-started' },
@@ -93,7 +97,7 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
       { key: 'private_key', label: 'Private key (PEM)', help: 'The private key file Integration Central gave you; paste its full contents.', multiline: true, placeholder: '-----BEGIN PRIVATE KEY-----' },
       { key: 'region', label: 'Region', help: 'us, eu or jp.', placeholder: 'us', optional: true, plain: true },
     ],
-    webhookEvents: ['STATE_CHANGE (Charge)', 'STATE_CHANGE (Refund)', 'STATE_CHANGE (ChargePermission)'],
+    webhookEvents: ['IPN (all charge and refund state changes)'],
     webhookHelp: 'In Seller Central: Integration Central → Instant Payment Notifications → Merchant URL.',
     links: [
       { label: 'Integration Central', href: 'https://sellercentral.amazon.com/external-payments/integrationcentral' },

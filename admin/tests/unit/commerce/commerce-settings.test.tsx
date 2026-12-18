@@ -111,6 +111,17 @@ describe('Settings → Commerce', () => {
     expect(link.getAttribute('rel')).toContain('noopener');
   });
 
+  it('lists every event the API needs, from the API itself, so the page and the server cannot disagree', async () => {
+    const events = ['checkout.session.completed', 'checkout.session.async_payment_succeeded', 'checkout.session.async_payment_failed', 'checkout.session.expired', 'charge.refunded', 'a.new.event'];
+    const providers = settings().data.providers.map((p) => (p.provider === 'stripe' ? { ...p, webhook_events: events } : p));
+    mockFetch({ 'GET /api/commerce/settings': settings({ providers }) });
+    render(<CommerceSettings />);
+    const stripe = within(await screen.findByRole('region', { name: 'Stripe' }));
+    for (const e of events) expect(stripe.getByText(e)).toBeTruthy();
+    // Delayed payment methods (bank debits) are confirmed by the two async events: the page says why they matter
+    expect(stripe.getByText(/async_payment.*bank debit|bank debit.*async_payment/i)).toBeTruthy();
+  });
+
   it('runs a connection test and shows the result', async () => {
     mockFetch({
       'GET /api/commerce/settings': settings(),
