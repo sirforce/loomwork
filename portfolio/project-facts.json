@@ -220,7 +220,7 @@
     ],
     "open": 4
   },
-  "status": "Open source (AGPL-3.0 server, MIT clients/starters), live on Railway since 2026-12-17; npm packages prepared under the @loomwork-cms scope and rehearsed against a private registry, not yet published; NuGet not yet published",
+  "status": "Open source (AGPL-3.0 server, MIT clients/starters), live on Railway since 2026-12-17; packages published 2026-12-18: five on npm (@loomwork-cms scope and create-loomwork-site) and Loomwork.Client on NuGet, all at 0.1.0",
   "dependency_audit": {
     "date": "2026-12-18",
     "scope": "production dependencies (pnpm audit --prod)",
@@ -285,6 +285,9 @@
     "defects_found_and_fixed": 11
   },
   "packages": {
+    "published": true,
+    "published_on": "2026-12-18",
+    "version": "0.1.0",
     "npm_scope": "@loomwork-cms",
     "npm": [
       "@loomwork-cms/client",
@@ -296,6 +299,27 @@
     "nuget": [
       "Loomwork.Client"
     ],
-    "published": false
+    "verified_from_public_registries": {
+      "date": "2026-12-18",
+      "kits": 5,
+      "package_managers": [
+        "npm",
+        "pnpm",
+        "Yarn"
+      ],
+      "combinations_passing": 13,
+      "steps": [
+        "scaffold",
+        "install",
+        "build",
+        "serve a page",
+        "run the project's own tests"
+      ]
+    },
+    "links": {
+      "create-loomwork-site": "https://www.npmjs.com/package/create-loomwork-site",
+      "client": "https://www.npmjs.com/package/@loomwork-cms/client",
+      "nuget": "https://www.nuget.org/packages/Loomwork.Client"
+    }
   }
 }

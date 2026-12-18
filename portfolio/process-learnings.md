@@ -186,6 +186,14 @@ The last one came from the browser tests, and it came with a second signal: afte
 - A bulk rename touched four images whose embedded descriptions contained the old name. The sample tests caught
   it; the images were restored and re-stamped properly.
 
+### And then it was published
+
+That evening the five npm packages and the .NET package went out. The same matrix was then run a third time, now
+against the public registries: all 13 combinations installed, built, served a page and passed their own tests.
+The first attempt at that run failed, every one of them, because it started a minute before the registry had
+finished distributing the largest file. **Wait for the thing to exist before you test it** is not a deep lesson,
+but it is the kind that costs an anxious ten minutes.
+
 ### The numbers from that afternoon
 
 - 5 kits, 3 package managers, 13 combinations: install, build, serve a page, pass their own tests.

@@ -13,9 +13,9 @@ section 11 lists what changed.
   its own development, staging and production environments.
 - **Version:** 0.1.0 (API, Admin UI, client libraries); no tagged releases yet
 - **Status:** open source and live. The server is AGPL-3.0 with a commercial license available; the client
-  libraries, starter kits and samples are MIT. The website and seven demo sites run on Railway. The npm packages
-  are ready under the `@loomwork-cms` scope and were rehearsed against a private registry; they are not yet
-  published to npm or NuGet.
+  libraries, starter kits and samples are MIT. The website and seven demo sites run on Railway. The packages were
+  published on 18 December 2026 at version 0.1.0: five on npm (`@loomwork-cms/client`, `/forms`, `/mcp`, `/cli`
+  and `create-loomwork-site`) and `Loomwork.Client` on NuGet. A new site starts with `npx create-loomwork-site`.
 - **Tagline:** "Weave your content. Ship it anywhere."
 - **Links:**
   - Website: https://www.loomwork.link (itself built on Loomwork; `loomwork.link` redirects there)
@@ -427,8 +427,10 @@ best current view of the demos.
   what it found and why nobody had noticed, what to take from it, and what went wrong on our side).
 - **Hardened images:** a scan of the built images led to removing the package manager from every running image;
   critical advisories per image went from 1 to 0 and high from 37 to 3.
-- **Package names:** the npm scope is `@loomwork-cms` (the shorter name was taken by an unrelated project a month
-  earlier). Still not published; say "ready to publish", not "available on npm".
+- **Packages are published** (18 December, version 0.1.0): `npx create-loomwork-site` works for anyone, and
+  `Loomwork.Client` is on NuGet. After publishing, the whole new-user matrix was run again against the public
+  registries: all 13 combinations install, build, serve a page and pass their own tests. The npm scope is
+  `@loomwork-cms` (the shorter name was taken by an unrelated project a month earlier).
 - **Numbers:** code from about 298,000 to about 306,000 lines; tests run from 6,019 to 6,222; database tests
   from 203 to 282; commits from 609 to 654.
 - **Fixed for people using the Admin UI:** dialogs now fit the window (the restore dialog's buttons had fallen
@@ -452,9 +454,8 @@ Short, checkable claims for the project page or launch posts:
   Keep it at that level: what kind of problem, that it was found and fixed, and what was learned. No request
   recipes, header names or step-by-step detail, and nothing from the private notes in `internal/`. One fix has
   not been watched on production yet (the signed audit actor needs someone to save something in the Admin UI).
-- **Packages:** not published yet. The npm organisation still has to be created and the publish run by Brent
-  (two-factor codes); the ASP.NET Core kit needs the .NET client on NuGet first. Don't write install commands
-  as if they work today.
+- **Packages:** published on 18 December at 0.1.0, so install commands can be shown. Say "0.x, may change";
+  don't call it stable or 1.0.
 - **Backups and restore:** describe what the product does, not how environments are told apart or how the
   encryption is keyed; that detail stays in the repository's docs.
 - **Workflow, scheduling, preview links and bulk operations** exist in the API only (spec 051); don't show them

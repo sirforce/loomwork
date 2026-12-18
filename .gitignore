@@ -53,3 +53,7 @@ samples/dist/
 
 # Responsive audit output (pnpm test:responsive)
 e2e/responsive/output/
+
+# Packed NuGet packages (dotnet pack -o packages/dotnet/artifacts)
+packages/dotnet/artifacts/
+*.nupkg
