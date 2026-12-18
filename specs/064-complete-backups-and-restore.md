@@ -243,6 +243,9 @@ Assumed unless changed:
      providers: mode and non-secret fields restored" from the table is not done, because no provider has a
      non-secret field worth copying without its key.
    - Orders and submissions are added beside the target's own (never replacing them) and never copied twice.
+   - Addresses are checked so none is in use twice: an outgoing webhook is not switched on while a sibling
+     environment still calls the same address, and Stripe is asked whether it has the environment's own webhook
+     address before Stripe can be switched on (and after a key is copied). Only Stripe can be asked so far.
    - In the Admin UI the choices are on the Import card: stored and nightly backups always belong to the
      environment that shows them.
 4. **Done 18 December.** Nightly backups encrypted to the backup password's public key (section 8). The public

@@ -96,6 +96,16 @@ connection** button that makes a harmless authenticated call.
    `checkout.session.expired` and `charge.refunded`. Copy its **signing secret** (`whsec_…`).
 3. Paste both into Loomwork, choose **Test**, and enable Stripe.
 
+**Stripe has to know this environment's address before Stripe can be switched on.** Checkout only needs the key,
+so an environment with a key and no registered address would take payments and never hear they were paid. When
+you switch Stripe on, Loomwork asks Stripe for its webhook endpoints (with the stored key) and refuses with
+`422 WEBHOOK_NOT_REGISTERED` when the account has no endpoint for this environment's address, has it switched
+off, or only sends to another environment's address. Missing events are reported but do not block. If Stripe
+will not say (a restricted key without permission to read webhook endpoints, or Stripe unreachable), the check
+is `unknown` and does not block. **Check this address at Stripe** on the card runs it at any time
+(`POST /v2/admin/commerce/providers/stripe/webhook-check/`); the settings carry the last result as
+`webhook_check`. PayPal, Shopify and Amazon Pay cannot be asked this way yet.
+
 Test with the card `4242 4242 4242 4242`, any future expiry date and any CVC. The mode must match the key: a
 `sk_live_` key needs **Live**.
 

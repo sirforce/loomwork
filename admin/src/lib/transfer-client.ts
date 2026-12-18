@@ -22,8 +22,9 @@ export interface VerifyReport {
 /** Spec 064 §7.3: what a preview offers when a backup comes from another environment of the same tenant. */
 export interface CrossEnvironmentOptions {
   needs_password: boolean;
-  webhooks: Array<{ id: string; name: string; url: string; was_active: boolean; has_secret: boolean; secret_in_backup: boolean }>;
-  provider_keys: Array<{ provider: string; mode: string; live: boolean; fields: Array<{ field: string; hint: string }>; never: string[]; blocked: string | null }>;
+  /** `in_use_by`: other environments of this tenant that call the same address now; while any does it cannot be switched on here */
+  webhooks: Array<{ id: string; name: string; url: string; was_active: boolean; has_secret: boolean; secret_in_backup: boolean; in_use_by: string[] }>;
+  provider_keys: Array<{ provider: string; mode: string; live: boolean; fields: Array<{ field: string; hint: string; in_use_by?: string[] }>; never: string[]; blocked: string | null }>;
   orders: { count: number } | null;
   form_submissions: { count: number } | null;
 }

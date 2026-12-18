@@ -15,6 +15,7 @@ import { signSnsMessage } from '../../src/modules/commerce/providers/amazon-pay.
 import { exportPackage } from '../../src/modules/transfer/export.service.js';
 import { getAuditWriter } from '../../src/shared/audit/writer.js';
 import { createOrganization, memoryStorage } from './fixtures.js';
+import { setWebhookCheckFetch } from '../../src/modules/commerce/webhook-check.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -207,6 +208,55 @@ describe('Commerce (database)', () => {
     expect((await adminReq('PATCH', 'providers/stripe/', { credentials: { webhook_secret: null } })).statusCode).toBe(422);
     const off = await adminReq('PATCH', 'providers/stripe/', { enabled: false, credentials: { webhook_secret: null } });
     expect(off.json().data.credentials.webhook_secret).toEqual({ set: false, last4: null, required: true });
+  });
+
+  describe('the provider has to know this environment\'s webhook address (spec 064 §7.3)', () => {
+    const endpoints = (list: Array<{ url: string; status?: string; enabled_events?: string[] }>) =>
+      setWebhookCheckFetch(vi.fn(async () => new Response(JSON.stringify({ data: list.map((e) => ({ status: 'enabled', enabled_events: ['*'], ...e })) }), { status: 200 })) as never);
+    const mine = () => `http://localhost:80/v2/commerce/webhooks/stripe/${orgId}`;
+    const keys = { credentials: { secret_key: 'sk_test_abcdefgh1234', webhook_secret: 'whsec_abcdefgh1234' } };
+    const view = async () => ((await adminReq('GET', 'settings/')).json().data.providers as Array<{ provider: string; webhook_url: string; webhook_check: unknown }>).find((p) => p.provider === 'stripe')!;
+    afterEach(() => setWebhookCheckFetch(undefined));
+
+    it('says so on request, and keeps the answer with the provider\'s settings', async () => {
+      await adminReq('PATCH', 'providers/stripe/', keys);
+      const address = (await view()).webhook_url;
+      endpoints([{ url: address.replace(orgId, 'some-other-environment') }]);
+      const res = await adminReq('POST', 'providers/stripe/webhook-check/');
+      expect(res.json().data).toMatchObject({ state: 'other_environment', blocks: true, address });
+      expect((await view()).webhook_check).toMatchObject({ state: 'other_environment', blocks: true });
+      // A connection test afterwards does not lose it
+      await adminReq('POST', 'providers/stripe/test/');
+      expect((await view()).webhook_check).toMatchObject({ state: 'other_environment' });
+    });
+
+    it('is not switched on while the provider sends to another environment, or to none; then it is', async () => {
+      await adminReq('PATCH', 'providers/stripe/', keys);
+      const address = (await view()).webhook_url;
+      endpoints([{ url: address.replace(orgId, 'some-other-environment') }]);
+      const refused = await adminReq('PATCH', 'providers/stripe/', { enabled: true });
+      expect(refused.statusCode).toBe(422);
+      expect(refused.json()).toMatchObject({ code: 'WEBHOOK_NOT_REGISTERED' });
+      expect(refused.json().message).toMatch(/was not switched on.*another environment/);
+      expect((await prisma.commerceCredential.findFirstOrThrow({ where: { organizationId: orgId } })).enabled).toBe(false);
+
+      endpoints([]);
+      expect((await adminReq('PATCH', 'providers/stripe/', { enabled: true })).statusCode).toBe(422);
+
+      endpoints([{ url: address }]);
+      const on = await adminReq('PATCH', 'providers/stripe/', { enabled: true });
+      expect(on.statusCode).toBe(200);
+      expect(on.json().data).toMatchObject({ enabled: true, webhook_check: { state: 'registered', blocks: false } });
+      void mine;
+    });
+
+    it('what cannot be checked does not block: a restricted key, or a provider that cannot be asked', async () => {
+      await adminReq('PATCH', 'providers/stripe/', keys);
+      setWebhookCheckFetch(vi.fn(async () => new Response(JSON.stringify({ error: { message: 'no permission' } }), { status: 403 })) as never);
+      const on = await adminReq('PATCH', 'providers/stripe/', { enabled: true });
+      expect(on.statusCode).toBe(200);
+      expect(on.json().data.webhook_check).toMatchObject({ state: 'unknown', blocks: false });
+    });
   });
 
   it('validates credentials: key prefixes, modes, unknown fields and the private key', async () => {

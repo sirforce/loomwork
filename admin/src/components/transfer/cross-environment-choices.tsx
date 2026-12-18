@@ -72,12 +72,19 @@ export function CrossEnvironmentChoices({
               <p className="truncate">
                 <span className="font-medium">{w.name}</span> <span className="text-muted-foreground">{w.url}</span>
               </p>
-              <Choice
-                checked={webhook(w.id).active === true}
-                onChange={(on) => setWebhook(w.id, { active: on })}
-                label="Switch it on here"
-                warning={`${envName} will call ${w.url} when content changes. If that is ${sourceName}'s site, it will be told to refresh, or sent data, by the wrong environment.`}
-              />
+              {w.in_use_by.length > 0 ? (
+                <p className="py-1 text-xs text-destructive" data-testid={`in-use-${w.id}`}>
+                  Already called by {w.in_use_by.join(' and ')}. It cannot be switched on here while that is so: two environments would call one
+                  address. After the import, give it {envName}&apos;s own address under Settings → Webhooks, then switch it on.
+                </p>
+              ) : (
+                <Choice
+                  checked={webhook(w.id).active === true}
+                  onChange={(on) => setWebhook(w.id, { active: on })}
+                  label="Switch it on here"
+                  warning={`No other environment of this tenant calls ${w.url} now. ${envName} will call it when content changes.`}
+                />
+              )}
               {w.has_secret && (
                 <Choice
                   checked={webhook(w.id).secret === true}
@@ -122,7 +129,7 @@ export function CrossEnvironmentChoices({
                     key={f.field}
                     checked={keys(p.provider).includes(f.field)}
                     onChange={(on) => setKey(p.provider, f.field, on)}
-                    label={`Copy the ${fieldName(f.field)}${f.hint ? ` (ends in ${f.hint})` : ''}`}
+                    label={`Copy the ${fieldName(f.field)}${f.hint ? ` (ends in ${f.hint})` : ''}${f.in_use_by?.length ? `: in use by ${f.in_use_by.join(' and ')} now` : ''}`}
                     warning={
                       p.live
                         ? `This is a live ${providerName(p.provider)} key. ${envName} would then act on the same real account as ${sourceName}: real charges, real customers.`

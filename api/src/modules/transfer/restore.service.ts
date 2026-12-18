@@ -69,7 +69,7 @@ export async function restoreWithSafety(organizationId: string, original: Loomwo
       }),
     });
   }
-  const report = await importPackage(organizationId, pkg, { mode: options.mode, dryRun: options.dryRun, allowDamaged: options.allowDamaged, replaceText: options.replaceText, password: options.password, optIn: options.optIn });
+  const report = await importPackage(organizationId, pkg, { mode: options.mode, dryRun: options.dryRun, allowDamaged: options.allowDamaged, replaceText: options.replaceText, password: options.password, optIn: options.optIn, apiBase: options.apiBase });
   if (safety) report.safety_backup = { id: safety.id, label: safety.label!, expires_at: safety.expires_at! };
   return report;
 }

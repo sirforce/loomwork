@@ -110,7 +110,7 @@ describe('Transfer routes (spec 050)', () => {
       .set('Authorization', `Bearer ${write}`)
       .send({ package: big, mode: 'skip_existing', dry_run: true })
       .expect(200);
-    expect(importPackage).toHaveBeenCalledWith('org-1', big, { mode: 'skip_existing', dryRun: true });
+    expect(importPackage).toHaveBeenCalledWith('org-1', big, expect.objectContaining({ mode: 'skip_existing', dryRun: true }));
   });
 
   it('a Replace import first backs up the environment, unless told not to; a preview never does (spec 064)', async () => {
@@ -156,11 +156,11 @@ describe('Transfer routes (spec 050)', () => {
     asKey('WRITE');
     const pkg = { format: 'loomwork-package', version: 1, media: [] };
     await request(app.server).post('/v2/admin/import/').set('Authorization', `Bearer ${write}`).send({ package: pkg, mode: 'update_media' }).expect(200);
-    expect(importPackage).toHaveBeenCalledWith('org-1', pkg, { mode: 'update_media', dryRun: undefined });
+    expect(importPackage).toHaveBeenCalledWith('org-1', pkg, expect.objectContaining({ mode: 'update_media', dryRun: undefined }));
     await request(app.server).post('/v2/admin/backups/b1/restore/').set('Authorization', `Bearer ${write}`).send({ mode: 'update_media' }).expect(422);
     const replaceText = [{ from: 'Old alt text', to: 'New alt text' }];
     await request(app.server).post('/v2/admin/import/').set('Authorization', `Bearer ${write}`).send({ package: pkg, mode: 'update_media', replace_text: replaceText }).expect(200);
-    expect(importPackage).toHaveBeenLastCalledWith('org-1', pkg, { mode: 'update_media', dryRun: undefined, replaceText });
+    expect(importPackage).toHaveBeenLastCalledWith('org-1', pkg, expect.objectContaining({ mode: 'update_media', dryRun: undefined, replaceText }));
     await request(app.server).post('/v2/admin/import/').set('Authorization', `Bearer ${write}`).send({ package: pkg, mode: 'merge', replace_text: replaceText }).expect(422);
     await request(app.server).post('/v2/admin/import/').set('Authorization', `Bearer ${write}`).send({ package: pkg, mode: 'update_media', replace_text: [{ from: 'short', to: 'x' }] }).expect(422);
   });
@@ -182,7 +182,7 @@ describe('Transfer routes (spec 050)', () => {
     expect(list.body.data).toEqual([{ id: 'b1' }]);
     await request(app.server).get('/v2/admin/backups/b1/').set(auth).expect(200);
     await request(app.server).post('/v2/admin/backups/b1/restore/').set(auth).send({ dry_run: true }).expect(200);
-    expect(restoreBackup).toHaveBeenCalledWith('org-1', 'b1', { mode: undefined, dryRun: true });
+    expect(restoreBackup).toHaveBeenCalledWith('org-1', 'b1', expect.objectContaining({ mode: undefined, dryRun: true }));
     await request(app.server).delete('/v2/admin/backups/b1/').set(auth).expect(204);
     expect(deleteBackup).toHaveBeenCalledWith('org-1', 'b1');
   });
@@ -216,7 +216,7 @@ describe('Transfer routes (spec 050)', () => {
         .set('Authorization', `Bearer ${write}`)
         .send({ dry_run: true, mode: 'merge' })
         .expect(200);
-      expect(restoreNightlyBackup).toHaveBeenCalledWith('org-1', '2026-12-16', { mode: 'merge', dryRun: true });
+      expect(restoreNightlyBackup).toHaveBeenCalledWith('org-1', '2026-12-16', expect.objectContaining({ mode: 'merge', dryRun: true }));
       expect(res.body.data.dry_run).toBe(true);
     });
 

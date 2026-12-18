@@ -15,7 +15,7 @@
 import type { Prisma, ContentType, ScheduleStatus, ScheduleType, VersionStatus, WebhookEvent } from '@prisma/client';
 import { prisma } from '../../shared/database/client.js';
 import { canOpenSealed, restorePersonal, type PersonalSection, type SecretsSection } from './sensitive.js';
-import { copyOrdersMarked, copyProviderKeys, copySubmissions, webhookOptionId, type OptIn } from './cross-environment.js';
+import { addressesInUse, copyOrdersMarked, copyProviderKeys, copySubmissions, normalizeAddress, webhookOptionId, type OptIn } from './cross-environment.js';
 import type {
   ContentKind,
   ImportMode,
@@ -360,6 +360,8 @@ export async function restoreCompleteSections(tx: Tx, organizationId: string, pk
     let updated = 0;
     let off = 0;
     const needSecret: string[] = [];
+    // Addresses other environments of the tenant call now: a webhook is not switched on here for one of them
+    const inUse = ctx.sibling && Object.values(optIn.webhooks ?? {}).some((c) => c.active) ? await addressesInUse(tx, organizationId) : new Map<string, string[]>();
     for (const w of wanted) {
       if (typeof w?.url !== 'string' || typeof w?.name !== 'string') continue;
       const events = (Array.isArray(w.events) ? w.events : []) as WebhookEvent[];
@@ -396,7 +398,11 @@ export async function restoreCompleteSections(tx: Tx, organizationId: string, pk
           opted.push(`webhook:${webhookOptionId(w)}:secret`);
         }
         const hasSecret = !!(known ?? row.secret);
-        if (choice?.active && (hasSecret || !w.has_secret)) {
+        const callers = inUse.get(normalizeAddress(w.url)) ?? [];
+        if (choice?.active && callers.length) {
+          toFinish.push(`Webhook "${w.name}" was not switched on: ${w.url} is already called by ${callers.join(' and ')}. Two environments calling one address would tell that site about the wrong environment's changes. Give this webhook this environment's own address under Settings → Webhooks, or switch the other one off, then switch it on.`);
+          if (!match) off++;
+        } else if (choice?.active && (hasSecret || !w.has_secret)) {
           await tx.webhook.update({ where: { id: row.id }, data: { isActive: true } });
           opted.push(`webhook:${webhookOptionId(w)}:active`);
         } else {

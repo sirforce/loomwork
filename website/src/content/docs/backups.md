@@ -187,13 +187,24 @@ item at a time, each with its own warning:
 
 | Choice | What it does |
 |--------|--------------|
-| A webhook: **switch it on** | That one webhook is active in the target. A webhook that had a signing secret is only switched on when it has one here |
+| A webhook: **switch it on** | That one webhook is active in the target. Not while another environment of the tenant still calls the same address (the preview names it in `in_use_by`): two environments would call one site. A webhook that had a signing secret is only switched on when it has one here |
 | A webhook: **copy its signing secret** | That one webhook gets the secret it had. Needs the backup password |
 | A payment provider key, **one field at a time** | Copies that field into the target's settings for the provider, keeping what the target already has. The provider is not switched on. Refused when the key does not fit: another mode, or a live key on a test-only installation. The provider's own webhook signing secret is **never** copied: each environment has its own address at the provider |
 | **Orders as marked copies** | Each order is copied as an imported test order: no link to the payment provider, and it cannot be fulfilled, refunded or changed, so nothing can act on it. Never copied twice |
 | **Form submissions** | Copied, attached to the same form here, with a notice that personal data was copied. Never copied twice |
 
 Keys, orders and submissions are in the encrypted part of a backup, so those choices need the backup password.
+
+**Addresses are checked, so nothing is in use twice:**
+
+- **Outgoing webhooks.** Before a webhook is switched on, its address is compared with the switched-on webhooks
+  of the tenant's other environments (the same address written differently counts as the same). If one of them
+  calls it, the webhook stays off and the report says who calls it. Give the copy its own address, then switch
+  it on.
+- **The provider's webhook address.** Every environment has its own address at the payment provider; it ends in
+  the environment's id, so it cannot be shared or imported. After a Stripe key is copied, Loomwork asks Stripe
+  which webhook endpoints the account has and the report says what it found. A copied key almost always comes
+  with the source environment's address registered and not this one's.
 
 ```bash
 # The preview's "options" lists what can be chosen

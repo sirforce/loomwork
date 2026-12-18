@@ -15,7 +15,7 @@ import { Switch } from '@/components/ui/switch';
 import { toast } from '@/components/ui/toaster';
 import { commerceApi } from '@/lib/commerce/api';
 import { PROVIDERS } from '@/lib/commerce/providers';
-import type { ConnectionTestResult, ProviderMode, ProviderPatch, ProviderSettings } from '@/lib/commerce/types';
+import type { WebhookCheck, ConnectionTestResult, ProviderMode, ProviderPatch, ProviderSettings } from '@/lib/commerce/types';
 import { cn } from '@/lib/utils';
 import { CredentialField } from './credential-field';
 
@@ -33,6 +33,8 @@ export function ProviderCard({
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [result, setResult] = useState<ConnectionTestResult | null>(settings.lastTest);
+  const [checking, setChecking] = useState(false);
+  const [webhookCheck, setWebhookCheck] = useState<WebhookCheck | null>(settings.webhookCheck ?? null);
 
   /** Apply a patch; the API's answer wins, otherwise the change is applied locally (credential values never are). */
   async function save(patch: ProviderPatch, success: string): Promise<boolean> {
@@ -40,6 +42,7 @@ export function ProviderCard({
     try {
       const next = await commerceApi.updateProvider(settings.provider, patch);
       if (next) onChange(next);
+      if (next?.webhookCheck) setWebhookCheck(next.webhookCheck);
       else {
         const credentials = { ...settings.credentials };
         for (const [k, v] of Object.entries(patch.credentials ?? {})) {
@@ -55,6 +58,18 @@ export function ProviderCard({
       return false;
     } finally {
       setSaving(false);
+    }
+  }
+
+  /** Ask the provider whether it has this environment's webhook address. */
+  async function checkWebhook() {
+    setChecking(true);
+    try {
+      setWebhookCheck(await commerceApi.checkWebhook(settings.provider));
+    } catch (e) {
+      toast.error('Could not check the webhook address', { description: (e as Error).message });
+    } finally {
+      setChecking(false);
     }
   }
 
@@ -174,6 +189,20 @@ export function ProviderCard({
             </div>
           ) : (
             <p className="text-sm text-muted-foreground">The webhook URL appears once the API reports it for this environment.</p>
+          )}
+          {settings.provider === 'stripe' && settings.credentials.secret_key?.set && (
+            <div className="space-y-2" data-testid="webhook-check">
+              {webhookCheck && (
+                <p role="status" className={`rounded-md border p-2 text-sm ${webhookCheck.blocks ? 'border-destructive/50 bg-destructive/10 text-destructive' : webhookCheck.state === 'registered' ? 'text-muted-foreground' : 'border-amber-500/50 bg-amber-500/10'}`}>
+                  {webhookCheck.message}
+                  {webhookCheck.blocks && ` ${info.name} cannot be switched on until then.`}
+                </p>
+              )}
+              <Button type="button" variant="outline" className="h-11" disabled={checking} onClick={() => void checkWebhook()}>
+                {checking && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Check this address at {info.name}
+              </Button>
+            </div>
           )}
           <p className="text-xs text-muted-foreground">{info.webhookHelp} Subscribe to:</p>
           <ul className="flex flex-wrap gap-1.5">

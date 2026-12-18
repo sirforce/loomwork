@@ -19,6 +19,16 @@ export interface ProviderSettings {
   webhookUrl: string | null;
   /** When the connection test last ran (if the API keeps it). */
   lastTest: { ok: boolean; message: string; at: string | null } | null;
+  /** The last check of whether the provider has this environment's webhook address (spec 064 §7.3) */
+  webhookCheck?: WebhookCheck | null;
+}
+
+export interface WebhookCheck {
+  state: 'registered' | 'missing_events' | 'disabled' | 'not_registered' | 'other_environment' | 'unknown' | 'unsupported';
+  /** The provider cannot be switched on in this state */
+  blocks: boolean;
+  message: string;
+  checkedAt: string | null;
 }
 
 export interface CommerceSettings {

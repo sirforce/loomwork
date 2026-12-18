@@ -32,6 +32,8 @@ import { restoreCompleteSections } from './complete.js';
 import { decryptSections } from './package-crypto.js';
 import { crossEnvironmentOptions, parseOptIn } from './cross-environment.js';
 import { installationFingerprint } from '../commerce/secret-box.js';
+import { isProvider } from '../commerce/credentials.js';
+import { checkProviderWebhook, recordWebhookCheck } from '../commerce/webhook-check.js';
 
 export interface ImportOptions {
   mode?: ImportMode | undefined;
@@ -51,6 +53,8 @@ export interface ImportOptions {
    * cross-environment.ts). Only a Replace restore from a sibling environment uses it.
    */
   optIn?: unknown;
+  /** The API's public address, for the provider webhook address check after a key was copied (spec 064 §7.3) */
+  apiBase?: string | undefined;
   /** update_media only: text replacements applied in place to all content (see update-media.service.ts) */
   replaceText?: Array<{ from: string; to: string }> | undefined;
 }
@@ -246,7 +250,7 @@ export async function importPackage(
   const from = input.manifest?.source;
   const sibling = !sameEnvironment && !!from?.tenant_id && from.tenant_id === target.tenantExternalId && from.installation === installationFingerprint();
   report.relation = sameEnvironment ? 'same' : sibling ? 'tenant' : 'other';
-  if (sibling && mode === 'replace') report.options = crossEnvironmentOptions(input, sensitive, encryptedNames);
+  if (sibling && mode === 'replace') report.options = await crossEnvironmentOptions(prisma, organizationId, input, sensitive, encryptedNames);
 
   // --- Media files (outside the transaction: storage is not transactional) -------
   const urlMap = new Map<string, string>();
@@ -579,6 +583,16 @@ export async function importPackage(
       });
   } else {
     await prisma.$transaction(run, { timeout: 120_000 });
+    // A provider key was copied in: does the provider know this environment's webhook address? It usually does
+    // not, since the key came with another environment's. Asked after the restore, never inside its transaction.
+    const base = options.apiBase ?? process.env.API_PUBLIC_URL;
+    const providers = [...new Set((report.opted ?? []).filter((o) => o.startsWith('provider_key:')).map((o) => o.split(':')[1]!))];
+    for (const provider of providers) {
+      if (!base || !isProvider(provider)) continue;
+      const check = await checkProviderWebhook(organizationId, provider, base);
+      await recordWebhookCheck(organizationId, provider, check);
+      if (check.state !== 'registered') (report.to_finish ??= []).push(`${provider}: ${check.message}${check.blocks ? ` ${provider} cannot be switched on here until then.` : ''}`);
+    }
   }
   return report;
 }

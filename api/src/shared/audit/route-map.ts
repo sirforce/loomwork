@@ -87,6 +87,7 @@ export const AUDIT_ROUTES: Record<string, AuditRouteSpec> = {
   'PATCH /v2/admin/commerce/providers/:provider/': r('commerce.provider.updated', 'commerce_provider', 'provider'),
   'DELETE /v2/admin/commerce/providers/:provider/': r('commerce.provider.removed', 'commerce_provider', 'provider'),
   'POST /v2/admin/commerce/providers/:provider/test/': r('commerce.provider.tested', 'commerce_provider', 'provider'),
+  'POST /v2/admin/commerce/providers/:provider/webhook-check/': r('commerce.provider.webhook_checked', 'commerce_provider', 'provider'),
   'POST /v2/admin/commerce/catalog/install/': r('commerce.catalog.installed', 'collection'),
   'PATCH /v2/admin/commerce/orders/:id/': r('commerce.order.updated', 'order', 'id'),
   'GET /v2/admin/commerce/orders/export.csv': r('commerce.orders.exported', 'order'),

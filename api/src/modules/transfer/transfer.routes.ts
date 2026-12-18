@@ -28,6 +28,10 @@ function reportCounts(report: ImportReport | undefined): Record<string, unknown>
   };
 }
 
+/** The API's own public address, as providers reach it. */
+const publicBase = (request: { protocol: string; headers: Record<string, unknown> }) =>
+  process.env.API_PUBLIC_URL?.trim().replace(/\/$/, '') || `${request.protocol}://${String(request.headers.host ?? 'localhost')}`;
+
 /** Default import body limit (spec 058): fits the largest sample package (about 12 MB) with room to spare. */
 export const DEFAULT_IMPORT_MAX_BYTES = 64 * 1024 * 1024;
 
@@ -152,6 +156,7 @@ export async function transferRoutes(fastify: FastifyInstance): Promise<void> {
         password: body.password,
         items: body.items,
         optIn: body.opt_in,
+        apiBase: publicBase(request),
         ...(body.replace_text && { replaceText: body.replace_text }),
       }, source);
       request.auditContext = { metadata: { ...reportCounts(report), ...restoreMeta(report, pkg), ...damageMeta(report.verification, body.allow_damaged), fields: ['package'] } };
@@ -199,7 +204,7 @@ export async function transferRoutes(fastify: FastifyInstance): Promise<void> {
       const { date } = request.params;
       if (!isValidNightlyDate(date)) throw ApiError.validationError({ date: ['Expected a date as YYYY-MM-DD'] });
       const body = parse(importOptions, request.body);
-      const report = await restoreNightlyBackup(request.user!.organizationId, date, { mode: body.mode, dryRun: body.dry_run, allowDamaged: body.allow_damaged, safetyBackup: body.safety_backup, password: body.password, items: body.items, optIn: body.opt_in });
+      const report = await restoreNightlyBackup(request.user!.organizationId, date, { mode: body.mode, dryRun: body.dry_run, allowDamaged: body.allow_damaged, safetyBackup: body.safety_backup, password: body.password, items: body.items, optIn: body.opt_in, apiBase: publicBase(request) });
       request.auditContext = { metadata: { ...reportCounts(report), ...restoreMeta(report), ...damageMeta(report.verification, body.allow_damaged) } };
       return { data: report };
     });
@@ -220,7 +225,7 @@ export async function transferRoutes(fastify: FastifyInstance): Promise<void> {
   fastify.post<{ Params: { id: string } }>('/backups/:id/restore/', { preHandler: writeAccess, schema: { tags: ['Admin Transfer'], summary: 'Restore a backup' } },
     async (request) => {
       const body = parse(importOptions, request.body);
-      const report = await restoreBackup(request.user!.organizationId, request.params.id, { mode: body.mode, dryRun: body.dry_run, allowDamaged: body.allow_damaged, safetyBackup: body.safety_backup, password: body.password, items: body.items, optIn: body.opt_in });
+      const report = await restoreBackup(request.user!.organizationId, request.params.id, { mode: body.mode, dryRun: body.dry_run, allowDamaged: body.allow_damaged, safetyBackup: body.safety_backup, password: body.password, items: body.items, optIn: body.opt_in, apiBase: publicBase(request) });
       request.auditContext = { metadata: { ...reportCounts(report), ...restoreMeta(report), ...damageMeta(report.verification, body.allow_damaged) } };
       return { data: report };
     });

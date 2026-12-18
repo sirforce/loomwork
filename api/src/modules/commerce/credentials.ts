@@ -4,7 +4,7 @@
  * COMMERCE_TEST_ONLY=true refuses live modes and live credentials, so a demo can never take real money.
  */
 import { createPrivateKey } from 'node:crypto';
-import type { CommerceCredential } from '@prisma/client';
+import type { CommerceCredential, Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../../shared/database/client.js';
 import { ApiError } from '../../shared/errors/api-error.js';
@@ -100,7 +100,9 @@ export function settingsView(provider: Provider, row: CommerceCredential | null,
     ),
     webhook_url: `${webhookBase.replace(/\/$/, '')}/v2/commerce/webhooks/${WEBHOOK_SLUG[provider]}/${organizationId}`,
     webhook_events: WEBHOOK_EVENTS[provider],
-    last_test: lastTest ? { ok: !!lastTest.ok, message: String(lastTest.message ?? ''), at: lastTest.at ?? null } : null,
+    last_test: lastTest && lastTest.at ? { ok: !!lastTest.ok, message: String(lastTest.message ?? ''), at: lastTest.at ?? null } : null,
+    /** The last check of whether the provider has this environment's webhook address (spec 064 §7.3) */
+    webhook_check: (lastTest as { webhook?: unknown } | null)?.webhook ?? null,
     updated_at: row?.updatedAt.toISOString() ?? null,
   };
 }
@@ -111,9 +113,12 @@ export async function getProviderView(organizationId: string, provider: Provider
 }
 
 export async function recordTest(organizationId: string, provider: Provider, result: { ok: boolean; message: string }) {
+  // The last webhook address check is kept beside it (see webhook-check.ts)
+  const row = await prisma.commerceCredential.findUnique({ where: { organizationId_provider: { organizationId, provider } }, select: { lastTest: true } });
+  const webhook = row?.lastTest && typeof row.lastTest === 'object' && !Array.isArray(row.lastTest) ? (row.lastTest as Record<string, unknown>).webhook : undefined;
   await prisma.commerceCredential.updateMany({
     where: { organizationId, provider },
-    data: { lastTest: { ok: result.ok, message: result.message.slice(0, 500), at: new Date().toISOString() } },
+    data: { lastTest: { ok: result.ok, message: result.message.slice(0, 500), at: new Date().toISOString(), ...(webhook !== undefined && { webhook: webhook as Prisma.InputJsonValue }) } },
   });
 }
 
@@ -172,7 +177,13 @@ export function validateValues(provider: Provider, mode: Mode, values: Record<st
 
 const hintOf = (v: string) => (v.length > 8 ? v.trim().slice(-4) : '');
 
-export async function updateSettings(organizationId: string, provider: Provider, body: unknown) {
+export async function updateSettings(
+  organizationId: string,
+  provider: Provider,
+  body: unknown,
+  /** Called when the provider is being switched on, with the values it will have. Throw to refuse. */
+  beforeEnable?: (values: Record<string, string>, mode: Mode) => Promise<void>
+) {
   const parsed = updateSchema.safeParse(body ?? {});
   if (!parsed.success) {
     const errors: Record<string, string[]> = {};
@@ -201,6 +212,7 @@ export async function updateSettings(organizationId: string, provider: Provider,
     const missing = PROVIDER_FIELDS[provider].required.filter((f) => !values[f]);
     throw ApiError.validationError({ enabled: [`Set ${missing.join(', ')} before enabling ${provider}.`] });
   }
+  if (enabled && !row?.enabled && beforeEnable) await beforeEnable(values, mode);
   const data = { enabled, mode, sealed: Object.keys(values).length ? seal(JSON.stringify(values)) : null, hints };
   const saved = await prisma.commerceCredential.upsert({
     where: { organizationId_provider: { organizationId, provider } },

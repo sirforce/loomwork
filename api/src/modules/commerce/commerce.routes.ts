@@ -39,6 +39,7 @@ import { testStripe, type StripeCredentials } from './providers/stripe.js';
 import { testPayPal, type PayPalCredentials } from './providers/paypal.js';
 import { testShopify, type ShopifyCredentials } from './providers/shopify.js';
 import { testAmazonPay, type AmazonPayCredentials } from './providers/amazon-pay.js';
+import { checkProviderWebhook, recordWebhookCheck, type WebhookCheck } from './webhook-check.js';
 
 export const CHECKOUT_RATE_LIMIT = CHECKOUT_VISITOR_LIMIT;
 const WEBHOOK_RATE_LIMIT = { max: 600, timeWindow: 60 * 1000 };
@@ -258,7 +259,16 @@ export async function adminCommerceRoutes(fastify: FastifyInstance): Promise<voi
     { preHandler: write, schema: s('Update a provider', 'Body `{ enabled?, mode?: "test"|"live", credentials?: { <field>: string | null } }` (null or "" clears a field). Values are sealed (AES-256-GCM) and never returned or logged. 422 COMMERCE_TEST_ONLY when COMMERCE_TEST_ONLY=true and a live mode or live key is sent; 422 when enabling without the required fields.') },
     async (request) => {
       const provider = providerOf(request.params.provider);
-      await updateSettings(org(request), provider, request.body);
+      // Switching a provider on: it must know this environment's webhook address, or payments taken here would
+      // never be marked as paid (spec 064 §7.3). What cannot be checked does not block.
+      let checked: WebhookCheck | null = null;
+      await updateSettings(org(request), provider, request.body, async (values) => {
+        checked = await checkProviderWebhook(org(request), provider, apiBase(request), values);
+        if (checked.blocks) {
+          throw new ApiError({ status: 422, code: 'WEBHOOK_NOT_REGISTERED', message: `${provider} was not switched on. ${checked.message}`, details: { webhook_check: checked } });
+        }
+      });
+      if (checked) await recordWebhookCheck(org(request), provider, checked);
       return { data: await getProviderView(org(request), provider, apiBase(request)) };
     }
   );
@@ -273,6 +283,14 @@ export async function adminCommerceRoutes(fastify: FastifyInstance): Promise<voi
     const result = await runConnectionTest(org(request), provider);
     await recordTest(org(request), provider, result);
     return { data: result };
+  });
+
+  fastify.post<P>('/providers/:provider/webhook-check/', { preHandler: write, schema: s('Check a provider\'s webhook address', 'Asks the provider whether it has this environment\'s webhook address registered (Stripe: lists its webhook endpoints with the stored key). `state` is `registered`, `missing_events`, `disabled`, `not_registered`, `other_environment` (the account sends to another environment), `unknown` (could not be checked) or `unsupported`. A provider cannot be switched on while `blocks` is true.') }, async (request) => {
+    const provider = providerOf(request.params.provider);
+    const check = await checkProviderWebhook(org(request), provider, apiBase(request));
+    await recordWebhookCheck(org(request), provider, check);
+    request.auditContext = { ...request.auditContext, metadata: { state: check.state, blocks: check.blocks } };
+    return { data: check };
   });
 
   fastify.post('/catalog/install/', { preHandler: write, schema: s('Install the Commerce catalog template', 'Creates the `products` and `product-categories` collections, or adds missing template fields to existing ones (nothing is removed). Idempotent. Returns `{ created, updated, installed, missing }`.') }, async (request) => ({

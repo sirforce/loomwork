@@ -63,11 +63,11 @@ describe('restoring into a different environment (database)', () => {
       expect(report.relation).toBe('tenant');
       const o = report.options!;
       expect(o.webhooks).toEqual([
-        { id: webhookOptionId(ORDERS), ...ORDERS, was_active: true, has_secret: true, secret_in_backup: true },
-        { id: webhookOptionId(HOOK), ...HOOK, was_active: true, has_secret: true, secret_in_backup: true },
+        { id: webhookOptionId(ORDERS), ...ORDERS, was_active: true, has_secret: true, secret_in_backup: true, in_use_by: ['Org source'] },
+        { id: webhookOptionId(HOOK), ...HOOK, was_active: true, has_secret: true, secret_in_backup: true, in_use_by: ['Org source'] },
       ]);
       expect(o.provider_keys).toEqual([
-        { provider: 'stripe', mode: 'test', live: false, fields: [{ field: 'secret_key', hint: '0000' }], never: ['webhook_secret'], blocked: null },
+        { provider: 'stripe', mode: 'test', live: false, fields: [{ field: 'secret_key', hint: '0000', in_use_by: ['Org source'] }], never: ['webhook_secret'], blocked: null },
       ]);
       expect(o.orders).toEqual({ count: 1 });
       expect(o.form_submissions).toEqual({ count: 1 });
@@ -92,6 +92,8 @@ describe('restoring into a different environment (database)', () => {
 
   describe('webhooks, one at a time', () => {
     it('switches on only the chosen webhook and gives only the chosen one its signing secret', async () => {
+      // The source no longer calls this address (say it was retired), so the address is free
+      await prisma.webhook.updateMany({ where: { organizationId: source, name: HOOK.name }, data: { isActive: false } });
       const report = await restore({ webhooks: { [webhookOptionId(HOOK)]: { active: true, secret: true }, [webhookOptionId(ORDERS)]: { secret: false } } });
       const hooks = await prisma.webhook.findMany({ where: { organizationId: target }, orderBy: { name: 'asc' } });
       expect(hooks.map((w) => [w.name, w.isActive, w.secret])).toEqual([['Orders', false, null], ['Site revalidate', true, 'whsec-source-one']]);
@@ -99,7 +101,31 @@ describe('restoring into a different environment (database)', () => {
       expect(report.opted).toEqual(expect.arrayContaining([`webhook:${webhookOptionId(HOOK)}:active`, `webhook:${webhookOptionId(HOOK)}:secret`]));
     });
 
+    it('is not switched on while another environment of the tenant still calls the same address', async () => {
+      const report = await restore({ webhooks: { [webhookOptionId(HOOK)]: { active: true, secret: true } } });
+      const hook = await prisma.webhook.findFirstOrThrow({ where: { organizationId: target, name: HOOK.name } });
+      // The secret was asked for and is copied; the webhook stays off, because two environments would call one site
+      expect(hook).toMatchObject({ isActive: false, secret: 'whsec-source-one' });
+      expect(report.to_finish!.join('\n')).toMatch(/"Site revalidate" was not switched on: https:\/\/source\.example\.test\/hook is already called by Org source/);
+      expect(report.opted).not.toContain(`webhook:${webhookOptionId(HOOK)}:active`);
+    });
+
+    it('treats the same address written differently as the same, and ignores other tenants and switched-off webhooks', async () => {
+      const other = (await createOrganization('elsewhere')).id;
+      await prisma.organization.update({ where: { id: other }, data: { tenantExternalId: 'tenant-2' } });
+      await prisma.webhook.updateMany({ where: { organizationId: source }, data: { isActive: false } });
+      // Another tenant calling the address says nothing here, and must not be named
+      await prisma.webhook.create({ data: { organizationId: other, name: 'Theirs', url: HOOK.url, events: ['PAGE_ALL'], isActive: true } });
+      expect((await restore(undefined, { dryRun: true })).options!.webhooks.map((w) => w.in_use_by)).toEqual([[], []]);
+      // A sibling calling it with another spelling of the same address does count
+      await prisma.webhook.create({ data: { organizationId: source, name: 'Again', url: 'HTTPS://Source.Example.Test/hook/', events: ['PAGE_ALL'], isActive: true } });
+      const preview = await restore(undefined, { dryRun: true });
+      expect(preview.options!.webhooks.find((w) => w.name === HOOK.name)!.in_use_by).toEqual(['Org source']);
+      expect(JSON.stringify(preview)).not.toContain('elsewhere');
+    });
+
     it('a webhook that had a secret is not switched on without one', async () => {
+      await prisma.webhook.updateMany({ where: { organizationId: source, name: HOOK.name }, data: { isActive: false } });
       const report = await restore({ webhooks: { [webhookOptionId(HOOK)]: { active: true } } });
       expect((await prisma.webhook.findFirstOrThrow({ where: { organizationId: target, name: 'Site revalidate' } })).isActive).toBe(false);
       expect(report.to_finish!.join('\n')).toMatch(/"Site revalidate" was not switched on: it has no signing secret here/);
@@ -119,6 +145,25 @@ describe('restoring into a different environment (database)', () => {
       expect(text).toMatch(/stripe.*webhook signing secret is never copied/i);
       expect(text).toMatch(/stripe is switched off here/i);
       expect(report.opted).toContain('provider_key:stripe:secret_key');
+    });
+
+    it('after a key is copied, asks the provider whether it knows this environment\'s address, and says what it found', async () => {
+      const { setWebhookCheckFetch } = await import('../../src/modules/commerce/webhook-check.js');
+      // The key came with the source's address registered at the provider, as it always does
+      setWebhookCheckFetch((async () => new Response(JSON.stringify({ data: [{ url: `https://api.example.test/v2/commerce/webhooks/stripe/${source}`, status: 'enabled', enabled_events: ['*'] }] }), { status: 200 })) as never);
+      try {
+        const report = await restore(opt, { apiBase: 'https://api.example.test' });
+        const line = report.to_finish!.find((t) => t.startsWith('stripe: This Stripe account sends its events to another environment'))!;
+        expect(line).toContain(`https://api.example.test/v2/commerce/webhooks/stripe/${target}`);
+        expect(line).toMatch(/cannot be switched on here until then/);
+        const row = await prisma.commerceCredential.findFirstOrThrow({ where: { organizationId: target } });
+        expect(row.lastTest).toMatchObject({ webhook: { state: 'other_environment', blocks: true } });
+        // A preview asks nobody
+        const preview = await restore(opt, { apiBase: 'https://api.example.test', dryRun: true });
+        expect(preview.to_finish!.some((t) => t.includes('sends its events'))).toBe(false);
+      } finally {
+        setWebhookCheckFetch(undefined);
+      }
     });
 
     it('keeps what the target already has: its own signing secret and whether it is switched on', async () => {

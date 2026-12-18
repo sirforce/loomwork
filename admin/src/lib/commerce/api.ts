@@ -19,6 +19,7 @@
  * Credential values are never kept: only { set, last4 } survives normalization.
  */
 import {
+  type WebhookCheck,
   PROVIDER_IDS,
   type Address,
   type CommerceSettings,
@@ -89,7 +90,14 @@ export function toProvider(o: Json, id?: ProviderId): ProviderSettings {
     credentials: toCredentials(o.credentials),
     webhookUrl: str(pick(o, 'webhook_url', 'webhookUrl')),
     lastTest: test ? { ok: Boolean(test.ok), message: String(test.message ?? ''), at: str(pick(test, 'at', 'tested_at')) } : null,
+    webhookCheck: toWebhookCheck(pick<Json>(o, 'webhook_check', 'webhookCheck')),
   };
+}
+
+const WEBHOOK_STATES = ['registered', 'missing_events', 'disabled', 'not_registered', 'other_environment', 'unknown', 'unsupported'];
+export function toWebhookCheck(o: Json | null | undefined): WebhookCheck | null {
+  if (!o || typeof o !== 'object' || !WEBHOOK_STATES.includes(String(o.state))) return null;
+  return { state: o.state as WebhookCheck['state'], blocks: o.blocks === true, message: String(o.message ?? ''), checkedAt: str(pick(o, 'checked_at', 'checkedAt')) };
 }
 
 const emptyProvider = (provider: ProviderId): ProviderSettings => ({ provider, enabled: false, mode: 'test', credentials: {}, webhookUrl: null, lastTest: null });
@@ -234,6 +242,10 @@ export const commerceApi = {
   async testProvider(provider: ProviderId): Promise<ConnectionTestResult> {
     const d = data<Json>(await request(`/providers/${provider}/test/`, { method: 'POST', ...json({}) })) ?? {};
     return { ok: Boolean(d.ok), message: String(d.message ?? (d.ok ? 'Connected' : 'Connection failed')) };
+  },
+  /** Ask the provider whether it has this environment's webhook address (spec 064 §7.3). */
+  async checkWebhook(provider: ProviderId): Promise<WebhookCheck | null> {
+    return toWebhookCheck(data<Json>(await request(`/providers/${provider}/webhook-check/`, { method: 'POST', ...json({}) })));
   },
   installCatalog(): Promise<unknown> {
     return request('/catalog/install/', { method: 'POST', ...json({}) });

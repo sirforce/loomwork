@@ -63,13 +63,14 @@ export function parseOptIn(value: unknown): OptIn {
 export interface CrossEnvironmentOptions {
   /** True when the package has encrypted sections and no password was given: keys, orders and submissions cannot be offered */
   needs_password: boolean;
-  webhooks: Array<{ id: string; name: string; url: string; was_active: boolean; has_secret: boolean; secret_in_backup: boolean }>;
+  /** `in_use_by`: other environments of this tenant that call the same address now. While any does, the webhook cannot be switched on here. */
+  webhooks: Array<{ id: string; name: string; url: string; was_active: boolean; has_secret: boolean; secret_in_backup: boolean; in_use_by: string[] }>;
   provider_keys: Array<{
     provider: string;
     mode: string;
     live: boolean;
     /** The fields that can be copied, each with the last characters of its value as stored for display */
-    fields: Array<{ field: string; hint: string }>;
+    fields: Array<{ field: string; hint: string; /** Other environments of this tenant that use this same key now */ in_use_by: string[] }>;
     /** Fields the package has that are never copied */
     never: string[];
     /** Why none of this provider's keys can be copied here, when that is so */
@@ -89,14 +90,72 @@ function openValues(sealed: unknown): Record<string, string> | null {
   }
 }
 
+/**
+ * An address in the form it is compared by: the scheme and host in lower case, no default port, no fragment and
+ * no trailing slash. Two spellings of one address are one address.
+ */
+export function normalizeAddress(url: string): string {
+  try {
+    const u = new URL(url.trim());
+    u.hash = '';
+    const path = u.pathname.replace(/\/+$/, '');
+    return `${u.protocol}//${u.host}${path}${u.search}`;
+  } catch {
+    return url.trim().toLowerCase().replace(/\/+$/, '');
+  }
+}
+
+type Db = Pick<Tx, 'organization' | 'webhook' | 'commerceCredential'>;
+
+/** The other environments of this environment's tenant. Another tenant's are never looked at, or named. */
+async function siblingsOf(db: Db, organizationId: string): Promise<Array<{ id: string; name: string }>> {
+  const me = await db.organization.findUnique({ where: { id: organizationId }, select: { tenantExternalId: true } });
+  if (!me?.tenantExternalId) return [];
+  return db.organization.findMany({ where: { tenantExternalId: me.tenantExternalId, NOT: { id: organizationId } }, select: { id: true, name: true }, orderBy: { name: 'asc' } });
+}
+
+/**
+ * The addresses that other environments of the tenant call now (their switched-on webhooks), with who calls each.
+ * A webhook switched on here for one of them would make two environments call one site: one of them the wrong one.
+ */
+export async function addressesInUse(db: Db, organizationId: string): Promise<Map<string, string[]>> {
+  const siblings = await siblingsOf(db, organizationId);
+  const inUse = new Map<string, string[]>();
+  if (!siblings.length) return inUse;
+  const names = new Map(siblings.map((s) => [s.id, s.name]));
+  for (const w of await db.webhook.findMany({ where: { organizationId: { in: siblings.map((s) => s.id) }, isActive: true }, select: { url: true, organizationId: true } })) {
+    const key = normalizeAddress(w.url);
+    const who = names.get(w.organizationId)!;
+    if (!inUse.get(key)?.includes(who)) inUse.set(key, [...(inUse.get(key) ?? []), who].sort());
+  }
+  return inUse;
+}
+
+/** Which other environments of the tenant hold the same value for a provider's field now: `provider:field:value` -> names. */
+async function keysInUse(db: Db, organizationId: string): Promise<Map<string, string[]>> {
+  const siblings = await siblingsOf(db, organizationId);
+  const inUse = new Map<string, string[]>();
+  if (!siblings.length) return inUse;
+  const names = new Map(siblings.map((s) => [s.id, s.name]));
+  for (const c of await db.commerceCredential.findMany({ where: { organizationId: { in: siblings.map((s) => s.id) }, sealed: { not: null } }, select: { provider: true, sealed: true, organizationId: true } })) {
+    for (const [field, value] of Object.entries(openValues(c.sealed) ?? {})) {
+      const key = `${c.provider}:${field}:${value}`;
+      inUse.set(key, [...(inUse.get(key) ?? []), names.get(c.organizationId)!].sort());
+    }
+  }
+  return inUse;
+}
+
 /** Everything that can be chosen for this package, for the preview. Never a secret or a person's data. */
-export function crossEnvironmentOptions(pkg: LoomworkPackage, sensitive: Record<string, unknown> | null, encrypted: string[]): CrossEnvironmentOptions {
+export async function crossEnvironmentOptions(db: Db, organizationId: string, pkg: LoomworkPackage, sensitive: Record<string, unknown> | null, encrypted: string[]): Promise<CrossEnvironmentOptions> {
+  const addresses = await addressesInUse(db, organizationId);
+  const keys = await keysInUse(db, organizationId);
   const secrets = isObj(sensitive?.secrets) ? (sensitive!.secrets as unknown as SecretsSection) : null;
   const personal = isObj(sensitive?.personal) ? (sensitive!.personal as unknown as PersonalSection) : null;
   const haveSecret = new Set((secrets?.webhooks ?? []).map((w) => webhookOptionId(w)));
   const webhooks = (pkg.integrations?.webhooks ?? [])
     .filter((w) => typeof w?.url === 'string' && typeof w?.name === 'string')
-    .map((w) => ({ id: webhookOptionId(w), name: w.name, url: w.url, was_active: w.is_active !== false, has_secret: w.has_secret === true, secret_in_backup: haveSecret.has(webhookOptionId(w)) }));
+    .map((w) => ({ id: webhookOptionId(w), name: w.name, url: w.url, was_active: w.is_active !== false, has_secret: w.has_secret === true, secret_in_backup: haveSecret.has(webhookOptionId(w)), in_use_by: addresses.get(normalizeAddress(w.url)) ?? [] }));
 
   const provider_keys = (secrets?.payment_providers ?? []).flatMap((p) => {
     if (!isProvider(p?.provider)) return [];
@@ -108,7 +167,7 @@ export function crossEnvironmentOptions(pkg: LoomworkPackage, sensitive: Record<
       provider: p.provider,
       mode: live ? 'live' : 'test',
       live,
-      fields: all.filter((f) => !isProviderWebhookField(f)).map((field) => ({ field, hint: typeof hints[field] === 'string' ? (hints[field] as string) : '' })),
+      fields: all.filter((f) => !isProviderWebhookField(f)).map((field) => ({ field, hint: typeof hints[field] === 'string' ? (hints[field] as string) : '', in_use_by: keys.get(`${p.provider}:${field}:${values![field]}`) ?? [] })),
       never: all.filter(isProviderWebhookField),
       blocked: !values
         ? 'These keys cannot be read by this installation.'

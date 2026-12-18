@@ -8,8 +8,8 @@ import { createHmac } from 'node:crypto';
 const options: CrossEnvironmentOptions = {
   needs_password: false,
   webhooks: [
-    { id: 'aaaaaaaaaaaa', name: 'Site revalidate', url: 'https://www.example.test/hook', was_active: true, has_secret: true, secret_in_backup: true },
-    { id: 'bbbbbbbbbbbb', name: 'Plain', url: 'https://plain.example.test/', was_active: true, has_secret: false, secret_in_backup: false },
+    { id: 'aaaaaaaaaaaa', name: 'Site revalidate', url: 'https://www.example.test/hook', was_active: true, has_secret: true, secret_in_backup: true, in_use_by: [] },
+    { id: 'bbbbbbbbbbbb', name: 'Plain', url: 'https://plain.example.test/', was_active: true, has_secret: false, secret_in_backup: false, in_use_by: [] },
   ],
   provider_keys: [{ provider: 'stripe', mode: 'live', live: true, fields: [{ field: 'secret_key', hint: '0000' }], never: ['webhook_secret'], blocked: null }],
   orders: { count: 12 },
@@ -35,12 +35,26 @@ describe('CrossEnvironmentChoices (spec 064 §7.3)', () => {
   it('each webhook has its own choices, each with its warning; a webhook without a secret has no secret to copy', () => {
     const onChange = show();
     const hook = within(screen.getByTestId('webhook-aaaaaaaaaaaa'));
-    expect(hook.getByText(/will call https:\/\/www.example.test\/hook/)).toBeTruthy();
+    expect(hook.getByText(/No other environment of this tenant calls https:\/\/www.example.test\/hook now/)).toBeTruthy();
     fireEvent.click(hook.getByRole('checkbox', { name: /Switch it on here/ }));
     expect(onChange).toHaveBeenLastCalledWith({ webhooks: { aaaaaaaaaaaa: { active: true } } });
     fireEvent.click(hook.getByRole('checkbox', { name: /Copy its signing secret/ }));
     expect(onChange).toHaveBeenLastCalledWith({ webhooks: { aaaaaaaaaaaa: { secret: true } } });
     expect(within(screen.getByTestId('webhook-bbbbbbbbbbbb')).queryByRole('checkbox', { name: /signing secret/ })).toBeNull();
+  });
+
+  it('a webhook whose address another environment still calls cannot be switched on, and says who calls it', () => {
+    show({}, { webhooks: [{ ...options.webhooks[0]!, in_use_by: ['Ember & Oak / Production'] }] });
+    const hook = within(screen.getByTestId('webhook-aaaaaaaaaaaa'));
+    expect(hook.getByTestId('in-use-aaaaaaaaaaaa').textContent).toMatch(/Already called by Ember & Oak \/ Production\. It cannot be switched on here/);
+    expect(hook.queryByRole('checkbox', { name: /Switch it on here/ })).toBeNull();
+    // Its secret can still be chosen
+    expect(hook.getByRole('checkbox', { name: /Copy its signing secret/ })).toBeTruthy();
+  });
+
+  it('says when a key is in use by another environment now', () => {
+    show({}, { provider_keys: [{ ...options.provider_keys[0]!, fields: [{ field: 'secret_key', hint: '0000', in_use_by: ['Ember & Oak / Production'] }] }] });
+    expect(screen.getByRole('checkbox', { name: /Copy the secret key \(ends in 0000\): in use by Ember & Oak \/ Production now/ })).toBeTruthy();
   });
 
   it('a live key is named as live, one field at a time, and the provider\'s own signing secret is never offered', () => {

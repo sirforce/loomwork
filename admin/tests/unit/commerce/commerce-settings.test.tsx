@@ -122,6 +122,26 @@ describe('Settings → Commerce', () => {
     expect(await within(stripe).findByText('Connected to Stripe (test mode)')).toBeTruthy();
   });
 
+  it('checks whether Stripe has this environment\'s webhook address and says what is wrong (spec 064 §7.3)', async () => {
+    const check = { state: 'other_environment', blocks: true, message: 'This Stripe account sends its events to another environment (https://api.example.com/v2/commerce/webhooks/stripe/env_prod), not to this one.', checked_at: '2026-12-18T10:00:00.000Z' };
+    const calls = mockFetch({ 'GET /api/commerce/settings': settings(), 'POST /api/commerce/providers/stripe/webhook-check': { data: check } });
+    render(<CommerceSettings />);
+    const stripe = within(await screen.findByRole('region', { name: 'Stripe' }));
+    fireEvent.click(stripe.getByRole('button', { name: 'Check this address at Stripe' }));
+    const status = await stripe.findByText(/sends its events to another environment/);
+    expect(status.textContent).toMatch(/Stripe cannot be switched on until then/);
+    expect(calls.mock.calls.some((c) => String(c[0]).includes('/providers/stripe/webhook-check'))).toBe(true);
+    // A provider that cannot be asked has no such button
+    expect(within(card('PayPal')).queryByRole('button', { name: /Check this address/ })).toBeNull();
+  });
+
+  it('shows the last check that came with the settings', async () => {
+    const providers = settings().data.providers.map((p) => (p.provider === 'stripe' ? { ...p, webhook_check: { state: 'registered', blocks: false, message: "Stripe has this environment's webhook address, with every event it needs." } } : p));
+    mockFetch({ 'GET /api/commerce/settings': settings({ providers }) });
+    render(<CommerceSettings />);
+    expect(await within(await screen.findByRole('region', { name: 'Stripe' })).findByText(/with every event it needs/)).toBeTruthy();
+  });
+
   it('says plainly that a disabled provider is not offered at checkout', async () => {
     mockFetch({ 'GET /api/commerce/settings': settings() });
     render(<CommerceSettings />);
