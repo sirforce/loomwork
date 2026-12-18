@@ -89,6 +89,7 @@ When implementing specifications:
 
 
 #### Launch follow-ups
+- Admin: the form entry view puts `'use client'` before its imports again (the production build refused the file).
 - Publish scan: the env-file rule matches dotenv files only (`.env`, `.env.*`, `*.env`), not source files named `env.ts`; the scanner's own tests build their fake keys from parts.
 - Security: `fast-jwt` 6.3.8 (algorithm confusion, cache confusion, empty HMAC secret and unsigned-token advisories) and `fast-xml-parser` 5.12.1 (entity encoding bypass and entity expansion DoS, through the AWS SDK used for S3/R2 media), raised through the root `pnpm.overrides`.
 

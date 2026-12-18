@@ -1,4 +1,3 @@
-import { safeMailtoHref } from '@/lib/forms/safe-mailto';
 'use client';
 
 /**
@@ -6,6 +5,7 @@ import { safeMailtoHref } from '@/lib/forms/safe-mailto';
  * answered), workflow fields, review decisions, timeline and notes, plus star,
  * read, print, resend notifications and spam actions.
  */
+import { safeMailtoHref } from '@/lib/forms/safe-mailto';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, CheckCircle2, ExternalLink, Loader2, Mail, MailOpen, MessageSquarePlus, Printer, RefreshCw, ShieldAlert, ShieldCheck, Star, XCircle } from 'lucide-react';
