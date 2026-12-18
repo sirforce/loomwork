@@ -25,16 +25,16 @@ const listQuerySchema = z.object({
 const createItemSchema = z.object({
   key: z.string().min(1).max(255),
   status: z.enum(['draft', 'published']).default('draft'),
-  fields: z.record(z.unknown()),
+  fields: z.record(z.string(), z.unknown()),
   locale: z.string().default('en'),
-  seo: z.record(z.unknown()).optional(), // validated in the service (spec 039)
+  seo: z.record(z.string(), z.unknown()).optional(), // validated in the service (spec 039)
 });
 
 const updateItemSchema = z.object({
   status: z.enum(['draft', 'published']).optional(),
-  fields: z.record(z.unknown()).optional(),
+  fields: z.record(z.string(), z.unknown()).optional(),
   locale: z.string().default('en'),
-  seo: z.record(z.unknown()).optional(), // validated in the service (spec 039)
+  seo: z.record(z.string(), z.unknown()).optional(), // validated in the service (spec 039)
 });
 
 export async function collectionsRoutes(fastify: FastifyInstance): Promise<void> {

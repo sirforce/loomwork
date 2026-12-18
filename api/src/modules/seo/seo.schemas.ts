@@ -42,7 +42,7 @@ export const seoFieldsSchema = z
       .strict()
       .nullable(),
     schema_type: z.string().regex(/^[A-Za-z]+$/).max(100).nullable(),
-    json_ld_extra: z.union([z.record(z.unknown()), z.array(z.record(z.unknown())).max(20)]).nullable(),
+    json_ld_extra: z.union([z.record(z.string(), z.unknown()), z.array(z.record(z.string(), z.unknown())).max(20)]).nullable(),
   })
   .partial()
   .strict();
@@ -65,7 +65,7 @@ const typeSeoConfigSchema = z
     url_pattern: z.string().max(255).regex(/^\//, 'Must start with /').nullable(),
     title_template: text(TITLE_MAX).nullable(),
     schema_type: z.string().regex(/^[A-Za-z]+$/).max(100).nullable(),
-    json_ld_map: z.record(z.string().max(500)).nullable(),
+    json_ld_map: z.record(z.string(), z.string().max(500)).nullable(),
     og_type: z.string().max(50).nullable(),
     sitemap: z
       .object({

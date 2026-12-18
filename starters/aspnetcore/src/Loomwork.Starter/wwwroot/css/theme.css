@@ -306,6 +306,37 @@ html[data-theme-cards='elevated'] :is(.card, .feature, .stat) {
 }
 
 /* Overlay: the title and summary over the image, on a dark scrim (cards without an image stay bordered) */
+
+/* Shop tiles in a framed card style: the image runs edge to edge and the text gets the card's inner spacing */
+html:is([data-theme-cards='bordered'], [data-theme-cards='elevated']) .shop-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: 1.1rem;
+}
+
+html:is([data-theme-cards='bordered'], [data-theme-cards='elevated']) .shop-card__media img {
+  border-radius: 0;
+}
+
+html:is([data-theme-cards='bordered'], [data-theme-cards='elevated']) .shop-card :is(.shop-card__title, .shop-card__price, .shop-card__summary) {
+  padding-inline: 1.1rem;
+}
+
+html:is([data-theme-cards='bordered'], [data-theme-cards='elevated']) .shop-card__title {
+  margin-top: 1rem;
+}
+
+html:is([data-theme-cards='bordered'], [data-theme-cards='elevated']) .shop-card__summary {
+  margin-bottom: 1rem;
+}
+
+/* A note on the tile (the demo marker) sits at the bottom, inset like the text */
+html:is([data-theme-cards='bordered'], [data-theme-cards='elevated']) .shop-card > [role='note'] {
+  align-self: flex-start;
+  margin: auto 1.1rem 0;
+}
+
 html[data-theme-cards='overlay'] :is(.card, .feature, .stat) {
   box-shadow: none;
   border: 1px solid var(--lw-border);

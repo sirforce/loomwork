@@ -29,7 +29,7 @@ const RESERVED_SETTINGS_KEYS = [
 
 const updateOrganizationSchema = z.object({
   name: z.string().min(1).max(255).optional(),
-  settings: z.record(z.unknown()).optional(),
+  settings: z.record(z.string(), z.unknown()).optional(),
 });
 
 function pickAllowedSettings(input: Record<string, unknown>): Record<string, unknown> {

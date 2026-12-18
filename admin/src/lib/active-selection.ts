@@ -22,6 +22,15 @@ export function pickDefaultEnvironment<E extends EnvironmentChoice>(environments
   );
 }
 
+/**
+ * The environment to show after switching tenant: the same kind the person was working in (Production stays
+ * Production), else the tenant's default. Someone setting up Production in several tenants otherwise lands in
+ * another kind of environment on every switch and saves settings there by mistake.
+ */
+export function pickEnvironmentForTenantSwitch<E extends EnvironmentChoice>(environments: E[], currentType: string | null | undefined): E | null {
+  return (currentType && environments.find((e) => e.type === currentType)) || pickDefaultEnvironment(environments);
+}
+
 /** Whether the user may still open this tenant (super admins open them all). */
 async function canOpenTenant(userId: string, tenantId: string, isSuperAdmin: boolean): Promise<boolean> {
   const tenant = await prisma.tenant.findUnique({ where: { id: tenantId }, select: { id: true } });

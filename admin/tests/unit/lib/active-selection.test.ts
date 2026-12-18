@@ -9,7 +9,7 @@ const prisma = vi.hoisted(() => ({
 }));
 vi.mock('../../../src/lib/db', () => ({ prisma }));
 
-import { ensureActiveSelection, pickDefaultEnvironment } from '../../../src/lib/active-selection';
+import { ensureActiveSelection, pickDefaultEnvironment, pickEnvironmentForTenantSwitch } from '../../../src/lib/active-selection';
 
 const env = (id: string, type: string, isDefault = false) => ({ id, type, isDefault });
 
@@ -104,3 +104,28 @@ describe('ensureActiveSelection', () => {
     expect(await ensureActiveSelection(undefined, 'u-1')).toBeNull();
   });
 });
+
+describe('pickEnvironmentForTenantSwitch', () => {
+  const envs = [
+    { id: 'dev', type: 'DEVELOPMENT', isDefault: true },
+    { id: 'stg', type: 'STAGING', isDefault: false },
+    { id: 'prod', type: 'PRODUCTION', isDefault: false },
+  ];
+
+  it('keeps the kind of environment the person is working in', () => {
+    expect(pickEnvironmentForTenantSwitch(envs, 'PRODUCTION')?.id).toBe('prod');
+    expect(pickEnvironmentForTenantSwitch(envs, 'STAGING')?.id).toBe('stg');
+    expect(pickEnvironmentForTenantSwitch(envs, 'DEVELOPMENT')?.id).toBe('dev');
+  });
+
+  it('falls back to the tenant default, then Production, when there is no such environment or none was active', () => {
+    expect(pickEnvironmentForTenantSwitch(envs, null)?.id).toBe('dev');
+    expect(pickEnvironmentForTenantSwitch(envs, undefined)?.id).toBe('dev');
+    expect(pickEnvironmentForTenantSwitch(envs, 'CUSTOM')?.id).toBe('dev');
+    const noDefault = envs.map((e) => ({ ...e, isDefault: false }));
+    expect(pickEnvironmentForTenantSwitch(noDefault, null)?.id).toBe('prod');
+    expect(pickEnvironmentForTenantSwitch([{ id: 'only', type: 'DEVELOPMENT', isDefault: false }], 'PRODUCTION')?.id).toBe('only');
+    expect(pickEnvironmentForTenantSwitch([], 'PRODUCTION')).toBeNull();
+  });
+});
+

@@ -418,10 +418,10 @@ export async function testPipeline(organizationId: string, formId: string, body:
   const org = await prisma.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { settings: true, externalId: true } });
   const b = z
     .object({
-      answers: z.record(z.unknown()).default({}),
-      hidden: z.record(z.string()).optional(),
-      meta: z.record(z.string()).optional(),
-      steps: z.array(z.record(z.unknown())).max(50).optional(),
+      answers: z.record(z.string(), z.unknown()).default({}),
+      hidden: z.record(z.string(), z.string()).optional(),
+      meta: z.record(z.string(), z.string()).optional(),
+      steps: z.array(z.record(z.string(), z.unknown())).max(50).optional(),
       decision: z.enum(['approve', 'reject']).optional(),
     })
     .strict()

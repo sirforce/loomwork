@@ -44,16 +44,16 @@ const createPageSchema = z.object({
   page_type: z.string().nullable(),
   slug: z.string().min(1).max(255).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
   status: z.enum(['draft', 'published']).default('draft'),
-  fields: z.record(z.unknown()),
+  fields: z.record(z.string(), z.unknown()),
   locale: z.string().default('en'),
-  seo: z.record(z.unknown()).optional(), // validated in the service (spec 039)
+  seo: z.record(z.string(), z.unknown()).optional(), // validated in the service (spec 039)
 });
 
 const updatePageSchema = z.object({
   status: z.enum(['draft', 'published']).optional(),
-  fields: z.record(z.unknown()).optional(),
+  fields: z.record(z.string(), z.unknown()).optional(),
   locale: z.string().default('en'),
-  seo: z.record(z.unknown()).optional(), // validated in the service (spec 039)
+  seo: z.record(z.string(), z.unknown()).optional(), // validated in the service (spec 039)
   slug: z.string().min(1).max(255).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).optional(),
 });
 

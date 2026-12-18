@@ -59,7 +59,7 @@ const createPostSchema = z.object({
   categories: z.array(z.string()).optional(),
   tags: z.array(z.string()).optional(),
   locale: z.string().default('en'),
-  seo: z.record(z.unknown()).optional(), // validated in the service (spec 039)
+  seo: z.record(z.string(), z.unknown()).optional(), // validated in the service (spec 039)
 });
 
 const updatePostSchema = z.object({
@@ -75,7 +75,7 @@ const updatePostSchema = z.object({
   categories: z.array(z.string()).optional(),
   tags: z.array(z.string()).optional(),
   locale: z.string().default('en'),
-  seo: z.record(z.unknown()).optional(), // validated in the service (spec 039)
+  seo: z.record(z.string(), z.unknown()).optional(), // validated in the service (spec 039)
   slug: z.string().min(1).max(255).optional(),
 });
 

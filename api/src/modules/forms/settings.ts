@@ -28,7 +28,7 @@ export const settingsSchema = z
       })
       .strict()
       .optional(),
-    pipeline: z.object({ steps: z.array(z.record(z.unknown())).max(50) }).strict().optional(),
+    pipeline: z.object({ steps: z.array(z.record(z.string(), z.unknown())).max(50) }).strict().optional(),
     workflow: z
       .object({
         statuses: z.array(label).min(1).max(20).optional(),

@@ -53,7 +53,7 @@ const importBody = importOptions.extend({
   mode: z.enum(['merge', 'skip_existing', 'replace', 'update_media']).optional(),
   /** update_media only: replace text in place in all content (alt text and captions of replaced media) */
   replace_text: z.array(z.object({ from: z.string().min(8).max(2000), to: z.string().max(2000) })).max(500).optional(),
-  package: z.record(z.unknown()),
+  package: z.record(z.string(), z.unknown()),
 }).refine((b) => !b.replace_text || b.mode === 'update_media', { message: 'replace_text needs mode update_media', path: ['replace_text'] });
 const backupBody = z.object({ label: z.string().max(200).optional(), include_media: z.boolean().optional() });
 

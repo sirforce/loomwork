@@ -89,6 +89,9 @@ When implementing specifications:
 
 
 #### Launch follow-ups
+- Security: no high or critical advisories are left in production dependencies (`pnpm audit --prod`: 83 high before). Overrides raise about twenty transitive packages to patched releases (`minimatch`, `brace-expansion`, `fast-uri`, `postcss`, `hono`, `ws`, `lodash`, `markdown-it`, `tar` 8 and others). Direct upgrades: `zod` 4 in the API and the Admin UI (`z.record()` now names its key type), `bcrypt` 6 (no `node-pre-gyp`), `@bull-board` 9, Tiptap 3.35. The Admin UI's unused `resend` package is removed (email goes through Resend's HTTP API). Prisma stays at 7.3 in the Admin UI: the newer CLI brings in `elkjs` (EPL-2.0).
+- Starters: shop tiles in the bordered and elevated card styles have inner spacing for their text, the image runs to the card's edges, and a note on a tile sits at the bottom; the text used to touch the border.
+- Admin: switching tenant keeps the kind of environment you are in (Production stays Production), falling back to the tenant's default. It used to pick the default or the first environment created, which for most tenants is Development, so settings meant for Production were saved there.
 - CI: the workflow runs only when started by hand (`workflow_dispatch`); it no longer runs on pushes or pull requests.
 - Security (review findings, low):
   - Feeds: the post HTML in Atom `<content>` goes through an allowlist (`sanitize-html`), like the sites' own rendering; author email addresses are no longer published (Atom has the name only, RSS uses `dc:creator` instead of `<author>`).

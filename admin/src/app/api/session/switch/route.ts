@@ -3,6 +3,7 @@ import { auth } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import { headers } from 'next/headers';
 import { recordAudit } from '@/lib/audit';
+import { pickEnvironmentForTenantSwitch } from '@/lib/active-selection';
 
 export async function POST(request: Request) {
   try {
@@ -71,24 +72,15 @@ export async function POST(request: Request) {
         );
       }
     } else {
-      // Select the default environment for this tenant
-      const defaultEnv = await prisma.environment.findFirst({
-        where: {
-          tenantId,
-          isDefault: true,
-        },
-      });
-
-      if (defaultEnv) {
-        finalEnvironmentId = defaultEnv.id;
-      } else {
-        // Fall back to first environment
-        const firstEnv = await prisma.environment.findFirst({
-          where: { tenantId },
-          orderBy: { createdAt: 'asc' },
-        });
-        finalEnvironmentId = firstEnv?.id || null;
-      }
+      // Keep the kind of environment the session is in (Production stays Production), else the tenant's default
+      const [current, environments] = await Promise.all([
+        prisma.session.findUnique({ where: { id: sessionId }, select: { activeEnvironmentId: true } }),
+        prisma.environment.findMany({ where: { tenantId }, orderBy: { createdAt: 'asc' }, select: { id: true, type: true, isDefault: true } }),
+      ]);
+      const currentType = current?.activeEnvironmentId
+        ? (await prisma.environment.findUnique({ where: { id: current.activeEnvironmentId }, select: { type: true } }))?.type
+        : null;
+      finalEnvironmentId = pickEnvironmentForTenantSwitch(environments, currentType)?.id ?? null;
     }
 
     // Update the session with the new tenant/environment

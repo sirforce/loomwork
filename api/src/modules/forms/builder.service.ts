@@ -19,7 +19,7 @@ export const FORM_EXPORT_FORMAT = 'loomwork-form';
 const EMPTY_DEFINITION: FormDefinition = { version: 1, layout: 'single', fields: [] };
 
 const definitionShape = z
-  .object({ fields: z.array(z.record(z.unknown())).max(200) })
+  .object({ fields: z.array(z.record(z.string(), z.unknown())).max(200) })
   .passthrough()
   .refine((d) => JSON.stringify(d).length <= 500_000, { message: 'The definition is too large' });
 
