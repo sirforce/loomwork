@@ -89,6 +89,31 @@ describe('visitorIp', () => {
     ).toBe('198.51.100.9');
   });
 
+  it('behind a proxy, the connection is the proxy: a private connection address gives way to the forwarded header', () => {
+    const env = { LOOMWORK_TRUSTED_PROXY_HOPS: '2' };
+    // Railway: the gateway connects from the shared range; X-Forwarded-For is "visitor, edge"
+    expect(visitorIp({ connection: '100.64.0.3', xForwardedFor: '203.0.113.9, 152.55.1.2', env })).toBe('203.0.113.9');
+    expect(visitorIp({ connection: '::ffff:100.64.0.3', xForwardedFor: '203.0.113.9, 152.55.1.2', env })).toBe('203.0.113.9');
+    for (const proxy of ['10.0.0.4', '172.18.0.1', '192.168.1.1', '127.0.0.1', '::1', 'fd12:1::4', 'fe80::1']) {
+      expect(visitorIp({ connection: proxy, xForwardedFor: '203.0.113.9' })).toBe('203.0.113.9');
+    }
+    // A forged entry to the left of the trusted hops is still ignored
+    expect(visitorIp({ connection: '100.64.0.3', xForwardedFor: '6.6.6.6, 203.0.113.9, 152.55.1.2', env })).toBe('203.0.113.9');
+  });
+
+  it('a public connection address is the visitor, whatever headers say', () => {
+    expect(visitorIp({ connection: '198.51.100.20', xForwardedFor: '6.6.6.6, 7.7.7.7', env: { LOOMWORK_TRUSTED_PROXY_HOPS: '2' } })).toBe('198.51.100.20');
+    // 172.32 and 100.128 are outside the private ranges
+    expect(visitorIp({ connection: '172.32.0.1', xForwardedFor: '6.6.6.6' })).toBe('172.32.0.1');
+    expect(visitorIp({ connection: '100.128.0.1', xForwardedFor: '6.6.6.6' })).toBe('100.128.0.1');
+  });
+
+  it('with nothing forwarded, a private connection address is still the answer (local development)', () => {
+    expect(visitorIp({ connection: '127.0.0.1' })).toBe('127.0.0.1');
+    expect(visitorIp({ connection: '10.0.0.4', xForwardedFor: 'junk' })).toBe('10.0.0.4');
+    expect(visitorIp({})).toBeNull();
+  });
+
   it('sends X-Loomwork-Visitor-IP and X-Forwarded-For together', () => {
     expect(visitorForwardHeaders('203.0.113.9', 'TestAgent/1')).toEqual({
       'X-Loomwork-Visitor-IP': '203.0.113.9',
