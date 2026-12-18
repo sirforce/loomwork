@@ -2,41 +2,51 @@
  * Content-based type checks for media uploads and imports.
  *
  * The extension is the allowlist (what we will store). The first bytes decide what the file
- * really is; they must agree. Active types (SVG today) are stored with headers that stop the
- * browser from running them as a document on the media origin.
+ * really is; they must agree. Anything that is not an image, video or audio file is stored with headers
+ * that stop the browser from opening it as a document on the media origin.
  */
 import {
   ALLOWED_EXTENSIONS,
   EXTENSION_TO_MIME,
+  MIME_TYPE_MAP,
   MAX_FILE_SIZES,
   getMediaTypeFromExtension,
   type MediaType,
 } from './media.types.js';
 
-/** MIME types that can run script or that must never be opened inline on the media origin. */
-export const ACTIVE_MEDIA_TYPES = new Set(['image/svg+xml', 'application/zip']);
+/** MIME types that can run script when opened as a document on the media origin. */
+export const ACTIVE_MEDIA_TYPES = new Set(['image/svg+xml']);
 
-/** Headers set on the stored object for active types (and any other type that needs them). */
-export function objectHeadersFor(contentType: string): {
+/**
+ * Headers set on the stored object.
+ *
+ * - Images, video and audio are shown inline.
+ * - SVG can run script: download only, with a sandboxing policy.
+ * - Everything else (PDF, Word, zip, any type not known here) is a download with `nosniff`, so the browser never
+ *   opens it as a document on the media host. `MEDIA_INLINE_PDF=true` keeps PDFs viewable in the browser, for
+ *   sites that link to menus, brochures and the like and whose media host shares nothing with the Admin UI.
+ */
+export function objectHeadersFor(
+  contentType: string,
+  env: Record<string, string | undefined> = process.env
+): {
   contentType: string;
   contentDisposition?: string;
   contentSecurityPolicy?: string;
   contentTypeOptions?: string;
 } {
-  if (!ACTIVE_MEDIA_TYPES.has(contentType)) return { contentType };
-  if (contentType === 'application/zip') {
+  if (ACTIVE_MEDIA_TYPES.has(contentType)) {
     return {
       contentType,
       contentDisposition: 'attachment',
+      contentSecurityPolicy: "sandbox; default-src 'none'; script-src 'none'; object-src 'none'; base-uri 'none'",
       contentTypeOptions: 'nosniff',
     };
   }
-  return {
-    contentType,
-    contentDisposition: 'attachment',
-    contentSecurityPolicy: "sandbox; default-src 'none'; script-src 'none'; object-src 'none'; base-uri 'none'",
-    contentTypeOptions: 'nosniff',
-  };
+  const kind = MIME_TYPE_MAP[contentType];
+  if (kind === 'image' || kind === 'video') return { contentType };
+  if (contentType === 'application/pdf' && env.MEDIA_INLINE_PDF === 'true') return { contentType, contentTypeOptions: 'nosniff' };
+  return { contentType, contentDisposition: 'attachment', contentTypeOptions: 'nosniff' };
 }
 
 const allExtensions = () => Object.values(ALLOWED_EXTENSIONS).flat();

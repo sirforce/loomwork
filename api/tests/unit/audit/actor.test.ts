@@ -1,6 +1,7 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import type { FastifyRequest } from 'fastify';
 import { resolveActor } from '../../../src/shared/audit/actor.js';
+import { signActor } from '../../../src/shared/audit/actor-signature.js';
 
 function req(parts: Record<string, unknown>, actorHeader?: string): FastifyRequest {
   return { headers: actorHeader ? { 'x-loomwork-actor': actorHeader } : {}, ...parts } as unknown as FastifyRequest;
@@ -56,5 +57,32 @@ describe('audit actor attribution (spec 056)', () => {
       actorType: 'user',
       actorId: 'user_1',
     });
+  });
+});
+
+describe('audit actor attribution in production', () => {
+  const SECRET = 'c'.repeat(64);
+  afterEach(() => vi.unstubAllEnvs());
+  const writeKey = { apiTokenId: 'tok_9', apiTokenPrefix: 'cms_write_zz', tokenType: 'WRITE' };
+  const withHeaders = (headers: Record<string, string>, parts: Record<string, unknown> = writeKey) => ({ headers, ...parts }) as unknown as FastifyRequest;
+
+  it('a write key that only names someone is recorded as the key, not the person', () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('PROVISIONING_SECRET', SECRET);
+    expect(resolveActor(withHeaders({ 'x-loomwork-actor': 'owner@example.com' }))).toEqual({ actorType: 'api_key', actorId: 'tok_9', actorLabel: 'cms_write_zz' });
+  });
+
+  it('the Admin UI, which signs the name, is recorded as the person', () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('PROVISIONING_SECRET', SECRET);
+    const headers = { 'x-loomwork-actor': 'ada@example.com', 'x-loomwork-actor-signature': signActor('ada@example.com', SECRET) };
+    expect(resolveActor(withHeaders(headers))).toEqual({ actorType: 'user', actorId: 'tok_9', actorLabel: 'ada@example.com' });
+  });
+
+  it('mcp and provisioning requests keep working without a signature', () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('PROVISIONING_SECRET', SECRET);
+    expect(resolveActor(withHeaders({ 'x-loomwork-actor': 'mcp' })).actorType).toBe('mcp');
+    expect(resolveActor(withHeaders({ 'x-loomwork-actor': 'ada@example.com' }, { provisioning: true }))).toEqual({ actorType: 'user', actorLabel: 'ada@example.com' });
   });
 });

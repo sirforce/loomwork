@@ -107,6 +107,32 @@ describe('objectHeadersFor', () => {
   });
 });
 
+describe('objectHeadersFor documents', () => {
+  const download = (contentType: string) => ({ contentType, contentDisposition: 'attachment', contentTypeOptions: 'nosniff' });
+
+  it('serves PDFs and Word documents as downloads with nosniff, never inline on the media host', () => {
+    for (const type of ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document']) {
+      expect(objectHeadersFor(type)).toEqual(download(type));
+    }
+  });
+
+  it('a type it does not know is a download too', () => {
+    expect(objectHeadersFor('application/octet-stream')).toEqual(download('application/octet-stream'));
+    expect(objectHeadersFor('text/html')).toEqual(download('text/html'));
+  });
+
+  it('images, video and audio stay inline', () => {
+    for (const type of ['image/jpeg', 'image/webp', 'image/avif', 'video/mp4', 'video/webm', 'audio/mp4']) {
+      expect(objectHeadersFor(type)).toEqual({ contentType: type });
+    }
+  });
+
+  it('MEDIA_INLINE_PDF=true keeps PDFs viewable in the browser, still with nosniff', () => {
+    expect(objectHeadersFor('application/pdf', { MEDIA_INLINE_PDF: 'true' })).toEqual({ contentType: 'application/pdf', contentTypeOptions: 'nosniff' });
+    expect(objectHeadersFor('application/msword', { MEDIA_INLINE_PDF: 'true' })).toEqual(download('application/msword'));
+  });
+});
+
 describe('prepareMediaBuffer for zip and m4a', () => {
   it('accepts a ZIP archive named .zip', () => {
     const zip = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x14, 0x00, 0x00, 0x00]);

@@ -65,6 +65,7 @@ x-api-env: &api-env
   OUTBOUND_ALLOWED_HOSTS: ${OUTBOUND_ALLOWED_HOSTS:-}
   WEBHOOK_ALLOWED_HOSTS: ${WEBHOOK_ALLOWED_HOSTS:-}
   VISITOR_IP_TRUSTED_PROXIES: ${VISITOR_IP_TRUSTED_PROXIES:-}
+  MEDIA_INLINE_PDF: ${MEDIA_INLINE_PDF:-}
   # /metrics answers 404 in production mode unless a token is set; then it needs Authorization: Bearer <token>
   METRICS_TOKEN: ${METRICS_TOKEN:-}
   # Media storage: Azurite. The account key is Azurite's public, well-known

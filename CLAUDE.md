@@ -250,8 +250,10 @@ stores; the Admin UI shows them as one timeline per tenant (**Settings → Audit
   and never block or fail a request.
 - Action map: `api/src/shared/audit/route-map.ts` (`AUDIT_ROUTES`). A test fails when a mutating route has no entry;
   unmapped routes still get `api.<method>` with the route pattern. **Add an entry when you add a route.**
-- `X-Loomwork-Actor` (an email, or `mcp`) is trusted only with a write key or the provisioning secret; the Admin
-  content proxy sends the signed-in user's email. Read keys' headers are ignored.
+- `X-Loomwork-Actor` (an email, or `mcp`) names who is acting. In production a person is believed only when the
+  name is signed with `PROVISIONING_SECRET` (`X-Loomwork-Actor-Signature`; the Admin UI's `actorHeaders()` adds it,
+  `api/src/shared/audit/actor-signature.ts` checks it) or the request used the provisioning secret itself. A write
+  key that only names someone is recorded as the key. Read keys' headers are ignored.
 - Background work records `system` events via `recordAuditEvent()`: scheduled publishing, failed webhook deliveries
   (last attempt), form notifications, imports/restores (counts), pruning.
 - Read: `GET /v2/admin/audit/` (write key; filters `action` prefix, `actor`, `actor_type`, `resource_type`,

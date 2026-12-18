@@ -1,18 +1,19 @@
 /**
  * Who made a request (spec 056).
  *
- * X-Loomwork-Actor names the person (an email) or the MCP server ("mcp"). It is
- * trusted only from requests authenticated with a write key (the Admin UI proxy
- * and the MCP server hold those) or with the internal provisioning secret; read
- * keys are public, so their header is ignored.
+ * X-Loomwork-Actor names the person (an email) or the MCP server ("mcp"). A person is believed only from a
+ * request authenticated with the internal provisioning secret, or with a write key when the name is signed by
+ * the Admin UI (see actor-signature.ts); read keys are public, so their header is ignored.
  */
 import type { FastifyRequest } from 'fastify';
 import type { AuditActor } from './types.js';
+import { ACTOR_HEADER, namedActor } from './actor-signature.js';
 import './request-augment.js';
 
-export const ACTOR_HEADER = 'x-loomwork-actor';
+export { ACTOR_HEADER };
 const EMAIL = /^[^\s@<>"']{1,200}@[^\s@<>"']{1,200}$/;
 
+/** The header as sent, for requests that proved the provisioning secret themselves. */
 function headerActor(request: FastifyRequest): string | undefined {
   const raw = request.headers?.[ACTOR_HEADER];
   const value = (Array.isArray(raw) ? raw[0] : raw)?.trim();
@@ -31,7 +32,7 @@ export function resolveActor(request: FastifyRequest): AuditActor {
 
   if (request.apiTokenId) {
     const prefix = request.apiTokenPrefix;
-    const named = request.tokenType === 'WRITE' ? headerActor(request) : undefined;
+    const named = request.tokenType === 'WRITE' ? namedActor(request) : undefined;
     if (named === 'mcp') {
       return { actorType: 'mcp', actorId: request.apiTokenId, actorLabel: prefix ? `mcp (${prefix})` : 'mcp' };
     }

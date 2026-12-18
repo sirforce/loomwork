@@ -130,7 +130,8 @@ describe('Feeds Routes', () => {
 
       expect(response.text).toContain('<item>');
       expect(response.text).toContain('First Post Title');
-      expect(response.text).toContain('jane@example.com (Jane Smith)');
+      expect(response.text).toContain('<dc:creator>Jane Smith</dc:creator>');
+      expect(response.text).not.toContain('jane@example.com');
     });
 
     it('filters by category slug', async () => {
@@ -189,7 +190,7 @@ describe('Feeds Routes', () => {
 
       expect(response.text).toContain('<entry>');
       expect(response.text).toContain('<name>Jane Smith</name>');
-      expect(response.text).toContain('<email>jane@example.com</email>');
+      expect(response.text).not.toContain('jane@example.com');
     });
 
     it('includes content element when include_full_content is true', async () => {

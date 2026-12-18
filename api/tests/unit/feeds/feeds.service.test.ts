@@ -119,7 +119,7 @@ describe('FeedsService', () => {
       expect(feed).toContain('<link>https://example.com/blog</link>');
       expect(feed).toContain('<item>');
       expect(feed).toContain('<title>First Post Title</title>');
-      expect(feed).toContain('jane@example.com (Jane Smith)');
+      expect(feed).toContain('<dc:creator>Jane Smith</dc:creator>');
       expect(feed).toContain('<category>Technology</category>');
     });
 
@@ -154,6 +154,19 @@ describe('FeedsService', () => {
     });
   });
 
+  describe('RSS authors', () => {
+    it('names the author without publishing an email address', async () => {
+      vi.mocked(prisma.organization.findUnique).mockResolvedValue(mockOrganization as never);
+      vi.mocked(prisma.post.findMany).mockResolvedValue(mockPosts as never);
+
+      const feed = await service.getRssFeed(orgId, {});
+
+      expect(feed).toContain('<dc:creator>Jane Smith</dc:creator>');
+      expect(feed).toContain('xmlns:dc="http://purl.org/dc/elements/1.1/"');
+      for (const leaked of ['jane@example.com', 'john@example.com', 'noreply@example.com', '<author>']) expect(feed).not.toContain(leaked);
+    });
+  });
+
   describe('getAtomFeed', () => {
     it('generates valid Atom 1.0 feed', async () => {
       vi.mocked(prisma.organization.findUnique).mockResolvedValue(mockOrganization as never);
@@ -167,7 +180,9 @@ describe('FeedsService', () => {
       expect(feed).toContain('<entry>');
       expect(feed).toContain('<id>urn:uuid:post-1</id>');
       expect(feed).toContain('<name>Jane Smith</name>');
-      expect(feed).toContain('<email>jane@example.com</email>');
+      // Author emails are not published
+      expect(feed).not.toContain('jane@example.com');
+      expect(feed).not.toContain('<email>');
     });
 
     it('includes full content when enabled', async () => {
@@ -180,7 +195,22 @@ describe('FeedsService', () => {
       expect(feed).toContain('This is the first post content.');
     });
 
-    it('includes category elements', async () => {
+it('sanitises the post HTML it carries, as the sites do when they render it', async () => {
+      const hostile = [{ ...mockPosts[0], versions: [{ ...mockPosts[0]!.versions[0], body: '<p onclick="steal()">Hello <strong>there</strong></p><script>alert(1)</script><img src="x" onerror="alert(2)"><a href="javascript:alert(3)">link</a><a href="https://example.com/ok">ok</a><iframe src="https://evil.example"></iframe><style>p{}</style>' }] }];
+      vi.mocked(prisma.organization.findUnique).mockResolvedValue(mockOrganization as never);
+      vi.mocked(prisma.post.findMany).mockResolvedValue(hostile as never);
+
+      // Its own query, so the module's feed cache does not answer with another test's feed
+      const feed = await service.getAtomFeed(orgId, { tag_slug: 'sanitise-test' });
+
+      expect(feed).toContain('<content type="html">');
+      expect(feed).toContain('Hello');
+      expect(feed).toContain('strong');
+      expect(feed).toContain('https://example.com/ok');
+      for (const bad of ['script', 'onclick', 'onerror', 'javascript:', 'iframe', 'steal()', 'alert(', '<style', 'style&gt;']) expect(feed).not.toContain(bad);
+    });
+
+        it('includes category elements', async () => {
       vi.mocked(prisma.organization.findUnique).mockResolvedValue(mockOrganization as never);
       vi.mocked(prisma.post.findMany).mockResolvedValue(mockPosts as never);
 

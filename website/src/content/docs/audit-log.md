@@ -46,8 +46,9 @@ a request.
 
 Changes made in the Admin content editor go through the API with the environment's write key. The Admin UI names the
 signed-in person in an `X-Loomwork-Actor` header (an email, or `mcp` from the MCP server), so the API records the
-person, not just the key. The API trusts that header only from write keys and the internal provisioning secret; it
-ignores it on requests with a read key.
+person, not just the key. The Admin UI signs the name with the secret it shares with the API
+(`X-Loomwork-Actor-Signature`), and in production the API believes a named person only with a valid signature: a
+write key that merely names someone is recorded as the key itself. The header is ignored on requests with a read key.
 
 ### What is never recorded
 

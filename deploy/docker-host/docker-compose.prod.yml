@@ -57,6 +57,7 @@ x-api-env: &api-env
   OUTBOUND_ALLOWED_HOSTS: ${OUTBOUND_ALLOWED_HOSTS:-}
   WEBHOOK_ALLOWED_HOSTS: ${WEBHOOK_ALLOWED_HOSTS:-}
   VISITOR_IP_TRUSTED_PROXIES: ${VISITOR_IP_TRUSTED_PROXIES:-}
+  MEDIA_INLINE_PDF: ${MEDIA_INLINE_PDF:-}
   # Commerce (spec 057): seals payment provider credentials; never change it after first use
   COMMERCE_SECRET_KEY: ${COMMERCE_SECRET_KEY:?set COMMERCE_SECRET_KEY in .env (./generate-secrets.sh)}
   COMMERCE_TEST_ONLY: ${COMMERCE_TEST_ONLY:-false}

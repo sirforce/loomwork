@@ -7,6 +7,7 @@ import { checkPermission } from '@/lib/permissions';
 import { cmsRequiredRole, editorMaySaveSite, isSiteSettingsWrite } from '@/lib/cms-proxy-rules';
 import { isDemoVisitor, maskHeaders, visitorBlockReason } from '@/lib/demo-visitor';
 import { cmsNeedsWriteKey, isSafeProxyPath, proxyResponseHeaders, upstreamUrl } from '@/lib/proxy-path';
+import { actorHeaders } from '@/lib/actor-headers';
 
 const CMS_API_URL = process.env.CMS_API_URL || 'http://localhost:3800';
 
@@ -142,7 +143,7 @@ async function handleProxy(
       'X-Tenant-Id': envContext.tenantId,
       'X-Environment-Id': envContext.environmentId,
       // Spec 056: the API records who made the change (trusted only with the write key)
-      ...(session.user.email && { 'X-Loomwork-Actor': session.user.email }),
+      ...actorHeaders(session.user.email),
       ...maskHeaders(visitor),
     };
     const requestId = request.headers.get('x-request-id');

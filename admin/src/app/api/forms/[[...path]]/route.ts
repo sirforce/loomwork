@@ -18,6 +18,7 @@ import { isSafeProxyPath, proxyResponseHeaders, upstreamUrl } from '@/lib/proxy-
 import { requiredRole } from '@/lib/forms/proxy-rules';
 import { isFormsExportPath, redactSecrets } from '@/lib/forms/redact-secrets';
 import { hasMinimumRole } from '@/lib/permissions';
+import { actorHeaders } from '@/lib/actor-headers';
 
 const CMS_API_URL = process.env.CMS_API_URL || 'http://localhost:3800';
 
@@ -68,7 +69,7 @@ async function proxy(request: NextRequest, ctx: Params, method: string) {
       'Content-Type': request.headers.get('content-type') || 'application/json',
       'X-Tenant-Id': env.tenantId,
       'X-Environment-Id': env.environmentId,
-      'X-Loomwork-Actor': session.user.email,
+      ...actorHeaders(session.user.email),
       ...maskHeaders(visitor),
     };
 

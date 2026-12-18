@@ -1,6 +1,7 @@
 import { XMLBuilder } from 'fast-xml-parser';
 import { prisma } from '../../shared/database/client.js';
 import { localizationService } from '../localization/localization.service.js';
+import { sanitizeFeedHtml } from './feed-html.js';
 import {
   type FeedOptions,
   type FeedPost,
@@ -247,14 +248,14 @@ export class FeedsService {
     const items = posts.map((post) => {
       const postUrl = `${baseUrl}${settings.post_url_pattern.replace('{slug}', post.slug)}`;
       const description = post.summary || truncateText(post.body, 300);
-      const authorName = `${post.author.firstName} ${post.author.lastName}`;
-      const authorEmail = post.author.email || 'noreply@example.com';
+      const authorName = `${post.author.firstName} ${post.author.lastName}`.trim();
 
       const item: Record<string, unknown> = {
         title: post.title,
         link: postUrl,
         description,
-        author: `${authorEmail} (${authorName})`,
+        // RSS <author> has to be an email address; the name goes in dc:creator and no address is published
+        'dc:creator': authorName,
         guid: {
           '#text': postUrl,
           '@_isPermaLink': 'true',
@@ -277,6 +278,7 @@ export class FeedsService {
       rss: {
         '@_version': '2.0',
         '@_xmlns:atom': 'http://www.w3.org/2005/Atom',
+        '@_xmlns:dc': 'http://purl.org/dc/elements/1.1/',
         channel: {
           title,
           link: baseUrl,
@@ -316,8 +318,7 @@ export class FeedsService {
         updated: formatIso8601Date(post.updatedAt),
         published: formatIso8601Date(post.publishedAt),
         author: {
-          name: `${post.author.firstName} ${post.author.lastName}`,
-          email: post.author.email || undefined,
+          name: `${post.author.firstName} ${post.author.lastName}`.trim(),
         },
         summary: {
           '@_type': 'text',
@@ -337,7 +338,7 @@ export class FeedsService {
       if (settings.include_full_content) {
         entry.content = {
           '@_type': 'html',
-          '#text': post.body,
+          '#text': sanitizeFeedHtml(post.body),
         };
       }
 

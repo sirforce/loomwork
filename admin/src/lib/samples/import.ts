@@ -5,6 +5,7 @@
 import { getProxyKey } from '@/lib/environment-keys';
 import type { ImportReport } from '@/lib/transfer-client';
 import { SampleError } from './index-format';
+import { actorHeaders } from '@/lib/actor-headers';
 
 type Env = Record<string, string | undefined>;
 type FetchImpl = (input: string, init?: RequestInit) => Promise<Response>;
@@ -68,7 +69,7 @@ export async function importSample(input: ImportSampleInput): Promise<ImportRepo
         Authorization: `Bearer ${key}`,
         'X-Tenant-Id': input.tenantId,
         'X-Environment-Id': input.environmentId,
-        ...(input.actorEmail ? { 'X-Loomwork-Actor': input.actorEmail } : {}),
+        ...actorHeaders(input.actorEmail),
       },
       body,
     });

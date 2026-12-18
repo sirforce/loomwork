@@ -3,6 +3,7 @@
  * lists and restores them through the API with the environment's write key.
  */
 import { getProxyKey } from '@/lib/environment-keys';
+import { actorHeaders } from '@/lib/actor-headers';
 
 export const NIGHTLY_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -29,7 +30,7 @@ export async function nightlyApi(
     headers: {
       Authorization: `Bearer ${key}`,
       ...(options.body !== undefined && { 'Content-Type': 'application/json' }),
-      ...(options.actor && { 'X-Loomwork-Actor': options.actor }),
+      ...actorHeaders(options.actor),
     },
     ...(options.body !== undefined && { body: JSON.stringify(options.body) }),
     cache: 'no-store',

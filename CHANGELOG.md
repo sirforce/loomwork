@@ -89,6 +89,10 @@ When implementing specifications:
 
 
 #### Launch follow-ups
+- Security (review findings, low):
+  - Feeds: the post HTML in Atom `<content>` goes through an allowlist (`sanitize-html`), like the sites' own rendering; author email addresses are no longer published (Atom has the name only, RSS uses `dc:creator` instead of `<author>`).
+  - Media: every upload that is not an image, video or audio file (PDF, Word, zip, unknown types) is stored as a download with `nosniff`. `MEDIA_INLINE_PDF=true` keeps PDFs viewable in the browser. Files already in storage keep their headers.
+  - Audit actor: in production the API believes a person named in `X-Loomwork-Actor` only with `X-Loomwork-Actor-Signature`, an HMAC made with `PROVISIONING_SECRET`; the Admin UI signs every request it proxies. A write key that only names someone is recorded as the key. Deploy the Admin UI before, or together with, the API: an older Admin UI's changes are recorded under the key until it is updated.
 - SvelteKit and Nuxt starters: behind a proxy the visitor's address comes from `X-Forwarded-For` again. These two prefer the framework's connection address, which on a platform like Railway is the gateway's private address, so every visitor of a site shared one per-visitor limit (5 form submissions per 10 minutes for the whole site). A private or loopback connection address now gives way to the forwarded header.
 - Starters and website: optional `LOOMWORK_API_INTERNAL_URL`, the API's private address for server-to-server calls at run time. Builds, Content-Security-Policy and image hosts keep using `LOOMWORK_API_URL`. With the sites on a private network, the API's `VISITOR_IP_TRUSTED_PROXIES=private` lets only them name a visitor's address.
 - API: `TRUST_PROXY` as a hop count works again. Fastify 5 ignores a numeric `trustProxy`, so after the upgrade the API saw the platform gateway's address for every caller (rate limits and audit addresses). A count is now honoured when the nearest peer is a private address; forged entries to the left of the trusted hops are still ignored, and a peer that connects directly from a public address is not trusted.
