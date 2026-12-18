@@ -1,9 +1,11 @@
 name: CI
 
+# Manual only: the owner keeps GitHub Actions off for pushes and pull requests on this repository.
+# Run it from the Actions tab (or `gh workflow run CI`) when wanted. To run on every push again, restore:
+#   push: { branches: [main, 'feat/**'] }
+#   pull_request:
 on:
-  push:
-    branches: [main, 'feat/**']
-  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read

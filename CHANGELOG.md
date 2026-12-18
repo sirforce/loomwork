@@ -89,6 +89,7 @@ When implementing specifications:
 
 
 #### Launch follow-ups
+- CI: the workflow runs only when started by hand (`workflow_dispatch`); it no longer runs on pushes or pull requests.
 - Security (review findings, low):
   - Feeds: the post HTML in Atom `<content>` goes through an allowlist (`sanitize-html`), like the sites' own rendering; author email addresses are no longer published (Atom has the name only, RSS uses `dc:creator` instead of `<author>`).
   - Media: every upload that is not an image, video or audio file (PDF, Word, zip, unknown types) is stored as a download with `nosniff`. `MEDIA_INLINE_PDF=true` keeps PDFs viewable in the browser. Files already in storage keep their headers.
