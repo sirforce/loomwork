@@ -15,6 +15,8 @@ vi.mock('@/lib/auth-client', () => ({
   signOut: vi.fn(),
 }));
 vi.mock('@/components/layout/sidebar', () => ({ Sidebar: () => null }));
+// The tab title has its own tests; it reads the sidebar's navigation, which is mocked away here
+vi.mock('@/components/layout/document-title', () => ({ DocumentTitle: () => null }));
 vi.mock('@/components/layout/header', () => ({
   Header: ({ session }: { session: { activeTenant?: { name: string }; activeEnvironment?: { name: string } } | null }) => (
     <div data-testid="header">

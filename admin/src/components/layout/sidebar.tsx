@@ -50,7 +50,7 @@ interface NavGroup {
   items: NavItem[];
 }
 
-const navGroups: NavGroup[] = [
+export const navGroups: NavGroup[] = [
   {
     title: 'Overview',
     items: [
@@ -96,7 +96,7 @@ const navGroups: NavGroup[] = [
   },
 ];
 
-const superAdminNav: NavGroup = {
+export const superAdminNav: NavGroup = {
   title: 'Super Admin',
   items: [
     { title: 'Dashboard', href: '/admin/dashboard', icon: LayoutDashboard },

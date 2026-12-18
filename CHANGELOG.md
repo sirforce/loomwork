@@ -89,6 +89,7 @@ When implementing specifications:
 
 
 #### Launch follow-ups
+- Admin UI: the browser tab title names the area, the environment and the tenant, e.g. `SEO | Production | Ember & Oak | Loomwork`, and follows navigation and tenant or environment switches. Super admin pages read `All Tenants | Super Admin | Loomwork`.
 - Spec 064, step 3 (encrypted backups of personal data and secrets):
   - **Backup levels.** `level: "personal"` adds orders, form submissions and form statistics; `level: "everything"` also webhook signing secrets and payment providers' stored keys. Both are written **encrypted only** and need a `password` (at least 12 characters) and take an optional `hint`. `POST /v2/admin/backups/` and `POST /v2/admin/export/` (with `complete: true`) take them; the Admin UI's Backups page has the choice, the password typed twice, the hint, and the warning that a lost password cannot be recovered.
   - **The password is never stored**, logged or audited: scrypt (N=2^17) derives an AES-256-GCM key for that request only. The hint is stored unencrypted and may not contain the password. Encrypted sections have checksums over the ciphertext, so Verify needs no password.

@@ -8,6 +8,7 @@ import { Header } from '@/components/layout/header';
 import { DemoBanner } from '@/components/layout/demo-banner';
 import { TenantProvider } from '@/lib/tenant-context';
 import { ScopeRemount } from '@/components/layout/scope-remount';
+import { DocumentTitle } from '@/components/layout/document-title';
 import { ThemeSync } from '@/components/providers';
 import { ViewerAccessProvider } from '@/lib/viewer-access';
 import { setDisplayedEnvironment } from '@/lib/proxy-fetch';
@@ -146,6 +147,7 @@ export default function DashboardLayout({
         isDefault: false,
       } : null}
     >
+      <DocumentTitle />
       <ThemeSync />
       <EnvironmentChangedNotice
         displayed={
