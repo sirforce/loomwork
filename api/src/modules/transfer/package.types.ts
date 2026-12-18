@@ -5,6 +5,8 @@
 
 import type { SeoFields, SiteSettings } from '../seo/seo.types.js';
 
+import type { EncryptedSection, PackageEncryption } from './package-crypto.js';
+
 export const PACKAGE_FORMAT = 'loomwork-package';
 /** Version 1 is the plain content package (spec 050). Version 2 adds a manifest with checksums (spec 064). */
 export const PACKAGE_VERSION = 2;
@@ -120,6 +122,8 @@ export interface PackageManifest {
   media: Array<{ ref: string; bytes: number; sha256: string }>;
   /** What a backup never holds, so nobody assumes it does */
   not_included: string[];
+  /** Present when the package has encrypted sections: how to derive the key again, and the hint. Never the password. */
+  encryption?: PackageEncryption;
   /** Over everything above: an edited manifest does not verify */
   package_sha256: string;
 }
@@ -155,7 +159,14 @@ export interface LoomworkPackage {
   settings?: PackageSettings;
   /** Spec 064, complete packages only: webhooks and payment providers, never their secrets */
   integrations?: PackageIntegrations;
+  /** Spec 064 §5: sections that hold personal data or secrets, each encrypted with the backup password */
+  encrypted?: Record<string, EncryptedSection>;
 }
+
+/** The sections that are only ever written encrypted. */
+export const ENCRYPTED_SECTIONS = ['personal', 'secrets'] as const;
+/** What a backup holds beside content (spec 064 §6). */
+export type BackupLevel = 'content' | 'personal' | 'everything';
 
 /** Sections only a complete package (a backup) has. Each has its own checksum in the manifest. */
 export const EXTRA_SECTIONS = ['history', 'schedules', 'settings', 'integrations'] as const;
@@ -226,7 +237,7 @@ export interface PackageIntegrations {
 export type SourceRelation = 'same' | 'other';
 
 export interface SectionOutcome {
-  name: ExtraSection;
+  name: ExtraSection | (typeof ENCRYPTED_SECTIONS)[number];
   outcome: 'restored' | 'skipped';
   /** What was done or why not, in one sentence */
   detail: string;
@@ -282,6 +293,8 @@ export interface ImportReport {
   sections?: SectionOutcome[];
   /** Spec 064: what a person still has to do by hand after this restore */
   to_finish?: string[];
+  /** Spec 064 §5: the package has encrypted sections and no password was given; the hint is the person's own */
+  encryption?: { hint: string | null; sections: string[] };
   /** Spec 064 §7.1: the backup of the target made just before a Replace restore */
   safety_backup?: { id: string; label: string; expires_at: string };
 }

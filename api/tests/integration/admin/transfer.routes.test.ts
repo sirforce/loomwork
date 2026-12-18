@@ -129,6 +129,17 @@ describe('Transfer routes (spec 050)', () => {
     expect(createBackup).not.toHaveBeenCalled();
   });
 
+  it('passes the level, password and hint of an encrypted backup through, and the password of a restore (spec 064)', async () => {
+    asKey('WRITE');
+    vi.mocked(createBackup).mockClear();
+    await request(app.server).post('/v2/admin/backups/').set('Authorization', `Bearer ${write}`)
+      .send({ level: 'everything', password: 'correct horse battery staple', hint: 'the horse one' }).expect(201);
+    expect(createBackup).toHaveBeenCalledWith('org-1', expect.objectContaining({ level: 'everything', password: 'correct horse battery staple', hint: 'the horse one' }));
+    await request(app.server).post('/v2/admin/backups/b1/restore/').set('Authorization', `Bearer ${write}`).send({ password: 'correct horse battery staple', dry_run: true }).expect(200);
+    expect(restoreBackup).toHaveBeenLastCalledWith('org-1', 'b1', expect.objectContaining({ password: 'correct horse battery staple', dryRun: true }));
+    await request(app.server).post('/v2/admin/backups/').set('Authorization', `Bearer ${write}`).send({ level: 'all of it' }).expect(422);
+  });
+
   it('imports with update_media (refresh existing media only), which restores do not take', async () => {
     asKey('WRITE');
     const pkg = { format: 'loomwork-package', version: 1, media: [] };

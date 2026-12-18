@@ -860,6 +860,8 @@ model ContentBackup {
   expiresAt      DateTime? // Safety backups are removed after this
   lastVerifiedAt DateTime? // Last check against the manifest's checksums
   lastVerifiedOk Boolean?
+  encrypted      Boolean   @default(false) // Has sections encrypted with a backup password (never stored)
+  hint           String? // The hint for that password, as the person wrote it
   createdAt      DateTime @default(now())
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)

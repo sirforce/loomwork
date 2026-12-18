@@ -22,6 +22,7 @@ import { ImportReportView } from '@/components/transfer/import-report';
 import { NightlyBackups } from '@/components/transfer/nightly-backups';
 import { DamageNotice, VerificationLine } from '@/components/transfer/verification';
 import { RestoreConfirmation, deletedTotal } from '@/components/transfer/restore-confirmation';
+import { BackupLevelFields, RestorePasswordField, emptySecret, passwordProblem, type BackupSecret } from '@/components/transfer/backup-password';
 import {
   backupDownloadUrl,
   createBackup,
@@ -81,6 +82,7 @@ function countsLine(c: Record<string, number>) {
 
 const HOLDS_LABELS: Record<string, string> = {
   content: 'content', media: 'media files', history: 'version history', schedules: 'schedules', settings: 'settings', integrations: 'webhooks and payment provider settings',
+  personal: 'orders and form submissions', secrets: 'signing secrets and provider keys',
 };
 const holdsLine = (holds: string[]) => holds.map((h) => HOLDS_LABELS[h] ?? h).join(', ');
 
@@ -96,6 +98,10 @@ export default function BackupsPage() {
   // Create backup
   const [label, setLabel] = useState('');
   const [withMedia, setWithMedia] = useState(true);
+  // What the backup holds, and the password for its encrypted parts. Kept only until the backup is made.
+  const [secret, setSecret] = useState<BackupSecret>(emptySecret);
+  // The password typed to restore an encrypted backup or package. Cleared when the dialog closes.
+  const [restorePassword, setRestorePassword] = useState('');
 
   // Restore
   const [restoreTarget, setRestoreTarget] = useState<BackupSummary | null>(null);
@@ -185,11 +191,13 @@ export default function BackupsPage() {
               Include media files
             </label>
             <Button
-              disabled={busy !== null}
+              disabled={busy !== null || passwordProblem(secret) !== null}
               onClick={() =>
                 guard('create', async () => {
-                  await createBackup({ ...(label && { label }), includeMedia: withMedia });
+                  await createBackup({ ...(label && { label }), includeMedia: withMedia, level: secret.level, password: secret.password, hint: secret.hint.trim() });
                   setLabel('');
+                  // The password is not kept once the backup is made
+                  setSecret(emptySecret);
                   await refresh();
                 })
               }
@@ -198,6 +206,7 @@ export default function BackupsPage() {
               Create backup
             </Button>
           </div>
+          <BackupLevelFields value={secret} onChange={setSecret} />
 
           {loading ? (
             <p className="text-sm text-muted-foreground">Loading…</p>
@@ -220,7 +229,9 @@ export default function BackupsPage() {
                           Safety backup · kept until {new Date(b.expires_at).toLocaleDateString()}
                         </span>
                       )}
-                      {b.holds?.length ? `Holds: ${holdsLine(b.holds)}. No personal data or secrets.` : 'Made before version history, settings and integrations were backed up: content only.'}
+                      {b.holds?.length
+                        ? `Holds: ${holdsLine(b.holds)}.${b.encrypted ? ` Personal data and secrets are encrypted${b.hint ? `; password hint: ${b.hint}` : ''}.` : ' No personal data or secrets.'}`
+                        : 'Made before version history, settings and integrations were backed up: content only.'}
                     </p>
                     {verified[b.id] && <VerificationLine report={verified[b.id]!} />}
                   </div>
@@ -248,6 +259,7 @@ export default function BackupsPage() {
                           setSkipDamaged(false);
                           setConfirmed(false);
                           setRestoreDone(null);
+                          setRestorePassword('');
                           setRestoreTarget(b);
                           setRestorePreview(await restoreBackup(b.id, { dryRun: true }));
                         })
@@ -341,6 +353,7 @@ export default function BackupsPage() {
                 setImportReport(null);
                 setError(null);
                 setImportCheck(null);
+                setRestorePassword('');
                 setDamage(null);
                 setSkipDamaged(false);
                 try {
@@ -389,7 +402,7 @@ export default function BackupsPage() {
                   <Button
                     variant="outline"
                     disabled={busy !== null}
-                    onClick={() => guard('preview', async () => setImportReport(await previewImport(importPkg, importMode, skipDamaged)))}
+                    onClick={() => guard('preview', async () => setImportReport(await previewImport(importPkg, importMode, skipDamaged, restorePassword)))}
                   >
                     {busy === 'preview' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                     Preview
@@ -399,7 +412,8 @@ export default function BackupsPage() {
                     variant={importMode === 'replace' ? 'destructive' : 'default'}
                     onClick={() =>
                       guard('import', async () => {
-                        setImportReport(await runImport(importPkg, importMode, skipDamaged));
+                        setImportReport(await runImport(importPkg, importMode, skipDamaged, restorePassword));
+                        setRestorePassword('');
                         await refresh();
                       })
                     }
@@ -408,6 +422,9 @@ export default function BackupsPage() {
                     Import into {envName}
                   </Button>
                 </div>
+                {importPkg.manifest?.encryption && (
+                  <RestorePasswordField hint={importPkg.manifest.encryption.hint} sections={importPkg.manifest.encryption.sections} value={restorePassword} onChange={(v) => { setRestorePassword(v); setImportReport(null); setConfirmed(false); }} />
+                )}
                 {importMode === 'replace' && importReport?.dry_run && (
                   <RestoreConfirmation envName={envName} tenantName={tenantName} production={production} deleted={deletedTotal(importReport)} onReadyChange={setConfirmed} />
                 )}
@@ -430,7 +447,7 @@ export default function BackupsPage() {
       )}
 
       {/* ------------------------------------------------------------ Dialogs */}
-      <AlertDialog open={restoreTarget !== null} onOpenChange={(open) => !open && (setRestoreTarget(null), setRestorePreview(null))}>
+      <AlertDialog open={restoreTarget !== null} onOpenChange={(open) => !open && (setRestoreTarget(null), setRestorePreview(null), setRestorePassword(''))}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Restore this backup?</AlertDialogTitle>
@@ -453,6 +470,24 @@ export default function BackupsPage() {
               action="restore"
             />
           )}
+          {restoreTarget?.encrypted && (
+            <div className="space-y-2">
+              <RestorePasswordField hint={restoreTarget.hint} sections={restoreTarget.holds?.filter((h) => h === 'personal' || h === 'secrets')} value={restorePassword} onChange={(v) => { setRestorePassword(v); setConfirmed(false); }} />
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={busy !== null || restorePassword === '' || !!restorePreview && !restorePreview.encryption}
+                onClick={() => guard(`preview-${restoreTarget.id}`, async () => setRestorePreview(await restoreBackup(restoreTarget.id, { dryRun: true, allowDamaged: skipDamaged, password: restorePassword })))}
+              >
+                Preview with the password
+              </Button>
+            </div>
+          )}
+          {error && restoreTarget && (
+            <p role="alert" className="rounded-md border border-destructive/50 bg-destructive/10 p-2 text-sm text-destructive" data-testid="restore-error">
+              {error}
+            </p>
+          )}
           {restorePreview && <ImportReportView report={restorePreview} />}
           {restorePreview && (
             <RestoreConfirmation envName={envName} tenantName={tenantName} production={production} deleted={deletedTotal(restorePreview)} onReadyChange={setConfirmed} />
@@ -465,7 +500,9 @@ export default function BackupsPage() {
               onClick={() =>
                 restoreTarget &&
                 guard('restore', async () => {
-                  setRestoreDone(await restoreBackup(restoreTarget.id, { allowDamaged: skipDamaged }));
+                  // The password is sent only when the preview was made with it, so what was previewed is what happens
+                  setRestoreDone(await restoreBackup(restoreTarget.id, { allowDamaged: skipDamaged, ...(restorePreview && !restorePreview.encryption && restorePassword && { password: restorePassword }) }));
+                  setRestorePassword('');
                   await refresh();
                   setRestoreTarget(null);
                   setRestorePreview(null);

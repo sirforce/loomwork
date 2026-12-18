@@ -38,6 +38,8 @@ export interface ImportReport {
   sections?: Array<{ name: string; outcome: 'restored' | 'skipped'; detail: string }>;
   /** What a person still has to do by hand */
   to_finish?: string[];
+  /** The package has encrypted sections and no password was given */
+  encryption?: { hint: string | null; sections: string[] };
   /** The backup of this environment made just before a Replace restore */
   safety_backup?: { id: string; label: string; expires_at: string };
   created: KindCounts;
@@ -61,6 +63,9 @@ export interface BackupSummary {
   holds?: string[];
   last_verified_at?: string | null;
   last_verified_ok?: boolean | null;
+  /** Part of it is encrypted with a backup password, which is not stored anywhere */
+  encrypted?: boolean;
+  hint?: string | null;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -95,12 +100,12 @@ export function exportContent(options: { items?: string[]; includeMedia?: 'inlin
 }
 
 /** `allowDamaged`: leave out every damaged section and file, and import the rest (spec 064). */
-export async function previewImport(pkg: LoomworkPackage, mode: ImportMode, allowDamaged = false): Promise<ImportReport> {
-  return (await post<{ data: ImportReport }>('/import/', { package: pkg, mode, dry_run: true, ...(allowDamaged && { allow_damaged: true }) })).data;
+export async function previewImport(pkg: LoomworkPackage, mode: ImportMode, allowDamaged = false, password = ''): Promise<ImportReport> {
+  return (await post<{ data: ImportReport }>('/import/', { package: pkg, mode, dry_run: true, ...(allowDamaged && { allow_damaged: true }), ...(password && { password }) })).data;
 }
 
-export async function runImport(pkg: LoomworkPackage, mode: ImportMode, allowDamaged = false): Promise<ImportReport> {
-  return (await post<{ data: ImportReport }>('/import/', { package: pkg, mode, dry_run: false, ...(allowDamaged && { allow_damaged: true }) })).data;
+export async function runImport(pkg: LoomworkPackage, mode: ImportMode, allowDamaged = false, password = ''): Promise<ImportReport> {
+  return (await post<{ data: ImportReport }>('/import/', { package: pkg, mode, dry_run: false, ...(allowDamaged && { allow_damaged: true }), ...(password && { password }) })).data;
 }
 
 /** Check a package file against its manifest. Changes nothing. */
@@ -117,21 +122,30 @@ export async function listBackups(): Promise<BackupSummary[]> {
   return (await call<{ data: BackupSummary[] }>('/backups/')).data;
 }
 
-export async function createBackup(options: { label?: string; includeMedia?: boolean }): Promise<BackupSummary> {
+export async function createBackup(options: {
+  label?: string;
+  includeMedia?: boolean;
+  /** `personal` and `everything` are encrypted and need `password` (spec 064) */
+  level?: 'content' | 'personal' | 'everything';
+  password?: string;
+  hint?: string;
+}): Promise<BackupSummary> {
   return (
     await post<{ data: BackupSummary }>('/backups/', {
       ...(options.label && { label: options.label }),
       ...(options.includeMedia !== undefined && { include_media: options.includeMedia }),
+      ...(options.level && options.level !== 'content' && { level: options.level, password: options.password, ...(options.hint && { hint: options.hint }) }),
     })
   ).data;
 }
 
-export async function restoreBackup(id: string, options: { mode?: ImportMode; dryRun?: boolean; allowDamaged?: boolean }): Promise<ImportReport> {
+export async function restoreBackup(id: string, options: { mode?: ImportMode; dryRun?: boolean; allowDamaged?: boolean; password?: string }): Promise<ImportReport> {
   return (
     await post<{ data: ImportReport }>(`/backups/${encodeURIComponent(id)}/restore/`, {
       ...(options.mode && { mode: options.mode }),
       ...(options.dryRun !== undefined && { dry_run: options.dryRun }),
       ...(options.allowDamaged && { allow_damaged: true }),
+      ...(options.password && { password: options.password }),
     })
   ).data;
 }

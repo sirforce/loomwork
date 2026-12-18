@@ -219,7 +219,13 @@ Assumed unless changed:
    - A same-environment Replace restore keeps collection item numbers.
    - "Another tenant or installation" is not yet told apart from "another environment" (both are `other`); step 3
      needs that distinction for secrets and personal data.
-3. Encryption; personal data and secrets; the cross-environment rules of 7.3 and 7.4.
+3. **Part one done 18 December:** encryption with a backup password; `personal` and `secrets` sections; restore
+   into the environment they came from; always skipped anywhere else. The safety backup of such a restore is
+   encrypted with the same password.
+   **Still to do (part two):** the per-item opt-ins of 7.3 for another environment of the same tenant (orders as
+   marked copies, form submissions with a notice, one provider key or webhook secret at a time), and telling
+   another tenant or installation apart (7.4). Until then nothing sensitive crosses environments at all, which is
+   the safe side of every row in the 7.3 table.
 4. Nightly backups encrypted to the backup password's public key (section 8).
 
 Each step ships with tests first, database tests on `_test` databases only, entries in the audit route map, and

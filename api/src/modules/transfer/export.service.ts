@@ -16,6 +16,9 @@ import {
 } from './package.types.js';
 import { sealPackage } from './manifest.js';
 import { exportCompleteSections } from './complete.js';
+import { exportPersonal, exportSecrets } from './sensitive.js';
+import { encryptSections, type PackageEncryption } from './package-crypto.js';
+import type { BackupLevel } from './package.types.js';
 
 export interface ExportOptions {
   /** Selection (spec 050); omit for a full export. */
@@ -27,6 +30,17 @@ export interface ExportOptions {
    * integrations (never their secrets). Full exports only.
    */
   complete?: boolean | undefined;
+  /**
+   * Spec 064 §6: `personal` adds orders and form submissions; `everything` also signing secrets and provider
+   * keys. Both are written encrypted only, so both need `password`. Complete packages only.
+   */
+  level?: BackupLevel | undefined;
+  /** Used once to derive the key, then dropped. Never stored or logged. */
+  password?: string | undefined;
+  /** Stored in clear in the manifest */
+  hint?: string | null | undefined;
+  /** Tests only: a cheaper key derivation */
+  cost?: { n?: number } | undefined;
 }
 
 const toStatus = (s: string) => s.toLowerCase() as Status;
@@ -302,5 +316,20 @@ export async function exportPackage(organizationId: string, options: ExportOptio
   );
 
   if (full && options.complete) Object.assign(pkg, await exportCompleteSections(organizationId));
-  return sealPackage(pkg, { environmentId: org.externalId });
+
+  // Personal data and secrets: never written unencrypted (spec 064, decision 9.1)
+  const level: BackupLevel = options.level ?? 'content';
+  let encryption: PackageEncryption | undefined;
+  if (level !== 'content') {
+    if (!full || !options.complete) throw ApiError.validationError({ level: ['Personal data and secrets are only part of a complete backup of the whole environment'] });
+    if (!options.password) throw ApiError.validationError({ password: ['A backup with personal data or secrets needs a password: they are never written unencrypted'] });
+    const sections: Record<string, unknown> = { personal: await exportPersonal(organizationId) };
+    if (level === 'everything') sections.secrets = await exportSecrets(organizationId);
+    const sealed = encryptSections(options.password, options.hint, sections, { slug: org.slug, created_at: pkg.exported_at }, options.cost);
+    pkg.encrypted = sealed.encrypted;
+    encryption = sealed.encryption;
+  } else if (options.password) {
+    throw ApiError.validationError({ password: ['A password is only used for a backup that holds personal data or secrets. Choose that level, or leave the password out'] });
+  }
+  return sealPackage(pkg, { environmentId: org.externalId, ...(encryption && { encryption }) });
 }

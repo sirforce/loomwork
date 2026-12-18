@@ -19,6 +19,8 @@ const SECTION_LABELS: Record<string, string> = {
   schedules: 'Schedules',
   settings: 'Settings',
   integrations: 'Webhooks and payment providers',
+  personal: 'Orders and form submissions',
+  secrets: 'Signing secrets and provider keys',
 };
 
 /** What an import or restore did, or (dry run) would do, per kind of content. */

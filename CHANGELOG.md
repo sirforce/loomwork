@@ -89,6 +89,13 @@ When implementing specifications:
 
 
 #### Launch follow-ups
+- Spec 064, step 3 (encrypted backups of personal data and secrets):
+  - **Backup levels.** `level: "personal"` adds orders, form submissions and form statistics; `level: "everything"` also webhook signing secrets and payment providers' stored keys. Both are written **encrypted only** and need a `password` (at least 12 characters) and take an optional `hint`. `POST /v2/admin/backups/` and `POST /v2/admin/export/` (with `complete: true`) take them; the Admin UI's Backups page has the choice, the password typed twice, the hint, and the warning that a lost password cannot be recovered.
+  - **The password is never stored**, logged or audited: scrypt (N=2^17) derives an AES-256-GCM key for that request only. The hint is stored unencrypted and may not contain the password. Encrypted sections have checksums over the ciphertext, so Verify needs no password.
+  - **Restore** takes `password`. Without it the encrypted sections are skipped and the rest is restored (`encryption` in the report gives the hint). A wrong password is refused (`422 WRONG_PASSWORD`) with nothing changed and no safety backup made.
+  - Personal data and secrets are restored only by a Replace restore **into the environment they came from**; into another environment they are always skipped. A restore sends no email, fires no webhook and charges nothing. The safety backup made first is encrypted with the same password.
+  - Provider keys stay sealed with the installation's key inside the encrypted section; keys this installation cannot open are not written and are listed under `to_finish`.
+  - The backup list shows `encrypted` and `hint`.
 - Spec 064, step 2 (complete backups and careful restore):
   - **Backups are complete.** Beside content they hold the full version history, schedules, settings (languages, forms, retention) and integrations (webhooks and payment providers, never a secret), each section with its own checksum. `POST /v2/admin/export/` takes `complete: true` for the same. Nightly backups are complete too.
   - **A Replace restore backs the environment up first** ("Before restore of …", kept seven days, shown in the list as a safety backup), also for `POST /v2/admin/import/` with `mode: "replace"`; `safety_backup: false` skips it. The report names it.

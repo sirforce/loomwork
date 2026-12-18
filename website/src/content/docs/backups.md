@@ -128,9 +128,46 @@ everything an export holds, a backup has:
 | `settings` | Languages, form settings, retention settings (site settings are in `site`) |
 | `integrations` | Webhooks (name, address, events, on or off) and payment providers (which, mode, on or off) |
 
-A backup holds **no secrets and no personal data**: no webhook signing secret, no payment provider key, no order,
-no form submission. (Encrypted backups of those are planned.) To get a complete package without storing it, send
-`"complete": true` to `POST /v2/admin/export/`.
+By default a backup holds **no secrets and no personal data**: no webhook signing secret, no payment provider key,
+no order, no form submission. To get a complete package without storing it, send `"complete": true` to
+`POST /v2/admin/export/`.
+
+### Personal data and secrets: encrypted with a backup password
+
+Orders, form submissions and secrets are only ever written **encrypted**. Choose a level when you make the backup:
+
+| `level` | Adds | Password |
+|---------|------|----------|
+| `content` (default) | Nothing | None |
+| `personal` | `personal`: orders with their timelines, form submissions with their timelines, form statistics | Required |
+| `everything` | Also `secrets`: webhook signing secrets and payment providers' stored keys | Required |
+
+```bash
+curl -X POST "$LOOMWORK_API_URL/v2/admin/backups/" \
+  -H "Authorization: Bearer $LOOMWORK_WRITE_TOKEN" -H "Content-Type: application/json" \
+  -d '{ "label": "Before the migration", "level": "everything", "password": "…", "hint": "the usual one" }'
+```
+
+- **The password is never stored**, logged or written to the audit log. It is used for that one request to derive
+  the key (scrypt, then AES-256-GCM per section) and dropped. At least 12 characters.
+- **A lost password cannot be recovered.** Nobody, including whoever runs the installation, can reset it. Without
+  it the rest of the backup still restores; the encrypted sections do not.
+- **The hint is stored unencrypted** with the backup and shown to anyone who can restore it. A hint that contains
+  the password is refused.
+- The encrypted sections have checksums like the others, over the ciphertext, so **Verify works without the
+  password**. Files uploaded with form answers are not in a backup.
+- Payment provider keys stay sealed with the installation's own key inside the encrypted section. Another
+  installation cannot open them, even with the password.
+
+To restore the encrypted sections, send the password with the restore: `{ "password": "…" }`. Without it they are
+listed as skipped (`encryption` in the report gives the hint) and everything else is restored. A wrong password is
+refused with `422 WRONG_PASSWORD` and nothing is changed.
+
+Personal data and secrets are restored **only into the environment the backup came from**, in `replace` mode: the
+environment's orders, submissions and secrets are replaced by the backup's. Nothing is sent or charged: no email,
+no webhook, no call to a payment provider. The safety backup made first is then encrypted with the same password,
+so the orders being replaced are not lost. Into any other environment both sections are skipped, with or without
+the password.
 
 | Route | Purpose |
 |-------|---------|
@@ -166,6 +203,8 @@ Where the package comes from decides what is restored (`relation` in the report)
 | Settings | Restored | Restored; the site address stays the target's own |
 | Webhooks | Set back; ones added since are removed. A webhook that had been deleted comes back switched off if it had a signing secret, because the backup does not hold it | Added **switched off** (their addresses are the source's sites). The target's own webhooks are kept |
 | Payment providers | Switched on or off as in the backup, when the keys are still there | Not touched |
+| Orders, form submissions (`personal`) | Replaced by the backup's, with the password | Never copied |
+| Signing secrets, provider keys (`secrets`) | Put back, with the password | Never copied |
 
 Three things a restore never does: shorten a retention period (the next clean-up would delete data; the longer
 period is kept and listed under `to_finish`), change the audit log retention (a tenant setting), or invent a

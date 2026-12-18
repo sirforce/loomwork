@@ -29,6 +29,7 @@ import {
 } from './package.types.js';
 import { verifyPackage } from './manifest.js';
 import { restoreCompleteSections } from './complete.js';
+import { decryptSections } from './package-crypto.js';
 
 export interface ImportOptions {
   mode?: ImportMode | undefined;
@@ -38,6 +39,11 @@ export interface ImportOptions {
    * Without it a damaged package is refused (422 PACKAGE_DAMAGED) and nothing is changed.
    */
   allowDamaged?: boolean | undefined;
+  /**
+   * Spec 064 §5: the password of a package with encrypted sections. Without it those sections are skipped and the
+   * rest is imported. Used to derive the key, then dropped: never stored, logged or returned.
+   */
+  password?: string | undefined;
   /** update_media only: text replacements applied in place to all content (see update-media.service.ts) */
   replaceText?: Array<{ from: string; to: string }> | undefined;
 }
@@ -99,7 +105,10 @@ export function checkedPackage(
   if (!verification.manifest_ok) warnings.push('The manifest itself does not match its checksum: the sections were still checked one by one against it.');
   for (const name of verification.damaged) {
     if ((CONTENT_KINDS as readonly string[]).includes(name)) pkg[name] = [];
-    else delete pkg[name];
+    else if (pkg.encrypted && name in pkg.encrypted) {
+      const { [name]: _damaged, ...rest } = pkg.encrypted;
+      pkg.encrypted = rest;
+    } else delete pkg[name];
     warnings.push(`Skipped "${name}": it does not match its checksum.`);
   }
   if (verification.media.damaged.length) {
@@ -203,6 +212,17 @@ export async function importPackage(
     sections: [],
     to_finish: [],
   };
+  // Spec 064 §5: decrypt before anything is written, so a wrong password changes nothing
+  const encryptedNames = Object.keys(input.encrypted ?? {});
+  let sensitive: Record<string, unknown> | null = null;
+  if (encryptedNames.length && input.manifest?.encryption) {
+    if (options.password) {
+      sensitive = decryptSections(options.password, { encryption: input.manifest.encryption, encrypted: input.encrypted! }, { slug: input.source?.slug ?? '', created_at: input.exported_at });
+    } else {
+      report.encryption = { hint: input.manifest.encryption.hint ?? null, sections: encryptedNames };
+    }
+  }
+
   const site = cleanSite(input.site, report.warnings);
   const pkg: LoomworkPackage = {
     ...input,
@@ -527,7 +547,7 @@ export async function importPackage(
       tx,
       organizationId,
       { ...withoutHistory, ...(history && content.history && { history: content.history }) },
-      { mode, same: sameEnvironment, replacing, refMaps },
+      { mode, same: sameEnvironment, replacing, refMaps, encrypted: encryptedNames, sensitive },
       report
     );
   };

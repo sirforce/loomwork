@@ -14,6 +14,7 @@
  */
 import type { Prisma, ContentType, ScheduleStatus, ScheduleType, VersionStatus, WebhookEvent } from '@prisma/client';
 import { prisma } from '../../shared/database/client.js';
+import { canOpenSealed, restorePersonal, type PersonalSection, type SecretsSection } from './sensitive.js';
 import type {
   ContentKind,
   ImportMode,
@@ -153,6 +154,7 @@ export function holdsOf(pkg: LoomworkPackage): string[] {
     ...(pkg.schedules ? ['schedules'] : []),
     ...(pkg.settings ? ['settings'] : []),
     ...(pkg.integrations ? ['integrations'] : []),
+    ...Object.keys(pkg.encrypted ?? {}),
   ];
 }
 
@@ -166,6 +168,10 @@ export interface RestoreContext {
   replacing: Set<ContentKind>;
   /** collection key -> package ref -> numeric id here */
   refMaps: Map<string, Map<number, number>>;
+  /** Names of the encrypted sections the package has (spec 064 §5) */
+  encrypted?: string[];
+  /** Those sections decrypted, when the password was given; null when it was not */
+  sensitive?: Record<string, unknown> | null;
 }
 
 const versionStatus = (v: PackageHistoryVersion): VersionStatus =>
@@ -176,11 +182,13 @@ export async function restoreCompleteSections(tx: Tx, organizationId: string, pk
   const sections: SectionOutcome[] = (report.sections ??= []);
   const toFinish: string[] = (report.to_finish ??= []);
   const has = { history: pkg.history, schedules: pkg.schedules, settings: pkg.settings, integrations: pkg.integrations };
-  if (!has.history && !has.schedules && !has.settings && !has.integrations) return;
+  const sealed = ctx.encrypted ?? [];
+  if (!has.history && !has.schedules && !has.settings && !has.integrations && !sealed.length) return;
 
   if (ctx.mode !== 'replace') {
     const why = 'Only a Replace restore changes it: this import added and updated content and left the rest as it is.';
     for (const name of ['history', 'schedules', 'settings', 'integrations'] as const) if (has[name]) sections.push({ name, outcome: 'skipped', detail: why });
+    for (const name of ['personal', 'secrets'] as const) if (sealed.includes(name)) sections.push({ name, outcome: 'skipped', detail: why });
     return;
   }
 
@@ -325,6 +333,12 @@ export async function restoreCompleteSections(tx: Tx, organizationId: string, pk
     });
   }
 
+  // Secrets are applied with the integrations they belong to, and only where they came from
+  const secrets = ctx.same && isObj(ctx.sensitive?.secrets) ? (ctx.sensitive!.secrets as unknown as SecretsSection) : null;
+  const webhookSecret = new Map((Array.isArray(secrets?.webhooks) ? secrets!.webhooks : []).filter((w) => typeof w?.secret === 'string').map((w) => [`${w.url}\n${w.name}`, w.secret]));
+  const providerSecret = new Map((Array.isArray(secrets?.payment_providers) ? secrets!.payment_providers : []).filter((p) => typeof p?.provider === 'string').map((p) => [p.provider, p]));
+  let secretsRestored = 0;
+
   // --- Integrations --------------------------------------------------------------
   if (pkg.integrations) {
     const wanted = Array.isArray(pkg.integrations.webhooks) ? pkg.integrations.webhooks : [];
@@ -345,15 +359,19 @@ export async function restoreCompleteSections(tx: Tx, organizationId: string, pk
         if (match) {
           seen.add(match.id);
           // The environment still has this webhook, and so its signing secret
-          await tx.webhook.update({ where: { id: match.id }, data: { name: w.name, events, isActive: w.is_active !== false, includeAnswers: w.include_answers === true } });
+          const known = webhookSecret.get(keyOf(w));
+          await tx.webhook.update({ where: { id: match.id }, data: { name: w.name, events, isActive: w.is_active !== false, includeAnswers: w.include_answers === true, ...(known && { secret: known }) } });
+          if (known) secretsRestored++;
           updated++;
         } else {
           // Recreated without the secret it had: sending unsigned to a site that checks signatures only fails
-          const active = w.is_active !== false && !w.has_secret;
-          const row = await tx.webhook.create({ data: { organizationId, name: w.name, url: w.url, events, isActive: active, includeAnswers: w.include_answers === true } });
+          const known = webhookSecret.get(keyOf(w));
+          const active = w.is_active !== false && (!w.has_secret || !!known);
+          const row = await tx.webhook.create({ data: { organizationId, name: w.name, url: w.url, events, isActive: active, includeAnswers: w.include_answers === true, ...(known && { secret: known }) } });
           seen.add(row.id);
           created++;
-          if (w.has_secret) needSecret.push(w.name);
+          if (known) secretsRestored++;
+          else if (w.has_secret) needSecret.push(w.name);
         }
       } else if (!match) {
         // Another environment: the address is the source's site, so the copy does not call it until someone says so
@@ -380,7 +398,20 @@ export async function restoreCompleteSections(tx: Tx, organizationId: string, pk
     let providersSet = 0;
     for (const p of providers) {
       if (typeof p?.provider !== 'string') continue;
-      const mine = have.get(p.provider);
+      let mine = have.get(p.provider);
+      const stored = providerSecret.get(p.provider);
+      if (stored) {
+        // The keys as this installation sealed them: written back only if it can still open them
+        if (canOpenSealed(stored.sealed)) {
+          const data = { enabled: p.enabled === true, mode: p.mode === 'live' ? 'live' : 'test', sealed: stored.sealed, hints: (isObj(stored.hints) ? stored.hints : {}) as Prisma.InputJsonValue };
+          await tx.commerceCredential.upsert({ where: { organizationId_provider: { organizationId, provider: p.provider } }, create: { organizationId, provider: p.provider, ...data }, update: data });
+          secretsRestored++;
+          providersSet++;
+          continue;
+        }
+        toFinish.push(`The stored keys of payment provider ${p.provider} cannot be read by this installation (its key-encryption secret is not the one the backup was made with). Enter the keys again under Settings → Commerce.`);
+        if (!mine) continue;
+      }
       if (!mine) {
         toFinish.push(`Payment provider ${p.provider} is not set up here and needs this environment's own keys (Settings → Commerce). ${ctx.same ? 'A backup of this level holds no keys.' : 'Keys are not copied between environments.'}`);
       } else if (ctx.same) {
@@ -403,5 +434,20 @@ export async function restoreCompleteSections(tx: Tx, organizationId: string, pk
       name: 'integrations', outcome: 'restored',
       detail: `${parts.length ? `${parts.join(', ')}.` : 'Nothing to change.'}${ctx.same ? '' : ' This environment\'s own webhooks and payment providers were not touched.'}`,
     });
+  }
+  // --- Personal data and secrets (spec 064 §5, §7.2 to 7.4) -------------------------
+  const elsewhere = 'It belongs to the environment it came from and was not copied here.';
+  const locked = 'Encrypted. Give the password this backup was made with to restore it; everything else was restored without it.';
+  if (sealed.includes('personal')) {
+    if (!ctx.same) sections.push({ name: 'personal', outcome: 'skipped', detail: `Orders and form submissions: ${elsewhere}` });
+    else if (!ctx.sensitive) sections.push({ name: 'personal', outcome: 'skipped', detail: locked });
+    else if (isObj(ctx.sensitive.personal)) {
+      sections.push({ name: 'personal', outcome: 'restored', detail: await restorePersonal(tx, organizationId, ctx.sensitive.personal as unknown as PersonalSection) });
+    }
+  }
+  if (sealed.includes('secrets')) {
+    if (!ctx.same) sections.push({ name: 'secrets', outcome: 'skipped', detail: `Signing secrets and provider keys: ${elsewhere}` });
+    else if (!ctx.sensitive) sections.push({ name: 'secrets', outcome: 'skipped', detail: locked });
+    else if (secrets) sections.push({ name: 'secrets', outcome: 'restored', detail: `${plural(secretsRestored, 'signing secret or set of provider keys', 'signing secrets and sets of provider keys')} put back.` });
   }
 }

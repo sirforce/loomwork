@@ -137,6 +137,20 @@ describe('audit capture hook (spec 056)', () => {
     expect(JSON.stringify(event)).not.toContain('top-secret');
   });
 
+  it('never records a backup password or its hint, on a backup, a restore or an import (spec 064)', async () => {
+    const password = 'correct horse battery staple';
+    const hint = 'the horse one';
+    await request(app.server).post('/v2/admin/backups/').set('Authorization', `Bearer ${write}`).send({ level: 'everything', password, hint }).expect(201);
+    await request(app.server).post('/v2/admin/backups/b1/restore/').set('Authorization', `Bearer ${write}`).send({ password, dry_run: true }).expect(200);
+    await request(app.server).post('/v2/admin/import/').set('Authorization', `Bearer ${write}`).send({ package: { pages: [] }, password }).expect(200);
+    const events = await recorded();
+    expect(events).toHaveLength(3);
+    expect(events[0]!.metadata).toMatchObject({ level: 'everything' });
+    const text = JSON.stringify(events);
+    expect(text).not.toContain(password);
+    expect(text).not.toContain(hint);
+  });
+
   it('does not record plain reads', async () => {
     await request(app.server).get('/v2/admin/backups/').set('Authorization', `Bearer ${write}`).expect(200);
     expect(await recorded()).toEqual([]);

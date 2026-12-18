@@ -8,8 +8,10 @@
  * A checksum shows damage. It does not prove who made the file: anyone who can edit the file can recompute it.
  */
 import { createHash } from 'node:crypto';
+import type { PackageEncryption } from './package-crypto.js';
 import {
   CONTENT_KINDS,
+  ENCRYPTED_SECTIONS,
   EXTRA_SECTIONS,
   PACKAGE_VERSION,
   type LoomworkPackage,
@@ -19,7 +21,7 @@ import {
 } from './package.types.js';
 
 /** What no package holds (spec 064 §3). */
-export const NOT_INCLUDED = ['audit_log', 'webhook_deliveries', 'form_drafts', 'preview_links', 'rate_limit_counters'];
+export const NOT_INCLUDED = ['audit_log', 'webhook_deliveries', 'form_drafts', 'form_upload_files', 'preview_links', 'rate_limit_counters'];
 
 /** JSON with object keys in sorted order: the same value gives the same text, whatever wrote the file. */
 export function canonicalJson(value: unknown): string {
@@ -56,6 +58,10 @@ function sectionsOf(pkg: LoomworkPackage): Record<string, ManifestSection> {
   if (pkg.integrations !== undefined) {
     out.integrations = section(pkg.integrations, (pkg.integrations.webhooks?.length ?? 0) + (pkg.integrations.payment_providers?.length ?? 0));
   }
+  // Encrypted sections (spec 064 §5): the checksum is over the ciphertext, so damage shows without the password
+  for (const [name, envelope] of Object.entries(pkg.encrypted ?? {})) {
+    if (envelope && typeof envelope === 'object') out[name] = section(envelope, Number.isInteger(envelope.items) ? envelope.items : 0);
+  }
   return out;
 }
 
@@ -68,13 +74,14 @@ const mediaFiles = (pkg: LoomworkPackage) =>
 const manifestDigest = (m: Omit<PackageManifest, 'package_sha256'>) => sha256(canonicalJson(m));
 
 /** Turn a package into a version 2 package with its manifest. The content is not changed. */
-export function sealPackage(pkg: LoomworkPackage, source: { environmentId?: string | null }): LoomworkPackage {
+export function sealPackage(pkg: LoomworkPackage, source: { environmentId?: string | null; encryption?: PackageEncryption }): LoomworkPackage {
   const body: Omit<PackageManifest, 'package_sha256'> = {
     created_at: pkg.exported_at,
     source: { name: pkg.source.name, slug: pkg.source.slug, ...(source.environmentId !== undefined && { environment_id: source.environmentId }) },
     sections: sectionsOf(pkg),
     media: mediaFiles(pkg),
     not_included: NOT_INCLUDED,
+    ...(source.encryption && { encryption: source.encryption }),
   };
   return { ...pkg, version: PACKAGE_VERSION, manifest: { ...body, package_sha256: manifestDigest(body) } };
 }
@@ -107,7 +114,8 @@ export function verifyPackage(pkg: LoomworkPackage): VerifyReport {
   for (const [name, expected] of Object.entries(manifest.sections)) {
     const value = (pkg as unknown as Record<string, unknown>)[name];
     const single = name === 'site' || (EXTRA_SECTIONS as readonly string[]).includes(name);
-    const present = single ? value !== undefined && value !== null : Array.isArray(value);
+    const sealed = (ENCRYPTED_SECTIONS as readonly string[]).includes(name);
+    const present = sealed ? !!pkg.encrypted?.[name] : single ? value !== undefined && value !== null : Array.isArray(value);
     const now = actual[name];
     const status = !present || !now ? 'missing' : now.sha256 === expected.sha256 ? 'ok' : 'mismatch';
     sections.push({ name, items: expected.items, status });
