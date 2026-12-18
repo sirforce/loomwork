@@ -32,6 +32,7 @@
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@types/sanitize-html": "^2",
     "posthog-js": "^1.465.1",
+    "sanitize-html": "^2",
     "svelte": "^5.61.1",
     "svelte-check": "^4.8.1",
     "typescript": "^6.0.0",
@@ -54,7 +55,6 @@
     "@fontsource/sora": "^5.3.1",
     "@fontsource/source-serif-4": "^5.3.2",
     "@fontsource/space-grotesk": "^5.3.1",
-    "@fontsource/syne": "^5.3.1",
-    "sanitize-html": "^2"
+    "@fontsource/syne": "^5.3.1"
   }
 }

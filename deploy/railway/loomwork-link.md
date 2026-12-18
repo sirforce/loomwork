@@ -372,9 +372,10 @@ do.
 - **Turnstile**: the existing widget's hostname list includes `loomwork.link` (Turnstile → widget → Hostnames), which
   covers its subdomains. Its site key goes to the sites (`TURNSTILE_SITE_KEY`) and its secret to the API
   (`TURNSTILE_SECRET_KEY`).
-- **Proxy hops**: the API sits behind Railway's edge only, so `TRUST_PROXY=1`. Site servers send
-  `X-Loomwork-Visitor-IP` from their own client-address API (or the right-most `X-Forwarded-For` after
-  `LOOMWORK_TRUSTED_PROXY_HOPS`, default `1`). Leave `LOOMWORK_TRUST_CF_CONNECTING_IP` unset (the demo hosts are
+- **Proxy hops**: a request reaches a Railway service through two hops (Railway's edge, then its gateway), so
+  `TRUST_PROXY=2` on the API and `LOOMWORK_TRUSTED_PROXY_HOPS=2` on the sites. Measured on this deployment: with
+  `1`, the audit log recorded a Railway proxy address for every caller. Site servers send
+  `X-Loomwork-Visitor-IP` from the `X-Forwarded-For` entry that many hops from the right. Leave `LOOMWORK_TRUST_CF_CONNECTING_IP` unset (the demo hosts are
   not behind Cloudflare). Check after launch that the audit log shows visitors' addresses, not Railway's.
 
 ## 7. Checks
@@ -472,7 +473,7 @@ reference variables.
 | `ADMIN_PUBLIC_URL` | `https://cms.loomwork.link` | |
 | `PREVIEW_BASE_URL` | `https://api.loomwork.link/preview` | |
 | `CORS_ORIGINS` | `https://cms.loomwork.link` | |
-| `TRUST_PROXY` | `1` (Railway's edge only; api is DNS-only, not behind Cloudflare) | |
+| `TRUST_PROXY` | `2` (Railway's edge and gateway; api is DNS-only, not behind Cloudflare) | |
 | `LEGACY_ADMIN_AUTH` | `false` | |
 | `METRICS_TOKEN` | generated (`openssl rand -hex 32`); `/metrics` needs `Authorization: Bearer <token>` | secret |
 | `OUTBOUND_ALLOWED_HOSTS` | leave empty while revalidation webhooks use the public `https://<host>/api/revalidate` URLs. If you point webhooks at private `*.railway.internal` hosts instead, set this to `.railway.internal` (or the specific service host names) **before** deploying the outbound guard | |
@@ -573,7 +574,7 @@ From `.showcase/railway-vars.env` (written by provisioning) unless a value is gi
 | `TURNSTILE_SITE_KEY` | Turnstile widget site key (public by design) | |
 | `POSTHOG_KEY` | PostHog project key (`phc_…`, public by design) | |
 | `POSTHOG_HOST` | `https://us.i.posthog.com` | |
-| `LOOMWORK_TRUSTED_PROXY_HOPS` | `1` (Railway's edge) | |
+| `LOOMWORK_TRUSTED_PROXY_HOPS` | `2` (Railway's edge and gateway) | |
 | `LOOMWORK_TRUST_CF_CONNECTING_IP` | leave unset / `false` (demo hosts are not behind Cloudflare) | |
 
 The sites run posthog-js in its cookieless mode (`cookieless_mode: 'always'`). The PostHog project must have Settings → Web analytics → Cookieless tracking turned on, or PostHog drops the events.
@@ -599,8 +600,8 @@ URL guard, `METRICS_TOKEN` and the visitor-IP header.
 - [ ] Leave `OUTBOUND_ALLOWED_HOSTS` empty while revalidation webhooks use the public site hosts. If any webhook
       or media-from-URL call targets a private Railway host, set the narrowest allow list (for example
       `.railway.internal`) first, or those deliveries will fail after the deploy.
-- [ ] Set `TRUST_PROXY=1` on `api` and `worker` (api is DNS-only to Railway).
-- [ ] On every site service, set `LOOMWORK_TRUSTED_PROXY_HOPS=1` and leave `LOOMWORK_TRUST_CF_CONNECTING_IP` off.
+- [ ] Set `TRUST_PROXY=2` on `api` and `worker` (Railway's edge and gateway).
+- [ ] On every site service, set `LOOMWORK_TRUSTED_PROXY_HOPS=2` and leave `LOOMWORK_TRUST_CF_CONNECTING_IP` off.
 - [ ] Have a working invite flow (Resend configured) or an existing super admin; new public sign-ups will stop.
 
 ### What changes in behaviour
