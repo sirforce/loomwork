@@ -49,7 +49,7 @@ public static class ContentSecurityPolicy
             .Add("form-action", "'self'")
             .Add("frame-ancestors", "'self'");
         // Local development: media is served over http (Azurite).
-        if (options.ApiUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase)) csp.Add("img-src", "http:");
+        if (options.PublicApiUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase)) csp.Add("img-src", "http:");
         if (options.TurnstileSiteKey is not null)
         {
             csp.Add("script-src", TurnstileOrigin);

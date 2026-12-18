@@ -7,7 +7,8 @@
  * draft preview uses the write key and skips the cache.
  */
 import {
-  LOOMWORK_API_URL,
+  LOOMWORK_API_INTERNAL_URL,
+  LOOMWORK_API_URL as PUBLIC_API_URL,
   LOOMWORK_DEMO,
   LOOMWORK_DEMO_LINKS,
   LOOMWORK_CACHE_TTL,
@@ -18,6 +19,9 @@ import {
   LOOMWORK_READ_TOKEN,
   SITE_URL,
 } from 'astro:env/server';
+
+/** The API for server-to-server calls: the private address when one is set, else the public one. */
+const LOOMWORK_API_URL = LOOMWORK_API_INTERNAL_URL || PUBLIC_API_URL;
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { createClient, type LoomworkClient } from '@loomwork/client';
 import type { DataSource } from './loomwork/page-model';

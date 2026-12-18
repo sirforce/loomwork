@@ -32,7 +32,8 @@ export function loomworkSettings(): LoomworkSettings {
   const rc = useRuntimeConfig().loomwork as Partial<LoomworkSettings>;
   const env = process.env;
   return {
-    apiUrl: env.LOOMWORK_API_URL || rc.apiUrl || '',
+    // Server-to-server calls use the private address when one is set
+    apiUrl: env.LOOMWORK_API_INTERNAL_URL || env.LOOMWORK_API_URL || rc.apiUrl || '',
     readToken: env.LOOMWORK_READ_TOKEN || rc.readToken || '',
     previewToken: env.LOOMWORK_PREVIEW_TOKEN || rc.previewToken || '',
     previewSecret: secretOrEmpty(env.LOOMWORK_PREVIEW_SECRET || rc.previewSecret),

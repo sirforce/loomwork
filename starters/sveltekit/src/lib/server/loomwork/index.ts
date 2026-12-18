@@ -20,7 +20,8 @@ function secretOrEmpty(value: string | undefined): string {
 }
 
 export const settings = () => ({
-  apiUrl: env.LOOMWORK_API_URL ?? '',
+  // Server-to-server calls use the private address when one is set
+  apiUrl: env.LOOMWORK_API_INTERNAL_URL || env.LOOMWORK_API_URL || '',
   readToken: env.LOOMWORK_READ_TOKEN ?? '',
   previewToken: env.LOOMWORK_PREVIEW_TOKEN ?? '',
   previewSecret: secretOrEmpty(env.LOOMWORK_PREVIEW_SECRET),

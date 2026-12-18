@@ -55,6 +55,8 @@ export default defineConfig({
   env: {
     schema: {
       LOOMWORK_API_URL: envField.string({ context: 'server', access: 'secret', default: 'http://localhost:3960' }),
+      // Private address of the API for server-to-server calls at run time (a build still uses LOOMWORK_API_URL)
+      LOOMWORK_API_INTERNAL_URL: envField.string({ context: 'server', access: 'secret', default: '' }),
       LOOMWORK_READ_TOKEN: envField.string({ context: 'server', access: 'secret', default: '' }),
       LOOMWORK_PREVIEW_TOKEN: envField.string({ context: 'server', access: 'secret', default: '' }),
       LOOMWORK_PREVIEW_SECRET: envField.string({ context: 'server', access: 'secret', default: '' }),

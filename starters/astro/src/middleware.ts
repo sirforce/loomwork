@@ -1,5 +1,5 @@
 import { defineMiddleware } from 'astro:middleware';
-import { LOOMWORK_API_URL, LOOMWORK_READ_TOKEN } from 'astro:env/server';
+import { LOOMWORK_API_INTERNAL_URL, LOOMWORK_API_URL, LOOMWORK_READ_TOKEN } from 'astro:env/server';
 import type { Redirect } from '@loomwork/client';
 import { matchRedirect } from '@/lib/loomwork/site';
 import { securityHeaders } from '@/lib/loomwork/security';
@@ -16,7 +16,7 @@ let cached: { at: number; list: Redirect[] } | null = null;
 async function redirects(): Promise<Redirect[]> {
   if (cached && Date.now() - cached.at < 60_000) return cached.list;
   try {
-    const res = await fetch(`${LOOMWORK_API_URL.replace(/\/+$/, '')}/v2/seo/redirects/`, {
+    const res = await fetch(`${(LOOMWORK_API_INTERNAL_URL || LOOMWORK_API_URL).replace(/\/+$/, '')}/v2/seo/redirects/`, {
       headers: { Authorization: `Bearer ${LOOMWORK_READ_TOKEN}` },
     });
     const list = res.ok ? ((await res.json()) as { data: Redirect[] }).data : cached?.list ?? [];

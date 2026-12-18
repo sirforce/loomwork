@@ -3,7 +3,10 @@ namespace Loomwork.Starter.Cms;
 /// <summary>Settings for the starter, read from environment variables (see .env.example).</summary>
 public sealed class StarterOptions
 {
+    /// <summary>The API for server-to-server calls: LOOMWORK_API_INTERNAL_URL when set, else LOOMWORK_API_URL.</summary>
     public string ApiUrl { get; init; } = "";
+    /// <summary>The API's public address (LOOMWORK_API_URL).</summary>
+    public string PublicApiUrl { get; init; } = "";
     public string ReadToken { get; init; } = "";
     /// <summary>A write key: server-side draft preview only. Never rendered, never sent to a browser.</summary>
     public string? PreviewToken { get; init; }
@@ -48,7 +51,8 @@ public sealed class StarterOptions
         var hops = c.GetValue("LOOMWORK_TRUSTED_PROXY_HOPS", 1);
         return new StarterOptions
         {
-            ApiUrl = (Get(c, "LOOMWORK_API_URL") ?? "http://localhost:3960").TrimEnd('/'),
+            ApiUrl = (Get(c, "LOOMWORK_API_INTERNAL_URL") ?? Get(c, "LOOMWORK_API_URL") ?? "http://localhost:3960").TrimEnd('/'),
+            PublicApiUrl = (Get(c, "LOOMWORK_API_URL") ?? "http://localhost:3960").TrimEnd('/'),
             ReadToken = Get(c, "LOOMWORK_READ_TOKEN") ?? "",
             PreviewToken = Get(c, "LOOMWORK_PREVIEW_TOKEN"),
             PreviewSecret = Get(c, "LOOMWORK_PREVIEW_SECRET"),

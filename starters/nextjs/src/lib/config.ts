@@ -5,7 +5,8 @@ import { isDemo, moreDemos } from './loomwork/demo';
 const list = (v: string | undefined) => (v ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 
 export const config = {
-  apiUrl: process.env.LOOMWORK_API_URL ?? 'http://localhost:3960',
+  // Server-to-server calls use the private address when one is set (the public one is still what a build uses)
+  apiUrl: process.env.LOOMWORK_API_INTERNAL_URL || process.env.LOOMWORK_API_URL || 'http://localhost:3960',
   readToken: process.env.LOOMWORK_READ_TOKEN ?? '',
   previewToken: process.env.LOOMWORK_PREVIEW_TOKEN ?? '',
   previewSecret: process.env.LOOMWORK_PREVIEW_SECRET ?? '',

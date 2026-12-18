@@ -478,7 +478,7 @@ reference variables.
 | `METRICS_TOKEN` | generated (`openssl rand -hex 32`); `/metrics` needs `Authorization: Bearer <token>` | secret |
 | `OUTBOUND_ALLOWED_HOSTS` | leave empty while revalidation webhooks use the public `https://<host>/api/revalidate` URLs. If you point webhooks at private `*.railway.internal` hosts instead, set this to `.railway.internal` (or the specific service host names) **before** deploying the outbound guard | |
 | `WEBHOOK_ALLOWED_HOSTS` | `.loomwork.link` (every site's revalidation webhook is under it) | |
-| `VISITOR_IP_TRUSTED_PROXIES` | leave unset while the sites call the API at `https://api.loomwork.link`: they arrive from Railway's shared egress addresses, which cannot be told apart from other callers. To use it, point each site's `LOOMWORK_API_URL` at the private address (`http://api.railway.internal:3800`) and set this to `private` | |
+| `VISITOR_IP_TRUSTED_PROXIES` | `private`, once every site has `LOOMWORK_API_INTERNAL_URL` set: only callers on the private network (the site servers) may then tell the API a visitor's address | |
 | `STORAGE_DRIVER` | `s3` | |
 | `S3_ENDPOINT` | `https://<account-id>.r2.cloudflarestorage.com` | |
 | `S3_REGION` | `auto` | |
@@ -567,6 +567,7 @@ From `.showcase/railway-vars.env` (written by provisioning) unless a value is gi
 | Variable | Value | Secret |
 |----------|-------|--------|
 | `LOOMWORK_API_URL` | `https://api.loomwork.link` | |
+| `LOOMWORK_API_INTERNAL_URL` | `http://api.railway.internal:3800`: the running site calls the API over the private network. The image build still uses `LOOMWORK_API_URL` (Railway's private network is not reachable during a build) | |
 | `LOOMWORK_READ_TOKEN` | the site's read key (from `.showcase/railway-vars.env`) | secret |
 | `LOOMWORK_WEBHOOK_SECRET` | from `.showcase/railway-vars.env` (matches the revalidation webhook) | secret |
 | `LOOMWORK_PREVIEW_SECRET` | `openssl rand -hex 32` (or from the file, when provisioning writes it) | secret |

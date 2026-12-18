@@ -4,7 +4,7 @@
  * memory (LOOMWORK_CACHE_TTL), cleared by /api/revalidate, the last good copy served when the CMS is down, and a
  * CmsUnavailableError (a 503 page) when there has never been a copy.
  */
-import { LOOMWORK_API_URL, LOOMWORK_CACHE_TTL, LOOMWORK_READ_TOKEN } from 'astro:env/server';
+import { LOOMWORK_API_INTERNAL_URL, LOOMWORK_API_URL, LOOMWORK_CACHE_TTL, LOOMWORK_READ_TOKEN } from 'astro:env/server';
 import { createClient, type LoomworkClient, type Page, type Post, type Redirect, type SiteSettings } from '@loomwork/client';
 import { createContentCache } from './cache';
 import { bannerCacheTtl } from '../loomwork/banners';
@@ -14,7 +14,8 @@ export const cache = createContentCache({ ttlMs: (import.meta.env.DEV ? 0 : LOOM
 
 function client(headers?: Record<string, string>): LoomworkClient {
   if (!LOOMWORK_API_URL || !LOOMWORK_READ_TOKEN) throw new Error('LOOMWORK_API_URL and LOOMWORK_READ_TOKEN are not set');
-  return createClient({ baseUrl: LOOMWORK_API_URL, token: LOOMWORK_READ_TOKEN, ...(headers && { requestInit: { headers } }) });
+  // Server-to-server calls use the private address when one is set
+  return createClient({ baseUrl: LOOMWORK_API_INTERNAL_URL || LOOMWORK_API_URL, token: LOOMWORK_READ_TOKEN, ...(headers && { requestInit: { headers } }) });
 }
 
 /** A page by type and slug (null when it doesn't exist), references expanded two levels. */

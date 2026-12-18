@@ -16,7 +16,7 @@ type Settings = { redirects: Redirect[]; locales: string[]; defaultLocale: strin
 let cached: { at: number; value: Settings } | null = null;
 
 async function api<T>(path: string): Promise<T | null> {
-  const base = (process.env.LOOMWORK_API_URL ?? '').replace(/\/+$/, '');
+  const base = (process.env.LOOMWORK_API_INTERNAL_URL || process.env.LOOMWORK_API_URL || '').replace(/\/+$/, '');
   const token = process.env.LOOMWORK_READ_TOKEN ?? '';
   if (!base || !token) return null;
   try {

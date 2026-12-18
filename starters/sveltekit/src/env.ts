@@ -9,6 +9,7 @@ const optional = (value: string | undefined) => value ?? '';
 export const variables = defineEnvVars({
   // Required at runtime; validated by the loader on the first request so builds work without them.
   LOOMWORK_API_URL: { schema: optional, description: 'The Loomwork API, e.g. https://cms.example.com' },
+  LOOMWORK_API_INTERNAL_URL: { schema: optional, description: 'Private address of the API for server-to-server calls, when the site reaches it over a private network' },
   LOOMWORK_READ_TOKEN: { schema: optional, description: 'An environment read key (published content)' },
   LOOMWORK_PREVIEW_TOKEN: { schema: optional, description: 'A write key for draft preview. Server-side only' },
   LOOMWORK_PREVIEW_SECRET: { schema: optional, description: 'Shared secret for /api/preview' },
