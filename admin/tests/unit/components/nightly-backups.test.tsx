@@ -36,7 +36,7 @@ describe('NightlyBackups (spec 058 §5)', () => {
       .mockResolvedValueOnce(json({ configured: true, data: [{ key: 'acme/production/2026-12-16.loomwork.json.gz', date: '2026-12-16', size: 2048 }] }))
       .mockResolvedValueOnce(json({ data: report(true) }))
       .mockResolvedValueOnce(json({ data: report(false) }));
-    render(<NightlyBackups tenantId="t-1" environmentId="e-1" envName="Production" />);
+    render(<NightlyBackups tenantId="t-1" environmentId="e-1" envName="Production" tenantName="Acme" production />);
     expect(await screen.findByText('2026-12-16')).toBeTruthy();
     expect(fetchMock.mock.calls[0]![0]).toBe('/api/tenants/t-1/environments/e-1/backups/nightly');
 
@@ -46,7 +46,14 @@ describe('NightlyBackups (spec 058 §5)', () => {
     expect(url).toBe('/api/tenants/t-1/environments/e-1/backups/nightly/2026-12-16/restore');
     expect(JSON.parse((init as RequestInit).body as string)).toEqual({ dryRun: true });
 
-    const confirm = screen.getAllByRole('button', { name: 'Restore' }).at(-1)!;
+    // Spec 064 §7.1: nothing is restored until the names are typed, for Production the tenant's too
+    const confirm = screen.getAllByRole('button', { name: 'Restore' }).at(-1)! as HTMLButtonElement;
+    await screen.findByTestId('restore-confirmation');
+    expect(confirm.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText(/environment's name/), { target: { value: 'Production' } });
+    expect(confirm.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText(/tenant's name/), { target: { value: 'Acme' } });
+    await waitFor(() => expect(confirm.disabled).toBe(false));
     fireEvent.click(confirm);
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
     expect(JSON.parse((fetchMock.mock.calls[2]![1] as RequestInit).body as string)).toEqual({ dryRun: false });

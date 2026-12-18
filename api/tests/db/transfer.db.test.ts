@@ -287,6 +287,24 @@ describe('content transfer (database)', () => {
     expect(JSON.stringify(error.details)).toMatch(/Not a Loomwork package/);
   });
 
+  it('imports an item that has a published version and unpublished changes in the same language', async () => {
+    const home = await prisma.page.findFirstOrThrow({ where: { organizationId: source, slug: 'home' } });
+    await prisma.pageVersion.create({ data: { pageId: home.id, locale: 'en', versionNumber: 2, status: 'DRAFT', title: 'Home, being edited', fields: { headline: 'Soon' }, isDraft: true } });
+    const post = await prisma.post.findFirstOrThrow({ where: { organizationId: source } });
+    await prisma.postVersion.create({ data: { postId: post.id, locale: 'en', versionNumber: 2, status: 'DRAFT', title: 'Cold brew, edited', body: '<p>New</p>', isDraft: true } });
+    const item = await prisma.collectionItem.findFirstOrThrow({ where: { organizationId: source, numericId: 1 } });
+    await prisma.collectionItemVersion.create({ data: { collectionItemId: item.id, locale: 'en', versionNumber: 2, status: 'DRAFT', fields: { question: 'Q1, edited' }, isDraft: true } });
+
+    await importPackage(target, await exportPackage(source, { includeMedia: 'inline' }));
+    const versions = await prisma.pageVersion.findMany({ where: { page: { organizationId: target, slug: 'home' }, locale: 'en' }, orderBy: { versionNumber: 'asc' } });
+    expect(versions.map((v) => [v.versionNumber, v.isDraft, v.title])).toEqual([[1, false, 'Home'], [2, true, 'Home, being edited']]);
+    expect(await prisma.postVersion.count({ where: { post: { organizationId: target } } })).toBe(2);
+
+    // And a restore of the same environment, where every item is created again
+    await importPackage(source, await exportPackage(source, { includeMedia: 'inline' }), { mode: 'replace' });
+    expect(await prisma.pageVersion.count({ where: { page: { organizationId: source, slug: 'home' }, locale: 'en' } })).toBe(2);
+  });
+
   describe('checksums (spec 064)', () => {
     /** What a file goes through between export and import. */
     const fromFile = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;

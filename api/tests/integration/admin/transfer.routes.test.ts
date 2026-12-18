@@ -62,7 +62,7 @@ import { prisma } from '../../../src/shared/database/client.js';
 import { listNightlyBackups, restoreNightlyBackup } from '../../../src/modules/transfer/nightly.service.js';
 import { exportPackage } from '../../../src/modules/transfer/export.service.js';
 import { importPackage } from '../../../src/modules/transfer/import.service.js';
-import { restoreBackup, deleteBackup } from '../../../src/modules/transfer/backup.service.js';
+import { createBackup, restoreBackup, deleteBackup } from '../../../src/modules/transfer/backup.service.js';
 
 describe('Transfer routes (spec 050)', () => {
   let app: FastifyInstance;
@@ -111,6 +111,22 @@ describe('Transfer routes (spec 050)', () => {
       .send({ package: big, mode: 'skip_existing', dry_run: true })
       .expect(200);
     expect(importPackage).toHaveBeenCalledWith('org-1', big, { mode: 'skip_existing', dryRun: true });
+  });
+
+  it('a Replace import first backs up the environment, unless told not to; a preview never does (spec 064)', async () => {
+    asKey('WRITE');
+    const pkg = { format: 'loomwork-package', version: 1, source: { name: 'Acme / Production', slug: 'acme' } };
+    vi.mocked(createBackup).mockClear();
+    vi.mocked(createBackup).mockResolvedValueOnce({ id: 's1', label: 'Before restore of Acme / Production', expires_at: '2026-12-25T00:00:00.000Z' } as never);
+    const res = await request(app.server).post('/v2/admin/import/').set('Authorization', `Bearer ${write}`).send({ package: pkg, mode: 'replace' }).expect(200);
+    expect(createBackup).toHaveBeenCalledWith('org-1', expect.objectContaining({ kind: 'safety', label: 'Before restore of Acme / Production', includeMedia: true }));
+    expect(res.body.data.safety_backup).toEqual({ id: 's1', label: 'Before restore of Acme / Production', expires_at: '2026-12-25T00:00:00.000Z' });
+
+    vi.mocked(createBackup).mockClear();
+    await request(app.server).post('/v2/admin/import/').set('Authorization', `Bearer ${write}`).send({ package: pkg, mode: 'replace', dry_run: true }).expect(200);
+    await request(app.server).post('/v2/admin/import/').set('Authorization', `Bearer ${write}`).send({ package: pkg, mode: 'replace', safety_backup: false }).expect(200);
+    await request(app.server).post('/v2/admin/import/').set('Authorization', `Bearer ${write}`).send({ package: pkg, mode: 'merge' }).expect(200);
+    expect(createBackup).not.toHaveBeenCalled();
   });
 
   it('imports with update_media (refresh existing media only), which restores do not take', async () => {

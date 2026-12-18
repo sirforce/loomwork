@@ -89,6 +89,14 @@ When implementing specifications:
 
 
 #### Launch follow-ups
+- Spec 064, step 2 (complete backups and careful restore):
+  - **Backups are complete.** Beside content they hold the full version history, schedules, settings (languages, forms, retention) and integrations (webhooks and payment providers, never a secret), each section with its own checksum. `POST /v2/admin/export/` takes `complete: true` for the same. Nightly backups are complete too.
+  - **A Replace restore backs the environment up first** ("Before restore of …", kept seven days, shown in the list as a safety backup), also for `POST /v2/admin/import/` with `mode: "replace"`; `safety_backup: false` skips it. The report names it.
+  - **The Admin UI asks for the environment's name** before a Replace restore or import, and the tenant's name too for Production.
+  - **Where a package comes from decides what is restored** (`relation` in the report). Same environment: history, schedules, settings and webhooks return to the backup; collection items keep their numbers. Another environment: webhooks arrive switched off, the target's own webhooks and payment providers are kept, version history is not copied, and the site address stays the target's. `sections` and `to_finish` in the report say what happened and what is left to do by hand.
+  - A restore never shortens a retention period, changes audit log retention, or invents a secret.
+  - The backup list shows what each backup holds and when it was last verified (`kind`, `expires_at`, `holds`, `last_verified_at`, `last_verified_ok`).
+  - Fixed: importing or restoring an item that had a published version and newer unpublished changes in the same language failed with a database error (both versions were numbered 1), which failed the whole restore.
 - Spec 064, step 1 (checksums and Verify):
   - Packages are written as **version 2**: a manifest with a SHA-256 checksum per section and per media file, and one over the manifest. Version 1 packages (sample packs, tools, hand-edited files) are read as before.
   - **Verify** checks a package without changing anything: `POST /v2/admin/verify/`, `GET /v2/admin/backups/:id/verify/`, `GET /v2/admin/backups/nightly/:date/verify/`; in the Admin UI a Verify button on each backup and nightly backup, and automatically on a file chosen for import.

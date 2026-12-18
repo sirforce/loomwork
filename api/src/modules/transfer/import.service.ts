@@ -28,6 +28,7 @@ import {
   type Status,
 } from './package.types.js';
 import { verifyPackage } from './manifest.js';
+import { restoreCompleteSections } from './complete.js';
 
 export interface ImportOptions {
   mode?: ImportMode | undefined;
@@ -97,8 +98,8 @@ export function checkedPackage(
   const pkg = { ...input } as LoomworkPackage & Record<string, unknown>;
   if (!verification.manifest_ok) warnings.push('The manifest itself does not match its checksum: the sections were still checked one by one against it.');
   for (const name of verification.damaged) {
-    if (name === 'site') delete pkg.site;
-    else pkg[name] = [];
+    if ((CONTENT_KINDS as readonly string[]).includes(name)) pkg[name] = [];
+    else delete pkg[name];
     warnings.push(`Skipped "${name}": it does not match its checksum.`);
   }
   if (verification.media.damaged.length) {
@@ -199,6 +200,8 @@ export async function importPackage(
     deleted: emptyCounts(),
     warnings: [...damageWarnings],
     ...(verification.verifiable && { verification }),
+    sections: [],
+    to_finish: [],
   };
   const site = cleanSite(input.site, report.warnings);
   const pkg: LoomworkPackage = {
@@ -209,6 +212,7 @@ export async function importPackage(
 
   const target = await prisma.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { slug: true } });
   const sameEnvironment = pkg.source?.slug === target.slug;
+  report.relation = sameEnvironment ? 'same' : 'other';
 
   // --- Media files (outside the transaction: storage is not transactional) -------
   const urlMap = new Map<string, string>();
@@ -268,7 +272,7 @@ export async function importPackage(
   }
 
   const content = rewriteUrls(
-    { authors: pkg.authors, pages: pkg.pages, posts: pkg.posts, collection_items: pkg.collection_items, site: pkg.site },
+    { authors: pkg.authors, pages: pkg.pages, posts: pkg.posts, collection_items: pkg.collection_items, site: pkg.site, history: pkg.history },
     urlMap
   );
 
@@ -348,6 +352,7 @@ export async function importPackage(
 
     // --- Collection item numbers first, so references anywhere can be remapped ---
     const refMaps = new Map<string, Map<number, number>>(); // collection key -> package ref -> numeric id
+    const usedRefs = new Set<number>();
     const itemPlans: Array<{ item: (typeof content.collection_items)[number]; numericId: number; existingId: string | null }> = [];
     for (const item of content.collection_items) {
       const col = await collection(item.collection);
@@ -365,6 +370,16 @@ export async function importPackage(
           ? await findItemBySlug(tx, organizationId, col.id, item.versions)
           : null;
       let numericId = existing?.numericId;
+      // Spec 064: a Replace restore into the same environment keeps every item's number, so that links, orders
+      // and anything else that names an item by number still fits
+      if (numericId === undefined && sameEnvironment && mode === 'replace' && Number.isInteger(item.ref) && item.ref > 0 && !usedRefs.has(item.ref)) {
+        const taken = await tx.collectionItem.findFirst({ where: { organizationId, numericId: item.ref }, select: { id: true } });
+        if (!taken) {
+          numericId = item.ref;
+          await tx.$executeRaw`UPDATE "Organization" SET "collectionItemCounter" = GREATEST("collectionItemCounter", ${item.ref}) WHERE id = ${organizationId}`;
+        }
+      }
+      if (numericId !== undefined) usedRefs.add(numericId);
       if (numericId === undefined) {
         const org = await tx.organization.update({ where: { id: organizationId }, data: { collectionItemCounter: { increment: 1 } }, select: { collectionItemCounter: true } });
         numericId = org.collectionItemCounter;
@@ -393,7 +408,7 @@ export async function importPackage(
         await tx.collectionItem.create({
           data: {
             ...data, organizationId, collectionId: col.id, numericId,
-            versions: { create: versions.map((v) => ({ locale: v.locale, versionNumber: 1, status: versionStatus(v.is_draft), fields: json(v.fields), isDraft: v.is_draft, ...seoData(v.seo) })) },
+            versions: { create: numbered(versions).map(([v, n]) => ({ locale: v.locale, versionNumber: n, status: versionStatus(v.is_draft), fields: json(v.fields), isDraft: v.is_draft, ...seoData(v.seo) })) },
           },
         });
         report.created.collection_items++;
@@ -418,7 +433,7 @@ export async function importPackage(
         () => tx.page.create({
           data: {
             ...data, organizationId, slug: page.slug,
-            versions: { create: versions.map((v) => ({ locale: v.locale, versionNumber: 1, status: versionStatus(v.isDraft), title: v.title, fields: json(v.fields), isDraft: v.isDraft, ...seoData(v.seo) })) },
+            versions: { create: numbered(versions).map(([v, n]) => ({ locale: v.locale, versionNumber: n, status: versionStatus(v.isDraft), title: v.title, fields: json(v.fields), isDraft: v.isDraft, ...seoData(v.seo) })) },
           },
         }),
         async (e) => {
@@ -448,7 +463,7 @@ export async function importPackage(
           postId = (await tx.post.create({
             data: {
               ...data, organizationId, slug: post.slug,
-              versions: { create: versions.map((v) => ({ ...v, versionNumber: 1, status: versionStatus(v.isDraft) })) },
+              versions: { create: numbered(versions).map(([v, n]) => ({ ...v, versionNumber: n, status: versionStatus(v.isDraft) })) },
             },
           })).id;
         },
@@ -505,6 +520,16 @@ export async function importPackage(
       const current = await getStoredSite(organizationId, tx);
       await saveSite(organizationId, mergeImportedSite(current, content.site as SiteSettings), tx);
     }
+
+    // Spec 064: what only a complete package has (history, schedules, settings, integrations)
+    const { history, ...withoutHistory } = pkg;
+    await restoreCompleteSections(
+      tx,
+      organizationId,
+      { ...withoutHistory, ...(history && content.history && { history: content.history }) },
+      { mode, same: sameEnvironment, replacing, refMaps },
+      report
+    );
   };
 
   if (dryRun) {
@@ -524,6 +549,20 @@ export async function importPackage(
 }
 
 class DryRunRollback extends Error {}
+
+/**
+ * Version numbers for the versions a new item starts with: 1, 2, … per language, the published version before
+ * the draft made after it. (An item with a published version and unpublished changes has two per language.)
+ */
+function numbered<V extends { locale: string }>(versions: V[]): Array<[V, number]> {
+  const next = new Map<string, number>();
+  const draft = (v: V) => Number((v as { is_draft?: boolean; isDraft?: boolean }).is_draft ?? (v as { isDraft?: boolean }).isDraft ?? false);
+  return [...versions].sort((a, b) => draft(a) - draft(b)).map((v) => {
+    const n = (next.get(v.locale) ?? 0) + 1;
+    next.set(v.locale, n);
+    return [v, n];
+  });
+}
 
 /** The item of a collection whose content has the same `slug` field as the package item's, if any. */
 async function findItemBySlug(tx: Tx, organizationId: string, collectionId: string, versions: Array<{ fields: Record<string, unknown> }>) {

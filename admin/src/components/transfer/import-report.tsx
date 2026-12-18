@@ -11,6 +11,14 @@ const KIND_LABELS: Record<string, string> = {
   collection_items: 'Collection items',
   media: 'Media',
   redirects: 'Redirects',
+  forms: 'Forms',
+};
+
+const SECTION_LABELS: Record<string, string> = {
+  history: 'Version history',
+  schedules: 'Schedules',
+  settings: 'Settings',
+  integrations: 'Webhooks and payment providers',
 };
 
 /** What an import or restore did, or (dry run) would do, per kind of content. */
@@ -24,7 +32,16 @@ export function ImportReportView({ report }: { report: ImportReport }) {
     <div className="space-y-3 text-sm">
       <p className="text-muted-foreground">
         {report.dry_run ? 'Preview: nothing has been changed yet.' : 'Done.'} Mode: <strong>{report.mode.replace('_', ' ')}</strong>
+        {report.relation === 'other' && (report.sections?.length ?? 0) > 0 && (
+          <span data-testid="relation"> · This package comes from another environment, so nothing that belongs to that environment alone is carried over.</span>
+        )}
       </p>
+      {report.safety_backup && (
+        <p data-testid="safety-backup">
+          Before the restore this environment was backed up as <strong>{report.safety_backup.label}</strong>. Restore that backup to
+          reverse this. It is kept until {new Date(report.safety_backup.expires_at).toLocaleDateString()}.
+        </p>
+      )}
       {rows.length === 0 ? (
         <p>Nothing to change.</p>
       ) : (
@@ -50,6 +67,26 @@ export function ImportReportView({ report }: { report: ImportReport }) {
             ))}
           </tbody>
         </table>
+      )}
+      {(report.sections?.length ?? 0) > 0 && (
+        <ul className="space-y-1" data-testid="sections">
+          {report.sections!.map((s) => (
+            <li key={s.name}>
+              <strong>{SECTION_LABELS[s.name] ?? s.name}</strong>: {s.outcome === 'skipped' ? 'not restored. ' : ''}
+              <span className="text-muted-foreground">{s.detail}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {(report.to_finish?.length ?? 0) > 0 && (
+        <div className="rounded-md border p-3" data-testid="to-finish">
+          <p className="font-medium">{report.dry_run ? 'Left for you to do afterwards' : 'To finish by hand'}</p>
+          <ul className="mt-1 list-disc space-y-1 pl-5">
+            {report.to_finish!.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+        </div>
       )}
       {report.warnings.length > 0 && (
         <ul className="list-disc space-y-1 pl-5 text-amber-700 dark:text-amber-400">

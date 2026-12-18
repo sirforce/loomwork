@@ -118,7 +118,19 @@ Imports are transactional: if any database write fails, nothing is written. Inli
 
 ## Backups
 
-Backups are full packages stored by the API, per environment, compressed in the content database.
+Backups are **complete** packages stored by the API, per environment, compressed in the content database. Beside
+everything an export holds, a backup has:
+
+| Section | Holds |
+|---------|-------|
+| `history` | Every version of every page, post and collection item, with its number, date and change summary |
+| `schedules` | Scheduled publishing and unpublishing |
+| `settings` | Languages, form settings, retention settings (site settings are in `site`) |
+| `integrations` | Webhooks (name, address, events, on or off) and payment providers (which, mode, on or off) |
+
+A backup holds **no secrets and no personal data**: no webhook signing secret, no payment provider key, no order,
+no form submission. (Encrypted backups of those are planned.) To get a complete package without storing it, send
+`"complete": true` to `POST /v2/admin/export/`.
 
 | Route | Purpose |
 |-------|---------|
@@ -128,7 +140,36 @@ Backups are full packages stored by the API, per environment, compressed in the 
 | `POST /v2/admin/backups/{id}/restore/` | Restore. Mode defaults to `replace`; `dry_run` supported |
 | `DELETE /v2/admin/backups/{id}/` | Delete a backup |
 
-In the Admin UI, **Settings → Backups** does the same, with a dry-run preview before every restore.
+In the Admin UI, **Settings → Backups** does the same, and shows what each backup holds.
+
+### What a restore does
+
+A restore in `replace` mode returns the environment to the package. It always goes through the same steps:
+
+1. **Verify.** A damaged package is refused (see above).
+2. **Preview.** `dry_run: true` reports what would be created, updated, deleted and skipped, per kind and per
+   section, and changes nothing.
+3. **Confirm.** In the Admin UI you type the environment's name; for Production the tenant's name too.
+4. **Safety backup.** The environment is backed up first, as "Before restore of …", and that backup is kept for
+   seven days. Restore it to reverse a mistaken restore. The report names it in `safety_backup`. Send
+   `"safety_backup": false` to skip it. This also applies to `POST /v2/admin/import/` with `mode: "replace"`.
+5. **Restore**, in one database transaction: either all of it happens or none.
+6. **Report.** `sections` says what happened to history, schedules, settings and integrations; `to_finish` lists
+   what is left for a person to do.
+
+Where the package comes from decides what is restored (`relation` in the report):
+
+| | Into the environment it came from (`same`) | Into another environment (`other`) |
+|---|---|---|
+| Content, media, schedules | Restored. Collection items keep their numbers | Restored. Collection items get new numbers; references are rewritten |
+| Version history | Restored | Not copied: the copy starts from the latest versions |
+| Settings | Restored | Restored; the site address stays the target's own |
+| Webhooks | Set back; ones added since are removed. A webhook that had been deleted comes back switched off if it had a signing secret, because the backup does not hold it | Added **switched off** (their addresses are the source's sites). The target's own webhooks are kept |
+| Payment providers | Switched on or off as in the backup, when the keys are still there | Not touched |
+
+Three things a restore never does: shorten a retention period (the next clean-up would delete data; the longer
+period is kept and listed under `to_finish`), change the audit log retention (a tenant setting), or invent a
+secret. `merge` and `skip_existing` only add and update content, and leave history, settings and integrations alone.
 
 Backups protect against mistakes, not against losing the server: they live in the same database. For disaster recovery, download packages to storage you control on a schedule, and back up PostgreSQL itself with your platform's tools.
 

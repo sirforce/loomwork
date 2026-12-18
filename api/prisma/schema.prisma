@@ -855,6 +855,11 @@ model ContentBackup {
   size           Int // Bytes, uncompressed package
   counts         Json
   data           Bytes // gzip(JSON package)
+  kind           String    @default("manual") // manual | safety (made automatically before a Replace restore; spec 064)
+  holds          String[]  @default([]) // content, media, history, schedules, settings, integrations
+  expiresAt      DateTime? // Safety backups are removed after this
+  lastVerifiedAt DateTime? // Last check against the manifest's checksums
+  lastVerifiedOk Boolean?
   createdAt      DateTime @default(now())
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)

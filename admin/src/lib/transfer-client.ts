@@ -32,6 +32,14 @@ export interface ImportReport {
   mode: ImportMode;
   /** Present when the package was checked against its manifest */
   verification?: VerifyReport;
+  /** `same`: the package was made in this environment (spec 064 §7) */
+  relation?: 'same' | 'other';
+  /** What happened to the sections only a backup has */
+  sections?: Array<{ name: string; outcome: 'restored' | 'skipped'; detail: string }>;
+  /** What a person still has to do by hand */
+  to_finish?: string[];
+  /** The backup of this environment made just before a Replace restore */
+  safety_backup?: { id: string; label: string; expires_at: string };
   created: KindCounts;
   updated: KindCounts;
   skipped: KindCounts;
@@ -46,6 +54,13 @@ export interface BackupSummary {
   size: number;
   counts: KindCounts;
   created_at: string;
+  /** `safety`: made automatically before a Replace restore; removed when it expires */
+  kind?: 'manual' | 'safety';
+  expires_at?: string | null;
+  /** content, media, history, schedules, settings, integrations; empty for older backups */
+  holds?: string[];
+  last_verified_at?: string | null;
+  last_verified_ok?: boolean | null;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

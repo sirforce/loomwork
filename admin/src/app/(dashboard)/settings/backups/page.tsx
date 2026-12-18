@@ -21,6 +21,7 @@ import {
 import { ImportReportView } from '@/components/transfer/import-report';
 import { NightlyBackups } from '@/components/transfer/nightly-backups';
 import { DamageNotice, VerificationLine } from '@/components/transfer/verification';
+import { RestoreConfirmation, deletedTotal } from '@/components/transfer/restore-confirmation';
 import {
   backupDownloadUrl,
   createBackup,
@@ -78,6 +79,11 @@ function countsLine(c: Record<string, number>) {
     .join(' · ') || 'Empty';
 }
 
+const HOLDS_LABELS: Record<string, string> = {
+  content: 'content', media: 'media files', history: 'version history', schedules: 'schedules', settings: 'settings', integrations: 'webhooks and payment provider settings',
+};
+const holdsLine = (holds: string[]) => holds.map((h) => HOLDS_LABELS[h] ?? h).join(', ');
+
 export default function BackupsPage() {
   const { currentTenant, currentEnvironment } = useTenant();
   const envName = currentEnvironment?.name ?? 'this environment';
@@ -112,6 +118,11 @@ export default function BackupsPage() {
   const [importCheck, setImportCheck] = useState<VerifyReport | null>(null);
   const [damage, setDamage] = useState<{ where: 'import' | 'restore'; report: VerifyReport } | null>(null);
   const [skipDamaged, setSkipDamaged] = useState(false);
+  // Replace restores need the environment's name typed (spec 064 §7.1)
+  const [confirmed, setConfirmed] = useState(false);
+  const [restoreDone, setRestoreDone] = useState<ImportReport | null>(null);
+  const tenantName = currentTenant?.name ?? '';
+  const production = currentEnvironment?.type === 'PRODUCTION';
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -203,6 +214,14 @@ export default function BackupsPage() {
                       {countsLine(b.counts)} · {formatBytes(b.size)}
                       {b.includes_media ? ' · media included' : ''}
                     </p>
+                    <p className="text-xs text-muted-foreground" data-testid="backup-holds">
+                      {b.kind === 'safety' && b.expires_at && (
+                        <span className="mr-1 rounded bg-amber-100 px-1.5 py-0.5 font-medium text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">
+                          Safety backup · kept until {new Date(b.expires_at).toLocaleDateString()}
+                        </span>
+                      )}
+                      {b.holds?.length ? `Holds: ${holdsLine(b.holds)}. No personal data or secrets.` : 'Made before version history, settings and integrations were backed up: content only.'}
+                    </p>
                     {verified[b.id] && <VerificationLine report={verified[b.id]!} />}
                   </div>
                   <div className="flex gap-2">
@@ -227,6 +246,8 @@ export default function BackupsPage() {
                         guard(`preview-${b.id}`, async () => {
                           setDamage(null);
                           setSkipDamaged(false);
+                          setConfirmed(false);
+                          setRestoreDone(null);
                           setRestoreTarget(b);
                           setRestorePreview(await restoreBackup(b.id, { dryRun: true }));
                         })
@@ -248,7 +269,7 @@ export default function BackupsPage() {
 
       {/* ------------------------------------------------- Nightly backups (spec 058 §5) */}
       {currentTenant && currentEnvironment && (
-        <NightlyBackups tenantId={currentTenant.id} environmentId={currentEnvironment.id} envName={envName} />
+        <NightlyBackups tenantId={currentTenant.id} environmentId={currentEnvironment.id} envName={envName} tenantName={tenantName} production={production} />
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -353,7 +374,7 @@ export default function BackupsPage() {
                     action="import"
                   />
                 )}
-                <RadioGroup value={importMode} onValueChange={(v) => { setImportMode(v as ImportMode); setImportReport(null); }}>
+                <RadioGroup value={importMode} onValueChange={(v) => { setImportMode(v as ImportMode); setImportReport(null); setConfirmed(false); }}>
                   {MODES.map((m) => (
                     <label key={m.value} className="flex items-start gap-2 text-sm">
                       <RadioGroupItem value={m.value} className="mt-0.5" />
@@ -374,7 +395,7 @@ export default function BackupsPage() {
                     Preview
                   </Button>
                   <Button
-                    disabled={busy !== null || !importReport?.dry_run}
+                    disabled={busy !== null || !importReport?.dry_run || (importMode === 'replace' && !confirmed)}
                     variant={importMode === 'replace' ? 'destructive' : 'default'}
                     onClick={() =>
                       guard('import', async () => {
@@ -387,12 +408,26 @@ export default function BackupsPage() {
                     Import into {envName}
                   </Button>
                 </div>
+                {importMode === 'replace' && importReport?.dry_run && (
+                  <RestoreConfirmation envName={envName} tenantName={tenantName} production={production} deleted={deletedTotal(importReport)} onReadyChange={setConfirmed} />
+                )}
                 {importReport && <ImportReportView report={importReport} />}
               </>
             )}
           </CardContent>
         </Card>
       </div>
+
+      {restoreDone && (
+        <Card data-testid="restore-result">
+          <CardHeader>
+            <CardTitle>Restore finished</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ImportReportView report={restoreDone} />
+          </CardContent>
+        </Card>
+      )}
 
       {/* ------------------------------------------------------------ Dialogs */}
       <AlertDialog open={restoreTarget !== null} onOpenChange={(open) => !open && (setRestoreTarget(null), setRestorePreview(null))}>
@@ -419,15 +454,19 @@ export default function BackupsPage() {
             />
           )}
           {restorePreview && <ImportReportView report={restorePreview} />}
+          {restorePreview && (
+            <RestoreConfirmation envName={envName} tenantName={tenantName} production={production} deleted={deletedTotal(restorePreview)} onReadyChange={setConfirmed} />
+          )}
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              disabled={!restorePreview}
+              disabled={!restorePreview || !confirmed}
               onClick={() =>
                 restoreTarget &&
                 guard('restore', async () => {
-                  await restoreBackup(restoreTarget.id, { allowDamaged: skipDamaged });
+                  setRestoreDone(await restoreBackup(restoreTarget.id, { allowDamaged: skipDamaged }));
+                  await refresh();
                   setRestoreTarget(null);
                   setRestorePreview(null);
                 })

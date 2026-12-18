@@ -76,7 +76,7 @@ describe('nightly backups (spec 058 §5)', () => {
     const bucket = memoryBucket();
     const result = await runNightlyBackups({ bucket, now });
     expect(result).toEqual({ exported: 2, failed: 0, deleted: 0 });
-    expect(exportPackage).toHaveBeenCalledWith('o1', { includeMedia: 'inline' });
+    expect(exportPackage).toHaveBeenCalledWith('o1', { includeMedia: 'inline', complete: true });
     expect([...bucket.objects.keys()].sort()).toEqual([
       '_unassigned/loose-org/2026-12-17.loomwork.json.gz',
       'ember-oak/production/2026-12-17.loomwork.json.gz',

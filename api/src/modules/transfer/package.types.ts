@@ -147,6 +147,89 @@ export interface LoomworkPackage {
   forms: PackageForm[];
   /** Spec 039: site SEO settings, full exports only; merged on import, never replacing the target's base_url */
   site?: SiteSettings;
+  /** Spec 064, complete packages (backups) only: every version of every item, not just the latest */
+  history?: PackageHistory;
+  /** Spec 064, complete packages only: content schedules */
+  schedules?: PackageSchedule[];
+  /** Spec 064, complete packages only: the environment's settings, without `site` (which has its own section) */
+  settings?: PackageSettings;
+  /** Spec 064, complete packages only: webhooks and payment providers, never their secrets */
+  integrations?: PackageIntegrations;
+}
+
+/** Sections only a complete package (a backup) has. Each has its own checksum in the manifest. */
+export const EXTRA_SECTIONS = ['history', 'schedules', 'settings', 'integrations'] as const;
+export type ExtraSection = (typeof EXTRA_SECTIONS)[number];
+
+export interface PackageHistoryVersion {
+  version: number;
+  locale: string;
+  is_draft: boolean;
+  /** DRAFT | PUBLISHED | RESTORED | SUPERSEDED */
+  status: string;
+  created_at: string;
+  change_summary: string | null;
+  changed_fields: string[];
+  seo?: unknown;
+  // Pages and collection items
+  title?: string;
+  fields?: Record<string, unknown>;
+  // Posts
+  body?: string;
+  summary?: string | null;
+  featured_image?: string | null;
+  featured_image_alt?: string | null;
+  seo_title?: string | null;
+  seo_description?: string | null;
+}
+
+export interface PackageHistory {
+  pages: Array<{ page_type: string | null; slug: string; versions: PackageHistoryVersion[] }>;
+  posts: Array<{ slug: string; versions: PackageHistoryVersion[] }>;
+  collection_items: Array<{ collection: string; ref: number; versions: PackageHistoryVersion[] }>;
+}
+
+export interface PackageSchedule {
+  content_type: 'page' | 'post' | 'collection_item';
+  /** Natural key of the content: page_type + slug, slug, or collection + ref */
+  page_type?: string | null;
+  slug?: string;
+  collection?: string;
+  ref?: number;
+  schedule_type: string;
+  publish_at: string | null;
+  unpublish_at: string | null;
+  recurring_rule: unknown;
+  window_start: string | null;
+  window_end: string | null;
+  timezone: string;
+  status: string;
+  last_executed_at: string | null;
+  next_execution_at: string | null;
+  execution_count: number;
+}
+
+export interface PackageSettings {
+  /** Organization settings (locales, default locale, form and retention settings), without `site` */
+  organization: Record<string, unknown>;
+  audit_retention: string;
+}
+
+export interface PackageIntegrations {
+  /** Never the signing secret */
+  webhooks: Array<{ name: string; url: string; events: string[]; is_active: boolean; include_answers: boolean; /** Whether it had a signing secret; never the secret */ has_secret: boolean }>;
+  /** Never keys, and no hints of them */
+  payment_providers: Array<{ provider: string; enabled: boolean; mode: string }>;
+}
+
+/** Where a package comes from, seen from the environment it is restored into (spec 064 §7.2 to 7.4). */
+export type SourceRelation = 'same' | 'other';
+
+export interface SectionOutcome {
+  name: ExtraSection;
+  outcome: 'restored' | 'skipped';
+  /** What was done or why not, in one sentence */
+  detail: string;
 }
 
 export const CONTENT_KINDS = [
@@ -193,6 +276,14 @@ export interface ImportReport {
   skipped: KindCounts;
   deleted: KindCounts;
   warnings: string[];
+  /** Spec 064: `same` when the package was made in this environment */
+  relation?: SourceRelation;
+  /** Spec 064: what happened to each section only a complete package has */
+  sections?: SectionOutcome[];
+  /** Spec 064: what a person still has to do by hand after this restore */
+  to_finish?: string[];
+  /** Spec 064 §7.1: the backup of the target made just before a Replace restore */
+  safety_backup?: { id: string; label: string; expires_at: string };
 }
 
 /** `update_media` refreshes existing media (matched by file name) and their references only; see update-media.service.ts. */

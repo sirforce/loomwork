@@ -207,8 +207,18 @@ Assumed unless changed:
 1. **Done 18 December.** Format version 2, manifest and checksums; Verify; reading version 1 (no behaviour
    change for existing files). The manifest's sections are the content kinds (`pages`, `posts`, …) and `site`,
    so a damaged kind is named and skipped by itself.
-2. Settings, integrations, version history and schedules in backups; the restore steps of 7.1 with the typed
+2. **Done 18 December.** Settings, integrations, version history and schedules in backups; the restore steps of 7.1 with the typed
    confirmation and the safety backup.
+   Decided while building, where the code differs from the tables above:
+   - Version history is restored only into the environment it came from. A copy starts from the latest versions.
+   - Into another environment, the target's own webhooks and payment providers are left untouched (not replaced by
+     switched-off copies of the source's): the source's webhooks are added switched off beside them.
+   - A webhook recreated in its own environment comes back switched off when it had a signing secret, since the
+     package does not hold it. Step 3 restores the secret from an encrypted backup.
+   - A restore never shortens a retention period and never changes audit log retention (a tenant setting).
+   - A same-environment Replace restore keeps collection item numbers.
+   - "Another tenant or installation" is not yet told apart from "another environment" (both are `other`); step 3
+     needs that distinction for secrets and personal data.
 3. Encryption; personal data and secrets; the cross-environment rules of 7.3 and 7.4.
 4. Nightly backups encrypted to the backup password's public key (section 8).
 

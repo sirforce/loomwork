@@ -15,12 +15,18 @@ import {
   type Status,
 } from './package.types.js';
 import { sealPackage } from './manifest.js';
+import { exportCompleteSections } from './complete.js';
 
 export interface ExportOptions {
   /** Selection (spec 050); omit for a full export. */
   items?: string[] | undefined;
   /** 'inline' embeds media files as base64; 'reference' keeps URLs only. */
   includeMedia?: 'inline' | 'reference' | undefined;
+  /**
+   * Spec 064: a complete package, as backups are: also the full version history, schedules, settings and
+   * integrations (never their secrets). Full exports only.
+   */
+  complete?: boolean | undefined;
 }
 
 const toStatus = (s: string) => s.toLowerCase() as Status;
@@ -295,5 +301,6 @@ export async function exportPackage(organizationId: string, options: ExportOptio
     })
   );
 
+  if (full && options.complete) Object.assign(pkg, await exportCompleteSections(organizationId));
   return sealPackage(pkg, { environmentId: org.externalId });
 }

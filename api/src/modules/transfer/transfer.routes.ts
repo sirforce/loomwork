@@ -3,8 +3,8 @@ import { z } from 'zod';
 import { adminAuth } from '../../shared/middleware/admin-auth.js';
 import { ApiError } from '../../shared/errors/api-error.js';
 import { exportPackage } from './export.service.js';
-import { importPackage } from './import.service.js';
-import { createBackup, listBackups, getBackupPackage, restoreBackup, deleteBackup } from './backup.service.js';
+import { createBackup, listBackups, getBackupPackage, restoreBackup, deleteBackup, verifyBackup } from './backup.service.js';
+import { restoreWithSafety } from './restore.service.js';
 import { listNightlyBackups, restoreNightlyBackup, getNightlyPackage, isValidNightlyDate } from './nightly.service.js';
 import type { LoomworkPackage, ImportReport, VerifyReport } from './package.types.js';
 import { verifyPackage } from './manifest.js';
@@ -44,16 +44,29 @@ export function importBodyLimit(env: Record<string, string | undefined> = proces
 const exportBody = z.object({
   items: z.array(z.string().min(1)).optional(),
   include_media: z.enum(['inline', 'reference']).optional(),
+  /** Spec 064: also version history, schedules, settings and integrations (never secrets). Full exports only. */
+  complete: z.boolean().optional(),
 });
 const importOptions = z.object({
   mode: z.enum(['merge', 'skip_existing', 'replace']).optional(),
   dry_run: z.boolean().optional(),
   /** Spec 064: import a package that fails its checksums, leaving out every damaged section and file */
   allow_damaged: z.boolean().optional(),
+  /** Spec 064 §7.1: set to false to skip the backup of the target made before a Replace restore */
+  safety_backup: z.boolean().optional(),
 });
 const verifyBody = z.object({ package: z.record(z.string(), z.unknown()) });
 
 /** What the audit log keeps about a check that found damage, or an import that went ahead despite it. */
+/** What the audit log keeps about a restore: which package, where it came from, and what is left to do. */
+const restoreMeta = (report: ImportReport, pkg?: LoomworkPackage) => ({
+  ...(pkg?.manifest?.package_sha256 && { package_sha256: pkg.manifest.package_sha256 }),
+  ...(report.relation && { relation: report.relation }),
+  ...(report.sections?.length && { sections: report.sections.map((s) => `${s.name}:${s.outcome}`) }),
+  ...(report.to_finish?.length && { to_finish: report.to_finish.length }),
+  ...(report.safety_backup && { safety_backup: report.safety_backup.id }),
+});
+
 const damageMeta = (v: VerifyReport | undefined, allowed: boolean | undefined) =>
   v && !v.ok ? { damaged: [...v.damaged, ...(v.media.damaged.length ? [`media_files:${v.media.damaged.length}`] : [])], ...(allowed && { override: 'damaged_parts_skipped' }) } : {};
 /** Imports also take `update_media` (refresh existing media files and their references only); restores don't. */
@@ -81,7 +94,7 @@ export async function transferRoutes(fastify: FastifyInstance): Promise<void> {
   fastify.post('/export/', { preHandler: writeAccess, schema: { tags: ['Admin Transfer'], summary: 'Export content as a Loomwork package' } },
     async (request, reply) => {
       const body = parse(exportBody, request.body);
-      const pkg = await exportPackage(request.user!.organizationId, { items: body.items, includeMedia: body.include_media });
+      const pkg = await exportPackage(request.user!.organizationId, { items: body.items, includeMedia: body.include_media, complete: body.complete });
       reply.header('Content-Disposition', `attachment; filename="${filename(pkg.source.slug, pkg.scope.kind)}"`);
       return pkg;
     });
@@ -89,13 +102,16 @@ export async function transferRoutes(fastify: FastifyInstance): Promise<void> {
   fastify.post('/import/', { preHandler: writeAccess, bodyLimit: importLimit, schema: { tags: ['Admin Transfer'], summary: 'Import a Loomwork package', description: 'Imports a Loomwork package (spec 050). The request body may be up to `IMPORT_MAX_BYTES` bytes (default 64 MiB); larger bodies get 413 PAYLOAD_TOO_LARGE.' } },
     async (request) => {
       const body = parse(importBody, request.body);
-      const report = await importPackage(request.user!.organizationId, body.package as unknown as LoomworkPackage, {
+      const pkg = body.package as unknown as LoomworkPackage;
+      const source = typeof pkg.source?.name === 'string' ? pkg.source.name.slice(0, 120) : 'an imported package';
+      const report = await restoreWithSafety(request.user!.organizationId, pkg, {
         mode: body.mode,
         dryRun: body.dry_run,
         allowDamaged: body.allow_damaged,
+        safetyBackup: body.safety_backup,
         ...(body.replace_text && { replaceText: body.replace_text }),
-      });
-      request.auditContext = { metadata: { ...reportCounts(report), ...damageMeta(report.verification, body.allow_damaged), fields: ['package'] } };
+      }, source);
+      request.auditContext = { metadata: { ...reportCounts(report), ...restoreMeta(report, pkg), ...damageMeta(report.verification, body.allow_damaged), fields: ['package'] } };
       return { data: report };
     });
 
@@ -130,8 +146,8 @@ export async function transferRoutes(fastify: FastifyInstance): Promise<void> {
       const { date } = request.params;
       if (!isValidNightlyDate(date)) throw ApiError.validationError({ date: ['Expected a date as YYYY-MM-DD'] });
       const body = parse(importOptions, request.body);
-      const report = await restoreNightlyBackup(request.user!.organizationId, date, { mode: body.mode, dryRun: body.dry_run, allowDamaged: body.allow_damaged });
-      request.auditContext = { metadata: { ...reportCounts(report), ...damageMeta(report.verification, body.allow_damaged) } };
+      const report = await restoreNightlyBackup(request.user!.organizationId, date, { mode: body.mode, dryRun: body.dry_run, allowDamaged: body.allow_damaged, safetyBackup: body.safety_backup });
+      request.auditContext = { metadata: { ...reportCounts(report), ...restoreMeta(report), ...damageMeta(report.verification, body.allow_damaged) } };
       return { data: report };
     });
 
@@ -148,13 +164,13 @@ export async function transferRoutes(fastify: FastifyInstance): Promise<void> {
   fastify.post<{ Params: { id: string } }>('/backups/:id/restore/', { preHandler: writeAccess, schema: { tags: ['Admin Transfer'], summary: 'Restore a backup' } },
     async (request) => {
       const body = parse(importOptions, request.body);
-      const report = await restoreBackup(request.user!.organizationId, request.params.id, { mode: body.mode, dryRun: body.dry_run, allowDamaged: body.allow_damaged });
-      request.auditContext = { metadata: { ...reportCounts(report), ...damageMeta(report.verification, body.allow_damaged) } };
+      const report = await restoreBackup(request.user!.organizationId, request.params.id, { mode: body.mode, dryRun: body.dry_run, allowDamaged: body.allow_damaged, safetyBackup: body.safety_backup });
+      request.auditContext = { metadata: { ...reportCounts(report), ...restoreMeta(report), ...damageMeta(report.verification, body.allow_damaged) } };
       return { data: report };
     });
 
   fastify.get<{ Params: { id: string } }>('/backups/:id/verify/', { preHandler: writeAccess, schema: { tags: ['Admin Transfer'], summary: 'Verify a backup', description: 'Reads the stored backup and checks it against its manifest (spec 064). Changes nothing.' } },
-    async (request) => ({ data: verifyPackage(await getBackupPackage(request.user!.organizationId, request.params.id)) }));
+    async (request) => ({ data: await verifyBackup(request.user!.organizationId, request.params.id) }));
 
   fastify.delete<{ Params: { id: string } }>('/backups/:id/', { preHandler: writeAccess, schema: { tags: ['Admin Transfer'], summary: 'Delete a backup' } },
     async (request, reply) => {

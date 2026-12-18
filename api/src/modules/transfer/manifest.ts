@@ -10,6 +10,7 @@
 import { createHash } from 'node:crypto';
 import {
   CONTENT_KINDS,
+  EXTRA_SECTIONS,
   PACKAGE_VERSION,
   type LoomworkPackage,
   type ManifestSection,
@@ -46,6 +47,15 @@ function sectionsOf(pkg: LoomworkPackage): Record<string, ManifestSection> {
     out[kind] = section(list, list.length);
   }
   if (pkg.site !== undefined) out.site = section(pkg.site, 1);
+  // Sections only a complete package has (spec 064): counted in items a person would recognise
+  if (pkg.history !== undefined) {
+    out.history = section(pkg.history, ['pages', 'posts', 'collection_items'].reduce((n, k) => n + ((pkg.history as unknown as Record<string, Array<{ versions?: unknown[] }>>)[k] ?? []).reduce((m, i) => m + (i.versions?.length ?? 0), 0), 0));
+  }
+  if (pkg.schedules !== undefined) out.schedules = section(pkg.schedules, pkg.schedules.length);
+  if (pkg.settings !== undefined) out.settings = section(pkg.settings, 1);
+  if (pkg.integrations !== undefined) {
+    out.integrations = section(pkg.integrations, (pkg.integrations.webhooks?.length ?? 0) + (pkg.integrations.payment_providers?.length ?? 0));
+  }
   return out;
 }
 
@@ -95,7 +105,9 @@ export function verifyPackage(pkg: LoomworkPackage): VerifyReport {
   const actual = sectionsOf(pkg);
   const sections: VerifyReport['sections'] = [];
   for (const [name, expected] of Object.entries(manifest.sections)) {
-    const present = name === 'site' ? pkg.site !== undefined : Array.isArray((pkg as unknown as Record<string, unknown>)[name]);
+    const value = (pkg as unknown as Record<string, unknown>)[name];
+    const single = name === 'site' || (EXTRA_SECTIONS as readonly string[]).includes(name);
+    const present = single ? value !== undefined && value !== null : Array.isArray(value);
     const now = actual[name];
     const status = !present || !now ? 'missing' : now.sha256 === expected.sha256 ? 'ok' : 'mismatch';
     sections.push({ name, items: expected.items, status });

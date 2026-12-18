@@ -18,6 +18,7 @@ import { ImportReportView } from '@/components/transfer/import-report';
 import { listNightlyBackups, restoreNightlyBackup, verifyNightlyBackup, type NightlyBackup, type NightlyList } from '@/lib/nightly-backups-client';
 import type { ImportReport } from '@/lib/transfer-client';
 import { VerificationLine } from '@/components/transfer/verification';
+import { RestoreConfirmation, deletedTotal } from '@/components/transfer/restore-confirmation';
 import type { VerifyReport } from '@/lib/transfer-client';
 
 function formatBytes(n: number) {
@@ -31,13 +32,28 @@ function formatBytes(n: number) {
  * backup bucket. Shown to tenant owners and super admins only; a restore always
  * starts with a dry run.
  */
-export function NightlyBackups({ tenantId, environmentId, envName }: { tenantId: string; environmentId: string; envName: string }) {
+export function NightlyBackups({
+  tenantId,
+  environmentId,
+  envName,
+  tenantName = '',
+  production = false,
+}: {
+  tenantId: string;
+  environmentId: string;
+  envName: string;
+  /** Typed to confirm a restore of Production (spec 064 §7.1) */
+  tenantName?: string;
+  production?: boolean;
+}) {
   const [list, setList] = useState<NightlyList | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [target, setTarget] = useState<NightlyBackup | null>(null);
   const [preview, setPreview] = useState<ImportReport | null>(null);
   const [restored, setRestored] = useState<string | null>(null);
+  const [confirmed, setConfirmed] = useState(false);
+  const [done, setDone] = useState<ImportReport | null>(null);
   const [verified, setVerified] = useState<Record<string, VerifyReport>>({});
 
   // Only the newest request may fill the list: after a switch an older answer (another environment's backups)
@@ -79,6 +95,8 @@ export function NightlyBackups({ tenantId, environmentId, envName }: { tenantId:
   }
 
   async function previewRestore(b: NightlyBackup) {
+    setConfirmed(false);
+    setDone(null);
     setBusy(`preview-${b.date}`);
     setError(null);
     setRestored(null);
@@ -98,7 +116,7 @@ export function NightlyBackups({ tenantId, environmentId, envName }: { tenantId:
     setBusy('restore');
     setError(null);
     try {
-      await restoreNightlyBackup(tenantId, environmentId, target.date, {});
+      setDone(await restoreNightlyBackup(tenantId, environmentId, target.date, {}));
       setRestored(target.date);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Restore failed');
@@ -121,7 +139,12 @@ export function NightlyBackups({ tenantId, environmentId, envName }: { tenantId:
       </CardHeader>
       <CardContent className="space-y-3">
         {error && <p className="rounded-md border border-destructive/40 p-3 text-sm text-destructive">{error}</p>}
-        {restored && <p className="rounded-md border p-3 text-sm">Restored the nightly backup of {restored}.</p>}
+        {restored && (
+          <div className="space-y-2 rounded-md border p-3 text-sm">
+            <p>Restored the nightly backup of {restored}.</p>
+            {done && <ImportReportView report={done} />}
+          </div>
+        )}
         {list === null ? (
           <p className="text-sm text-muted-foreground">Loading…</p>
         ) : !list.configured ? (
@@ -163,11 +186,14 @@ export function NightlyBackups({ tenantId, environmentId, envName }: { tenantId:
             </AlertDialogDescription>
           </AlertDialogHeader>
           {preview && <ImportReportView report={preview} />}
+          {preview && (
+            <RestoreConfirmation envName={envName} tenantName={tenantName} production={production} deleted={deletedTotal(preview)} onReadyChange={setConfirmed} />
+          )}
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              disabled={busy !== null}
+              disabled={busy !== null || !preview || !confirmed}
               onClick={confirmRestore}
             >
               Restore

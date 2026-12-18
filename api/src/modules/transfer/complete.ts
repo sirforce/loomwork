@@ -1,0 +1,407 @@
+/**
+ * What only a complete package (a backup) holds, beside the content (spec 064 §3): the full version history,
+ * content schedules, the environment's settings, and its integrations without their secrets.
+ *
+ * Restoring them is careful about where the package lands (§7):
+ *  - Only a Replace restore touches them. Merge and Skip existing add content and leave the rest alone.
+ *  - Into the environment the package came from, everything returns to how it was. What the package cannot hold
+ *    (a signing secret, a provider's keys) is never invented: it is kept when the environment still has it, and
+ *    otherwise listed under "to finish".
+ *  - Into another environment, nothing that belongs to the source alone is carried over: webhooks arrive
+ *    switched off, the target's own webhooks and payment providers are not touched, and version history stays
+ *    with the source.
+ *  - A restore never shortens a retention period: that would delete data at the next prune.
+ */
+import type { Prisma, ContentType, ScheduleStatus, ScheduleType, VersionStatus, WebhookEvent } from '@prisma/client';
+import { prisma } from '../../shared/database/client.js';
+import type {
+  ContentKind,
+  ImportMode,
+  ImportReport,
+  LoomworkPackage,
+  PackageHistory,
+  PackageHistoryVersion,
+  PackageIntegrations,
+  PackageSchedule,
+  PackageSettings,
+  SectionOutcome,
+} from './package.types.js';
+
+type Tx = Prisma.TransactionClient;
+type Obj = Record<string, unknown>;
+const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
+const iso = (d: Date | null) => d?.toISOString() ?? null;
+const date = (s: string | null | undefined) => (s ? new Date(s) : null);
+const json = (v: unknown) => (v ?? {}) as Prisma.InputJsonValue;
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+const VERSION_STATUSES = new Set(['DRAFT', 'PUBLISHED', 'RESTORED', 'SUPERSEDED']);
+const SCHEDULE_TYPES = new Set(['ONE_TIME', 'RECURRING', 'EMBARGO']);
+const SCHEDULE_STATUSES = new Set(['PENDING', 'ACTIVE', 'INACTIVE', 'COMPLETED', 'CANCELLED']);
+const RETENTION_KEYS = ['form_submissions_days', 'test_orders_days'] as const;
+
+// ---------------------------------------------------------------- export
+
+const common = (v: { versionNumber: number; locale: string; isDraft: boolean; status: string; createdAt: Date; changeSummary: string | null; changedFields: string[]; seo?: unknown }) => ({
+  version: v.versionNumber,
+  locale: v.locale,
+  is_draft: v.isDraft,
+  status: v.status,
+  created_at: v.createdAt.toISOString(),
+  change_summary: v.changeSummary,
+  changed_fields: v.changedFields,
+  ...(isObj(v.seo) && { seo: v.seo }),
+});
+
+const inOrder = <V extends { locale: string; versionNumber: number }>(versions: V[]) =>
+  [...versions].sort((a, b) => a.locale.localeCompare(b.locale) || a.versionNumber - b.versionNumber);
+
+export interface CompleteSections {
+  history: PackageHistory;
+  schedules: PackageSchedule[];
+  settings: PackageSettings;
+  integrations: PackageIntegrations;
+}
+
+/** The sections of a complete package. Never a secret: no signing secret, no provider key, no hint of one. */
+export async function exportCompleteSections(organizationId: string): Promise<CompleteSections> {
+  const live = { organizationId, deletedAt: null };
+  const [org, pages, posts, items, schedules, webhooks, providers] = await Promise.all([
+    prisma.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { settings: true, auditRetention: true } }),
+    prisma.page.findMany({ where: live, include: { pageType: { select: { slug: true } }, versions: true }, orderBy: { slug: 'asc' } }),
+    prisma.post.findMany({ where: live, include: { versions: true }, orderBy: { slug: 'asc' } }),
+    prisma.collectionItem.findMany({ where: live, include: { collection: { select: { key: true } }, versions: true }, orderBy: { numericId: 'asc' } }),
+    prisma.contentSchedule.findMany({ where: { organizationId }, orderBy: { createdAt: 'asc' } }),
+    prisma.webhook.findMany({ where: { organizationId }, orderBy: [{ name: 'asc' }, { url: 'asc' }] }),
+    prisma.commerceCredential.findMany({ where: { organizationId }, orderBy: { provider: 'asc' }, select: { provider: true, enabled: true, mode: true } }),
+  ]);
+
+  const history: PackageHistory = {
+    pages: pages.map((p) => ({
+      page_type: p.pageType?.slug ?? null,
+      slug: p.slug,
+      versions: inOrder(p.versions).map((v): PackageHistoryVersion => ({ ...common(v), title: v.title, fields: (v.fields ?? {}) as Obj })),
+    })),
+    posts: posts.map((p) => ({
+      slug: p.slug,
+      versions: inOrder(p.versions).map((v): PackageHistoryVersion => ({
+        ...common(v), title: v.title, body: v.body, summary: v.summary, featured_image: v.featuredImage,
+        featured_image_alt: v.featuredImageAlt, seo_title: v.seoTitle, seo_description: v.seoDescription,
+      })),
+    })),
+    collection_items: items.map((i) => ({
+      collection: i.collection.key,
+      ref: i.numericId,
+      versions: inOrder(i.versions).map((v): PackageHistoryVersion => ({ ...common(v), fields: (v.fields ?? {}) as Obj })),
+    })),
+  };
+
+  const pageById = new Map(pages.map((p) => [p.id, p]));
+  const postById = new Map(posts.map((p) => [p.id, p]));
+  const itemById = new Map(items.map((i) => [i.id, i]));
+  const packed: PackageSchedule[] = [];
+  for (const s of schedules) {
+    // A schedule whose content is gone has nothing to be restored onto
+    let key: Pick<PackageSchedule, 'content_type' | 'page_type' | 'slug' | 'collection' | 'ref'> | null = null;
+    if (s.contentType === 'PAGE') {
+      const p = pageById.get(s.contentId);
+      if (p) key = { content_type: 'page', page_type: p.pageType?.slug ?? null, slug: p.slug };
+    } else if (s.contentType === 'POST') {
+      const p = postById.get(s.contentId);
+      if (p) key = { content_type: 'post', slug: p.slug };
+    } else {
+      const i = itemById.get(s.contentId);
+      if (i) key = { content_type: 'collection_item', collection: i.collection.key, ref: i.numericId };
+    }
+    if (!key) continue;
+    packed.push({
+      ...key,
+      schedule_type: s.scheduleType,
+      publish_at: iso(s.publishAt),
+      unpublish_at: iso(s.unpublishAt),
+      recurring_rule: s.recurringRule ?? null,
+      window_start: s.windowStart,
+      window_end: s.windowEnd,
+      timezone: s.timezone,
+      status: s.status,
+      last_executed_at: iso(s.lastExecutedAt),
+      next_execution_at: iso(s.nextExecutionAt),
+      execution_count: s.executionCount,
+    });
+  }
+
+  const { site: _site, ...organization } = isObj(org.settings) ? org.settings : {};
+  return {
+    history,
+    schedules: packed,
+    settings: { organization, audit_retention: org.auditRetention },
+    integrations: {
+      webhooks: webhooks.map((w) => ({
+        name: w.name, url: w.url, events: [...w.events], is_active: w.isActive, include_answers: w.includeAnswers, has_secret: !!w.secret,
+      })),
+      payment_providers: providers.map((p) => ({ provider: p.provider, enabled: p.enabled, mode: p.mode })),
+    },
+  };
+}
+
+/** The names a backup list shows for what a package holds. */
+export function holdsOf(pkg: LoomworkPackage): string[] {
+  return [
+    'content',
+    ...(pkg.media?.some((m) => typeof m.data === 'string') ? ['media'] : []),
+    ...(pkg.history ? ['history'] : []),
+    ...(pkg.schedules ? ['schedules'] : []),
+    ...(pkg.settings ? ['settings'] : []),
+    ...(pkg.integrations ? ['integrations'] : []),
+  ];
+}
+
+// ---------------------------------------------------------------- restore
+
+export interface RestoreContext {
+  mode: ImportMode;
+  /** The package was made in this environment */
+  same: boolean;
+  /** The kinds a Replace restore emptied and refilled */
+  replacing: Set<ContentKind>;
+  /** collection key -> package ref -> numeric id here */
+  refMaps: Map<string, Map<number, number>>;
+}
+
+const versionStatus = (v: PackageHistoryVersion): VersionStatus =>
+  (VERSION_STATUSES.has(v.status) ? v.status : v.is_draft ? 'DRAFT' : 'PUBLISHED') as VersionStatus;
+
+/** Apply the sections only a complete package has, inside the restore's transaction. */
+export async function restoreCompleteSections(tx: Tx, organizationId: string, pkg: LoomworkPackage, ctx: RestoreContext, report: ImportReport): Promise<void> {
+  const sections: SectionOutcome[] = (report.sections ??= []);
+  const toFinish: string[] = (report.to_finish ??= []);
+  const has = { history: pkg.history, schedules: pkg.schedules, settings: pkg.settings, integrations: pkg.integrations };
+  if (!has.history && !has.schedules && !has.settings && !has.integrations) return;
+
+  if (ctx.mode !== 'replace') {
+    const why = 'Only a Replace restore changes it: this import added and updated content and left the rest as it is.';
+    for (const name of ['history', 'schedules', 'settings', 'integrations'] as const) if (has[name]) sections.push({ name, outcome: 'skipped', detail: why });
+    return;
+  }
+
+  const live = { organizationId, deletedAt: null };
+  const findPage = (slug: string | undefined, type: string | null | undefined) =>
+    slug ? tx.page.findFirst({ where: { ...live, slug, ...(type ? { pageType: { slug: type } } : { pageTypeId: null }) }, select: { id: true } }) : null;
+  const findPost = (slug: string | undefined) => (slug ? tx.post.findFirst({ where: { ...live, slug }, select: { id: true } }) : null);
+  const findItem = (collection: string | undefined, ref: number | undefined) => {
+    if (!collection || ref === undefined) return null;
+    const numericId = ctx.refMaps.get(collection)?.get(ref) ?? ref;
+    return tx.collectionItem.findFirst({ where: { ...live, numericId, collection: { key: collection } }, select: { id: true } });
+  };
+
+  // --- Version history -------------------------------------------------------
+  if (pkg.history) {
+    if (!ctx.same) {
+      sections.push({ name: 'history', outcome: 'skipped', detail: 'Version history stays with the environment it was made in: this copy starts from the latest versions.' });
+    } else {
+      let versions = 0;
+      let items = 0;
+      if (ctx.replacing.has('pages')) {
+        for (const p of pkg.history.pages ?? []) {
+          const row = await findPage(p.slug, p.page_type);
+          if (!row || !p.versions?.length) continue;
+          await tx.pageVersion.deleteMany({ where: { pageId: row.id } });
+          await tx.pageVersion.createMany({
+            data: p.versions.map((v) => ({
+              pageId: row.id, locale: v.locale, versionNumber: v.version, status: versionStatus(v), title: v.title ?? '', fields: json(v.fields),
+              ...(isObj(v.seo) && { seo: v.seo as Prisma.InputJsonValue }), changeSummary: v.change_summary ?? null, changedFields: v.changed_fields ?? [],
+              isDraft: v.is_draft, createdAt: new Date(v.created_at),
+            })),
+          });
+          versions += p.versions.length;
+          items++;
+        }
+      }
+      if (ctx.replacing.has('posts')) {
+        for (const p of pkg.history.posts ?? []) {
+          const row = await findPost(p.slug);
+          if (!row || !p.versions?.length) continue;
+          await tx.postVersion.deleteMany({ where: { postId: row.id } });
+          await tx.postVersion.createMany({
+            data: p.versions.map((v) => ({
+              postId: row.id, locale: v.locale, versionNumber: v.version, status: versionStatus(v), title: v.title ?? '', body: v.body ?? '',
+              summary: v.summary ?? null, featuredImage: v.featured_image ?? null, featuredImageAlt: v.featured_image_alt ?? null,
+              seoTitle: v.seo_title ?? null, seoDescription: v.seo_description ?? null,
+              ...(isObj(v.seo) && { seo: v.seo as Prisma.InputJsonValue }), changeSummary: v.change_summary ?? null, changedFields: v.changed_fields ?? [],
+              isDraft: v.is_draft, createdAt: new Date(v.created_at),
+            })),
+          });
+          versions += p.versions.length;
+          items++;
+        }
+      }
+      if (ctx.replacing.has('collection_items')) {
+        for (const i of pkg.history.collection_items ?? []) {
+          const row = await findItem(i.collection, i.ref);
+          if (!row || !i.versions?.length) continue;
+          await tx.collectionItemVersion.deleteMany({ where: { collectionItemId: row.id } });
+          await tx.collectionItemVersion.createMany({
+            data: i.versions.map((v) => ({
+              collectionItemId: row.id, locale: v.locale, versionNumber: v.version, status: versionStatus(v), fields: json(v.fields),
+              ...(isObj(v.seo) && { seo: v.seo as Prisma.InputJsonValue }), changeSummary: v.change_summary ?? null, changedFields: v.changed_fields ?? [],
+              isDraft: v.is_draft, createdAt: new Date(v.created_at),
+            })),
+          });
+          versions += i.versions.length;
+          items++;
+        }
+      }
+      sections.push({ name: 'history', outcome: 'restored', detail: `${plural(versions, 'version')} of ${plural(items, 'item')}.` });
+    }
+  }
+
+  // --- Schedules: they belong to the content, so they follow it ------------------
+  if (pkg.schedules) {
+    const kindOf = { page: 'pages', post: 'posts', collection_item: 'collection_items' } as const;
+    const typeOf = { page: 'PAGE', post: 'POST', collection_item: 'COLLECTION_ITEM' } as const;
+    const replaced = (Object.keys(kindOf) as Array<keyof typeof kindOf>).filter((k) => ctx.replacing.has(kindOf[k]));
+    await tx.contentSchedule.deleteMany({ where: { organizationId, contentType: { in: replaced.map((k) => typeOf[k]) as ContentType[] } } });
+    let restored = 0;
+    let lost = 0;
+    for (const s of pkg.schedules) {
+      if (!replaced.includes(s.content_type) || !SCHEDULE_TYPES.has(s.schedule_type)) continue;
+      const row = s.content_type === 'page' ? await findPage(s.slug, s.page_type) : s.content_type === 'post' ? await findPost(s.slug) : await findItem(s.collection, s.ref);
+      if (!row) {
+        lost++;
+        continue;
+      }
+      await tx.contentSchedule.create({
+        data: {
+          organizationId, contentType: typeOf[s.content_type], contentId: row.id, scheduleType: s.schedule_type as ScheduleType,
+          publishAt: date(s.publish_at), unpublishAt: date(s.unpublish_at),
+          ...(s.recurring_rule !== null && s.recurring_rule !== undefined && { recurringRule: s.recurring_rule as Prisma.InputJsonValue }),
+          windowStart: s.window_start ?? null, windowEnd: s.window_end ?? null, timezone: s.timezone || 'UTC',
+          status: (SCHEDULE_STATUSES.has(s.status) ? s.status : 'PENDING') as ScheduleStatus,
+          lastExecutedAt: date(s.last_executed_at), nextExecutionAt: date(s.next_execution_at), executionCount: s.execution_count ?? 0,
+        },
+      });
+      restored++;
+    }
+    sections.push({
+      name: 'schedules', outcome: 'restored',
+      detail: `${plural(restored, 'schedule')}.${lost ? ` ${plural(lost, 'schedule')} left out: the content is not in the package.` : ''}`,
+    });
+  }
+
+  // --- Settings ------------------------------------------------------------------
+  if (pkg.settings) {
+    const org = await tx.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { settings: true, auditRetention: true } });
+    const current = isObj(org.settings) ? org.settings : {};
+    const next: Obj = { ...(isObj(pkg.settings.organization) ? pkg.settings.organization : {}) };
+    delete next.site;
+    // The site settings have their own section, and were merged just before (the site address stays the target's)
+    if (current.site !== undefined) next.site = current.site;
+
+    // Never shorten a retention period by restoring: the next prune would delete what the longer period kept
+    const was = isObj(current.retention) ? current.retention : {};
+    const wanted = isObj(next.retention) ? { ...next.retention } : null;
+    const kept: string[] = [];
+    if (wanted) {
+      for (const key of RETENTION_KEYS) {
+        const now = typeof was[key] === 'number' ? (was[key] as number) : null;
+        const then = typeof wanted[key] === 'number' ? (wanted[key] as number) : null;
+        if (then !== null && (now === null || now > then)) {
+          wanted[key] = now;
+          kept.push(key);
+        }
+      }
+      next.retention = wanted;
+    }
+    await tx.organization.update({ where: { id: organizationId }, data: { settings: next as Prisma.InputJsonValue } });
+    if (kept.length) {
+      toFinish.push('A retention period was shorter in the package than it is here. The longer one was kept, because shortening it deletes data at the next clean-up. Change it under Settings → Data retention if you mean to.');
+    }
+    if (pkg.settings.audit_retention && pkg.settings.audit_retention !== org.auditRetention) {
+      toFinish.push(`Audit log retention was "${pkg.settings.audit_retention}" in the package and is "${org.auditRetention}" here. It is set for the whole tenant under Settings → Audit Log, so a restore does not change it.`);
+    }
+    sections.push({
+      name: 'settings', outcome: 'restored',
+      detail: `Languages, form and retention settings.${ctx.same ? '' : ' The site address stays this environment\'s own.'}`,
+    });
+  }
+
+  // --- Integrations --------------------------------------------------------------
+  if (pkg.integrations) {
+    const wanted = Array.isArray(pkg.integrations.webhooks) ? pkg.integrations.webhooks : [];
+    const existing = await tx.webhook.findMany({ where: { organizationId } });
+    const keyOf = (w: { name: string; url: string }) => `${w.url}\n${w.name}`;
+    const byKey = new Map(existing.map((w) => [keyOf(w), w]));
+    const byUrl = new Map(existing.map((w) => [w.url, w]));
+    const seen = new Set<string>();
+    let created = 0;
+    let updated = 0;
+    let off = 0;
+    const needSecret: string[] = [];
+    for (const w of wanted) {
+      if (typeof w?.url !== 'string' || typeof w?.name !== 'string') continue;
+      const events = (Array.isArray(w.events) ? w.events : []) as WebhookEvent[];
+      const match = byKey.get(keyOf(w)) ?? byUrl.get(w.url);
+      if (ctx.same) {
+        if (match) {
+          seen.add(match.id);
+          // The environment still has this webhook, and so its signing secret
+          await tx.webhook.update({ where: { id: match.id }, data: { name: w.name, events, isActive: w.is_active !== false, includeAnswers: w.include_answers === true } });
+          updated++;
+        } else {
+          // Recreated without the secret it had: sending unsigned to a site that checks signatures only fails
+          const active = w.is_active !== false && !w.has_secret;
+          const row = await tx.webhook.create({ data: { organizationId, name: w.name, url: w.url, events, isActive: active, includeAnswers: w.include_answers === true } });
+          seen.add(row.id);
+          created++;
+          if (w.has_secret) needSecret.push(w.name);
+        }
+      } else if (!match) {
+        // Another environment: the address is the source's site, so the copy does not call it until someone says so
+        await tx.webhook.create({ data: { organizationId, name: w.name, url: w.url, events, isActive: false, includeAnswers: w.include_answers === true } });
+        created++;
+        off++;
+      }
+    }
+    let removed = 0;
+    if (ctx.same) {
+      // Back to the backup: webhooks added since are removed. Another environment keeps its own.
+      const gone = existing.filter((w) => !seen.has(w.id)).map((w) => w.id);
+      if (gone.length) removed = (await tx.webhook.deleteMany({ where: { id: { in: gone } } })).count;
+    }
+    for (const name of needSecret) {
+      toFinish.push(`Webhook "${name}" was recreated switched off and without its signing secret (a backup of this level holds no secrets). Set a secret, give it to the receiving site, then switch the webhook on.`);
+    }
+    if (off) {
+      toFinish.push(`${plural(off, 'webhook is', 'webhooks are')} switched off: ${off === 1 ? 'its address belongs' : 'their addresses belong'} to the environment the package came from. Check each address and signing secret under Settings → Webhooks, then switch it on.`);
+    }
+
+    const providers = Array.isArray(pkg.integrations.payment_providers) ? pkg.integrations.payment_providers : [];
+    const have = new Map((await tx.commerceCredential.findMany({ where: { organizationId }, select: { id: true, provider: true, mode: true, enabled: true } })).map((c) => [c.provider, c]));
+    let providersSet = 0;
+    for (const p of providers) {
+      if (typeof p?.provider !== 'string') continue;
+      const mine = have.get(p.provider);
+      if (!mine) {
+        toFinish.push(`Payment provider ${p.provider} is not set up here and needs this environment's own keys (Settings → Commerce). ${ctx.same ? 'A backup of this level holds no keys.' : 'Keys are not copied between environments.'}`);
+      } else if (ctx.same) {
+        if (mine.mode !== p.mode) {
+          toFinish.push(`Payment provider ${p.provider} was in ${p.mode} mode in the package and is in ${mine.mode} mode here. It was left as it is: the keys stored here are for ${mine.mode} mode.`);
+        } else if (mine.enabled !== (p.enabled === true)) {
+          await tx.commerceCredential.update({ where: { id: mine.id }, data: { enabled: p.enabled === true } });
+          providersSet++;
+        }
+      }
+      // Another environment that has the provider set up keeps its own configuration, untouched
+    }
+    const parts = [
+      created ? `${plural(created, 'webhook')} added${off ? ' (switched off)' : ''}` : '',
+      updated ? `${plural(updated, 'webhook')} set back` : '',
+      removed ? `${plural(removed, 'webhook')} removed` : '',
+      providersSet ? `${plural(providersSet, 'payment provider')} switched ${'as in the package'}` : '',
+    ].filter(Boolean);
+    sections.push({
+      name: 'integrations', outcome: 'restored',
+      detail: `${parts.length ? `${parts.join(', ')}.` : 'Nothing to change.'}${ctx.same ? '' : ' This environment\'s own webhooks and payment providers were not touched.'}`,
+    });
+  }
+}

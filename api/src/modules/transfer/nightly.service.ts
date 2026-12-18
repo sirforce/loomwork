@@ -9,7 +9,7 @@ import { ApiError } from '../../shared/errors/api-error.js';
 import { recordAuditEvent } from '../../shared/audit/writer.js';
 import { getBackupBucket, type BackupBucket } from '../../shared/storage/backup-bucket.js';
 import { exportPackage } from './export.service.js';
-import { importPackage, type ImportOptions } from './import.service.js';
+import { restoreWithSafety, type RestoreOptions } from './restore.service.js';
 import type { ImportReport, LoomworkPackage } from './package.types.js';
 
 export const DEFAULT_BACKUP_RETENTION_DAYS = 30;
@@ -94,7 +94,7 @@ export async function runNightlyBackups(
     const prefix = backupPrefix(org);
     const key = nightlyKey(prefix, today);
     try {
-      const pkg = await exportPackage(org.id, { includeMedia: 'inline' });
+      const pkg = await exportPackage(org.id, { includeMedia: 'inline', complete: true });
       const raw = Buffer.from(JSON.stringify(pkg));
       const body = gzipSync(raw);
       await bucket.put(key, body);
@@ -179,7 +179,7 @@ export async function listNightlyBackups(
 export async function restoreNightlyBackup(
   organizationId: string,
   date: string,
-  options: ImportOptions,
+  options: RestoreOptions,
   bucket: BackupBucket | null = getBackupBucket()
 ): Promise<ImportReport> {
   if (!isValidNightlyDate(date)) throw ApiError.validationError({ date: ['Expected a date as YYYY-MM-DD'] });
@@ -188,7 +188,7 @@ export async function restoreNightlyBackup(
   const body = await bucket.get(key);
   if (!body) throw ApiError.notFound('Nightly backup', date);
   const pkg = JSON.parse(gunzipSync(body).toString('utf8')) as LoomworkPackage;
-  return importPackage(organizationId, pkg, { mode: options.mode ?? 'replace', dryRun: options.dryRun, allowDamaged: options.allowDamaged });
+  return restoreWithSafety(organizationId, pkg, { ...options, mode: options.mode ?? 'replace' }, `the nightly backup of ${date}`);
 }
 
 /** The package of a nightly backup, for checking it (spec 064). */
