@@ -19,7 +19,7 @@ export default defineConfig({
     alias: {
       '@': path.resolve(__dirname, './src'),
       // Tests use the form engine's source, so they need no build step (spec 053)
-      '@loomwork/forms': path.resolve(__dirname, '../packages/forms/src/index.ts'),
+      '@loomwork-cms/forms': path.resolve(__dirname, '../packages/forms/src/index.ts'),
     },
   },
 });

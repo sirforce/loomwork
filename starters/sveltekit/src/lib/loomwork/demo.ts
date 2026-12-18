@@ -4,7 +4,7 @@
  * menus, plans, bookings, events and jobs, titles ending "(Loomwork demo)", and buy, book and sign-up
  * buttons that lead to /demo instead of pretending to work. Pure functions, no framework.
  */
-import type { SeoBlock } from '@loomwork/client';
+import type { SeoBlock } from '@loomwork-cms/client';
 import type { Card, Chrome, FieldView, Hero, Listing, NavLink, SectionView, SiteNotices, View } from './types';
 
 export const LOOMWORK_URL = 'https://www.loomwork.link';

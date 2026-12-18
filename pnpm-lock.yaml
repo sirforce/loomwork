@@ -59,7 +59,7 @@ importers:
       '@dnd-kit/utilities':
         specifier: ^3.2.2
         version: 3.2.2(react@19.2.4)
-      '@loomwork/forms':
+      '@loomwork-cms/forms':
         specifier: workspace:*
         version: link:../packages/forms
       '@prisma/adapter-pg':
@@ -261,10 +261,10 @@ importers:
       '@fastify/swagger':
         specifier: ^9.10.0
         version: 9.10.0
-      '@loomwork/forms':
+      '@loomwork-cms/forms':
         specifier: workspace:*
         version: link:../packages/forms
-      '@loomwork/mcp':
+      '@loomwork-cms/mcp':
         specifier: workspace:^
         version: link:../packages/mcp
       '@prisma/client':
@@ -433,10 +433,10 @@ importers:
 
   packages/mcp:
     dependencies:
-      '@loomwork/client':
+      '@loomwork-cms/client':
         specifier: workspace:^
         version: link:../client
-      '@loomwork/forms':
+      '@loomwork-cms/forms':
         specifier: workspace:^
         version: link:../forms
       '@modelcontextprotocol/sdk':
@@ -527,10 +527,10 @@ importers:
       '@fontsource/syne':
         specifier: ^5.3.1
         version: 5.3.1
-      '@loomwork/client':
+      '@loomwork-cms/client':
         specifier: workspace:*
         version: link:../../packages/client
-      '@loomwork/forms':
+      '@loomwork-cms/forms':
         specifier: workspace:*
         version: link:../../packages/forms
       astro:
@@ -609,10 +609,10 @@ importers:
       '@fontsource/syne':
         specifier: ^5.3.1
         version: 5.3.1
-      '@loomwork/client':
+      '@loomwork-cms/client':
         specifier: workspace:*
         version: link:../../packages/client
-      '@loomwork/forms':
+      '@loomwork-cms/forms':
         specifier: workspace:*
         version: link:../../packages/forms
       next:
@@ -703,10 +703,10 @@ importers:
       '@fontsource/syne':
         specifier: ^5.3.1
         version: 5.3.1
-      '@loomwork/client':
+      '@loomwork-cms/client':
         specifier: workspace:*
         version: link:../../packages/client
-      '@loomwork/forms':
+      '@loomwork-cms/forms':
         specifier: workspace:*
         version: link:../../packages/forms
       nuxt:
@@ -792,10 +792,10 @@ importers:
         specifier: ^5.3.1
         version: 5.3.1
     devDependencies:
-      '@loomwork/client':
+      '@loomwork-cms/client':
         specifier: workspace:*
         version: link:../../packages/client
-      '@loomwork/forms':
+      '@loomwork-cms/forms':
         specifier: workspace:*
         version: link:../../packages/forms
       '@sveltejs/adapter-node':
@@ -891,10 +891,10 @@ importers:
       '@fontsource/syne':
         specifier: ^5.3.1
         version: 5.3.1
-      '@loomwork/client':
+      '@loomwork-cms/client':
         specifier: workspace:*
         version: link:../packages/client
-      '@loomwork/forms':
+      '@loomwork-cms/forms':
         specifier: workspace:*
         version: link:../packages/forms
       astro:

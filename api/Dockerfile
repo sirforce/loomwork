@@ -27,7 +27,7 @@ FROM base AS deps
 RUN apk add --no-cache python3 make g++
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY api/package.json api/
-# Workspace packages the API depends on (@loomwork/mcp and what it uses)
+# Workspace packages the API depends on (@loomwork-cms/mcp and what it uses)
 COPY packages/client/package.json packages/client/
 COPY packages/forms/package.json packages/forms/
 COPY packages/mcp/package.json packages/mcp/
@@ -39,7 +39,7 @@ FROM deps AS build
 COPY packages/client/ packages/client/
 COPY packages/forms/ packages/forms/
 COPY packages/mcp/ packages/mcp/
-RUN pnpm --filter @loomwork/client --filter @loomwork/forms build && pnpm --filter @loomwork/mcp build
+RUN pnpm --filter @loomwork-cms/client --filter @loomwork-cms/forms build && pnpm --filter @loomwork-cms/mcp build
 COPY api/ api/
 WORKDIR /repo/api
 RUN pnpm exec prisma generate && pnpm build

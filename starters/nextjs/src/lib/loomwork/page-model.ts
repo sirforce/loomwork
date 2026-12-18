@@ -3,7 +3,7 @@
  * Framework-neutral: the Next.js and Astro starters fetch differently but render the
  * same models.
  */
-import type { Author, CollectionItem, Page, Paginated, Post } from '@loomwork/client';
+import type { Author, CollectionItem, Page, Paginated, Post } from '@loomwork-cms/client';
 import {
   contactView,
   CONTACT_KEYS,

@@ -2,7 +2,7 @@
  * Map a request path to what to render, and list every route for static generation.
  * Pure functions over the site index; framework-neutral.
  */
-import type { CollectionItem, Post } from '@loomwork/client';
+import type { CollectionItem, Post } from '@loomwork-cms/client';
 import { localizePath, normalizePath, splitLocale, toLocalPath } from './paths';
 import { FAQ_COLLECTION, findCollection, itemPath, type CollectionInfo, type PageEntry, type SiteIndex } from './site-index';
 import type { ResolvedSeo } from './seo';

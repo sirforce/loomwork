@@ -1,4 +1,4 @@
-# @loomwork/forms
+# @loomwork-cms/forms
 
 The Loomwork form engine: form definitions, conditional logic, validation, step-by-step flow, scoring,
 calculations, endings and merge tags. It has no dependencies and runs in browsers, Node and edge runtimes.
@@ -7,7 +7,7 @@ The Loomwork API validates submissions with it, the Admin UI previews forms with
 it, so a form behaves the same everywhere. See `specs/implemented/053-form-builder.md` for the definition format.
 
 ```ts
-import { stepsFor, nextStep, validateStep, validateAnswers, endingFor } from '@loomwork/forms';
+import { stepsFor, nextStep, validateStep, validateAnswers, endingFor } from '@loomwork-cms/forms';
 
 const steps = stepsFor(form);                        // the pages to show
 const errors = validateStep(form, 'who', answers);   // check one step before moving on

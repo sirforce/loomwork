@@ -76,7 +76,7 @@ the rebrand, using demo content only (no real names or emails; crop the signed-i
 | 5 | Workflow / scheduling on an item | Capture | Approvals and scheduling built in |
 | 6 | Backups & transfer page with an import dry-run report | Capture: Settings → Backups & transfer | One format for backup, export and import |
 | 7 | API reference at `/docs` | Capture: `http://localhost:3800/docs` | A REST API with an OpenAPI reference |
-| 8 | Code: `@loomwork/client` reading posts | Code screenshot on Night background | Typed clients for TypeScript and .NET |
+| 8 | Code: `@loomwork-cms/client` reading posts | Code screenshot on Night background | Typed clients for TypeScript and .NET |
 | 9 | SEO tab with search and share previews | **Only after spec 039 ships** | Search and sharing, built into the content |
 
 Thumbnail (240 × 240): `brand/logo/app-icon.svg` rendered to PNG.

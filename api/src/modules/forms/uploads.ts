@@ -5,7 +5,7 @@
  * to the media library.
  */
 import { randomUUID } from 'node:crypto';
-import type { FormDefinition } from '@loomwork/forms';
+import type { FormDefinition } from '@loomwork-cms/forms';
 import { getStorageDriver } from '../../shared/storage/index.js';
 import { ApiError } from '../../shared/errors/api-error.js';
 

@@ -3,7 +3,7 @@
  * packages/forms stays free of Node imports; this is the API-side ReDoS guard (M4).
  */
 import { Script, createContext } from 'node:vm';
-import { isSafeAuthorPattern, PATTERN_INPUT_MAX } from '@loomwork/forms';
+import { isSafeAuthorPattern, PATTERN_INPUT_MAX } from '@loomwork-cms/forms';
 
 const TIMEOUT_MS = 50;
 

@@ -80,7 +80,7 @@ entries, with the image and video sitemap namespaces declared.
 ## TypeScript: `headTags` and `renderHeadTags`
 
 ```ts
-import { createClient, headTags, renderHeadTags } from '@loomwork/client';
+import { createClient, headTags, renderHeadTags } from '@loomwork-cms/client';
 
 const post = await cms.posts.get('cold-brew');
 
@@ -97,7 +97,7 @@ const html = renderHeadTags(post.seo!);
 
 ```astro
 ---
-import { renderHeadTags } from '@loomwork/client';
+import { renderHeadTags } from '@loomwork-cms/client';
 const post = await cms.posts.get(Astro.params.slug!);
 ---
 <head>
@@ -112,7 +112,7 @@ Map the block to the Metadata API, and render JSON-LD in the page:
 ```tsx
 // app/blog/[slug]/page.tsx
 import type { Metadata } from 'next';
-import { safeJsonLd } from '@loomwork/client';
+import { safeJsonLd } from '@loomwork-cms/client';
 import { cms } from '@/lib/cms';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {

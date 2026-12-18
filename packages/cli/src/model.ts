@@ -55,7 +55,7 @@ export interface CollectionModel {
   schema: ContentSchema;
 }
 
-/** A form field (the parts of `@loomwork/forms`' Field that decide the answer's type). */
+/** A form field (the parts of `@loomwork-cms/forms`' Field that decide the answer's type). */
 export interface FormFieldModel {
   key: string;
   type: string;

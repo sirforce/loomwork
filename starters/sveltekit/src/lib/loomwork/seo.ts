@@ -6,10 +6,10 @@
  *  - `rewriteOrigin` swaps the site's `base_url` for the URL the starter is
  *    served from (SITE_URL), so canonicals and sitemaps point at this deployment.
  */
-import type { SeoBlock } from '@loomwork/client';
+import type { SeoBlock } from '@loomwork-cms/client';
 import type { Site } from './types';
 
-export { headTags, renderHeadTags, safeJsonLd } from '@loomwork/client';
+export { headTags, renderHeadTags, safeJsonLd } from '@loomwork-cms/client';
 
 /** Replace one origin with another in every string of a value (deep). */
 export function rewriteOrigin<T>(value: T, from: string | undefined, to: string | undefined): T {

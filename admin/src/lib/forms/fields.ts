@@ -2,7 +2,7 @@
  * The builder's field catalog: palette groups, labels, defaults for new fields,
  * widths on the 12-column grid, and which operators make sense per field type.
  */
-import type { Field, FieldType, FieldWidth, Operator } from '@loomwork/forms';
+import type { Field, FieldType, FieldWidth, Operator } from '@loomwork-cms/forms';
 
 export type PaletteGroup = 'basic' | 'choice' | 'contact' | 'advanced' | 'layout';
 

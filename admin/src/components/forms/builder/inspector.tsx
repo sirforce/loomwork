@@ -7,7 +7,7 @@
  */
 import { useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, BookmarkPlus, ClipboardPaste, Plus, Trash2, AlertTriangle, GitBranch, Keyboard } from 'lucide-react';
-import { ADDRESS_PARTS, formulaRefs, parseFormula, type Ending, type Field, type FieldType, type FormDefinition, type Option } from '@loomwork/forms';
+import { ADDRESS_PARTS, formulaRefs, parseFormula, type Ending, type Field, type FieldType, type FormDefinition, type Option } from '@loomwork-cms/forms';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -22,7 +22,7 @@ import { fieldIcon } from './field-icons';
 import { savePreset } from './palette';
 import { cn } from '@/lib/utils';
 
-/** Field as edited in the builder (`prefill` comes from @loomwork/forms). */
+/** Field as edited in the builder (`prefill` comes from @loomwork-cms/forms). */
 type BuilderField = Field;
 
 interface FieldProps {

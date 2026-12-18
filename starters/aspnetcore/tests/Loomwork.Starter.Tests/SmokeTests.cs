@@ -26,7 +26,7 @@ public sealed class SmokeFixture : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        DotEnv.Load(Path.Combine(SampleSet.RepoRoot(), ".env.demo"), "/Users/brentferree/repos/cms/.env.demo");
+        DotEnv.Load(Path.Combine(SampleSet.RepoRoot(), ".env.demo"));
         ApiUrl = Environment.GetEnvironmentVariable("LOOMWORK_API_URL") ?? "";
         ReadToken = Environment.GetEnvironmentVariable("LOOMWORK_READ_TOKEN") ?? "";
         PreviewToken = Environment.GetEnvironmentVariable("LOOMWORK_PREVIEW_TOKEN") ?? "";

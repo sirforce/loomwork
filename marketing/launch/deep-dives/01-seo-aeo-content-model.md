@@ -124,7 +124,7 @@ out of search results unless you decide otherwise.
 With the TypeScript client:
 
 ```ts
-import { createClient, renderHeadTags } from '@loomwork/client';
+import { createClient, renderHeadTags } from '@loomwork-cms/client';
 
 const cms = createClient({ baseUrl: process.env.LOOMWORK_API_URL!, token: process.env.LOOMWORK_READ_TOKEN! });
 const post = await cms.posts.get('cold-brew-at-home');

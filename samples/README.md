@@ -148,7 +148,7 @@ budget ranges, a file upload, and a partner review step for larger budgets). A f
   "name": "Contact",
   "description": "…",
   "status": "published",          // optional; draft | published | closed (default published)
-  "definition": { "layout": "single", "fields": [ … ], "endings": [ … ] },   // @loomwork/forms FormDefinition
+  "definition": { "layout": "single", "fields": [ … ], "endings": [ … ] },   // @loomwork-cms/forms FormDefinition
   "settings": { "spam": { "min_seconds": 3 }, "pipeline": { "steps": [ … ] } }
 }
 ```

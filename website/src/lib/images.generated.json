@@ -144,7 +144,7 @@
     "theme": "light",
     "src": "/images/how-it-works/step-4-deliver-light.webp",
     "svg": "/images/how-it-works/step-4-deliver-light.svg",
-    "alt": "Step 4: sites fetch content with @loomwork/client or plain HTTP, or start from a framework starter",
+    "alt": "Step 4: sites fetch content with @loomwork-cms/client or plain HTTP, or start from a framework starter",
     "width": 800,
     "height": 560,
     "purpose": "How it works: step 4, deliver"
@@ -344,7 +344,7 @@
     "theme": "dark",
     "src": "/images/how-it-works/step-4-deliver-dark.webp",
     "svg": "/images/how-it-works/step-4-deliver-dark.svg",
-    "alt": "Step 4: sites fetch content with @loomwork/client or plain HTTP, or start from a framework starter",
+    "alt": "Step 4: sites fetch content with @loomwork-cms/client or plain HTTP, or start from a framework starter",
     "width": 800,
     "height": 560,
     "purpose": "How it works: step 4, deliver"

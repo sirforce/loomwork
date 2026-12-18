@@ -13,7 +13,7 @@ COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 COPY packages/client/package.json packages/client/
 COPY packages/forms/package.json packages/forms/
 COPY starters/nextjs/package.json starters/nextjs/
-RUN pnpm install --frozen-lockfile --filter @loomwork/starter-nextjs...
+RUN pnpm install --frozen-lockfile --filter @loomwork-cms/starter-nextjs...
 COPY packages/client packages/client
 COPY packages/forms packages/forms
 COPY starters/nextjs starters/nextjs
@@ -30,7 +30,7 @@ ENV NEXT_OUTPUT=standalone NEXT_TELEMETRY_DISABLED=1 \
     LOOMWORK_API_URL=$LOOMWORK_API_URL LOOMWORK_READ_TOKEN=$LOOMWORK_READ_TOKEN \
     LOOMWORK_MEDIA_ORIGINS=$LOOMWORK_MEDIA_ORIGINS LOOMWORK_PRERENDER=$LOOMWORK_PRERENDER \
     LOOMWORK_DEMO=$LOOMWORK_DEMO SITE_URL=$SITE_URL LOOMWORK_IMAGES_UNOPTIMIZED=$LOOMWORK_IMAGES_UNOPTIMIZED
-RUN pnpm --filter @loomwork/starter-nextjs build
+RUN pnpm --filter @loomwork-cms/starter-nextjs build
 
 FROM node:22-alpine
 WORKDIR /app

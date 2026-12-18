@@ -8,7 +8,7 @@
  */
 import { Fragment } from 'react';
 import { Plus, Trash2, FolderPlus } from 'lucide-react';
-import { LIMITS, type Condition, type ConditionLeaf, type Field, type FormDefinition, type Operator } from '@loomwork/forms';
+import { LIMITS, type Condition, type ConditionLeaf, type Field, type FormDefinition, type Operator } from '@loomwork-cms/forms';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { OPERATOR_LABELS, operatorsFor, operatorTakesList, operatorTakesValue, CHOICE_TYPES, DISPLAY_ONLY, NUMERIC_TYPES } from '@/lib/forms/fields';

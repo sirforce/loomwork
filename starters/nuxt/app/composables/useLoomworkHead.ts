@@ -1,5 +1,5 @@
-import { headTags } from '@loomwork/client';
-import type { SeoBlock } from '@loomwork/client';
+import { headTags } from '@loomwork-cms/client';
+import type { SeoBlock } from '@loomwork-cms/client';
 import type { Ref } from 'vue';
 
 /**

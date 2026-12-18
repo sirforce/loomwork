@@ -71,7 +71,7 @@ If you run sites for clients, or want a staging step for content, I'd love you t
 
 5. Rotating an API key shouldn't take a site down. Loomwork keys have a primary and a secondary: add the new one, move your sites, promote it. Unpromoted secondaries expire on their own.
 
-6. `@loomwork/client` is a typed TypeScript client with zero dependencies. Node, browsers, edge runtimes. Pages, posts, collections, feeds. [[LINK]]
+6. `@loomwork-cms/client` is a typed TypeScript client with zero dependencies. Node, browsers, edge runtimes. Pages, posts, collections, feeds. [[LINK]]
 
 7. Writing a .NET site? `Loomwork.Client` gives you typed access to pages, posts and collections, plus `AddLoomworkClient()` for ASP.NET Core DI.
 

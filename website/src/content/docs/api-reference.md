@@ -45,5 +45,5 @@ Besides the delivery routes, the reference covers:
 
 ## Clients
 
-- **TypeScript**: `packages/client` (`@loomwork/client`). See [Delivery API](/docs/delivery-api/#typescript-client).
+- **TypeScript**: `packages/client` (`@loomwork-cms/client`). See [Delivery API](/docs/delivery-api/#typescript-client).
 - **.NET**: `packages/dotnet` (`Loomwork.Client`). See [Delivery API](/docs/delivery-api/#net-client).

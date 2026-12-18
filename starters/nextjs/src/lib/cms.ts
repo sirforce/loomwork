@@ -1,7 +1,7 @@
 import 'server-only';
 import { cache } from 'react';
 import { draftMode } from 'next/headers';
-import { createClient, type CollectionItem, type LoomworkClient, type Page, type Post } from '@loomwork/client';
+import { createClient, type CollectionItem, type LoomworkClient, type Page, type Post } from '@loomwork-cms/client';
 import { config } from './config';
 import { fetchMediaDims, loadAllPosts, loadCollection, loadSiteIndex, type SiteIndex } from './loomwork/site-index';
 import type { ResolvedSeo } from './loomwork/seo';

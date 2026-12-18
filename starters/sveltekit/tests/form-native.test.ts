@@ -5,7 +5,7 @@
  */
 import { render as svelteRender } from 'svelte/server';
 import { describe, expect, it, vi } from 'vitest';
-import type { FormDefinition } from '@loomwork/forms';
+import type { FormDefinition } from '@loomwork-cms/forms';
 import LoomworkForm from '../src/lib/components/LoomworkForm.svelte';
 import { fallbackContactForm, type FormPayload, type FormsApi } from '../src/lib/loomwork/forms';
 import { handleNativeSubmit, isNativePost, isSameOrigin, readFlash, safeReturnPath, signFlash, withNative, type NativeResult } from '../src/lib/loomwork/form-native';

@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import type { Redirect } from '@loomwork/client';
+import type { Redirect } from '@loomwork-cms/client';
 import { matchRedirect } from '@/lib/loomwork/site';
 import { safeRedirectPath, safeUrl } from '@/lib/loomwork/urls';
 

@@ -40,7 +40,7 @@ import {
   Undo2,
   Upload,
 } from 'lucide-react';
-import { validateDefinition, type Field, type FieldType, type FormDefinition } from '@loomwork/forms';
+import { validateDefinition, type Field, type FieldType, type FormDefinition } from '@loomwork-cms/forms';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';

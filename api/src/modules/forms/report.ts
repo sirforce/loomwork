@@ -2,7 +2,7 @@
  * Form reports (spec 053): totals by status and disposition, a daily series, the views → starts → submissions
  * funnel, and a summary for each field. Spam and partial entries are counted but left out of everything else.
  */
-import { isDisplay, type Field, type FormDefinition } from '@loomwork/forms';
+import { isDisplay, type Field, type FormDefinition } from '@loomwork-cms/forms';
 
 export interface ReportRow {
   createdAt: Date;

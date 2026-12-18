@@ -5,7 +5,7 @@
  */
 import { adminBaseUrl, formEntryLink } from './admin-links.js';
 import type { Prisma } from '@prisma/client';
-import type { FormDefinition } from '@loomwork/forms';
+import type { FormDefinition } from '@loomwork-cms/forms';
 import { prisma } from '../../shared/database/client.js';
 import { sendEmail } from './resend.js';
 import { formsEnv, type FormsEnv } from './forms.service.js';

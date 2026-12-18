@@ -9,7 +9,7 @@
  * admin-only fields are never on a page (they are listed in a tray). `fields` is
  * kept in page order, so the single-page layout and the definition read the same.
  */
-import type { Condition, Ending, Field, FieldType, FieldWidth, FormDefinition, Step } from '@loomwork/forms';
+import type { Condition, Ending, Field, FieldType, FieldWidth, FormDefinition, Step } from '@loomwork-cms/forms';
 import { keyFromLabel, newField } from './fields';
 
 export type Selection =

@@ -28,7 +28,7 @@ docker compose -f docker/docker-compose.yml up -d     # services only, then: pnp
 pnpm --filter api exec vitest run && pnpm --filter api exec tsc --noEmit -p .
 pnpm --filter api test:db                             # real PostgreSQL, databases ending in _test only
 pnpm --filter admin exec vitest run && pnpm --filter admin exec tsc --noEmit -p .
-pnpm --filter @loomwork/client test                   # likewise forms, mcp
+pnpm --filter @loomwork-cms/client test                   # likewise forms, mcp
 pnpm starters:test && pnpm website:build && pnpm website:test
 pnpm test:scripts && pnpm license:audit
 ```

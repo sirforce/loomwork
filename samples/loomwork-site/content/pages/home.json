@@ -116,7 +116,7 @@
           "eyebrow": "For developers",
           "heading": "Model once. Deliver everywhere.",
           "body": "<p>Fetch pages, posts and collections from any language over REST, or use the dependency-free TypeScript client and the ASP.NET Core-ready .NET client. Every item comes with its SEO head tags and JSON-LD resolved.</p>",
-          "code": "import { createClient, renderHeadTags } from '@loomwork/client';\n\nconst cms = createClient({\n  baseUrl: process.env.LOOMWORK_API_URL!,\n  token: process.env.LOOMWORK_READ_TOKEN!,\n});\n\nconst post = await cms.posts.get('cold-brew');\nconst { data: faqs } = await cms.collections.list('faqs');\nconst head = renderHeadTags(post.seo!); // title, meta, Open Graph, JSON-LD",
+          "code": "import { createClient, renderHeadTags } from '@loomwork-cms/client';\n\nconst cms = createClient({\n  baseUrl: process.env.LOOMWORK_API_URL!,\n  token: process.env.LOOMWORK_READ_TOKEN!,\n});\n\nconst post = await cms.posts.get('cold-brew');\nconst { data: faqs } = await cms.collections.list('faqs');\nconst head = renderHeadTags(post.seo!); // title, meta, Open Graph, JSON-LD",
           "language": "ts",
           "cta_label": "Read the delivery API guide",
           "cta_url": "/docs/delivery-api/"

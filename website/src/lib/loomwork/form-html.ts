@@ -3,7 +3,7 @@
  * so both starters render the same form; `form-dom.ts` then drives it in the browser (steps, logic, validation,
  * submit). Every value from the definition is escaped.
  */
-import { ADDRESS_PARTS, type Field, type FormDefinition } from '@loomwork/forms';
+import { ADDRESS_PARTS, type Field, type FormDefinition } from '@loomwork-cms/forms';
 import { initialState, layoutSteps, progress, type FormState, type SiteForm } from './forms';
 import { defaultReturnPath, nativeStateValue, RETURN_FIELD, STATE_FIELD, type FormFlash } from './form-native';
 

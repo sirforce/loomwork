@@ -8,21 +8,21 @@ developers and coding agents working on a site built from it.
 ## Commands
 
 ```bash
-pnpm dev          # http://localhost:4201 (predev builds @loomwork/client inside the monorepo)
+pnpm dev          # http://localhost:4201 (predev builds @loomwork-cms/client inside the monorepo)
 pnpm test         # vitest: routing, security, SEO, cache, loader + components against all six sample sets
 pnpm check        # svelte-kit sync && svelte-check (also: pnpm typecheck)
 pnpm build && pnpm start
 pnpm test:smoke   # against the built server and a running API
 ```
 
-In the monorepo, prefix with `pnpm --filter @loomwork/starter-sveltekit`. Run `pnpm test` and `pnpm check`
+In the monorepo, prefix with `pnpm --filter @loomwork-cms/starter-sveltekit`. Run `pnpm test` and `pnpm check`
 after every change. `#lib` (the `imports` map in `package.json`) points at `src/lib`.
 
 ## Where content is fetched
 
 - `src/env.ts` declares the env vars (all private, `$app/env/private`).
 - `src/lib/server/loomwork/index.ts` creates the loader (`loomwork()`) and exposes `settings()`;
-  `src/lib/server/loomwork/loader.ts` (`createLoader`) does all API calls with `@loomwork/client`: site
+  `src/lib/server/loomwork/loader.ts` (`createLoader`) does all API calls with `@loomwork-cms/client`: site
   settings, page type and collection schemas, media, pages and items. Responses are cached in memory for
   60 seconds, stale-while-revalidate (`src/lib/loomwork/cache.ts`); preview requests skip the cache.
 - `src/lib/loomwork/` is framework-neutral: `routing.ts` (route table from url patterns), `content.ts`
@@ -72,7 +72,7 @@ values in `section.fields`) and register it in `byType` in `SectionList.svelte`.
 ## Forms, analytics and demo notices
 
 - Forms: published forms come from `GET /v2/forms/:key/` (`client.forms.get(key)`) and render with
-  `@loomwork/forms`; submissions go through the site's own server route, so keys and the Turnstile secret
+  `@loomwork-cms/forms`; submissions go through the site's own server route, so keys and the Turnstile secret
   stay on the server. See the contact page and the README's forms section.
 - Analytics: providers (GA4, Google Tag Manager, PostHog and others) are switched on by env vars and off
   when unset; see `.env.example`.
@@ -123,7 +123,7 @@ declared in `src/env.ts`. The full list is in `.env.example`.
 `Dockerfile` builds from the repository root (`docker build -f starters/sveltekit/Dockerfile .`); the
 container listens on 3000. `pnpm build` writes a standalone server to `build/` (`node build`). For Vercel,
 Netlify or Cloudflare, swap the adapter in `vite.config.ts`. Outside the monorepo, replace
-`"@loomwork/client": "workspace:*"` with the published version and drop the `build:client` scripts.
+`"@loomwork-cms/client": "workspace:*"` with the published version and drop the `build:client` scripts.
 
 ## Rules
 
@@ -133,7 +133,7 @@ Netlify or Cloudflare, swap the adapter in `vite.config.ts`. Outside the monorep
 
 ## Loomwork MCP server
 
-Connect `@loomwork/mcp` (`npx -y @loomwork/mcp`, env `LOOMWORK_API_URL`, `LOOMWORK_READ_TOKEN`, optional
+Connect `@loomwork-cms/mcp` (`npx -y @loomwork-cms/mcp`, env `LOOMWORK_API_URL`, `LOOMWORK_READ_TOKEN`, optional
 `LOOMWORK_WRITE_TOKEN` for a development environment) to read the content model (`describe_content_model`),
 content and forms, and to create page types and drafts. The `implement_page_type` prompt follows the steps
 above. Setup: the README's "AI-assisted development" section.

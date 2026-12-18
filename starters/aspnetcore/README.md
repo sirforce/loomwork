@@ -473,11 +473,11 @@ variables for all five starters: [deploy/railway/starters.md](https://github.com
 becomes a page, how to add a page type and its component, preview, revalidation, env vars and the tests to
 run. [CLAUDE.md](CLAUDE.md) points to it, so tools that read either file find it.
 
-Connect the Loomwork MCP server (`@loomwork/mcp`, MIT) so the agent can work with your content too:
+Connect the Loomwork MCP server (`@loomwork-cms/mcp`, MIT) so the agent can work with your content too:
 
 ```bash
 # Claude Code
-claude mcp add loomwork -e LOOMWORK_API_URL=http://localhost:3800 -e LOOMWORK_READ_TOKEN=cms_read_... -- npx -y @loomwork/mcp
+claude mcp add loomwork -e LOOMWORK_API_URL=http://localhost:3800 -e LOOMWORK_READ_TOKEN=cms_read_... -- npx -y @loomwork-cms/mcp
 # Hosted (the API runs with MCP_ENABLED=true)
 claude mcp add --transport http loomwork https://cms.example.com/mcp --header "Authorization: Bearer cms_read_..."
 ```
@@ -485,7 +485,7 @@ claude mcp add --transport http loomwork https://cms.example.com/mcp --header "A
 Cursor (`.cursor/mcp.json`):
 
 ```json
-{ "mcpServers": { "loomwork": { "command": "npx", "args": ["-y", "@loomwork/mcp"], "env": { "LOOMWORK_API_URL": "http://localhost:3800", "LOOMWORK_READ_TOKEN": "cms_read_..." } } } }
+{ "mcpServers": { "loomwork": { "command": "npx", "args": ["-y", "@loomwork-cms/mcp"], "env": { "LOOMWORK_API_URL": "http://localhost:3800", "LOOMWORK_READ_TOKEN": "cms_read_..." } } } }
 ```
 
 With a read key the agent can read the content model, content, SEO and forms. Add `LOOMWORK_WRITE_TOKEN`

@@ -1,4 +1,4 @@
-# AGENTS.md: @loomwork/forms
+# AGENTS.md: @loomwork-cms/forms
 
 The form engine (MIT, no dependencies) shared by the API (validating submissions), the Admin UI (builder
 preview) and sites (rendering). The definition format is in `specs/implemented/053-form-builder.md`.
@@ -10,7 +10,7 @@ preview) and sites (rendering). The definition format is in `specs/implemented/0
 ## Commands
 
 ```bash
-pnpm --filter @loomwork/forms test && pnpm --filter @loomwork/forms typecheck && pnpm --filter @loomwork/forms build
+pnpm --filter @loomwork-cms/forms test && pnpm --filter @loomwork-cms/forms typecheck && pnpm --filter @loomwork-cms/forms build
 ```
 
 ## Compatibility rules

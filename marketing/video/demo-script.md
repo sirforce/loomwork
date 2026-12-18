@@ -30,7 +30,7 @@ Total: 90 s. Voiceover is about 210 words.
 | 6 | 0:45 | SEO tab **(after 039)** | Open the SEO tab: search result preview, share preview, checklist. *Fallback until 039: show a preview link being created and opened instead; VO: "Share drafts with a preview link before they go live."* | "Search and sharing metadata live with the content, with previews of how it looks in search and social." | 10 s |
 | 7 | 0:55 | Backups and export | Click **Export** on a page → Settings → Backups & transfer in Production → import with dry run → report → import | "When it's ready, export it from staging and import it into production, with a dry run first. Backups use the same format." | 13 s |
 | 8 | 1:08 | API | `curl` to `/v2/posts/` with a read key; JSON response; flash of the `/docs` reference | "Your sites read it all over a REST API, with typed clients for TypeScript and .NET." | 8 s |
-| 9 | 1:16 | Starter site **(after 043)** | Starter site home page and a blog post rendered from the same content. *Fallback until 043: a tiny page in a code editor using `@loomwork/client`, then the page in a browser.* | "Use any framework you like." | 6 s |
+| 9 | 1:16 | Starter site **(after 043)** | Starter site home page and a blog post rendered from the same content. *Fallback until 043: a tiny page in a code editor using `@loomwork-cms/client`, then the page in a browser.* | "Use any framework you like." | 6 s |
 | 10 | 1:22 | End card | Mark + wordmark, "Open source · AGPL-3.0", "loomwork.link", repo URL placeholder | "Loomwork. Weave your content. Ship it anywhere." | 8 s |
 
 ### Voiceover (continuous, for recording)

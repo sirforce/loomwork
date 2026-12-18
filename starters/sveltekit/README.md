@@ -13,7 +13,7 @@ Loomwork environment without code changes, including all six sample sets in `sam
   repeaters, components and component pickers.
 - **SEO from the API.** `<svelte:head>` comes entirely from each item's resolved `seo` block (title,
   meta, canonical, robots, Open Graph, X card, hreflang alternates, JSON-LD) through `headTags()`
-  from `@loomwork/client` (`src/lib/components/SeoHead.svelte`). Routes without an item of their own
+  from `@loomwork-cms/client` (`src/lib/components/SeoHead.svelte`). Routes without an item of their own
   (blog archives, generated indexes) build their block from `GET /v2/seo/site/`.
 - **Text outputs.** `/robots.txt`, `/sitemap.xml`, `/sitemaps/*.xml`, `/llms.txt`, `/llms-full.txt`
   and `/rss.xml` are `+server.ts` endpoints proxying the API, with the CMS `base_url` replaced by `SITE_URL`.
@@ -41,7 +41,7 @@ pnpm dev                  # http://localhost:4201
 pnpm build && pnpm start
 ```
 
-`pnpm dev` and `pnpm build` build `@loomwork/client` and `@loomwork/forms` from `packages/` first. For `pnpm start`,
+`pnpm dev` and `pnpm build` build `@loomwork-cms/client` and `@loomwork-cms/forms` from `packages/` first. For `pnpm start`,
 export the variables (or use `node --env-file=.env build`).
 
 ## Environment
@@ -74,7 +74,7 @@ builds without them.
 
 **Forms.** `/contact` renders the CMS form `contact` (`client.forms.getOrNull('contact')`), and `/forms/<key>` renders
 any published form (Harbor Table's `catering-inquiry` is linked from its events and private dining pages when it exists).
-`LoomworkForm` renders it with the shared engine `@loomwork/forms`: one page or step by step with progress, Back and
+`LoomworkForm` renders it with the shared engine `@loomwork-cms/forms`: one page or step by step with progress, Back and
 Next (Enter continues), conditional fields, jump rules, calculations, hidden fields from the query string, native
 accessible controls for every field type, errors linked with `aria-describedby` and focus on the first error. The
 ending comes from the API's response. The browser posts to this site's own route (`/api/forms/<key>/submit`, `src/routes/api/forms/[key]/submit/+server.ts`), which calls
@@ -380,7 +380,7 @@ On serverless hosts the in-memory cache lives per instance and is short-lived; r
 `s-maxage`/`stale-while-revalidate` at the CDN, and purge the CDN from `/api/revalidate` if you need
 instant updates.
 
-Outside this repository, replace `"@loomwork/client": "workspace:*"` and `"@loomwork/forms": "workspace:*"` with the published packages,
+Outside this repository, replace `"@loomwork-cms/client": "workspace:*"` and `"@loomwork-cms/forms": "workspace:*"` with the published packages,
 and drop the `build:client` scripts. Keep the `imports` map in `package.json`: it defines `#lib`.
 
 MIT licensed, like the other starters and the client libraries: use it for open or closed-source sites.
@@ -417,11 +417,11 @@ variables for all five starters: [deploy/railway/starters.md](https://github.com
 becomes a page, how to add a page type and its component, preview, revalidation, env vars and the tests to
 run. [CLAUDE.md](CLAUDE.md) points to it, so tools that read either file find it.
 
-Connect the Loomwork MCP server (`@loomwork/mcp`, MIT) so the agent can work with your content too:
+Connect the Loomwork MCP server (`@loomwork-cms/mcp`, MIT) so the agent can work with your content too:
 
 ```bash
 # Claude Code
-claude mcp add loomwork -e LOOMWORK_API_URL=http://localhost:3800 -e LOOMWORK_READ_TOKEN=cms_read_... -- npx -y @loomwork/mcp
+claude mcp add loomwork -e LOOMWORK_API_URL=http://localhost:3800 -e LOOMWORK_READ_TOKEN=cms_read_... -- npx -y @loomwork-cms/mcp
 # Hosted (the API runs with MCP_ENABLED=true)
 claude mcp add --transport http loomwork https://cms.example.com/mcp --header "Authorization: Bearer cms_read_..."
 ```
@@ -429,7 +429,7 @@ claude mcp add --transport http loomwork https://cms.example.com/mcp --header "A
 Cursor (`.cursor/mcp.json`):
 
 ```json
-{ "mcpServers": { "loomwork": { "command": "npx", "args": ["-y", "@loomwork/mcp"], "env": { "LOOMWORK_API_URL": "http://localhost:3800", "LOOMWORK_READ_TOKEN": "cms_read_..." } } } }
+{ "mcpServers": { "loomwork": { "command": "npx", "args": ["-y", "@loomwork-cms/mcp"], "env": { "LOOMWORK_API_URL": "http://localhost:3800", "LOOMWORK_READ_TOKEN": "cms_read_..." } } } }
 ```
 
 With a read key the agent can read the content model, content, SEO and forms. Add `LOOMWORK_WRITE_TOKEN`

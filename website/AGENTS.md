@@ -9,8 +9,8 @@ the content model and the file map.
   fields or section types to the sample set's `schema.json` and render them in `src/components/Section.astro`.
 - **Docs stay Markdown.** The developer guide is `src/content/docs/*.md` (frontmatter `title`, `description` up to
   170 characters, optional `nav` and `updated`), ordered by `DOCS_SIDEBAR` in `src/lib/site.ts`. It also feeds
-  `llms.txt`, `llms-full.txt` and the `loomwork://guide/{page}` resources of `@loomwork/mcp`
-  (`pnpm --filter @loomwork/mcp guide:bundle` after changing docs). Never move docs into the CMS.
+  `llms.txt`, `llms-full.txt` and the `loomwork://guide/{page}` resources of `@loomwork-cms/mcp`
+  (`pnpm --filter @loomwork-cms/mcp guide:bundle` after changing docs). Never move docs into the CMS.
 - **Rendering.** Pages render on request unless they `export const prerender = true` (docs, changelog, robots.txt,
   llms-full.txt and their share images). Load all CMS data in the page's frontmatter, through the cache: a
   `CmsUnavailableError` there becomes the 503 page.

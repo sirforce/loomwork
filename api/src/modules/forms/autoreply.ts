@@ -1,8 +1,8 @@
 /**
  * Autoreply merge: never put free-text visitor values in the subject; strip URLs and cap length in the body (M1).
- * Admin-only fields are already excluded from `{all_fields}` by @loomwork/forms.
+ * Admin-only fields are already excluded from `{all_fields}` by @loomwork-cms/forms.
  */
-import { renderTemplate, type FormDefinition, type TemplateData } from '@loomwork/forms';
+import { renderTemplate, type FormDefinition, type TemplateData } from '@loomwork-cms/forms';
 
 const URL_RE = /\bhttps?:\/\/[^\s<>\]]+/gi;
 const WWW_RE = /\bwww\.[^\s<>\]]+/gi;

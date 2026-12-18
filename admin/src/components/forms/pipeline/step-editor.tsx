@@ -3,7 +3,7 @@
 /** Side panel that configures one pipeline step, by type. */
 import { useEffect, useState } from 'react';
 import { KeyRound, Plus, Trash2 } from 'lucide-react';
-import type { FormDefinition } from '@loomwork/forms';
+import type { FormDefinition } from '@loomwork-cms/forms';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';

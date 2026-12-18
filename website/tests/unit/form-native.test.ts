@@ -4,7 +4,7 @@
  * a signed, short-lived result cookie; no answer ever goes in a URL; cross-site posts are refused.
  */
 import { describe, expect, it, vi } from 'vitest';
-import type { FormDefinition } from '@loomwork/forms';
+import type { FormDefinition } from '@loomwork-cms/forms';
 import { fallbackForm, type FormsClient, type SiteForm } from '../../src/lib/loomwork/forms';
 import { formHtml } from '../../src/lib/loomwork/form-html';
 import {

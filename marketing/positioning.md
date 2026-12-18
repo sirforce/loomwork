@@ -64,7 +64,7 @@ tested.
 |---|---|
 | **Who** | Full-stack and front-end developers building sites and apps on a modern framework; small product teams |
 | **Their problems** | They want structured content without being locked into a vendor's pricing, limits or data location. They want a local copy of the CMS that behaves like production. They don't want to write `<head>` tags and sitemaps by hand for every project. |
-| **How Loomwork answers** | Open source (AGPL-3.0) and self-hosted, so the code and the data are theirs; clients and starters are MIT, so their sites stay theirs. `docker compose up` gives a full local stack with no cloud accounts. A REST API with read and write keys per environment, an OpenAPI 3.1 reference served at `/docs`, and typed clients for TypeScript (`@loomwork/client`, no dependencies, Node, browser and edge) and .NET (`Loomwork.Client`, .NET 8+). Both clients already render an item's SEO block into head tags; the API side of that block is in development (spec 039). |
+| **How Loomwork answers** | Open source (AGPL-3.0) and self-hosted, so the code and the data are theirs; clients and starters are MIT, so their sites stay theirs. `docker compose up` gives a full local stack with no cloud accounts. A REST API with read and write keys per environment, an OpenAPI 3.1 reference served at `/docs`, and typed clients for TypeScript (`@loomwork-cms/client`, no dependencies, Node, browser and edge) and .NET (`Loomwork.Client`, .NET 8+). Both clients already render an item's SEO block into head tags; the API side of that block is in development (spec 039). |
 
 ### 2. Agencies and studios
 

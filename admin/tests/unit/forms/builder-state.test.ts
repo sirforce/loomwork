@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateDefinition, type FormDefinition } from '@loomwork/forms';
+import { validateDefinition, type FormDefinition } from '@loomwork-cms/forms';
 import {
   builderReducer,
   canRedo,

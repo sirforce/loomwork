@@ -67,7 +67,7 @@ const nextConfig = {
   }),
   // The form engine (spec 053) is a workspace package; `pnpm build` and `pnpm dev`
   // build its dist first (see package.json).
-  transpilePackages: ['@loomwork/forms'],
+  transpilePackages: ['@loomwork-cms/forms'],
   // Use Turbopack (Next.js 16 default)
   turbopack: {},
   // Trailing-slash redirects are handled in src/middleware.ts so that

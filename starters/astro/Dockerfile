@@ -17,7 +17,7 @@ COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 COPY packages/client/package.json packages/client/
 COPY packages/forms/package.json packages/forms/
 COPY starters/astro/package.json starters/astro/
-RUN pnpm install --frozen-lockfile --filter @loomwork/starter-astro...
+RUN pnpm install --frozen-lockfile --filter @loomwork-cms/starter-astro...
 COPY packages/client packages/client
 COPY packages/forms packages/forms
 COPY starters/astro starters/astro
@@ -31,8 +31,8 @@ ARG LOOMWORK_IMAGES_UNOPTIMIZED=false
 ENV LOOMWORK_ADAPTER=$LOOMWORK_ADAPTER LOOMWORK_API_URL=$LOOMWORK_API_URL LOOMWORK_MEDIA_ORIGINS=$LOOMWORK_MEDIA_ORIGINS \
     LOOMWORK_READ_TOKEN=$LOOMWORK_READ_TOKEN LOOMWORK_DEMO=$LOOMWORK_DEMO SITE_URL=$SITE_URL ASTRO_TELEMETRY_DISABLED=1 \
     LOOMWORK_IMAGES_UNOPTIMIZED=$LOOMWORK_IMAGES_UNOPTIMIZED
-RUN pnpm --filter @loomwork/starter-astro build
-RUN pnpm --filter @loomwork/starter-astro deploy --prod /out && cp -r starters/astro/dist /out/dist
+RUN pnpm --filter @loomwork-cms/starter-astro build
+RUN pnpm --filter @loomwork-cms/starter-astro deploy --prod /out && cp -r starters/astro/dist /out/dist
 
 FROM node:22-alpine
 WORKDIR /app

@@ -8,7 +8,7 @@
  * - collections: the children of the sitemap index, the site's llms.txt types and `faqs`;
  * - URLs: each item's resolved `seo.url` (from its type's `url_pattern`).
  */
-import type { Author, CollectionItem, LoomworkClient, Page, Post, SiteSettings, Term } from '@loomwork/client';
+import type { Author, CollectionItem, LoomworkClient, Page, Post, SiteSettings, Term } from '@loomwork-cms/client';
 import { normalizePath, postsBasePath, splitLocale, toLocalPath } from './paths';
 import type { ResolvedSeo } from './seo';
 import { bannersOutdated } from './banners';

@@ -22,8 +22,8 @@ export function rewriteWorkspaceDeps(deps: Record<string, string> | undefined, v
   return out;
 }
 
-/** Scripts that only make sense inside the monorepo, e.g. `pnpm --filter @loomwork/client build`. */
-const repoOnlyScript = (command: string) => /--filter\s+\S*@loomwork\//.test(command) || /scripts\/screenshots\.mjs/.test(command);
+/** Scripts that only make sense inside the monorepo, e.g. `pnpm --filter @loomwork-cms/client build`. */
+const repoOnlyScript = (command: string) => /--filter\s+\S*@loomwork-cms\//.test(command) || /scripts\/screenshots\.mjs/.test(command);
 
 /**
  * Remove repo-only scripts, drop steps that run a removed script from `&&` chains

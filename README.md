@@ -122,7 +122,7 @@ Code's Dev Containers extension.
 
 ```bash
 npx create-loomwork-site my-site --framework nextjs --sample ember-and-oak   # or run it with no flags to be asked
-npx @loomwork/cli codegen                  # loomwork.d.ts from your content model (--lang csharp for C# records)
+npx @loomwork-cms/cli codegen                  # loomwork.d.ts from your content model (--lang csharp for C# records)
 ```
 
 From this repository: `pnpm create-site <dir> --framework astro` and `pnpm codegen --input samples/relay/content/schema.json --out -`.

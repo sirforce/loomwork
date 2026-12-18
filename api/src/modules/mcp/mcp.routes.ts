@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { handleStreamableHttp } from '@loomwork/mcp';
+import { handleStreamableHttp } from '@loomwork-cms/mcp';
 import { apiAuth } from '../../shared/middleware/api-auth.js';
 import { extractToken } from '../../shared/auth/token.js';
 

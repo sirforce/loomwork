@@ -6,7 +6,7 @@
  * email, HTTP, time and round-robin state come in through `PipelineDeps`, so the same code runs requests, the
  * queue worker and dry runs.
  */
-import { evaluate, isValidEmail, validateCondition, type Condition, type FormDefinition } from '@loomwork/forms';
+import { evaluate, isValidEmail, validateCondition, type Condition, type FormDefinition } from '@loomwork-cms/forms';
 import { randomUUID } from 'node:crypto';
 import { generateSignature } from '../webhooks/signature.js';
 import { actorInfo, PIPELINE_ACTOR } from './actor.js';

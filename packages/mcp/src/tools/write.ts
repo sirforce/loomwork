@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import type { CollectionSchema, PageTypeSchema, SchemaField } from '@loomwork/client';
+import type { CollectionSchema, PageTypeSchema, SchemaField } from '@loomwork-cms/client';
 import { z } from 'zod';
 import { type Context, findCollectionItem, localeArg, locator, requireLocator, type Locator } from '../context.js';
 import { capResult, MAX_PAGE_SIZE, ToolInputError, run } from '../result.js';

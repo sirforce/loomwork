@@ -9,7 +9,7 @@ import { safeMailtoHref } from '@/lib/forms/safe-mailto';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, CheckCircle2, ExternalLink, Loader2, Mail, MailOpen, MessageSquarePlus, Printer, RefreshCw, ShieldAlert, ShieldCheck, Star, XCircle } from 'lucide-react';
-import { displayValue, renderTemplate, type Field, type FormDefinition } from '@loomwork/forms';
+import { displayValue, renderTemplate, type Field, type FormDefinition } from '@loomwork-cms/forms';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';

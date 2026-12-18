@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import type { CollectionSchema, PageTypeSchema } from '@loomwork/client';
+import type { CollectionSchema, PageTypeSchema } from '@loomwork-cms/client';
 import { z } from 'zod';
 import {
   type Context,
@@ -244,7 +244,7 @@ export function registerReadTools(server: McpServer, ctx: Context): void {
       title: 'Get a published form',
       description:
         "Gets a published form's definition as sites receive it: fields (keys, types, labels, options, validation), conditional logic (show_if), steps, endings, and public settings (turnstile, closed, save_and_continue). " +
-        'Use it to render the form in a site (the starters render it with @loomwork/forms). It never includes routing, notification emails or webhook secrets.',
+        'Use it to render the form in a site (the starters render it with @loomwork-cms/forms). It never includes routing, notification emails or webhook secrets.',
       inputSchema: { key: z.string().min(1).describe('The form key, e.g. "contact".') },
       annotations: { title: 'Get a published form', ...READ },
     },

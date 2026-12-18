@@ -3,7 +3,7 @@
  * (src/env.ts → $app/env/private: read when the server starts, never sent to the browser).
  */
 import * as env from '$app/env/private';
-import { createClient } from '@loomwork/client';
+import { createClient } from '@loomwork-cms/client';
 import { fallbackContactForm, toFormPayload, type FormPayload } from '../../loomwork/forms';
 import { PREVIEW_COOKIE, verifyPreviewToken } from '../../loomwork/security';
 import { publicSiteConfig, resolvePage, type PublicSiteConfig } from '../../loomwork/site';

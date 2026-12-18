@@ -374,7 +374,7 @@ export interface FormAnswersSubmission {
   resume_token?: string;
 }
 
-/** A published form as sites receive it (spec 053). `definition` follows `@loomwork/forms`' FormDefinition. */
+/** A published form as sites receive it (spec 053). `definition` follows `@loomwork-cms/forms`' FormDefinition. */
 export interface PublicForm<D = Record<string, unknown>> {
   key: string;
   name: string;

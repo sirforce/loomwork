@@ -60,7 +60,7 @@ an audit trail.
 - A processing pipeline per form, designed visually: branch, tag, score, assign with a deadline, notify, review
   with approve and reject exits
 - An inbox of entries with status, disposition, notes and assignment; reports; CSV export
-- Rendered on every starter by a shared MIT engine (`@loomwork/forms`, with a C# port for ASP.NET Core);
+- Rendered on every starter by a shared MIT engine (`@loomwork-cms/forms`, with a C# port for ASP.NET Core);
   spam checks with Cloudflare Turnstile and per-visitor rate limits
 
 **Sell (spec 057)**
@@ -91,14 +91,14 @@ an audit trail.
 - Pagination, draft preview and reference expansion; signed webhooks with delivery history; background jobs
   (BullMQ on Valkey/Redis)
 - Interactive API reference (OpenAPI 3.1, Scalar) at `/docs`
-- Client libraries: `@loomwork/client` (TypeScript) and `Loomwork.Client` (.NET 8 and 11)
+- Client libraries: `@loomwork-cms/client` (TypeScript) and `Loomwork.Client` (.NET 8 and 11)
 
 **Build with it, including with AI agents (specs 054-055)**
 - Five starter kits (Next.js, Astro, Nuxt, SvelteKit, ASP.NET Core), each with SEO head tags, sitemaps,
   redirects, preview mode, webhook cache refresh, themes, forms, cart and pluggable cookieless analytics
 - `create-loomwork-site` scaffolds a site from any starter and sample; `loomwork codegen` generates TypeScript
   or C# types from the content model
-- `@loomwork/mcp`: an MCP server so AI coding agents can read the content model and create drafts (publishing
+- `@loomwork-cms/mcp`: an MCP server so AI coding agents can read the content model and create drafts (publishing
   needs explicit confirmation; no tool reaches keys, users or tenants); `AGENTS.md` files throughout
 - A dev container for GitHub Codespaces and Railway config for each starter
 

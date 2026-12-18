@@ -1,5 +1,5 @@
 /** Form definitions on the server (spec 053): the site view and the respondent's identity. */
-import { displayValue, type Answers, type FormDefinition } from '@loomwork/forms';
+import { displayValue, type Answers, type FormDefinition } from '@loomwork-cms/forms';
 
 /** The definition sites receive: admin-only fields removed (from fields and steps). */
 export function publicDefinition(def: FormDefinition): FormDefinition {

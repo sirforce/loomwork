@@ -5,7 +5,7 @@
  */
 import { adminBaseUrl, formEntryLink } from './admin-links.js';
 import type { Prisma, FormSubmission } from '@prisma/client';
-import { cleanAnswers, score as scoreOf, type FormDefinition } from '@loomwork/forms';
+import { cleanAnswers, score as scoreOf, type FormDefinition } from '@loomwork-cms/forms';
 import { z } from 'zod';
 import { prisma } from '../../shared/database/client.js';
 import { ApiError } from '../../shared/errors/api-error.js';

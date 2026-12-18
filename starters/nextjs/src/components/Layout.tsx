@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { safeJsonLd } from '@loomwork/client';
+import { safeJsonLd } from '@loomwork-cms/client';
 import type { Link as LinkView } from '@/lib/loomwork/content';
 import { DEMO_NOTICE, DEMO_PANEL_ATTRS, demoBanner, demoPanelHtml, footerLinks, SAMPLE_BADGE } from '@/lib/loomwork/demo';
 import type { LanguageLink } from '@/lib/loomwork/routing';

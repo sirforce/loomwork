@@ -163,7 +163,7 @@ export function nextSteps(options: {
     '',
     `Open http://localhost:${info.port}. Edit content in the Admin UI and watch the site change.`,
     'Deploy: see "Deploy on Railway" in README.md, or build the Dockerfile anywhere.',
-    'Types for your content model: npx @loomwork/cli codegen'
+    'Types for your content model: npx @loomwork-cms/cli codegen'
   );
   return lines.join('\n');
 }

@@ -1,8 +1,8 @@
 /**
  * Admin-side types for the form builder, inbox and reports (spec 053).
- * The definition types come from the shared engine, `@loomwork/forms`.
+ * The definition types come from the shared engine, `@loomwork-cms/forms`.
  */
-import type { Condition, FormDefinition } from '@loomwork/forms';
+import type { Condition, FormDefinition } from '@loomwork-cms/forms';
 
 export type FormStatus = 'draft' | 'published' | 'closed';
 

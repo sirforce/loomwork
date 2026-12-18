@@ -14,7 +14,7 @@
  * Multi-step forms step through on the server, one step per request; Back needs JavaScript (the browser's own Back
  * works). Framework-neutral and free of Node APIs (Web Crypto only).
  */
-import { stepsFor, type Answers, type Field, type Hidden } from '@loomwork/forms';
+import { stepsFor, type Answers, type Field, type Hidden } from '@loomwork-cms/forms';
 import {
   advance,
   choicesFor,

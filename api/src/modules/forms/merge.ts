@@ -1,5 +1,5 @@
 /** Merge tags in emails, endings and redirect URLs (spec 053), through the engine's renderTemplate. */
-import { renderTemplate, type Ending, type FormDefinition, type TemplateData } from '@loomwork/forms';
+import { renderTemplate, type Ending, type FormDefinition, type TemplateData } from '@loomwork-cms/forms';
 
 const TAG = /\{([a-z_$][a-z0-9_.]*)(?::(label))?\}/gi;
 

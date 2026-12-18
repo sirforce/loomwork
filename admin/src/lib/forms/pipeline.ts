@@ -12,7 +12,7 @@ import {
   validateCondition,
   type Condition,
   type FormDefinition,
-} from '@loomwork/forms';
+} from '@loomwork-cms/forms';
 import type { BranchPath, Pipeline, PipelineStep, PipelineStepType } from './types';
 
 export const MAX_PIPELINE_STEPS = 50;

@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { validateDefinition, endingFor, validateAnswers, type FormDefinition } from '@loomwork/forms';
+import { validateDefinition, endingFor, validateAnswers, type FormDefinition } from '@loomwork-cms/forms';
 import { parseSettings } from '../../../src/modules/forms/settings.js';
 import { validatePipeline, type PipelineStep } from '../../../src/modules/forms/pipeline.js';
 

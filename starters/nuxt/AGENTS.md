@@ -8,20 +8,20 @@ working on a site built from it.
 ## Commands
 
 ```bash
-pnpm dev          # http://localhost:4200 (predev builds @loomwork/client inside the monorepo)
+pnpm dev          # http://localhost:4200 (predev builds @loomwork-cms/client inside the monorepo)
 pnpm test         # vitest: routing, security, SEO, cache, loader + components against all six sample sets
 pnpm typecheck    # nuxt typecheck
 pnpm build && pnpm start
 pnpm test:smoke   # against the built server and a running API
 ```
 
-In the monorepo, prefix with `pnpm --filter @loomwork/starter-nuxt`. Run `pnpm test` and `pnpm typecheck`
+In the monorepo, prefix with `pnpm --filter @loomwork-cms/starter-nuxt`. Run `pnpm test` and `pnpm typecheck`
 after every change.
 
 ## Where content is fetched
 
 - `server/utils/loomwork.ts` creates the loader from env vars (`useLoomwork()`), server-only.
-- `shared/loomwork/loader.ts` (`createLoader`) does all API calls with `@loomwork/client`: site settings,
+- `shared/loomwork/loader.ts` (`createLoader`) does all API calls with `@loomwork-cms/client`: site settings,
   page type and collection schemas, media, pages and items. Responses are cached in memory for 60 seconds,
   stale-while-revalidate (`shared/loomwork/cache.ts`); preview requests skip the cache.
 - The rest of `shared/loomwork/` is framework-neutral: `routing.ts` (route table from url patterns),
@@ -70,7 +70,7 @@ values in `section.fields`) and register it in `byType` in `SectionList.vue`.
 ## Forms, analytics and demo notices
 
 - Forms: published forms come from `GET /v2/forms/:key/` (`client.forms.get(key)`) and render with
-  `@loomwork/forms`; submissions go through the site's own server route, so keys and the Turnstile secret
+  `@loomwork-cms/forms`; submissions go through the site's own server route, so keys and the Turnstile secret
   stay on the server. See the contact page and the README's forms section.
 - Analytics: providers (GA4, Google Tag Manager, PostHog and others) are switched on by env vars and off
   when unset; see `.env.example`.
@@ -120,7 +120,7 @@ names work too (runtime config in `nuxt.config.ts`). The full list is in `.env.e
 
 `Dockerfile` builds from the repository root (`docker build -f starters/nuxt/Dockerfile .`); the container
 listens on 3000. `pnpm build` writes `.output/` (Nitro `node-server` preset); set `NITRO_PRESET` for other
-hosts. Outside the monorepo, replace `"@loomwork/client": "workspace:*"` with the published version and
+hosts. Outside the monorepo, replace `"@loomwork-cms/client": "workspace:*"` with the published version and
 drop the `build:client` scripts.
 
 ## Rules
@@ -131,7 +131,7 @@ drop the `build:client` scripts.
 
 ## Loomwork MCP server
 
-Connect `@loomwork/mcp` (`npx -y @loomwork/mcp`, env `LOOMWORK_API_URL`, `LOOMWORK_READ_TOKEN`, optional
+Connect `@loomwork-cms/mcp` (`npx -y @loomwork-cms/mcp`, env `LOOMWORK_API_URL`, `LOOMWORK_READ_TOKEN`, optional
 `LOOMWORK_WRITE_TOKEN` for a development environment) to read the content model (`describe_content_model`),
 content and forms, and to create page types and drafts. The `implement_page_type` prompt follows the steps
 above. Setup: the README's "AI-assisted development" section.

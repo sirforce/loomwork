@@ -101,10 +101,10 @@ Errors are JSON with a `message` (and often a `code`), and an HTTP status that m
 
 ## TypeScript client
 
-`@loomwork/client` has no dependencies and runs in Node 18+, browsers and edge runtimes. It isn't published to npm yet; until it is, use it from the repository (`packages/client`), for example as a workspace or `file:` dependency.
+`@loomwork-cms/client` has no dependencies and runs in Node 18+, browsers and edge runtimes. It isn't published to npm yet; until it is, use it from the repository (`packages/client`), for example as a workspace or `file:` dependency.
 
 ```ts
-import { createClient, LoomworkError } from '@loomwork/client';
+import { createClient, LoomworkError } from '@loomwork-cms/client';
 
 const cms = createClient({
   baseUrl: process.env.LOOMWORK_API_URL!, // e.g. http://localhost:3800

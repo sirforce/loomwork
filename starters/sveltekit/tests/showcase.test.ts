@@ -5,7 +5,7 @@
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { calculate, endingFor, pathFor, validateAnswers, validateDefinition, type FormDefinition } from '@loomwork/forms';
+import { calculate, endingFor, pathFor, validateAnswers, validateDefinition, type FormDefinition } from '@loomwork-cms/forms';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { analyticsConfig, consentCategories, consentCookie, embedProviders, readConsent } from '../src/lib/loomwork/analytics';
 import { INITIAL_PLAYER, createPlayer, formatTime, mediaSessionMetadata, playerReducer, type PlayerState, type Track } from '../src/lib/loomwork/player';

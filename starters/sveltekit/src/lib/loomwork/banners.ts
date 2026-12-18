@@ -30,7 +30,7 @@ export interface BannerText {
   link?: BannerLink | null;
 }
 
-/** A banner as the site settings deliver it (`SiteBanner` in `@loomwork/client`). */
+/** A banner as the site settings deliver it (`SiteBanner` in `@loomwork-cms/client`). */
 export interface BannerInput {
   id: string;
   message: string;

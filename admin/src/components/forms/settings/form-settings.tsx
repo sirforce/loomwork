@@ -226,7 +226,7 @@ export function FormSettingsView() {
           </section>
           <section className="rounded-lg border p-4 text-sm">
             <h3 className="font-semibold">Use it on a site</h3>
-            <p className="mt-1 text-muted-foreground">Load the published form with a read key and render it with @loomwork/forms:</p>
+            <p className="mt-1 text-muted-foreground">Load the published form with a read key and render it with @loomwork-cms/forms:</p>
             <pre className="mt-2 overflow-x-auto rounded bg-muted p-3 text-xs">{`GET /v2/forms/${form.key}/
 POST /v2/forms/${form.key}/submissions/`}</pre>
           </section>

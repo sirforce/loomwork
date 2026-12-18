@@ -153,16 +153,16 @@ describe('motion sections in the content', () => {
   });
 });
 
-// --- Forms: every sample form is a valid @loomwork/forms definition --------------------------------------------
+// --- Forms: every sample form is a valid @loomwork-cms/forms definition --------------------------------------------
 const require = createRequire(path.join(SAMPLES_DIR, '..', 'packages', 'forms', 'package.json'));
 let forms = null;
 try {
   forms = require('./dist/index.cjs');
 } catch {
-  // packages/forms not built: run `pnpm --filter @loomwork/forms build`
+  // packages/forms not built: run `pnpm --filter @loomwork-cms/forms build`
 }
 
-describe('forms', { skip: !forms && 'build @loomwork/forms first' }, () => {
+describe('forms', { skip: !forms && 'build @loomwork-cms/forms first' }, () => {
   for (const slug of listSets()) {
     const { pkg: p } = buildPack(slug, { inlineMedia: false });
     for (const f of p.forms) {

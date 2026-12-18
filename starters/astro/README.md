@@ -24,16 +24,16 @@ pnpm install
 pnpm demo                                     # writes .env.demo with the API URL and keys
 cp starters/astro/.env.example starters/astro/.env.local
 # copy LOOMWORK_API_URL, LOOMWORK_READ_TOKEN (and LOOMWORK_PREVIEW_TOKEN for server mode) from .env.demo
-pnpm --filter @loomwork/starter-astro dev     # http://localhost:4101
-pnpm --filter @loomwork/starter-astro build   # prerendered pages in dist/client, server in dist/server
-pnpm --filter @loomwork/starter-astro start   # serve both on port 4101
+pnpm --filter @loomwork-cms/starter-astro dev     # http://localhost:4101
+pnpm --filter @loomwork-cms/starter-astro build   # prerendered pages in dist/client, server in dist/server
+pnpm --filter @loomwork-cms/starter-astro start   # serve both on port 4101
 ```
 
 Server mode:
 
 ```bash
-LOOMWORK_ADAPTER=node pnpm --filter @loomwork/starter-astro build
-pnpm --filter @loomwork/starter-astro start   # node dist/server/entry.mjs on port 4101
+LOOMWORK_ADAPTER=node pnpm --filter @loomwork-cms/starter-astro build
+pnpm --filter @loomwork-cms/starter-astro start   # node dist/server/entry.mjs on port 4101
 ```
 
 ## Environment variables
@@ -81,7 +81,7 @@ if the CMS has one. Any other published form is at `/forms/<key>`. Forms are dra
 framework-neutral renderer in `src/lib/loomwork/`:
 
 - `form-html.ts` writes accessible native controls for every field type of the form engine
-  (`@loomwork/forms`): text, email, phone, URL, number, date, time, single and multiple choice,
+  (`@loomwork-cms/forms`): text, email, phone, URL, number, date, time, single and multiple choice,
   dropdown, yes/no, rating, NPS, scale, consent, name, address, read-only calculations, hidden
   fields filled from the query string, statements, headings and sections. File fields show a note
   (uploads aren't available from the starter). Errors are linked with `aria-describedby`.
@@ -358,11 +358,11 @@ adapter in `astro.config.mjs`; the routes are the same.
 ## Tests
 
 ```bash
-pnpm --filter @loomwork/starter-astro test           # unit tests: all 5 sample sets via the container API
-pnpm --filter @loomwork/starter-astro build && pnpm --filter @loomwork/starter-astro start &
+pnpm --filter @loomwork-cms/starter-astro test           # unit tests: all 5 sample sets via the container API
+pnpm --filter @loomwork-cms/starter-astro build && pnpm --filter @loomwork-cms/starter-astro start &
 SMOKE_BASE_URL=http://localhost:4101 SMOKE_SCAN_DIR=dist LOOMWORK_PREVIEW_TOKEN=… \
-  pnpm --filter @loomwork/starter-astro test:smoke
-pnpm --filter @loomwork/starter-astro screenshots    # light/dark, desktop/mobile → screenshots/
+  pnpm --filter @loomwork-cms/starter-astro test:smoke
+pnpm --filter @loomwork-cms/starter-astro screenshots    # light/dark, desktop/mobile → screenshots/
 ```
 
 The smoke test is the same for both modes; in the default mode the preview and webhook checks are
@@ -373,7 +373,7 @@ form state machine and markup, the submit proxy, analytics providers and consent
 ## Deploy
 
 - **Static hosts (Netlify, Cloudflare Pages, Vercel, Azure Static Web Apps, GitHub Pages, S3…):**
-  build command `pnpm --filter @loomwork/starter-astro build`, output `starters/astro/dist/client`,
+  build command `pnpm --filter @loomwork-cms/starter-astro build`, output `starters/astro/dist/client`,
   with `LOOMWORK_API_URL`, `LOOMWORK_READ_TOKEN`, `SITE_URL`, `LOOMWORK_MEDIA_ORIGINS` and
   `LOOMWORK_DEMO` set at build time. Forms, `/privacy` and `/api/site-config` need the Node server:
   run it as well, or swap in your host's adapter (`@astrojs/netlify`, `@astrojs/vercel`,
@@ -386,7 +386,7 @@ form state machine and markup, the submit proxy, analytics providers and consent
   The cache is per instance: with several replicas, send the webhook to each or lower
   `LOOMWORK_CACHE_TTL`.
 
-Outside this monorepo, replace `"@loomwork/client": "workspace:*"` with the published version.
+Outside this monorepo, replace `"@loomwork-cms/client": "workspace:*"` with the published version.
 
 ## Deploy on Railway
 
@@ -420,11 +420,11 @@ variables for all five starters: [deploy/railway/starters.md](https://github.com
 becomes a page, how to add a page type and its component, preview, revalidation, env vars and the tests to
 run. [CLAUDE.md](CLAUDE.md) points to it, so tools that read either file find it.
 
-Connect the Loomwork MCP server (`@loomwork/mcp`, MIT) so the agent can work with your content too:
+Connect the Loomwork MCP server (`@loomwork-cms/mcp`, MIT) so the agent can work with your content too:
 
 ```bash
 # Claude Code
-claude mcp add loomwork -e LOOMWORK_API_URL=http://localhost:3800 -e LOOMWORK_READ_TOKEN=cms_read_... -- npx -y @loomwork/mcp
+claude mcp add loomwork -e LOOMWORK_API_URL=http://localhost:3800 -e LOOMWORK_READ_TOKEN=cms_read_... -- npx -y @loomwork-cms/mcp
 # Hosted (the API runs with MCP_ENABLED=true)
 claude mcp add --transport http loomwork https://cms.example.com/mcp --header "Authorization: Bearer cms_read_..."
 ```
@@ -432,7 +432,7 @@ claude mcp add --transport http loomwork https://cms.example.com/mcp --header "A
 Cursor (`.cursor/mcp.json`):
 
 ```json
-{ "mcpServers": { "loomwork": { "command": "npx", "args": ["-y", "@loomwork/mcp"], "env": { "LOOMWORK_API_URL": "http://localhost:3800", "LOOMWORK_READ_TOKEN": "cms_read_..." } } } }
+{ "mcpServers": { "loomwork": { "command": "npx", "args": ["-y", "@loomwork-cms/mcp"], "env": { "LOOMWORK_API_URL": "http://localhost:3800", "LOOMWORK_READ_TOKEN": "cms_read_..." } } } }
 ```
 
 With a read key the agent can read the content model, content, SEO and forms. Add `LOOMWORK_WRITE_TOKEN`

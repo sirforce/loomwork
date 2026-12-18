@@ -8,19 +8,19 @@ types from their fields. Instructions for developers and coding agents working o
 ## Commands
 
 ```bash
-pnpm dev          # http://localhost:4101 (predev builds @loomwork/client inside the monorepo)
+pnpm dev          # http://localhost:4101 (predev builds @loomwork-cms/client inside the monorepo)
 pnpm test         # vitest + Astro container API: every route of all five sample sets, no API needed
 pnpm typecheck    # astro sync && tsc --noEmit
 pnpm build        # static: dist/   (LOOMWORK_ADAPTER=node pnpm build && pnpm start for server mode)
 pnpm test:smoke   # against a running build: SMOKE_BASE_URL=http://localhost:4101 SMOKE_SCAN_DIR=dist
 ```
 
-In the monorepo, prefix with `pnpm --filter @loomwork/starter-astro`. Run `pnpm test` and `pnpm typecheck`
+In the monorepo, prefix with `pnpm --filter @loomwork-cms/starter-astro`. Run `pnpm test` and `pnpm typecheck`
 after every change.
 
 ## Where content is fetched
 
-- `src/lib/cms.ts` is the only place that creates `@loomwork/client` clients. Secrets come from
+- `src/lib/cms.ts` is the only place that creates `@loomwork-cms/client` clients. Secrets come from
   `astro:env/server` (declared in `astro.config.mjs`), so they never reach the browser. Responses are
   memoised in memory for `LOOMWORK_CACHE_TTL` seconds (a static build fetches each thing once; off in
   `astro dev`); `clearCache()` empties it. Preview uses `LOOMWORK_PREVIEW_TOKEN` and skips the cache.
@@ -77,7 +77,7 @@ case to `sectionView` in `content.ts`.
 ## Forms, analytics and demo notices
 
 - Forms: published forms come from `GET /v2/forms/:key/` (`client.forms.get(key)`) and render with
-  `@loomwork/forms`; submissions go through an on-demand server route (pages stay prerendered), so keys
+  `@loomwork-cms/forms`; submissions go through an on-demand server route (pages stay prerendered), so keys
   and the Turnstile secret stay on the server. See the contact page and the README's forms section.
 - Analytics: providers (GA4, Google Tag Manager, PostHog and others) are switched on by env vars and off
   when unset; see `.env.example`.
@@ -121,7 +121,7 @@ The full list with comments is in `.env.example`.
 
 Static: build with `LOOMWORK_API_URL`, `LOOMWORK_READ_TOKEN` and `SITE_URL` set and deploy `dist/`.
 Server mode: `Dockerfile` builds from the repository root (`docker build -f starters/astro/Dockerfile .`)
-and runs on port 4101. Outside the monorepo, replace `"@loomwork/client": "workspace:*"` with the
+and runs on port 4101. Outside the monorepo, replace `"@loomwork-cms/client": "workspace:*"` with the
 published version.
 
 ## Rules
@@ -131,7 +131,7 @@ published version.
 
 ## Loomwork MCP server
 
-Connect `@loomwork/mcp` (`npx -y @loomwork/mcp`, env `LOOMWORK_API_URL`, `LOOMWORK_READ_TOKEN`, optional
+Connect `@loomwork-cms/mcp` (`npx -y @loomwork-cms/mcp`, env `LOOMWORK_API_URL`, `LOOMWORK_READ_TOKEN`, optional
 `LOOMWORK_WRITE_TOKEN` for a development environment) to read the content model (`describe_content_model`),
 content and forms, and to create page types and drafts. The `implement_page_type` prompt follows the steps
 above. Setup: the README's "AI-assisted development" section.

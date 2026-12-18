@@ -610,7 +610,7 @@ Security contact: `info@loomwork.link` (see `SECURITY.md`).
 ## Open Source Launch (December 2026)
 
 Roadmap: `specs/038-open-source-launch-roadmap.md`. Implemented: 039 (SEO, sharing, JSON-LD, AEO), 041 (storage
-adapters), 049 (per-environment provisioning and isolation), 050 (export, backup, restore). Also: `@loomwork/client`
+adapters), 049 (per-environment provisioning and isolation), 050 (export, backup, restore). Also: `@loomwork-cms/client`
 and `Loomwork.Client`, sample content (`samples/`), one-command Docker run, demo stack (`pnpm demo`), deployment
 templates (`deploy/`), website and developer guide (`website/`), marketing kit (`marketing/`), Playwright e2e
 (`pnpm test:e2e`), DB-backed API tests (`pnpm --filter api test:db`, `cms_test` only).

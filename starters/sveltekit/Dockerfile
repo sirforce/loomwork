@@ -9,8 +9,8 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY packages/client packages/client
 COPY packages/forms packages/forms
 COPY starters/sveltekit starters/sveltekit
-RUN pnpm install --filter @loomwork/starter-sveltekit...
-RUN pnpm --filter @loomwork/starter-sveltekit build
+RUN pnpm install --filter @loomwork-cms/starter-sveltekit...
+RUN pnpm --filter @loomwork-cms/starter-sveltekit build
 
 FROM node:22-alpine
 WORKDIR /app

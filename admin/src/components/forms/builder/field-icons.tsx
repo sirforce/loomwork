@@ -26,7 +26,7 @@ import {
   Quote,
   type LucideIcon,
 } from 'lucide-react';
-import type { FieldType } from '@loomwork/forms';
+import type { FieldType } from '@loomwork-cms/forms';
 
 export const FIELD_ICONS: Record<FieldType, LucideIcon> = {
   short_text: TextCursorInput,

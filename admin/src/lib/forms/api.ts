@@ -7,7 +7,7 @@
  *
  * Responses are normalized: the API speaks snake_case; the UI uses camelCase.
  */
-import type { FormDefinition } from '@loomwork/forms';
+import type { FormDefinition } from '@loomwork-cms/forms';
 import type {
   FieldReport,
   Form,

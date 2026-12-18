@@ -23,7 +23,7 @@ import {
 /** The API for server-to-server calls: the private address when one is set, else the public one. */
 const LOOMWORK_API_URL = LOOMWORK_API_INTERNAL_URL || PUBLIC_API_URL;
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { createClient, type LoomworkClient } from '@loomwork/client';
+import { createClient, type LoomworkClient } from '@loomwork-cms/client';
 import type { DataSource } from './loomwork/page-model';
 import { isDemo, moreDemos } from './loomwork/demo';
 import { commerceApi, commerceEnabled, type CommerceApi } from './loomwork/commerce';

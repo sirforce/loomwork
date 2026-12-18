@@ -3,7 +3,7 @@
  * Server only: auto-imported into server routes and middleware, never into the app.
  */
 import type { H3Event } from 'h3';
-import { createClient } from '@loomwork/client';
+import { createClient } from '@loomwork-cms/client';
 import { commerceForwardHeaders, type CommerceApi, type HandlerResult } from '../../shared/loomwork/commerce';
 import { fallbackContactForm, toFormPayload, type FormPayload } from '../../shared/loomwork/forms';
 import { createLoader, type Loader } from '../../shared/loomwork/loader';

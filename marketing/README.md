@@ -76,7 +76,7 @@ Search the kit for `[[OWNER` to find each one. In summary:
   details for emails; maintainer/governance answer (positioning); business-model answer (HN).
 - **Links:** public GitHub repo URL; loomwork.link live; blog post URL; docs URL;
   discussion/contact link; dev.to cover image URL and canonical URL; unsubscribe URL.
-- **Facts to confirm:** launch date; how people install `@loomwork/client` and
+- **Facts to confirm:** launch date; how people install `@loomwork-cms/client` and
   `Loomwork.Client` at launch (npm/NuGet or repo); "no telemetry" still true; which
   S3-compatible services have been tested; whether custom environment types exist;
   good-first-issue label; Product Hunt topics; press contact.
@@ -88,7 +88,7 @@ Search the kit for `[[OWNER` to find each one. In summary:
 ## Pre-launch checklist
 
 - [ ] Trademark search for "Loomwork" (USPTO/EUIPO) done
-- [ ] npm scope `@loomwork`, `create-loomwork`, NuGet `Loomwork.Client` and the GitHub
+- [ ] npm scope `@loomwork-cms`, `create-loomwork`, NuGet `Loomwork.Client` and the GitHub
       organization name secured
 - [ ] Repository made public; README, LICENSE, CONTRIBUTING, CODE_OF_CONDUCT and SECURITY present
 - [ ] `GOVERNANCE.md` written (or the governance line removed from `positioning.md`)

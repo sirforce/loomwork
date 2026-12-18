@@ -9,7 +9,7 @@
  * site's posts pattern. Results are cached in memory (stale-while-revalidate)
  * and purged by the revalidation webhook. Preview requests skip the cache.
  */
-import { createClient, type LoomworkClient, type Page, type Post } from '@loomwork/client';
+import { createClient, type LoomworkClient, type Page, type Post } from '@loomwork-cms/client';
 import { findNeighbours, NEIGHBOUR_PAGE_SIZE, type PostNavLink } from '../../loomwork/post-nav';
 import { activeBanners, bannerCacheTtl } from '../../loomwork/banners';
 import { SwrCache, type MaxAge } from '../../loomwork/cache';

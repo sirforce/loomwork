@@ -1,5 +1,5 @@
 {
-  "name": "@loomwork/client",
+  "name": "@loomwork-cms/client",
   "version": "0.1.0",
   "description": "TypeScript client for the Loomwork headless CMS API: typed content, SEO and head-tag helpers.",
   "license": "MIT",
@@ -38,5 +38,17 @@
     "tsup": "^8.3.0",
     "typescript": "^5.7.3",
     "vitest": "^4.1.12"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sirforce/loomwork.git",
+    "directory": "packages/client"
+  },
+  "homepage": "https://www.loomwork.link",
+  "bugs": {
+    "url": "https://github.com/sirforce/loomwork/issues"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

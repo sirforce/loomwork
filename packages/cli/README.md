@@ -1,4 +1,4 @@
-# @loomwork/cli
+# @loomwork-cms/cli
 
 The `loomwork` command line for sites built on [Loomwork](https://loomwork.link), the open-source headless CMS.
 
@@ -8,11 +8,11 @@ Generates types from your content model: one interface (or C# record) per page t
 collection's item fields and per component, a `ContentTypes` map, and the answers of the forms you name.
 
 ```bash
-npx @loomwork/cli codegen                                   # loomwork.d.ts from LOOMWORK_API_URL + LOOMWORK_READ_TOKEN
-npx @loomwork/cli codegen --out src/loomwork.d.ts --form contact --form newsletter
-npx @loomwork/cli codegen --lang csharp --namespace MySite.Content --out Content/LoomworkContent.cs
-npx @loomwork/cli codegen --check                           # CI: exit 1 when the file is out of date
-npx @loomwork/cli codegen --input samples/relay/content/schema.json --out -   # offline, from a JSON model
+npx @loomwork-cms/cli codegen                                   # loomwork.d.ts from LOOMWORK_API_URL + LOOMWORK_READ_TOKEN
+npx @loomwork-cms/cli codegen --out src/loomwork.d.ts --form contact --form newsletter
+npx @loomwork-cms/cli codegen --lang csharp --namespace MySite.Content --out Content/LoomworkContent.cs
+npx @loomwork-cms/cli codegen --check                           # CI: exit 1 when the file is out of date
+npx @loomwork-cms/cli codegen --input samples/relay/content/schema.json --out -   # offline, from a JSON model
 ```
 
 | Option | Default | |
@@ -26,7 +26,7 @@ npx @loomwork/cli codegen --input samples/relay/content/schema.json --out -   # 
 | `--input <file>` | | `{ "page_types": [], "collections": [], "forms": [] }` instead of the API |
 
 `LOOMWORK_*` settings come from the environment, then `.env.local` and `.env` in the current folder, so
-in a starter `npx @loomwork/cli codegen` just works. It reads `GET /v2/admin/page-types/`,
+in a starter `npx @loomwork-cms/cli codegen` just works. It reads `GET /v2/admin/page-types/`,
 `GET /v2/admin/collections/` and `GET /v2/forms/<key>/`; the key travels in the `Authorization` header.
 
 Output is deterministic (types sorted by key, fields in schema order) and starts with
@@ -35,7 +35,7 @@ Output is deterministic (types sorted by key, fields in schema order) and starts
 ### TypeScript
 
 ```ts
-import { createClient } from '@loomwork/client';
+import { createClient } from '@loomwork-cms/client';
 import type { ContentTypes, PageOf, ItemOf, FormAnswersOf } from './loomwork';
 
 const page = await client.pages.get<ContentTypes['pages']['landing-page']>('landing-page', 'about');

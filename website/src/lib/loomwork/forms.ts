@@ -19,8 +19,8 @@ import {
   type FormDefinition,
   type Hidden,
   type Step,
-} from '@loomwork/forms';
-import type { FormAnswersSubmission, FormEnding, FormReceipt, FormSubmission } from '@loomwork/client';
+} from '@loomwork-cms/forms';
+import type { FormAnswersSubmission, FormEnding, FormReceipt, FormSubmission } from '@loomwork-cms/client';
 import { visitorForwardHeaders, type VisitorIpOptions } from './visitor-ip';
 
 export type { FormDefinition, Field, Answers, Hidden, Step, Ending };
@@ -227,7 +227,7 @@ export function submission(s: FormState, extra: { page_url?: string; started_tok
 // Server: loading forms and proxying submissions
 // =============================================================================
 
-/** The parts of `@loomwork/client` the handlers use (so tests can pass a fake). */
+/** The parts of `@loomwork-cms/client` the handlers use (so tests can pass a fake). */
 export interface FormsClient {
   forms: {
     getOrNull(key: string): Promise<{ key: string; name: string; definition: unknown; settings: PublicFormSettings; started_token: string } | null>;

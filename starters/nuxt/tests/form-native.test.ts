@@ -6,7 +6,7 @@
 import { createSSRApp, h } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import { describe, expect, it, vi } from 'vitest';
-import type { FormDefinition } from '@loomwork/forms';
+import type { FormDefinition } from '@loomwork-cms/forms';
 import LoomworkForm from '../app/components/LoomworkForm.vue';
 import { fallbackContactForm, type FormPayload, type FormsApi } from '../shared/loomwork/forms';
 import { handleNativeSubmit, isNativePost, isSameOrigin, readFlash, safeReturnPath, signFlash, withNative, type NativeResult } from '../shared/loomwork/form-native';

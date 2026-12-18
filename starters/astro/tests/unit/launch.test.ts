@@ -3,7 +3,7 @@
  * proxy), analytics providers and consent, and the privacy page. Identical in the Next.js and Astro starters.
  */
 import { describe, expect, it, vi } from 'vitest';
-import type { FormDefinition } from '@loomwork/forms';
+import type { FormDefinition } from '@loomwork-cms/forms';
 import {
   applyDemo,
   DEMO_NOTICE,

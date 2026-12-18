@@ -5,7 +5,7 @@
  * own routes (`/api/forms/<key>`), so no key reaches the browser. Framework-neutral DOM code. It prevents the
  * native submit; until it runs, the form posts to the same route without JavaScript (`form-native.ts`).
  */
-import type { Field } from '@loomwork/forms';
+import type { Field } from '@loomwork-cms/forms';
 import { flashState, formHtml, type FormHtmlOptions } from './form-html';
 import {
   calculations,
@@ -24,7 +24,7 @@ import {
   type FormState,
   type SiteForm,
 } from './forms';
-import { validateStep } from '@loomwork/forms';
+import { validateStep } from '@loomwork-cms/forms';
 
 export interface MountOptions extends FormHtmlOptions {
   /** Base of the site's form routes (default `/api/forms`). */

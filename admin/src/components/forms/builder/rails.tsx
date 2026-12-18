@@ -8,7 +8,7 @@
 import { SortableContext, horizontalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { AlertTriangle, Flag, GripVertical, Plus } from 'lucide-react';
-import type { FormDefinition } from '@loomwork/forms';
+import type { FormDefinition } from '@loomwork-cms/forms';
 import { Button } from '@/components/ui/button';
 import { hasPages, type BuilderAction, type Selection } from '@/lib/forms/builder-state';
 import { cn } from '@/lib/utils';

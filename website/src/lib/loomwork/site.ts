@@ -2,7 +2,7 @@
  * Navigation, redirects, webhooks and feeds. Framework-neutral.
  */
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import type { Post, Redirect } from '@loomwork/client';
+import type { Post, Redirect } from '@loomwork-cms/client';
 import type { Link } from './content';
 import { href } from './content';
 import { localizePath, normalizePath, toLocalPath } from './paths';

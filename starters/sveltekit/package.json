@@ -1,5 +1,5 @@
 {
-  "name": "@loomwork/starter-sveltekit",
+  "name": "@loomwork-cms/starter-sveltekit",
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
@@ -10,7 +10,7 @@
     "#lib/*": "./src/lib/*"
   },
   "scripts": {
-    "build:client": "pnpm --filter @loomwork/client --filter @loomwork/forms build",
+    "build:client": "pnpm --filter @loomwork-cms/client --filter @loomwork-cms/forms build",
     "predev": "pnpm run build:client && node scripts/fonts.mjs static/fonts",
     "dev": "vite dev --port 4201",
     "prebuild": "pnpm run build:client && node scripts/fonts.mjs static/fonts",
@@ -25,8 +25,8 @@
     "typecheck": "pnpm run check"
   },
   "devDependencies": {
-    "@loomwork/client": "workspace:*",
-    "@loomwork/forms": "workspace:*",
+    "@loomwork-cms/client": "workspace:*",
+    "@loomwork-cms/forms": "workspace:*",
     "@sveltejs/adapter-node": "^6.0.7",
     "@sveltejs/kit": "^3.5.3",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",

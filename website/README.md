@@ -2,7 +2,7 @@
 
 [www.loomwork.link](https://www.loomwork.link): the marketing site and developer guide, built with
 [Astro](https://astro.build) (MIT) on the Node adapter. It runs on Loomwork itself: the marketing pages and the blog
-are content in a Loomwork tenant, read through `@loomwork/client`, while the developer guide stays Markdown in this
+are content in a Loomwork tenant, read through `@loomwork-cms/client`, while the developer guide stays Markdown in this
 repository, versioned with the code.
 
 | What | Where it comes from | Rendered |

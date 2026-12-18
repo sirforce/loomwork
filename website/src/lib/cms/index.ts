@@ -1,11 +1,11 @@
 /**
- * The website's CMS access (server only): the Loomwork tenant's Production environment through `@loomwork/client`,
+ * The website's CMS access (server only): the Loomwork tenant's Production environment through `@loomwork-cms/client`,
  * with the read key from LOOMWORK_READ_TOKEN. Every read goes through the content cache (cache.ts): 5 minutes in
  * memory (LOOMWORK_CACHE_TTL), cleared by /api/revalidate, the last good copy served when the CMS is down, and a
  * CmsUnavailableError (a 503 page) when there has never been a copy.
  */
 import { LOOMWORK_API_INTERNAL_URL, LOOMWORK_API_URL, LOOMWORK_CACHE_TTL, LOOMWORK_READ_TOKEN } from 'astro:env/server';
-import { createClient, type LoomworkClient, type Page, type Post, type Redirect, type SiteSettings } from '@loomwork/client';
+import { createClient, type LoomworkClient, type Page, type Post, type Redirect, type SiteSettings } from '@loomwork-cms/client';
 import { createContentCache } from './cache';
 import { bannerCacheTtl } from '../loomwork/banners';
 import type { ItemLike } from './model';

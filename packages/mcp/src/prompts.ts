@@ -1,6 +1,6 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { GetPromptResult } from '@modelcontextprotocol/sdk/types.js';
-import { validateDefinition, type FormDefinition } from '@loomwork/forms';
+import { validateDefinition, type FormDefinition } from '@loomwork-cms/forms';
 import { z } from 'zod';
 import type { Context } from './context.js';
 
@@ -51,7 +51,7 @@ const user = (text: string): GetPromptResult => ({ messages: [{ role: 'user', co
 const FIELD_TYPES_NOTE =
   'Field types: short_text, long_text, wysiwyg (HTML), number, date, dropdown (options), boolean, media, reference (reference_type page|collection with page_type or collection_key; multiple for lists), and for page types only component, component_picker and repeater. Field keys are lowercase snake_case.';
 
-/** Parse a definition argument (JSON) and validate it with @loomwork/forms. */
+/** Parse a definition argument (JSON) and validate it with @loomwork-cms/forms. */
 export function checkFormDefinition(raw: string): { ok: boolean; errors: string[] } {
   let def: unknown;
   try {
@@ -163,7 +163,7 @@ export function registerPrompts(server: McpServer, ctx: Context): void {
     {
       title: 'Design a form',
       description:
-        'Turns a description into a Loomwork form definition (fields, conditional logic, steps, endings). Pass a draft definition as JSON to have it validated with @loomwork/forms.',
+        'Turns a description into a Loomwork form definition (fields, conditional logic, steps, endings). Pass a draft definition as JSON to have it validated with @loomwork-cms/forms.',
       argsSchema: {
         description: z.string().min(1).describe('What the form should collect and do.'),
         definition: z.string().optional().describe('Optional: a draft FormDefinition as JSON, to validate.'),
@@ -186,11 +186,11 @@ export function registerPrompts(server: McpServer, ctx: Context): void {
           '',
           check
             ? check.ok
-              ? 'The draft definition you passed is VALID according to @loomwork/forms validateDefinition.'
-              : `The draft definition you passed has problems (from @loomwork/forms validateDefinition):\n- ${check.errors.join('\n- ')}\nFix them and validate again (call this prompt with the new definition).`
+              ? 'The draft definition you passed is VALID according to @loomwork-cms/forms validateDefinition.'
+              : `The draft definition you passed has problems (from @loomwork-cms/forms validateDefinition):\n- ${check.errors.join('\n- ')}\nFix them and validate again (call this prompt with the new definition).`
             : 'When you have a draft, validate it by calling this prompt again with the definition argument (JSON).',
           '',
-          'Then show it to the user. Create the form in the Admin UI (Content, Forms: paste the JSON or use the builder), where routing, notifications and Turnstile are set; render it on the site with get_form and @loomwork/forms as the starter does.',
+          'Then show it to the user. Create the form in the Admin UI (Content, Forms: paste the JSON or use the builder), where routing, notifications and Turnstile are set; render it on the site with get_form and @loomwork-cms/forms as the starter does.',
         ].join('\n')
       );
     }

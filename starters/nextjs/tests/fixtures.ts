@@ -6,7 +6,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import type { CollectionItem, Page, Post } from '@loomwork/client';
+import type { CollectionItem, Page, Post } from '@loomwork-cms/client';
 import type { DataSource } from '@/lib/loomwork/page-model';
 import { describeCollection, toPageEntry, type SiteIndex } from '@/lib/loomwork/site-index';
 import { postsBasePath } from '@/lib/loomwork/paths';

@@ -7,19 +7,19 @@ their fields. Instructions for developers and coding agents working on a site bu
 ## Commands
 
 ```bash
-pnpm dev          # http://localhost:4100 (predev builds @loomwork/client inside the monorepo)
+pnpm dev          # http://localhost:4100 (predev builds @loomwork-cms/client inside the monorepo)
 pnpm test         # vitest: unit tests over all five sample sets, no API needed
 pnpm typecheck    # tsc --noEmit
 pnpm build && pnpm start
 pnpm test:smoke   # against a running build: SMOKE_BASE_URL=http://localhost:4100 SMOKE_SCAN_DIR=.next
 ```
 
-In the monorepo, prefix with `pnpm --filter @loomwork/starter-nextjs`. Run `pnpm test` and `pnpm typecheck`
+In the monorepo, prefix with `pnpm --filter @loomwork-cms/starter-nextjs`. Run `pnpm test` and `pnpm typecheck`
 after every change.
 
 ## Where content is fetched
 
-- `src/lib/cms.ts` (`server-only`) is the only place that creates `@loomwork/client` clients:
+- `src/lib/cms.ts` (`server-only`) is the only place that creates `@loomwork-cms/client` clients:
   `publishedClient()` (read key, Next Data Cache, tag `loomwork`, `revalidate: LOOMWORK_REVALIDATE`) and
   `previewClient()` (write key, `preview: true`, `cache: 'no-store'`, only while draft mode is on).
   `getPage`, `getPost`, `getPosts`, `getCollection`, `getIndex` and `getText` wrap them.
@@ -77,7 +77,7 @@ a typed case to `sectionView` in `content.ts`.
 ## Forms, analytics and demo notices
 
 - Forms: published forms come from `GET /v2/forms/:key/` (`client.forms.get(key)`) and render with
-  `@loomwork/forms`; submissions go through the site's own server route, so keys and the Turnstile secret
+  `@loomwork-cms/forms`; submissions go through the site's own server route, so keys and the Turnstile secret
   stay on the server. See the contact page and the README's forms section.
 - Analytics: providers (GA4, Google Tag Manager, PostHog and others) are switched on by env vars and off
   when unset; see `.env.example`.
@@ -115,7 +115,7 @@ a typed case to `sectionView` in `content.ts`.
 
 `Dockerfile` builds from the repository root (`docker build -f starters/nextjs/Dockerfile .`) and runs the
 standalone server on port 4100. Vercel and Netlify work with the root directory set to the starter. Outside
-the monorepo, replace `"@loomwork/client": "workspace:*"` with the published version.
+the monorepo, replace `"@loomwork-cms/client": "workspace:*"` with the published version.
 
 ## Rules
 
@@ -125,7 +125,7 @@ the monorepo, replace `"@loomwork/client": "workspace:*"` with the published ver
 
 ## Loomwork MCP server
 
-Connect `@loomwork/mcp` (`npx -y @loomwork/mcp`, env `LOOMWORK_API_URL`, `LOOMWORK_READ_TOKEN`, optional
+Connect `@loomwork-cms/mcp` (`npx -y @loomwork-cms/mcp`, env `LOOMWORK_API_URL`, `LOOMWORK_READ_TOKEN`, optional
 `LOOMWORK_WRITE_TOKEN` for a development environment) to read the content model (`describe_content_model`),
 content and forms, and to create page types and drafts. The `implement_page_type` prompt follows the steps
 above. Setup: the README's "AI-assisted development" section.

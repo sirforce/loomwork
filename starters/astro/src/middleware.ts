@@ -1,6 +1,6 @@
 import { defineMiddleware } from 'astro:middleware';
 import { LOOMWORK_API_INTERNAL_URL, LOOMWORK_API_URL, LOOMWORK_READ_TOKEN } from 'astro:env/server';
-import type { Redirect } from '@loomwork/client';
+import type { Redirect } from '@loomwork-cms/client';
 import { matchRedirect } from '@/lib/loomwork/site';
 import { securityHeaders } from '@/lib/loomwork/security';
 import { safeRedirectPath, safeUrl } from '@/lib/loomwork/urls';

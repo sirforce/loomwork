@@ -1,7 +1,7 @@
 /** Spec 053: the processing pipeline (validation and execution, with stubbed email and HTTP). */
 import { describe, it, expect, vi } from 'vitest';
 import { createHmac } from 'node:crypto';
-import type { FormDefinition } from '@loomwork/forms';
+import type { FormDefinition } from '@loomwork-cms/forms';
 import {
   validatePipeline,
   effectivePipeline,

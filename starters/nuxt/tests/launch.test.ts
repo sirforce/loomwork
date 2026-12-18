@@ -3,7 +3,7 @@
  * built-in pages and privacy text, the form renderer's state, and the site's submit route.
  */
 import { beforeAll, afterAll, describe, expect, it, vi } from 'vitest';
-import type { FormDefinition } from '@loomwork/forms';
+import type { FormDefinition } from '@loomwork-cms/forms';
 import {
   analyticsConfig,
   analyticsHead,

@@ -21,7 +21,7 @@ import {
   type Answers,
   type Ending,
   type FormDefinition,
-} from '@loomwork/forms';
+} from '@loomwork-cms/forms';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { WIDTH_CLASS } from '@/lib/forms/fields';

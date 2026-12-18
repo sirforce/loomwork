@@ -208,7 +208,7 @@ export function generateTypeScript(model: ContentModel): string {
     `// ${HEADER}`,
     '// Regenerate: loomwork codegen. Check in CI: loomwork codegen --check.',
     '',
-    "import type { CollectionItem, Page } from '@loomwork/client';",
+    "import type { CollectionItem, Page } from '@loomwork-cms/client';",
     '',
     ...[...helpers, ...blocks, contentTypes].flatMap((b) => [b, '']),
   ].join('\n');

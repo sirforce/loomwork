@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AlertCircle, ChevronLeft, ChevronRight, Download, Filter, Inbox as InboxIcon, Mail, MailOpen, Search, ShieldAlert, ShieldCheck, Star, Tag, UserCheck, X } from 'lucide-react';
-import { displayValue, type FormDefinition } from '@loomwork/forms';
+import { displayValue, type FormDefinition } from '@loomwork-cms/forms';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';

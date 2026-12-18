@@ -73,7 +73,7 @@ admins get reports across all tenants.
 - RSS, Atom and a blog sitemap.
 - **Signed webhooks** on content events, with delivery history, so your site can rebuild
   or revalidate when content changes.
-- Typed clients: `@loomwork/client` for TypeScript (no dependencies; Node, browsers and edge
+- Typed clients: `@loomwork-cms/client` for TypeScript (no dependencies; Node, browsers and edge
   runtimes) and `Loomwork.Client` for .NET 8 and later.
 
 ### Backups and moving content
@@ -131,7 +131,7 @@ curl "http://localhost:3800/v2/posts/?auth_token=YOUR_READ_KEY"
 Or from TypeScript:
 
 ```ts
-import { createClient } from '@loomwork/client';
+import { createClient } from '@loomwork-cms/client';
 
 const cms = createClient({
   baseUrl: 'http://localhost:3800',

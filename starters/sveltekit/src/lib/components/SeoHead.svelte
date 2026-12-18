@@ -2,9 +2,9 @@
   /**
    * <head> from the item's resolved seo block: title, meta (description, robots,
    * Open Graph, X), canonical and hreflang links, and JSON-LD. Nothing here is
-   * hard-coded; everything comes from the API via headTags() from @loomwork/client.
+   * hard-coded; everything comes from the API via headTags() from @loomwork-cms/client.
    */
-  import { headTags, type SeoBlock } from '@loomwork/client';
+  import { headTags, type SeoBlock } from '@loomwork-cms/client';
 
   let { seo }: { seo: SeoBlock } = $props();
   const tags = $derived(headTags(seo));

@@ -47,7 +47,7 @@ Facts as of 16 December 2026; re-check before sending.
 | Content API | Node.js 20+, TypeScript, Fastify, PostgreSQL 15+ (Prisma), BullMQ on Valkey |
 | Admin UI | Next.js (App Router), React, shadcn/ui, Tailwind CSS, BetterAuth |
 | Storage | Azure Blob Storage (Azurite emulator locally) or any S3-compatible service |
-| Clients | `@loomwork/client` (TypeScript), `Loomwork.Client` (.NET 8+) |
+| Clients | `@loomwork-cms/client` (TypeScript), `Loomwork.Client` (.NET 8+) |
 | Packaging | Docker images and Docker Compose |
 
 All dependencies are open source under permissive licenses, checked by a license audit in CI.

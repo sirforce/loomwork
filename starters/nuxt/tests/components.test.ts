@@ -7,7 +7,7 @@ import { resolve } from 'node:path';
 import { createSSRApp, h } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import { describe, expect, it } from 'vitest';
-import type { FormDefinition } from '@loomwork/forms';
+import type { FormDefinition } from '@loomwork-cms/forms';
 import BuiltinPage from '../app/components/BuiltinPage.vue';
 import ContentView from '../app/components/ContentView.vue';
 import LoomworkForm from '../app/components/LoomworkForm.vue';

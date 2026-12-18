@@ -90,7 +90,7 @@ describe('Node starters', () => {
     const pkg = JSON.parse(readFileSync(join(temp, `site-${framework}`, 'package.json'), 'utf8'));
     expect(pkg.name).toBe(`site-${framework}`);
     const deps = { ...pkg.dependencies, ...pkg.devDependencies };
-    expect(deps['@loomwork/client']).toBe('^' + JSON.parse(readFileSync(join(repoRoot, 'packages/client/package.json'), 'utf8')).version);
+    expect(deps['@loomwork-cms/client']).toBe('^' + JSON.parse(readFileSync(join(repoRoot, 'packages/client/package.json'), 'utf8')).version);
     expect(pkg.scripts.dev).toBeTruthy();
     expect(pkg.scripts.build).toBeTruthy();
     expect(Object.values(pkg.scripts).join('\n')).not.toMatch(/--filter|build:client/);

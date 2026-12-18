@@ -11,7 +11,7 @@ import {
   validatePartialAnswers,
   type Answers,
   type FormDefinition,
-} from '@loomwork/forms';
+} from '@loomwork-cms/forms';
 import { z } from 'zod';
 import { prisma } from '../../shared/database/client.js';
 import { ApiError } from '../../shared/errors/api-error.js';

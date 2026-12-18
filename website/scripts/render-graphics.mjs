@@ -339,7 +339,7 @@ function featureStarters(th) {
   s += mark(th, 476, 128, 74);
   s += text('Content API', 566, 156, 24, th.text, { font: 'display' });
   s += text('/v2/ · JSON', 566, 186, 16, th.muted, { font: 'medium' });
-  s += text('@loomwork/client', 566, 212, 15, th.indigo, { font: 'bold' });
+  s += text('@loomwork-cms/client', 566, 212, 15, th.indigo, { font: 'bold' });
   FRAMEWORKS.forEach((f, i) => {
     const x = 70 + i * 214;
     const cx = x + 100;
@@ -377,7 +377,7 @@ function featureMcp(th) {
   // MCP server
   s += arrow(500, 380, 560, 380, th.saffron, { sw: 5, head: 14 });
   s += card(th, 570, 230, 260, 300, { accent: th.saffron });
-  s += text('@loomwork/mcp', 600, 282, 20, th.text, { font: 'display' });
+  s += text('@loomwork-cms/mcp', 600, 282, 20, th.text, { font: 'display' });
   s += text('MCP server', 600, 308, 15, th.muted, { font: 'medium' });
   [['Tools', 'by key'], ['Resources', 'guide'], ['Prompts', 'tasks']].forEach(([a, b], i) => {
     s += rect(600, 330 + i * 60, 200, 48, { r: 10, fill: th.sunken });
@@ -458,9 +458,9 @@ function architecture(th) {
   s += mark(th, 1056, 220, 44);
   s += box(th, 520, 230, 520, 140, 'CMS API', 'Fastify · REST under /v2/ · read and write keys per environment · OpenAPI docs at /docs', { accent: th.indigo });
   s += box(th, 520, 410, 520, 140, 'Admin UI', 'Next.js · tenants, environments, users and roles, content, media, forms, backups', { accent: th.indigo });
-  s += box(th, 520, 590, 250, 150, 'MCP server', '@loomwork/mcp · tools scoped by key', { accent: th.indigo });
+  s += box(th, 520, 590, 250, 150, 'MCP server', '@loomwork-cms/mcp · tools scoped by key', { accent: th.indigo });
   s += box(th, 790, 590, 250, 150, 'Worker', 'BullMQ jobs: webhooks, email, scheduling, backups', { accent: th.indigo });
-  s += box(th, 520, 780, 520, 120, '@loomwork/client', 'Typed JavaScript and .NET clients used by the starters', { accent: th.indigo });
+  s += box(th, 520, 780, 520, 120, '@loomwork-cms/client', 'Typed JavaScript and .NET clients used by the starters', { accent: th.indigo });
 
   // Right: data
   s += box(th, 1180, 230, 340, 140, 'PostgreSQL', 'Content database and admin database', { accent: th.green });
@@ -622,7 +622,7 @@ function steps(th) {
   // 4 Deliver
   {
     const { s: c, h } = code(th, 60, 130, 680, [
-      [['import ', 'k'], ['{ createClient } ', 'p'], ['from ', 'k'], ["'@loomwork/client'", 's']],
+      [['import ', 'k'], ['{ createClient } ', 'p'], ['from ', 'k'], ["'@loomwork-cms/client'", 's']],
       [['', 'p']],
       [['const ', 'k'], ['cms = createClient({ baseUrl, token })', 'p']],
       [['const ', 'k'], ['home = ', 'p'], ['await ', 'k'], ['cms.pages.get(', 'p'], ["'home'", 's'], [', ', 'p'], ["'home'", 's'], [')', 'p']],
@@ -638,7 +638,7 @@ function steps(th) {
     b += text('home.fields.headline', 84, y + 104, 16, th.muted, { font: 'bold' });
     b += text('Small-batch coffee, roasted slow', 84, y + 138, 22, th.text, { font: 'display' });
     b += text('+ seo, JSON-LD, share image', 84, y + 166, 15, th.indigo, { font: 'bold' });
-    push('step-4-deliver', 'Deliver it anywhere', 'Fetch JSON with a read key, or start from a starter', b, 'Step 4: sites fetch content with @loomwork/client or plain HTTP, or start from a framework starter');
+    push('step-4-deliver', 'Deliver it anywhere', 'Fetch JSON with a read key, or start from a starter', b, 'Step 4: sites fetch content with @loomwork-cms/client or plain HTTP, or start from a framework starter');
   }
   return out;
 }

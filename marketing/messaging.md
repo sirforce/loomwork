@@ -12,7 +12,7 @@ block out, until the feature ships.
   in images. Never "LoomWork", "LOOMWORK" or "Loom Work".
 - **In prose:** "Loomwork", capitalized, like any product name. It starts sentences normally.
 - **Domain:** loomwork.link (lowercase, no "www" in copy).
-- **Packages:** `@loomwork/client` (npm), `Loomwork.Client` (NuGet), `create-loomwork`
+- **Packages:** `@loomwork-cms/client` (npm), `Loomwork.Client` (NuGet), `create-loomwork`
   (coming). Always in code formatting.
 - **Product terms** (use consistently):
   - *tenant*: an organization or client in a Loomwork install. With non-technical readers,
@@ -110,7 +110,7 @@ Short is about 10 words (cards, bullets). Medium is one or two sentences. Long i
   clients for TypeScript and .NET, and an interactive OpenAPI reference.
 - **Long:** Content is served under `/v2/` with pagination, reference expansion and draft
   preview. Writes are accepted immediately and applied by a background worker. The API
-  publishes an OpenAPI 3.1 reference at `/docs`. `@loomwork/client` is a dependency-free
+  publishes an OpenAPI 3.1 reference at `/docs`. `@loomwork-cms/client` is a dependency-free
   TypeScript client for Node, browsers and edge runtimes; `Loomwork.Client` does the same for
   .NET 8 and later, with ASP.NET Core dependency injection. RSS, Atom and a blog sitemap are
   built in, and signed webhooks tell your site when content changes.

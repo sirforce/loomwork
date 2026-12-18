@@ -1,5 +1,5 @@
 /** Field-level differences between two form definitions (version history). */
-import type { FormDefinition } from '@loomwork/forms';
+import type { FormDefinition } from '@loomwork-cms/forms';
 
 export interface PropChange {
   prop: string;

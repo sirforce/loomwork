@@ -1,5 +1,5 @@
 /** Built-in form templates (spec 053). Each is a complete, valid definition with sensible settings. */
-import type { FormDefinition } from '@loomwork/forms';
+import type { FormDefinition } from '@loomwork-cms/forms';
 import type { FormSettings } from './settings.js';
 
 export interface FormTemplate {

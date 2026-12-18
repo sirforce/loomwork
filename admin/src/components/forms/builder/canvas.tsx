@@ -11,7 +11,7 @@ import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, rectSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { AlertTriangle, ArrowDown, ArrowUp, Copy, EyeOff, GitBranch, GripVertical, Layers, Lock, Plus, Trash2 } from 'lucide-react';
-import type { Field, FieldWidth, FormDefinition } from '@loomwork/forms';
+import type { Field, FieldWidth, FormDefinition } from '@loomwork-cms/forms';
 import { Button } from '@/components/ui/button';
 import { pagesOf, offPage, type BuilderAction, type Selection } from '@/lib/forms/builder-state';
 import { colsFor, typeInfo, widthForCols, WIDTHS, WIDTH_CLASS } from '@/lib/forms/fields';

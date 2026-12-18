@@ -38,7 +38,7 @@ RUN \
 # Sources + generated Prisma client. Also the image for migrations and bootstrap.
 FROM deps AS tools
 COPY packages/forms/ packages/forms/
-RUN pnpm --filter @loomwork/forms build
+RUN pnpm --filter @loomwork-cms/forms build
 COPY admin/ admin/
 WORKDIR /repo/admin
 # Prisma 7 reads the datasource URL from prisma.config.ts; generate needs any value

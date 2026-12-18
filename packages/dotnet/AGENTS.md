@@ -15,7 +15,7 @@ dotnet test packages/dotnet/Loomwork.slnx
 
 ## Compatibility rules
 
-- Keep it in step with `@loomwork/client`: the same API areas and options, .NET naming (`GetAsync`, `ListAsync`).
+- Keep it in step with `@loomwork-cms/client`: the same API areas and options, .NET naming (`GetAsync`, `ListAsync`).
 - Public types and methods are the contract; add, don't rename or remove without a major version.
 - The key goes in the `Authorization` header. Preview (drafts) needs a write key and stays server-side.
 - No third-party runtime dependencies beyond the framework. Never name other CMS products.

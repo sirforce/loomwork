@@ -4,7 +4,7 @@
  * what is actually enabled, and `resolvePage`, which puts it together for the framework's page route.
  * Framework-neutral; the framework passes in the loader and a forms lookup.
  */
-import type { SeoBlock } from '@loomwork/client';
+import type { SeoBlock } from '@loomwork-cms/client';
 import { analyticsConfig, analyticsProviders, embedProviders, needsConsent, type AnalyticsConfig, type Env } from './analytics';
 import { CART_PRIVACY, CHECKOUT_PRIVACY } from './commerce';
 import { DEMO_PATH, applyDemo, applySiteChrome, demoLinks } from './demo';

@@ -18,12 +18,12 @@ function golden(name: string, actual: string) {
   expect(actual).toBe(readFileSync(file, 'utf8'));
 }
 
-/** Type-check generated declarations, with a stand-in for @loomwork/client and a usage file. */
+/** Type-check generated declarations, with a stand-in for @loomwork-cms/client and a usage file. */
 function typecheck(declarations: string, usage = ''): string[] {
   const dir = mkdtempSync(join(temp, 'tsc-'));
-  mkdirSync(join(dir, 'node_modules/@loomwork/client'), { recursive: true });
+  mkdirSync(join(dir, 'node_modules/@loomwork-cms/client'), { recursive: true });
   writeFileSync(
-    join(dir, 'node_modules/@loomwork/client/index.d.ts'),
+    join(dir, 'node_modules/@loomwork-cms/client/index.d.ts'),
     'export interface Page<F = Record<string, unknown>> { slug: string; fields: F }\n' +
       'export type CollectionItem<F = Record<string, unknown>> = F & { meta: { id: number } };\n'
   );

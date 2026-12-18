@@ -3,7 +3,7 @@
  * templates.
  */
 import type { Form, Prisma } from '@prisma/client';
-import { validateDefinition, type FormDefinition } from '@loomwork/forms';
+import { validateDefinition, type FormDefinition } from '@loomwork-cms/forms';
 import { z } from 'zod';
 import { prisma } from '../../shared/database/client.js';
 import { ApiError } from '../../shared/errors/api-error.js';

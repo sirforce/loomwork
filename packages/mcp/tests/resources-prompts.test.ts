@@ -111,7 +111,7 @@ describe('prompts', () => {
     expect(gt).toMatch(/dry_run/);
   });
 
-  it('add_form validates a draft definition with @loomwork/forms', async () => {
+  it('add_form validates a draft definition with @loomwork-cms/forms', async () => {
     const { client } = await connect({});
     const good = JSON.stringify({ fields: [{ key: 'email', type: 'email', label: 'Email', required: true }] });
     const bad = JSON.stringify({ fields: [{ key: 'Email', type: 'nope' }] });

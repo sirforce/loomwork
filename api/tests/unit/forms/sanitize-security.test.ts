@@ -6,7 +6,7 @@ import { actorOf } from '../../../src/modules/forms/actor.js';
 import { renderAutoreplyBody, renderAutoreplySubject } from '../../../src/modules/forms/autoreply.js';
 import { testAuthorPattern } from '../../../src/modules/forms/pattern.js';
 import { sniffType } from '../../../src/modules/forms/uploads.js';
-import type { FormDefinition } from '@loomwork/forms';
+import type { FormDefinition } from '@loomwork-cms/forms';
 import type { FastifyRequest } from 'fastify';
 
 describe('sanitize (L8, L2)', () => {

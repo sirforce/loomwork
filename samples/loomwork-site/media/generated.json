@@ -332,13 +332,13 @@
   {
     "file": "how-step-4-deliver-dark.webp",
     "kind": "illustration",
-    "alt": "Step 4: sites fetch content with @loomwork/client or plain HTTP, or start from a framework starter",
+    "alt": "Step 4: sites fetch content with @loomwork-cms/client or plain HTTP, or start from a framework starter",
     "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
   },
   {
     "file": "how-step-4-deliver-light.webp",
     "kind": "illustration",
-    "alt": "Step 4: sites fetch content with @loomwork/client or plain HTTP, or start from a framework starter",
+    "alt": "Step 4: sites fetch content with @loomwork-cms/client or plain HTTP, or start from a framework starter",
     "source": "website/public/images (pnpm website:graphics, pnpm website:screenshots), samples/<set>/media/og-home.png and brand/"
   },
   {

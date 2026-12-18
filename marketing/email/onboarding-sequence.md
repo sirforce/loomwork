@@ -89,7 +89,7 @@ Starter sites are on the way. Until then, connecting your own site takes a few l
 **TypeScript** (Node, browsers and edge runtimes; no dependencies):
 
 ```ts
-import { createClient } from '@loomwork/client';
+import { createClient } from '@loomwork-cms/client';
 
 const cms = createClient({
   baseUrl: process.env.LOOMWORK_API_URL!,   // http://localhost:3800

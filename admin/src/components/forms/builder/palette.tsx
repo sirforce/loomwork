@@ -8,7 +8,7 @@
 import { forwardRef, useEffect, useState } from 'react';
 import { useDraggable } from '@dnd-kit/core';
 import { Bookmark, Search, X } from 'lucide-react';
-import type { Field, FieldType } from '@loomwork/forms';
+import type { Field, FieldType } from '@loomwork-cms/forms';
 import { Input } from '@/components/ui/input';
 import { PALETTE_GROUPS, searchPalette, type FieldTypeInfo } from '@/lib/forms/fields';
 import { fieldIcon } from './field-icons';

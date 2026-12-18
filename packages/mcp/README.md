@@ -1,4 +1,4 @@
-# @loomwork/mcp
+# @loomwork-cms/mcp
 
 An [MCP](https://modelcontextprotocol.io) server for the [Loomwork](https://loomwork.link) headless CMS. It lets
 your AI coding agent (Claude Code, Cursor or any MCP client) read your content model and content, and, with a
@@ -6,7 +6,7 @@ write key, create page types and draft content safely.
 
 It runs two ways:
 
-- **stdio**: `npx -y @loomwork/mcp`, configured with environment variables;
+- **stdio**: `npx -y @loomwork-cms/mcp`, configured with environment variables;
 - **Streamable HTTP**: built into the Loomwork API at `/mcp` when the API runs with `MCP_ENABLED=true`,
   authenticated with the same API keys.
 
@@ -28,7 +28,7 @@ claude mcp add loomwork \
   -e LOOMWORK_API_URL=http://localhost:3800 \
   -e LOOMWORK_READ_TOKEN=cms_read_... \
   -e LOOMWORK_WRITE_TOKEN=cms_write_... \
-  -- npx -y @loomwork/mcp
+  -- npx -y @loomwork-cms/mcp
 ```
 
 Against a hosted API with `MCP_ENABLED=true`:
@@ -46,7 +46,7 @@ claude mcp add --transport http loomwork https://cms.example.com/mcp --header "A
   "mcpServers": {
     "loomwork": {
       "command": "npx",
-      "args": ["-y", "@loomwork/mcp"],
+      "args": ["-y", "@loomwork-cms/mcp"],
       "env": { "LOOMWORK_API_URL": "http://localhost:3800", "LOOMWORK_READ_TOKEN": "cms_read_..." }
     }
   }
@@ -55,7 +55,7 @@ claude mcp add --transport http loomwork https://cms.example.com/mcp --header "A
 
 ### Other MCP clients
 
-Any client that launches stdio servers: command `npx`, arguments `["-y", "@loomwork/mcp"]`, and the variables
+Any client that launches stdio servers: command `npx`, arguments `["-y", "@loomwork-cms/mcp"]`, and the variables
 above. Clients that speak Streamable HTTP: URL `https://<your-api>/mcp` with the header
 `Authorization: Bearer <key>`. Don't commit keys: use your client's secret or environment settings.
 
@@ -92,7 +92,7 @@ Annotations mark the read tools read-only, and `publish`, `update_draft` and `up
 - `loomwork://openapi`: the API's OpenAPI document (`/openapi.json`).
 - Prompts: `implement_page_type` (framework and page type → component and route in the starter's conventions),
   `model_content` (description → page types and collections), `migrate_content` (a source → a Loomwork package
-  plan), `add_form` (description → a form definition, validated with `@loomwork/forms`).
+  plan), `add_form` (description → a form definition, validated with `@loomwork-cms/forms`).
 
 ## Safety
 
@@ -108,7 +108,7 @@ Annotations mark the read tools read-only, and `publish`, `update_draft` and `up
 ## Use it in code
 
 ```ts
-import { createLoomworkMcpServer, handleStreamableHttp } from '@loomwork/mcp';
+import { createLoomworkMcpServer, handleStreamableHttp } from '@loomwork-cms/mcp';
 
 const server = createLoomworkMcpServer({ apiUrl, readToken, writeToken }); // connect any MCP transport
 // or, in a Node HTTP handler (stateless: one server per request)
@@ -118,9 +118,9 @@ await handleStreamableHttp(req, res, { apiUrl, readToken }, parsedBody);
 ## Develop
 
 ```bash
-pnpm --filter @loomwork/mcp test        # vitest, against a mocked API
-pnpm --filter @loomwork/mcp typecheck
-pnpm --filter @loomwork/mcp build       # re-bundles the guide from website/src/content/docs, then tsup
+pnpm --filter @loomwork-cms/mcp test        # vitest, against a mocked API
+pnpm --filter @loomwork-cms/mcp typecheck
+pnpm --filter @loomwork-cms/mcp build       # re-bundles the guide from website/src/content/docs, then tsup
 ```
 
 MIT licensed.

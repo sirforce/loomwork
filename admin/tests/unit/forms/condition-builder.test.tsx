@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
-import type { Condition } from '@loomwork/forms';
+import type { Condition } from '@loomwork-cms/forms';
 import { ConditionBuilder, describeCondition } from '@/components/forms/condition-builder';
 import { contactDef } from './helpers';
 

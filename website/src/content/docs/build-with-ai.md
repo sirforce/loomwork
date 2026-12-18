@@ -13,9 +13,9 @@ Each starter (Next.js, Astro, Nuxt, SvelteKit, ASP.NET Core) has an `AGENTS.md`:
 
 ## The MCP server
 
-`@loomwork/mcp` (MIT) is a [Model Context Protocol](https://modelcontextprotocol.io) server. It runs two ways:
+`@loomwork-cms/mcp` (MIT) is a [Model Context Protocol](https://modelcontextprotocol.io) server. It runs two ways:
 
-- **stdio**: `npx -y @loomwork/mcp`, configured with `LOOMWORK_API_URL`, `LOOMWORK_READ_TOKEN` and optionally `LOOMWORK_WRITE_TOKEN`;
+- **stdio**: `npx -y @loomwork-cms/mcp`, configured with `LOOMWORK_API_URL`, `LOOMWORK_READ_TOKEN` and optionally `LOOMWORK_WRITE_TOKEN`;
 - **Streamable HTTP**: served by the API at `/mcp` when it runs with `MCP_ENABLED=true`, authenticated with the same bearer keys. It is off by default.
 
 ### Claude Code
@@ -24,7 +24,7 @@ Each starter (Next.js, Astro, Nuxt, SvelteKit, ASP.NET Core) has an `AGENTS.md`:
 claude mcp add loomwork \
   -e LOOMWORK_API_URL=http://localhost:3800 \
   -e LOOMWORK_READ_TOKEN=cms_read_... \
-  -- npx -y @loomwork/mcp
+  -- npx -y @loomwork-cms/mcp
 ```
 
 Add `-e LOOMWORK_WRITE_TOKEN=cms_write_...` to allow drafting. Against a hosted API with `MCP_ENABLED=true`:
@@ -43,7 +43,7 @@ In `.cursor/mcp.json`:
   "mcpServers": {
     "loomwork": {
       "command": "npx",
-      "args": ["-y", "@loomwork/mcp"],
+      "args": ["-y", "@loomwork-cms/mcp"],
       "env": { "LOOMWORK_API_URL": "http://localhost:3800", "LOOMWORK_READ_TOKEN": "cms_read_..." }
     }
   }
@@ -52,7 +52,7 @@ In `.cursor/mcp.json`:
 
 ### Other MCP clients
 
-Clients that launch stdio servers: command `npx`, arguments `-y @loomwork/mcp`, and the environment variables above. Clients that speak Streamable HTTP: the URL `https://<your-api>/mcp` with the header `Authorization: Bearer <key>`. Keep keys in your client's secret settings, not in files you commit.
+Clients that launch stdio servers: command `npx`, arguments `-y @loomwork-cms/mcp`, and the environment variables above. Clients that speak Streamable HTTP: the URL `https://<your-api>/mcp` with the header `Authorization: Bearer <key>`. Keep keys in your client's secret settings, not in files you commit.
 
 ## What the agent can do
 
@@ -77,7 +77,7 @@ With a **write key** as well (use one for a development environment):
 | `form_submissions`, `form_report` | Submissions and reports (personal data) |
 | `export_content` | A Loomwork package, for backups or moving content between environments |
 
-Resources give the agent this guide (`loomwork://guide/{page}`), single schemas (`loomwork://schema/page-types/{slug}`, `loomwork://schema/collections/{key}`) and the API's OpenAPI document (`loomwork://openapi`). Prompts cover common jobs: `implement_page_type` (a component and route in your starter's conventions), `model_content` (a description into page types and collections), `migrate_content` (a plan for importing existing content) and `add_form` (a form definition, validated with `@loomwork/forms`).
+Resources give the agent this guide (`loomwork://guide/{page}`), single schemas (`loomwork://schema/page-types/{slug}`, `loomwork://schema/collections/{key}`) and the API's OpenAPI document (`loomwork://openapi`). Prompts cover common jobs: `implement_page_type` (a component and route in your starter's conventions), `model_content` (a description into page types and collections), `migrate_content` (a plan for importing existing content) and `add_form` (a form definition, validated with `@loomwork-cms/forms`).
 
 ## What it can't do
 

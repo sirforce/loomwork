@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 import { render } from '@testing-library/react';
-import type { FormDefinition } from '@loomwork/forms';
+import type { FormDefinition } from '@loomwork-cms/forms';
 import { FormWorkspaceContext } from '@/components/forms/form-workspace';
 import type { Form } from '@/lib/forms/types';
 

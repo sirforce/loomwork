@@ -1,6 +1,6 @@
 /** Spec 053: report numbers and the built-in templates. */
 import { describe, it, expect } from 'vitest';
-import { validateDefinition, type FormDefinition } from '@loomwork/forms';
+import { validateDefinition, type FormDefinition } from '@loomwork-cms/forms';
 import { buildReport } from '../../../src/modules/forms/report.js';
 import { FORM_TEMPLATES, templateByKey } from '../../../src/modules/forms/templates.js';
 import { parseSettings } from '../../../src/modules/forms/settings.js';

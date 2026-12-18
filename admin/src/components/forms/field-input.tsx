@@ -5,7 +5,7 @@
  * labelled controls with help and error text linked by aria-describedby.
  * Used by the builder's live preview and the pipeline test run.
  */
-import { ADDRESS_PARTS, type Field } from '@loomwork/forms';
+import { ADDRESS_PARTS, type Field } from '@loomwork-cms/forms';
 import { Star } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { controlClass } from './ui';

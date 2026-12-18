@@ -1,4 +1,4 @@
-import { createClient, type LoomworkClient, type CollectionItem } from '@loomwork/client';
+import { createClient, type LoomworkClient, type CollectionItem } from '@loomwork-cms/client';
 import { z } from 'zod';
 import { ACTOR, createApi, type Api, type AuditEvent } from './http.js';
 import { DEFAULT_MAX_RESULT_CHARS, ToolInputError } from './result.js';

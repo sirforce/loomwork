@@ -1,5 +1,5 @@
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
-import { LoomworkError } from '@loomwork/client';
+import { LoomworkError } from '@loomwork-cms/client';
 
 /** Default cap on a tool result, in characters of JSON (roughly 15k tokens). */
 export const DEFAULT_MAX_RESULT_CHARS = 60_000;

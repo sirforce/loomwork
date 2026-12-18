@@ -1,4 +1,4 @@
-import { LoomworkError } from '@loomwork/client';
+import { LoomworkError } from '@loomwork-cms/client';
 
 /** Every request the MCP server makes carries this actor, so the API can attribute (and audit) it. */
 export const ACTOR = 'mcp';
@@ -36,7 +36,7 @@ export interface CallOptions {
 }
 
 /**
- * A small HTTP layer for the admin and write routes the read-only `@loomwork/client` does not cover.
+ * A small HTTP layer for the admin and write routes the read-only `@loomwork-cms/client` does not cover.
  * Paths are relative to `/v2` unless they start with `//` (then relative to the API root, e.g. `//openapi.json`).
  */
 export function createApi(options: ApiOptions) {

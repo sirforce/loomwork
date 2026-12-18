@@ -3,7 +3,7 @@
 /** Dry-run panel: fill in a sample entry, choose review decisions, and see the path. No email or webhook is sent. */
 import { useState } from 'react';
 import { FlaskConical, Play, X } from 'lucide-react';
-import type { Answers, FormDefinition } from '@loomwork/forms';
+import type { Answers, FormDefinition } from '@loomwork-cms/forms';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { DryRunEntry, DryRunSample } from '@/lib/forms/pipeline';

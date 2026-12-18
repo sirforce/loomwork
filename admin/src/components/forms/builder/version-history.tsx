@@ -3,7 +3,7 @@
 /** Published versions with a field-level diff against the draft, and restore to draft. */
 import { useEffect, useMemo, useState } from 'react';
 import { History, RotateCcw } from 'lucide-react';
-import type { FormDefinition } from '@loomwork/forms';
+import type { FormDefinition } from '@loomwork-cms/forms';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';

@@ -9,7 +9,7 @@ import { ApiError } from '../../shared/errors/api-error.js';
 import { getStoredSite, mergeImportedSite, saveSite } from '../seo/site.service.js';
 import { siteSettingsSchema } from '../seo/seo.schemas.js';
 import type { SiteSettings } from '../seo/seo.types.js';
-import { validateDefinition, type FormDefinition } from '@loomwork/forms';
+import { validateDefinition, type FormDefinition } from '@loomwork-cms/forms';
 import { parseSettings } from '../forms/settings.js';
 import { stableJson } from '../forms/definition.js';
 import { remapFieldReferences } from './remap-references.js';

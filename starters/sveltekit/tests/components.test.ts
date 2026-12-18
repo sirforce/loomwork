@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { render as svelteRender } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
-import type { FormDefinition } from '@loomwork/forms';
+import type { FormDefinition } from '@loomwork-cms/forms';
 import BuiltinPage from '../src/lib/components/BuiltinPage.svelte';
 import ContentView from '../src/lib/components/ContentView.svelte';
 import LoomworkForm from '../src/lib/components/LoomworkForm.svelte';

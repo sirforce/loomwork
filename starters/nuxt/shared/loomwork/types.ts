@@ -2,7 +2,7 @@
  * Types shared by the schema-driven renderer. Framework-neutral: this folder is
  * identical in every JavaScript starter, so fixes can be copied across.
  */
-import type { Author, CollectionItem, Page, Post, SeoBlock, SiteSettings, Term } from '@loomwork/client';
+import type { Author, CollectionItem, Page, Post, SeoBlock, SiteSettings, Term } from '@loomwork-cms/client';
 import type { Banner } from './banners';
 import type { ShareNetwork, SocialLink } from './social';
 import type { PostNav } from './post-nav';

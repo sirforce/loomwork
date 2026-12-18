@@ -69,7 +69,7 @@ Or with the TypeScript client, which has no dependencies and runs in Node, brows
 edge runtimes:
 
 ```ts
-import { createClient } from '@loomwork/client';
+import { createClient } from '@loomwork-cms/client';
 
 const cms = createClient({
   baseUrl: 'http://localhost:3800',
@@ -82,7 +82,7 @@ for (const post of data) console.log(post.slug, post.title);
 const missing = await cms.posts.getOrNull('does-not-exist'); // null, not an exception
 ```
 
-[[OWNER: confirm how readers get `@loomwork/client` at launch: npm publish, or a workspace
+[[OWNER: confirm how readers get `@loomwork-cms/client` at launch: npm publish, or a workspace
 path. Adjust this step accordingly.]]
 
 ## 5. Move it to Staging

@@ -17,7 +17,7 @@
   }
 }
 ---
-The pages you're reading come from Loomwork. The home page, features, pricing, demos, the framework quick starts and this blog live in a tenant called **Loomwork**, next to the demo tenants on the same installation. The website is an Astro server that reads them with `@loomwork/client`, the same client the starters use.
+The pages you're reading come from Loomwork. The home page, features, pricing, demos, the framework quick starts and this blog live in a tenant called **Loomwork**, next to the demo tenants on the same installation. The website is an Astro server that reads them with `@loomwork-cms/client`, the same client the starters use.
 
 ## How it fits together
 

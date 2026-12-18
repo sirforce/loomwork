@@ -1,7 +1,7 @@
 /**
  * CMS forms on the site (spec 053), framework-neutral:
  *  - the renderer's state machine (steps, jumps, conditional fields, validation, progress, the payload),
- *    built on the shared engine @loomwork/forms, so the site behaves exactly like the API's validation;
+ *    built on the shared engine @loomwork-cms/forms, so the site behaves exactly like the API's validation;
  *  - the server side of the site's own submit route, which forwards to the CMS with the server-held key
  *    and maps API errors to field errors and friendly messages;
  *  - a built-in contact form for environments with no published `contact` form (spec 052 legacy body).
@@ -22,7 +22,7 @@ import {
   type FormDefinition,
   type Hidden,
   type Step,
-} from '@loomwork/forms';
+} from '@loomwork-cms/forms';
 
 export type { Answers, Ending, Field, FormDefinition, Hidden, Step };
 import type { NativeForm } from './form-native';

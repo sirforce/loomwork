@@ -6,7 +6,7 @@
  * article:published_time and twitter:image:alt); otherwise we fall back to the client's
  * `headTags` helper, which builds the same tags from the structured fields.
  */
-import { headTags, safeJsonLd, type HeadTag, type SeoBlock, type SiteSettings } from '@loomwork/client';
+import { headTags, safeJsonLd, type HeadTag, type SeoBlock, type SiteSettings } from '@loomwork-cms/client';
 
 export type MetaTag = { name?: string; property?: string; content: string };
 export type LinkTag = { rel: string; href: string; hreflang?: string };

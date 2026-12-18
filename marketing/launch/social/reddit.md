@@ -116,7 +116,7 @@ It's dependency-free and you can pass Next.js fetch options through:
 
 ```ts
 // lib/cms.ts
-import { createClient } from '@loomwork/client';
+import { createClient } from '@loomwork-cms/client';
 
 export const cms = createClient({
   baseUrl: process.env.LOOMWORK_API_URL!,

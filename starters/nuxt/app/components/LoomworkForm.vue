@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Renders a CMS form with the shared engine (@loomwork/forms via shared/loomwork/forms.ts): one page or
+ * Renders a CMS form with the shared engine (@loomwork-cms/forms via shared/loomwork/forms.ts): one page or
  * step by step with progress, Back and Next (Enter continues), conditional fields, calculations, Turnstile
  * on the last step and the ending from the API. Posts to this site's /api/forms/<key>/submit, never to the CMS.
  * The form also posts there before the script runs (or without JavaScript): the route redirects back to this page

@@ -2,7 +2,7 @@
  * CSV export of submissions (spec 053). Every cell is quoted when needed, and cells that a spreadsheet would run
  * as a formula (starting with = + - @ tab or CR) get a leading single quote.
  */
-import { displayValue, isDisplay, type FormDefinition } from '@loomwork/forms';
+import { displayValue, isDisplay, type FormDefinition } from '@loomwork-cms/forms';
 
 export interface CsvRow {
   id: string;

@@ -36,8 +36,8 @@
       },
       {
         "title": "Make it yours",
-        "text": "<p>Change the styles, add page types and collections in the CMS, and generate types for them with <code>npx @loomwork/cli codegen</code>. The starter's <code>AGENTS.md</code> tells your coding agent how the project is laid out.</p>",
-        "command": "npx @loomwork/cli codegen",
+        "text": "<p>Change the styles, add page types and collections in the CMS, and generate types for them with <code>npx @loomwork-cms/cli codegen</code>. The starter's <code>AGENTS.md</code> tells your coding agent how the project is laid out.</p>",
+        "command": "npx @loomwork-cms/cli codegen",
         "command_language": "bash"
       }
     ],

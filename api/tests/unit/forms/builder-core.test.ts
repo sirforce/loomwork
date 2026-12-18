@@ -1,6 +1,6 @@
 /** Spec 053: pure building blocks of the forms back end. */
 import { describe, it, expect } from 'vitest';
-import type { FormDefinition } from '@loomwork/forms';
+import type { FormDefinition } from '@loomwork-cms/forms';
 import { signStartedToken, verifyStartedToken, newResumeToken, hashResumeToken, formsTokenSecret } from '../../../src/modules/forms/tokens.js';
 import {
   parseSettings,

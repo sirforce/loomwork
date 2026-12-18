@@ -73,7 +73,7 @@ ever see the published version. Publishing an unchanged draft makes no new versi
 (the site shows the closed message); publish again to reopen. Under **Settings** you can also close a form
 automatically: `max_responses`, `open_at`, `close_at` and `one_per_email`.
 
-A minimal definition, as the API and `@loomwork/forms` accept it:
+A minimal definition, as the API and `@loomwork-cms/forms` accept it:
 
 ```json
 {
@@ -154,7 +154,7 @@ hidden values and `page_url`. Cells a spreadsheet would run as a formula are pre
 
 ## Render a form on your site
 
-Every starter renders published forms with the shared engine, [`@loomwork/forms`](https://github.com/sirforce/loomwork/tree/main/packages/forms)
+Every starter renders published forms with the shared engine, [`@loomwork-cms/forms`](https://github.com/sirforce/loomwork/tree/main/packages/forms)
 (MIT, no dependencies): the definition types, validation, conditions, steps, calculations, scoring, endings and merge
 tags. The engine is the same code the API validates with, so the browser and the server always agree. Each starter
 has its own markup on top, a server route that forwards submissions with the server-held key, and a fallback that
@@ -230,7 +230,7 @@ var form = await loomwork.Forms.GetOrNullAsync("contact");
 var receipt = await loomwork.Forms.SubmitAsync("contact", submission, new FormVisitor(visitorIp, userAgent));
 ```
 
-`forms.submit()` returns the `ending` to show. Validate in the browser with `@loomwork/forms` for instant feedback,
+`forms.submit()` returns the `ending` to show. Validate in the browser with `@loomwork-cms/forms` for instant feedback,
 but treat the API's `422` as the final word.
 
 ## Spam protection and limits

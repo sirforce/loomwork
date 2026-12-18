@@ -11,26 +11,26 @@ import {
 } from '../src/transform.js';
 import { buildEnv, parseEnv } from '../src/env.js';
 
-const versions = { '@loomwork/client': '0.1.0', '@loomwork/forms': '0.2.3', 'Loomwork.Client': '0.1.0' };
+const versions = { '@loomwork-cms/client': '0.1.0', '@loomwork-cms/forms': '0.2.3', 'Loomwork.Client': '0.1.0' };
 
 describe('dependency rewriting', () => {
   it('replaces workspace ranges with the published version, keeping other ranges', () => {
-    expect(rewriteWorkspaceDeps({ '@loomwork/client': 'workspace:*', '@loomwork/forms': 'workspace:^', next: '^16.5.2' }, versions)).toEqual({
-      '@loomwork/client': '^0.1.0',
-      '@loomwork/forms': '^0.2.3',
+    expect(rewriteWorkspaceDeps({ '@loomwork-cms/client': 'workspace:*', '@loomwork-cms/forms': 'workspace:^', next: '^16.5.2' }, versions)).toEqual({
+      '@loomwork-cms/client': '^0.1.0',
+      '@loomwork-cms/forms': '^0.2.3',
       next: '^16.5.2',
     });
   });
 
   it('fails loudly for a workspace package with no known version', () => {
-    expect(() => rewriteWorkspaceDeps({ '@loomwork/unknown': 'workspace:*' }, versions)).toThrow(/@loomwork\/unknown/);
+    expect(() => rewriteWorkspaceDeps({ '@loomwork-cms/unknown': 'workspace:*' }, versions)).toThrow(/@loomwork-cms\/unknown/);
   });
 
   it('turns a starter\'s patched versions into overrides the new project\'s package manager applies', () => {
     // Inside the repository the root pins these; a project made from a starter has no such root
     const pkg = JSON.parse(
       transformPackageJson(
-        JSON.stringify({ name: '@loomwork/starter-nuxt', dependencies: { nuxt: '^4.0.0' }, loomwork: { overrides: { 'tar@<8.0.2': '^8.0.2', 'minimatch@>=7.0.0 <11.0.1': '^11.0.1' } } }),
+        JSON.stringify({ name: '@loomwork-cms/starter-nuxt', dependencies: { nuxt: '^4.0.0' }, loomwork: { overrides: { 'tar@<8.0.2': '^8.0.2', 'minimatch@>=7.0.0 <11.0.1': '^11.0.1' } } }),
         { name: 'my-site', versions }
       )
     );
@@ -48,11 +48,11 @@ describe('dependency rewriting', () => {
     const pkg = JSON.parse(
       transformPackageJson(
         JSON.stringify({
-          name: '@loomwork/starter-sveltekit',
+          name: '@loomwork-cms/starter-sveltekit',
           version: '0.1.0',
           private: true,
           scripts: {
-            'build:client': 'pnpm --filter @loomwork/client build',
+            'build:client': 'pnpm --filter @loomwork-cms/client build',
             predev: 'pnpm run build:client',
             dev: 'vite dev --port 4201',
             prebuild: 'pnpm run build:client',
@@ -61,21 +61,21 @@ describe('dependency rewriting', () => {
             test: 'vitest run',
             screenshots: 'node scripts/screenshots.mjs',
           },
-          dependencies: { '@loomwork/client': 'workspace:*' },
-          devDependencies: { '@loomwork/forms': 'workspace:*', vite: '^8.4.4' },
+          dependencies: { '@loomwork-cms/client': 'workspace:*' },
+          devDependencies: { '@loomwork-cms/forms': 'workspace:*', vite: '^8.4.4' },
         }),
         { name: 'my-site', versions }
       )
     );
     expect(pkg.name).toBe('my-site');
     expect(pkg.private).toBe(true);
-    expect(pkg.dependencies).toEqual({ '@loomwork/client': '^0.1.0' });
-    expect(pkg.devDependencies).toEqual({ '@loomwork/forms': '^0.2.3', vite: '^8.4.4' });
+    expect(pkg.dependencies).toEqual({ '@loomwork-cms/client': '^0.1.0' });
+    expect(pkg.devDependencies).toEqual({ '@loomwork-cms/forms': '^0.2.3', vite: '^8.4.4' });
     expect(pkg.scripts).toEqual({ dev: 'vite dev --port 4201', build: 'vite build', test: 'vitest run' });
   });
 
   it('drops pre-scripts that build the workspace client directly', () => {
-    expect(stripRepoScripts({ predev: 'pnpm --filter @loomwork/client build', dev: 'next dev' })).toEqual({ dev: 'next dev' });
+    expect(stripRepoScripts({ predev: 'pnpm --filter @loomwork-cms/client build', dev: 'next dev' })).toEqual({ dev: 'next dev' });
   });
 
   it('turns the .NET ProjectReference into a NuGet PackageReference', () => {
@@ -159,7 +159,7 @@ describe('stripRepoScripts with chained commands', () => {
   it('drops the repo-only step from an && chain and keeps the rest', async () => {
     const { stripRepoScripts } = await import('../src/transform');
     const out = stripRepoScripts({
-      'build:client': 'pnpm --filter @loomwork/client --filter @loomwork/forms build',
+      'build:client': 'pnpm --filter @loomwork-cms/client --filter @loomwork-cms/forms build',
       predev: 'pnpm run build:client && node scripts/fonts.mjs',
       dev: 'nuxt dev --port 4200',
       prebuild: 'pnpm run build:client && node scripts/fonts.mjs static/fonts',

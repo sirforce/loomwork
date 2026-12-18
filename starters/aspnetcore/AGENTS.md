@@ -106,7 +106,7 @@ stay plain. `wwwroot/js/lightbox.js` does the rest (README, "Lightbox").
 ## Forms, analytics and demo notices
 
 - Forms: published forms come from `GET /v2/forms/:key/` (`client.Forms.GetAsync(key)`) and are rendered
-  following the `@loomwork/forms` definition; submissions go through the site's own server endpoint
+  following the `@loomwork-cms/forms` definition; submissions go through the site's own server endpoint
   (`client.Forms.SubmitAsync`), so keys and the Turnstile secret stay on the server. See the contact page
   and the README's forms section.
 - Analytics: providers (GA4, Google Tag Manager, PostHog and others) are switched on by env vars and off
@@ -152,7 +152,7 @@ the `ProjectReference` to `Loomwork.Client` in `Loomwork.Starter.csproj` with a 
 
 ## Loomwork MCP server
 
-Connect `@loomwork/mcp` (`npx -y @loomwork/mcp`, env `LOOMWORK_API_URL`, `LOOMWORK_READ_TOKEN`, optional
+Connect `@loomwork-cms/mcp` (`npx -y @loomwork-cms/mcp`, env `LOOMWORK_API_URL`, `LOOMWORK_READ_TOKEN`, optional
 `LOOMWORK_WRITE_TOKEN` for a development environment) to read the content model (`describe_content_model`),
 content and forms, and to create page types and drafts. The `implement_page_type` prompt follows the steps
 above. Setup: the README's "AI-assisted development" section.
