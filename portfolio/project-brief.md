@@ -1,7 +1,7 @@
 # Loomwork: project brief
 
-Measured 17 December 2026 on branch `feat/launch-live-demos`, the day Loomwork went live. This is a
-significant refresh of the earlier 17 December brief; section 11 lists what changed.
+Measured 18 December 2026 on `main`, the day after Loomwork went live. This refreshes the 17 December brief
+after two security reviews and a day of hardening; section 11 lists what changed.
 
 ## 1. Summary
 
@@ -53,8 +53,6 @@ an audit trail.
 - A media library on Azure Blob or any S3-compatible storage (Cloudflare R2 in production). Media carries
   credit, licence and caption metadata, read from uploaded files where present, which feeds schema.org
   ImageObject/VideoObject and image and video sitemaps (spec 063)
-- **Known issue:** creating a new post from the Admin UI currently fails, and drafts can't be opened in the
-  post editor. A fix is in progress (see section 12).
 
 **Forms (spec 053)**
 - A drag-and-drop form builder: 21 input types, steps, conditional logic, calculated fields and endings that
@@ -112,31 +110,46 @@ an audit trail.
 - An audit log of every change and security event in both the Admin UI and the API, one timeline per tenant.
   It records field names, never values. Retention is per tenant, forever by default (spec 056)
 - A read-only demo visitor account that sees masked data and can't open restricted pages by URL
+- Sign-up is by invitation unless the operator opens it; switching tenant keeps you in the same kind of
+  environment (Production stays Production)
+
+**Security built in**
+- Every tenant and environment is isolated in the API, including version history and scheduling
+- Rate limits are shared between API replicas (Redis), per caller, per visitor and per key; only the site
+  servers may tell the API a visitor's address
+- CMS HTML is sanitised wherever it is rendered or syndicated (sites and feeds); uploads are checked against
+  their real content, and anything that is not an image, video or audio file is served as a download
+- Outgoing requests (webhooks, media from a URL) can't reach private networks; webhooks can be limited to named
+  hosts
+- The audit log names a person only when the Admin UI has signed the request; the API and Admin UI refuse to
+  start in production with default secrets
+- Security headers and a Content-Security-Policy on the Admin UI and every starter
 
 **Back up and move content**
 - One package format for full backups, selective exports and single items, importable anywhere (merge, skip or
   replace, with a dry run); nightly backups to a private bucket; a sample-content gallery with a dry run
 
-**API only, not usable yet**
-- Version history, scheduling, approval workflows, preview links and bulk operations exist in the API, but have
-  no Admin UI yet (spec 051).
+**Not usable yet**
+- Version history and scheduling exist in the API but have no Admin UI yet. Approval workflows, preview links
+  and bulk operations are written but switched off until spec 051 gives them identities.
 
 ## 4. Numbers
 
 | | |
 |---|---|
-| Code | About 279,000 lines in 1,787 files: TypeScript 213,011, CSS 21,473, JavaScript 18,610, C# 14,817, Astro 3,846, Vue 2,221, Svelte 2,175, SQL 1,709, Shell 561, Razor 504 |
-| Of which tests | 73,035 lines |
-| Tests run | **5,180 passed, 0 failed**, 17 Dec 2026, across 13 suites: API 1,159, Admin UI 879, Nuxt 613, SvelteKit 610, ASP.NET Core 473, Next.js 396, Astro 332, website 273, samples 231, MCP 76, scripts 60, forms 49, client 29 |
-| End-to-end | 9,720 browser checks per showcase run (Playwright, all eight sites and the Admin UI); the last two runs had no failures |
-| Live Lighthouse | Accessibility, best practices and SEO 100 on all eight sites; desktop performance 99-100; mobile performance 87-100 |
-| Commits | 441, first commit 30 Jan 2026 |
-| Specifications | 50 implemented, 5 open |
+| Code | About 298,000 lines in 1,954 files: TypeScript 229,521, CSS 21,941, JavaScript 19,607, C# 15,371, Astro 4,187, Vue 2,353, Svelte 2,329, SQL 1,709, Shell 627, Razor 504 |
+| Of which tests | 81,119 lines |
+| Tests run | **6,019 passed, 0 failed**, 18 Dec 2026, across 13 suites: API 1,412, Admin UI 1,275, Nuxt 629, SvelteKit 626, ASP.NET Core 517, Next.js 414, Astro 332, website 331, samples 256, MCP 77, scripts 65, forms 56, client 29. Another **203** tests run against a real PostgreSQL database and Redis |
+| End-to-end | 9,720 browser checks per showcase run (Playwright, all eight sites and the Admin UI); last run 17 Dec, no failures |
+| Dependency audit | **0 critical and 0 high** advisories in production dependencies on 18 Dec (10 critical and 137 high on the morning of the 17th); a licence audit admits only permissive licences |
+| Live Lighthouse | Measured 17 Dec, not repeated since: accessibility, best practices and SEO 100 on all eight sites; desktop performance 99-100; mobile performance 87-100 |
+| Commits | 609, first commit 30 Jan 2026 |
+| Specifications | 50 implemented, 4 open |
 | Releases | None tagged (0.1.0) |
-| Documentation | 261 files, 45,816 lines (specs, developer guide, READMEs, runbooks, launch kit) |
+| Documentation | 275 files, 47,492 lines (specs, developer guide, READMEs, runbooks, launch kit) |
 
 Lines are physical lines in git-tracked files by extension, with dependency and build folders left out; the
-test counts are from actual runs on 17 December 2026, not a count of test functions.
+test counts are from actual runs on 18 December 2026, not a count of test functions.
 
 Live Lighthouse per site (17 Dec 2026, mobile / desktop performance; the other three categories are 100):
 www 87/100, coffee 99/100, travel 99/100, restaurant 92/99, saas 93/100, agency 100/100, dj 96/100, launch 94/100.
@@ -212,6 +225,29 @@ Basis: `portfolio/process-learnings.md`, written while the showcase was reviewed
   the commercial license stay possible. Contributors sign a CLA. The public repository is published as clean
   commits from the private development repository.
 
+- **A second and third pair of eyes, the day after launch.** Two independent reviews by separate AI agents
+  went over the live product as an outside security researcher, a senior engineer weighing adoption, and an
+  agency manager would. They found real problems: an old registration route left open on the API, version
+  history and scheduling that ignored the tenant, an Admin proxy that could be steered past its role check, and
+  out-of-date dependencies with known advisories. Every finding from both reviews was fixed, tested and deployed
+  within a day, and the dependency audit went from 10 critical and 137 high advisories to none.
+- **What that day taught:**
+  - *Check behind the real proxies.* Twice a change passed every test and still misbehaved on the hosting
+    platform, where requests arrive through two proxies: a framework upgrade silently stopped trusting the
+    proxy hop count, and two starters took the platform's gateway for the visitor. Both were found by looking
+    at what production actually recorded, and are now part of the release checks.
+  - *Compare old and new side by side.* For the framework upgrade under the API, the old and new images ran
+    against the same database copy and 57 requests were compared. That caught two regressions the 1,400 tests
+    had not: deletes from the Admin UI would all have failed, and one masking rule was skipped.
+  - *Build the image, then start it.* A dependency that exists on a developer's machine can be missing from the
+    container. Every image is now built and started before a deploy.
+  - *A security fix can break the product.* A new cross-origin guard refused the Admin UI's own saves behind
+    the proxy, and a tightened image policy hid the media library. Each was reported by using the live product
+    and fixed within the hour.
+  - *Ask where settings went, not only whether they were saved.* A report that one environment showed
+    another's payment keys turned out to be the tenant switcher landing in Development. The audit log showed
+    exactly which saves went where.
+
 ## 8. Changelog
 
 No tagged releases yet; everything is under **Unreleased** in `CHANGELOG.md`. Since the last brief:
@@ -239,14 +275,16 @@ environment isolation and backup.
 
 From `specs/038`, `051`, `052`, `054` and `055`, checked against the code:
 
-1. **Fix the Admin post editor** (new posts, drafts, reused slugs) and smaller Admin issues the video recording
-   found; in progress
-2. **Identities for workflow, scheduling, preview links and bulk operations** (spec 051), then their Admin UI
+1. **Identities for workflow, scheduling, preview links and bulk operations** (spec 051), then their Admin UI
    screens and version history in the UI
-3. **Schema editing in the Admin UI** (today schemas come from the API and sample packages)
-4. **Finish the launch** (spec 052): payment test keys on the demo stores, publishing the npm and NuGet packages
-5. **The rest of 054 and 055:** more agent tooling and the conversion site
-6. A breached-password check (documented as planned)
+2. **Schema editing in the Admin UI** (today schemas come from the API and sample packages)
+3. **Finish the launch** (spec 052): payment test mode on the remaining demo stores, publishing the npm and
+   NuGet packages
+4. **The rest of 054 and 055:** more agent tooling and the conversion site
+5. **Security follow-ups:** a scheduled job for expiring API keys, two-factor sign-in, and a breached-password
+   check (documented as planned)
+
+The Admin post editor fixes listed here in the last brief have shipped (see section 11).
 
 ## 10. Media
 
@@ -325,35 +363,54 @@ best current view of the demos.
   "Made by Brent Ferree" and links to https://brentferree.com/loomwork, so that page should link back to
   https://www.loomwork.link, the demos and the repository.
 
-### Update, 17 December (evening)
+### Update, 18 December
 
-- **Security review and fixes.** An independent review of the whole stack (run by a separate AI agent, briefed
-  as an outside researcher, a senior engineer weighing adoption, and an agency manager) checked the API, Admin,
-  forms pipeline, starters and live sites. Already fixed and deployed: pending invitation tokens no longer shown
-  to team members, the Admin's content proxy follows the role table, tenant checks on the key routes, a guard
-  that refuses an edit when another tab has switched environment, and patched `fast-jwt` and `fast-xml-parser`
-  (critical advisories). The forms pipeline held up: server-side validation, no cross-site scripting path from a
-  submission into the Admin, formula-safe spreadsheet export, and working spam controls. The remaining fixes are
-  being made now in a separate session; see section 12 before writing about them.
-- **Sample photos** that had come from another product's photo directory were replaced with CC0 or public-domain
-  photos (16 images across four demos), swapped in place on the live sites without re-importing their content.
-- **Shopping works end to end** on the Volta demo in payment-provider test mode (no real money).
-- **The Admin post editor bugs** listed in the last brief are fixed and deployed.
-- **Commits:** 514.
+- **Two security reviews, everything found is fixed and live.** See the new entries in section 7 for the story
+  and its lessons, and "Security built in" in section 3 for what the product now does. Headline: the dependency
+  audit shows 0 critical and 0 high advisories (from 10 and 137), and all code findings from both reviews are
+  closed. The API moved to Fastify 5, the Admin UI to Next.js 16.5 and better-auth 1.7, the Astro sites to
+  Astro 7, and the API and Admin UI to zod 4.
+- **Numbers:** code from about 279,000 to about 298,000 lines; tests run from 5,180 to 6,019, plus 203 against
+  a real database; commits from 441 to 609; documentation to 275 files.
+- **Shopping works on five demo stores** in payment-provider test mode: Volta One, Harbor Table, Wayfarer
+  Journal, Northlight Studio and the Loomwork site's own store. The others still stop at a notice.
+- **Sample photos** that had come from another product's photo directory were replaced with CC0 or
+  public-domain photos (16 images across four demos), swapped in place on the live sites.
+- **The Admin post editor bugs** from the first brief are fixed; post creation can be featured.
+- **Polish from using the live product:** shop tiles have proper inner spacing in the framed card styles; the
+  Admin UI keeps you in Production when you switch tenant; the sites call the API over the platform's private
+  network.
+- **Housekeeping:** the repository went from 123 branches and 60 worktrees to `main` plus one working branch;
+  GitHub Actions run only when started by hand.
+
+### Messages the numbers support
+
+Short, checkable claims for the project page or launch posts:
+
+- "Reviewed twice the day after launch; every finding fixed and deployed within a day."
+- "6,019 tests and 203 database tests pass; 9,720 browser checks per end-to-end run."
+- "No critical or high advisories in production dependencies" (dated 18 December 2026; it will drift).
+- "Seven demo sites on five frameworks, plus the website, all running on the product."
+- "About 298,000 lines, 609 commits, 50 specifications implemented."
 
 ## 12. Not for the public page
 
-- **Security findings not yet fixed must not be described publicly** (no route names, no attack steps, no list
-  of open issues) until the fixes are deployed. Writing that a review happened, what it praised, and what is
-  already fixed is fine. Brent's Loomwork session will say when the rest is live.
+- **Security:** every finding from the two reviews is fixed and deployed, so the story in section 7 can be told.
+  Keep it at that level: what kind of problem, that it was found and fixed, and what was learned. No request
+  recipes, header names or step-by-step detail, and nothing from the private notes in `internal/`. One fix has
+  not been watched on production yet (the signed audit actor needs someone to save something in the Admin UI).
 - **Workflow, scheduling, preview links and bulk operations** exist in the API only (spec 051); don't show them
   as working.
-- **Demo checkout** works on Volta only, in test mode; the other stores still stop at a notice. Don't claim
-  every demo store takes payments.
+- **Demo checkout** works on five stores, in test mode only (see section 11). Don't claim every demo store takes
+  payments, and never suggest real money can change hands.
 - **Demo visitor credentials** are shown on the website by design; don't copy them onto brentferree.com.
-- **Commit dates:** git shows only three distinct commit dates, so "days of work" can't be derived from history.
-- **Brent to decide or do:** whether to anonymise IPs in PostHog (cookieless tracking is now on in the project;
-  the sites are being switched to it); the older public repository `sirforce/cms` still names the product the API was first modelled on.
+- **Commit dates:** git shows only four distinct commit dates, so "days of work" can't be derived from history.
+- **Brent to decide or do:** whether to anonymise IPs in PostHog; GitHub private vulnerability reporting on the
+  public repository (SECURITY.md points to it and it is off); Google sign-in for the Admin UI. The older
+  repository `sirforce/cms` is now private and kept as an archive: don't link to it.
+- **Lighthouse scores are from 17 December.** They were not measured again after the security headers and
+  framework upgrades; say the date if they are quoted.
+- **Other products:** don't name the product the old photos came from, or any other CMS or form product.
 - **Marketing copy** in `marketing/` still has `[[LINK]]` and `[[OWNER: …]]` placeholders, including a founder
   quote Brent has to write.
 - All people and businesses in the demos and videos are fictional; photos are openly licensed (credits in

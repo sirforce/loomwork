@@ -1,41 +1,41 @@
 {
   "repository": "cms",
-  "branch": "feat/launch-live-demos",
-  "head": "f2e5f58",
+  "branch": "main",
+  "head": "fbac0ae",
   "uncommitted_changes": true,
-  "measured_on": "2026-12-17",
-  "commits": 441,
+  "measured_on": "2026-12-18",
+  "commits": 609,
   "first_commit": "2026-01-30",
-  "last_commit": "2026-12-17",
-  "active_days": 3,
+  "last_commit": "2026-12-18",
+  "active_days": 4,
   "code": {
     "TypeScript": {
-      "files": 1363,
-      "lines": 213011,
-      "test_files": 362,
-      "test_lines": 64144
+      "files": 1511,
+      "lines": 229521,
+      "test_files": 434,
+      "test_lines": 71575
     },
     "CSS": {
       "files": 26,
-      "lines": 21473,
+      "lines": 21941,
       "test_files": 0,
       "test_lines": 0
     },
     "JavaScript": {
-      "files": 108,
-      "lines": 18610,
-      "test_files": 14,
-      "test_lines": 2985
+      "files": 116,
+      "lines": 19607,
+      "test_files": 18,
+      "test_lines": 3370
     },
     "C#": {
-      "files": 83,
-      "lines": 14817,
-      "test_files": 23,
-      "test_lines": 5906
+      "files": 89,
+      "lines": 15371,
+      "test_files": 27,
+      "test_lines": 6174
     },
     "Astro": {
-      "files": 75,
-      "lines": 3846,
+      "files": 78,
+      "lines": 4187,
       "test_files": 0,
       "test_lines": 0
     },
@@ -47,7 +47,7 @@
     },
     "Shell": {
       "files": 12,
-      "lines": 561,
+      "lines": 627,
       "test_files": 0,
       "test_lines": 0
     },
@@ -59,37 +59,37 @@
     }
   },
   "code_total": {
-    "files": 1684,
-    "lines": 274039,
-    "of_which_tests": 73035
+    "files": 1849,
+    "lines": 292975,
+    "of_which_tests": 81119
   },
   "tests": {
     "TypeScript": {
-      "files": 337,
-      "cases": 3929,
+      "files": 409,
+      "cases": 4448,
       "ui_files": 1,
       "ui_cases": 10
     },
     "C#": {
-      "files": 21,
-      "cases": 262,
+      "files": 24,
+      "cases": 274,
       "ui_files": 0,
       "ui_cases": 0
     },
     "JavaScript": {
-      "files": 13,
-      "cases": 198,
+      "files": 17,
+      "cases": 223,
       "ui_files": 0,
       "ui_cases": 0
     }
   },
   "tests_total": {
-    "unit_cases": 4389,
+    "unit_cases": 4945,
     "ui_cases": 10
   },
   "docs": {
-    "files": 263,
-    "lines": 46059
+    "files": 275,
+    "lines": 47492
   },
   "changelog": {
     "file": "CHANGELOG.md",
@@ -102,12 +102,12 @@
   "version": "0.1.0",
   "code_not_counted_by_script": {
     "Vue": {
-      "files": 47,
-      "lines": 2221
+      "files": 48,
+      "lines": 2353
     },
     "Svelte": {
-      "files": 47,
-      "lines": 2175
+      "files": 48,
+      "lines": 2329
     },
     "Razor": {
       "files": 9,
@@ -115,25 +115,27 @@
     }
   },
   "test_run": {
-    "date": "2026-12-17",
-    "passed": 5180,
+    "date": "2026-12-18",
+    "passed": 6019,
     "failed": 0,
     "suites": {
-      "api": 1159,
-      "admin": 879,
-      "nuxt": 613,
-      "sveltekit": 610,
-      "aspnetcore": 473,
-      "nextjs": 396,
+      "api": 1412,
+      "admin": 1275,
+      "nuxt": 629,
+      "sveltekit": 626,
+      "aspnetcore": 517,
+      "nextjs": 414,
       "astro": 332,
-      "website": 273,
-      "samples": 231,
-      "mcp": 76,
-      "scripts": 60,
-      "forms": 49,
+      "website": 331,
+      "samples": 256,
+      "mcp": 77,
+      "scripts": 65,
+      "forms": 56,
       "client": 29
     },
-    "e2e_checks_per_run": 9720
+    "database_tests": 203,
+    "e2e_checks_per_run": 9720,
+    "e2e_last_run": "2026-12-17"
   },
   "lighthouse_live": {
     "date": "2026-12-17",
@@ -171,11 +173,13 @@
         94,
         100
       ]
-    }
+    },
+    "measured_on": "2026-12-17",
+    "note": "not measured again after 18 Dec changes"
   },
   "specs": {
     "implemented": 50,
-    "open": 5
+    "open": 4
   },
   "platforms": [
     "Web (self-hosted server: Node.js, PostgreSQL, Redis/Valkey)",
@@ -200,5 +204,31 @@
     },
     "portfolio_page": "https://brentferree.com/loomwork"
   },
-  "videos": "marketing/videos/ (8 videos, 16:9/1:1/9:16, posters, captions)"
+  "videos": "marketing/videos/ (8 videos, 16:9/1:1/9:16, posters, captions)",
+  "dependency_audit": {
+    "date": "2026-12-18",
+    "scope": "production dependencies (pnpm audit --prod)",
+    "critical": 0,
+    "high": 0,
+    "moderate": 13,
+    "low": 2,
+    "before": {
+      "date": "2026-12-17",
+      "critical": 10,
+      "high": 137
+    }
+  },
+  "security_reviews": {
+    "count": 2,
+    "date": "2026-12-18",
+    "findings_open": 0,
+    "note": "all code findings fixed and deployed; details are private"
+  },
+  "demo_checkout_test_mode": [
+    "launch",
+    "restaurant",
+    "travel",
+    "agency",
+    "www"
+  ]
 }
