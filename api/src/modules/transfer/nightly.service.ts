@@ -9,6 +9,7 @@ import { ApiError } from '../../shared/errors/api-error.js';
 import { recordAuditEvent } from '../../shared/audit/writer.js';
 import { getBackupBucket, type BackupBucket } from '../../shared/storage/backup-bucket.js';
 import { exportPackage } from './export.service.js';
+import { backupKeyInfo, backupKeyOf } from './backup-key.service.js';
 import { restoreWithSafety, type RestoreOptions } from './restore.service.js';
 import type { ImportReport, LoomworkPackage } from './package.types.js';
 
@@ -89,12 +90,15 @@ export async function runNightlyBackups(
   const cutoff = day(new Date(Date.parse(`${today}T00:00:00Z`) - (options.retentionDays ?? nightlyRetentionDays()) * DAY_MS));
   const result: NightlyRunResult = { exported: 0, failed: 0, deleted: 0 };
 
-  const orgs = await prisma.organization.findMany({ select: { id: true, name: true, slug: true, settings: true }, orderBy: { createdAt: 'asc' } });
+  const orgs = await prisma.organization.findMany({ select: { id: true, name: true, slug: true, settings: true, backupKey: true }, orderBy: { createdAt: 'asc' } });
   for (const org of orgs) {
     const prefix = backupPrefix(org);
     const key = nightlyKey(prefix, today);
     try {
-      const pkg = await exportPackage(org.id, { includeMedia: 'inline', complete: true });
+      // Spec 064 §8: with a backup password set, the night's backup holds personal data and secrets too,
+      // encrypted to its public key. Without one it holds neither.
+      const backupKey = backupKeyOf(org.backupKey);
+      const pkg = await exportPackage(org.id, { includeMedia: 'inline', complete: true, ...(backupKey && { level: 'everything' as const, backupKey }) });
       const raw = Buffer.from(JSON.stringify(pkg));
       const body = gzipSync(raw);
       await bucket.put(key, body);
@@ -107,7 +111,7 @@ export async function runNightlyBackups(
         resourceType: 'nightly_backup',
         resourceId: today,
         resourceName: key,
-        metadata: { size: body.length, uncompressed: raw.length },
+        metadata: { size: body.length, uncompressed: raw.length, encrypted: !!backupKey, ...(backupKey && { key_fingerprint: backupKey.fingerprint }) },
       });
     } catch (error) {
       result.failed++;
@@ -163,8 +167,10 @@ async function prefixFor(organizationId: string): Promise<string> {
 export async function listNightlyBackups(
   organizationId: string,
   bucket: BackupBucket | null = getBackupBucket()
-): Promise<{ configured: boolean; items: NightlyBackupItem[] }> {
-  if (!bucket) return { configured: false, items: [] };
+): Promise<{ configured: boolean; items: NightlyBackupItem[]; backup_key: ReturnType<typeof backupKeyInfo> }> {
+  const org = await prisma.organization.findUnique({ where: { id: organizationId }, select: { backupKey: true } });
+  const backup_key = backupKeyInfo(backupKeyOf(org?.backupKey));
+  if (!bucket) return { configured: false, items: [], backup_key };
   const prefix = await prefixFor(organizationId);
   const items: NightlyBackupItem[] = [];
   for (const object of await bucket.list(prefix)) {
@@ -172,7 +178,7 @@ export async function listNightlyBackups(
     if (date) items.push({ key: object.key, date, size: object.size });
   }
   items.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
-  return { configured: true, items };
+  return { configured: true, items, backup_key };
 }
 
 /** Restore a nightly backup. Defaults to replace mode, like a stored backup. */
@@ -188,7 +194,7 @@ export async function restoreNightlyBackup(
   const body = await bucket.get(key);
   if (!body) throw ApiError.notFound('Nightly backup', date);
   const pkg = JSON.parse(gunzipSync(body).toString('utf8')) as LoomworkPackage;
-  return restoreWithSafety(organizationId, pkg, { ...options, mode: options.mode ?? 'replace' }, `the nightly backup of ${date}`);
+  return restoreWithSafety(organizationId, pkg, { ...options, mode: options.mode ?? (options.items ? undefined : 'replace') }, `the nightly backup of ${date}`);
 }
 
 /** The package of a nightly backup, for checking it (spec 064). */

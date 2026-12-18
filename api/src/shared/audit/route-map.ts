@@ -134,6 +134,7 @@ export const AUDIT_ROUTES: Record<string, AuditRouteSpec> = {
   'POST /v2/admin/export/': r('data.exported', 'package'),
   'POST /v2/admin/import/': r('data.imported', 'package'),
   'POST /v2/admin/verify/': r('data.package.verified', 'package'),
+  'POST /v2/admin/contents/': r('data.package.browsed', 'package'),
   'POST /v2/admin/backups/': r('data.backup.created', 'backup'),
   'GET /v2/admin/backups/:id/': r('data.backup.downloaded', 'backup', 'id'),
   'POST /v2/admin/backups/:id/restore/': r('data.backup.restored', 'backup', 'id'),
@@ -149,6 +150,8 @@ export const AUDIT_ROUTES: Record<string, AuditRouteSpec> = {
   'DELETE /v2/internal/organizations/:externalId/tokens/:hash': r('provisioning.token.removed', 'environment', 'externalId', { sensitivePath: true }),
   'PUT /v2/internal/organizations/:externalId/site-defaults': r('provisioning.site_defaults.applied', 'environment', 'externalId'),
   'PUT /v2/internal/organizations/:externalId/audit-retention': r('settings.audit_retention.updated', 'environment', 'externalId'),
+  'PUT /v2/internal/organizations/:externalId/backup-key': r('settings.backup_key.set', 'environment', 'externalId'),
+  'DELETE /v2/internal/organizations/:externalId/backup-key': r('settings.backup_key.removed', 'environment', 'externalId'),
   'PUT /v2/internal/organizations/:externalId/retention': r('settings.retention.updated', 'environment', 'externalId'),
   'PUT /v2/internal/organizations/:externalId/forms-settings': r('settings.forms.updated', 'environment', 'externalId'),
 };

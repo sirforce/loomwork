@@ -17,7 +17,7 @@ import {
 import { sealPackage } from './manifest.js';
 import { exportCompleteSections } from './complete.js';
 import { exportPersonal, exportSecrets } from './sensitive.js';
-import { encryptSections, type PackageEncryption } from './package-crypto.js';
+import { encryptSections, encryptSectionsToKey, type BackupKey, type PackageEncryption } from './package-crypto.js';
 import type { BackupLevel } from './package.types.js';
 
 export interface ExportOptions {
@@ -41,6 +41,11 @@ export interface ExportOptions {
   hint?: string | null | undefined;
   /** Tests only: a cheaper key derivation */
   cost?: { n?: number } | undefined;
+  /**
+   * Spec 064 §8: encrypt to this backup key instead of a typed password (nightly backups, where nobody is there
+   * to type one). Only the password the key was derived from opens the result.
+   */
+  backupKey?: BackupKey | undefined;
 }
 
 const toStatus = (s: string) => s.toLowerCase() as Status;
@@ -322,10 +327,13 @@ export async function exportPackage(organizationId: string, options: ExportOptio
   let encryption: PackageEncryption | undefined;
   if (level !== 'content') {
     if (!full || !options.complete) throw ApiError.validationError({ level: ['Personal data and secrets are only part of a complete backup of the whole environment'] });
-    if (!options.password) throw ApiError.validationError({ password: ['A backup with personal data or secrets needs a password: they are never written unencrypted'] });
+    if (!options.password && !options.backupKey) throw ApiError.validationError({ password: ['A backup with personal data or secrets needs a password: they are never written unencrypted'] });
     const sections: Record<string, unknown> = { personal: await exportPersonal(organizationId) };
     if (level === 'everything') sections.secrets = await exportSecrets(organizationId);
-    const sealed = encryptSections(options.password, options.hint, sections, { slug: org.slug, created_at: pkg.exported_at }, options.cost);
+    const binding = { slug: org.slug, created_at: pkg.exported_at };
+    const sealed = options.backupKey
+      ? encryptSectionsToKey(options.backupKey, sections, binding)
+      : encryptSections(options.password!, options.hint, sections, binding, options.cost);
     pkg.encrypted = sealed.encrypted;
     encryption = sealed.encryption;
   } else if (options.password) {

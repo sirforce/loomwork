@@ -9,7 +9,10 @@ describe('NightlyBackups (spec 058 §5)', () => {
   const fetchMock = vi.fn();
   beforeEach(() => {
     fetchMock.mockReset();
-    vi.stubGlobal('fetch', fetchMock);
+    // The backup password setting (spec 064 §8) asks for itself; these tests are about the list, so it stays hidden
+    vi.stubGlobal('fetch', (url: unknown, init?: unknown) =>
+      String(url).endsWith('/backup-password') ? Promise.resolve(new Response('{}', { status: 403 })) : fetchMock(url, init)
+    );
   });
   afterEach(() => {
     cleanup();
@@ -40,7 +43,7 @@ describe('NightlyBackups (spec 058 §5)', () => {
     expect(await screen.findByText('2026-12-16')).toBeTruthy();
     expect(fetchMock.mock.calls[0]![0]).toBe('/api/tenants/t-1/environments/e-1/backups/nightly');
 
-    fireEvent.click(screen.getByRole('button', { name: /Restore/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Restore' }));
     expect(await screen.findByText(/Restore the nightly backup of 2026-12-16/)).toBeTruthy();
     const [url, init] = fetchMock.mock.calls[1]!;
     expect(url).toBe('/api/tenants/t-1/environments/e-1/backups/nightly/2026-12-16/restore');

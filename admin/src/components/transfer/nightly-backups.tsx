@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CalendarClock, Loader2, RotateCcw, ShieldCheck } from 'lucide-react';
+import { CalendarClock, Loader2, RotateCcw, ShieldCheck, ListChecks } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -15,10 +15,13 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { ImportReportView } from '@/components/transfer/import-report';
-import { listNightlyBackups, restoreNightlyBackup, verifyNightlyBackup, type NightlyBackup, type NightlyList } from '@/lib/nightly-backups-client';
+import { listNightlyBackups, nightlyContents, restoreNightlyBackup, verifyNightlyBackup, type NightlyBackup, type NightlyList } from '@/lib/nightly-backups-client';
 import type { ImportReport } from '@/lib/transfer-client';
 import { VerificationLine } from '@/components/transfer/verification';
 import { RestoreConfirmation, deletedTotal } from '@/components/transfer/restore-confirmation';
+import { RestorePicker } from '@/components/transfer/restore-picker';
+import { BackupPasswordSetting } from '@/components/transfer/backup-password-setting';
+import { RestorePasswordField } from '@/components/transfer/backup-password';
 import type { VerifyReport } from '@/lib/transfer-client';
 
 function formatBytes(n: number) {
@@ -53,6 +56,10 @@ export function NightlyBackups({
   const [preview, setPreview] = useState<ImportReport | null>(null);
   const [restored, setRestored] = useState<string | null>(null);
   const [confirmed, setConfirmed] = useState(false);
+  const [pickFrom, setPickFrom] = useState<NightlyBackup | null>(null);
+  // The password of an encrypted nightly backup, typed to restore its orders, submissions and secrets
+  const [password, setPassword] = useState('');
+  const [withPassword, setWithPassword] = useState(false);
   const [done, setDone] = useState<ImportReport | null>(null);
   const [verified, setVerified] = useState<Record<string, VerifyReport>>({});
 
@@ -97,6 +104,8 @@ export function NightlyBackups({
   async function previewRestore(b: NightlyBackup) {
     setConfirmed(false);
     setDone(null);
+    setPassword('');
+    setWithPassword(false);
     setBusy(`preview-${b.date}`);
     setError(null);
     setRestored(null);
@@ -116,7 +125,9 @@ export function NightlyBackups({
     setBusy('restore');
     setError(null);
     try {
-      setDone(await restoreNightlyBackup(tenantId, environmentId, target.date, {}));
+      // The password is sent only when the preview was made with it, so what was previewed is what happens
+      setDone(await restoreNightlyBackup(tenantId, environmentId, target.date, withPassword && password ? { password } : {}));
+      setPassword('');
       setRestored(target.date);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Restore failed');
@@ -145,6 +156,7 @@ export function NightlyBackups({
             {done && <ImportReportView report={done} />}
           </div>
         )}
+        <BackupPasswordSetting tenantId={tenantId} tenantName={tenantName} />
         {list === null ? (
           <p className="text-sm text-muted-foreground">Loading…</p>
         ) : !list.configured ? (
@@ -165,6 +177,10 @@ export function NightlyBackups({
                     {busy === `verify-${b.date}` ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <ShieldCheck className="mr-1 h-4 w-4" />}
                     Verify
                   </Button>
+                  <Button variant="outline" size="sm" disabled={busy !== null} onClick={() => setPickFrom(b)}>
+                    <ListChecks className="mr-1 h-4 w-4" />
+                    Restore items…
+                  </Button>
                   <Button variant="outline" size="sm" disabled={busy !== null} onClick={() => previewRestore(b)}>
                     {busy === `preview-${b.date}` ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <RotateCcw className="mr-1 h-4 w-4" />}
                     Restore
@@ -176,6 +192,15 @@ export function NightlyBackups({
         )}
       </CardContent>
 
+      <RestorePicker
+        open={pickFrom !== null}
+        onClose={() => setPickFrom(null)}
+        what={pickFrom ? `the nightly backup of ${pickFrom.date}` : ''}
+        envName={envName}
+        load={(query) => nightlyContents(tenantId, environmentId, pickFrom!.date, query)}
+        restore={(items, dryRun) => restoreNightlyBackup(tenantId, environmentId, pickFrom!.date, { items, dryRun })}
+      />
+
       <AlertDialog open={target !== null} onOpenChange={(open) => !open && (setTarget(null), setPreview(null))}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -185,6 +210,31 @@ export function NightlyBackups({
               what the restore will do:
             </AlertDialogDescription>
           </AlertDialogHeader>
+          {preview && (preview.encryption || withPassword) && target && (
+            <div className="space-y-2">
+              <RestorePasswordField hint={preview.encryption?.hint} sections={preview.encryption?.sections} value={password} onChange={(v) => { setPassword(v); setConfirmed(false); }} />
+              {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={busy !== null || password === '' || withPassword}
+                onClick={async () => {
+                  setBusy(`preview-${target.date}`);
+                  setError(null);
+                  try {
+                    setPreview(await restoreNightlyBackup(tenantId, environmentId, target.date, { dryRun: true, password }));
+                    setWithPassword(true);
+                  } catch (e) {
+                    setError(e instanceof Error ? e.message : 'Could not preview the restore');
+                  } finally {
+                    setBusy(null);
+                  }
+                }}
+              >
+                Preview with the password
+              </Button>
+            </div>
+          )}
           {preview && <ImportReportView report={preview} />}
           {preview && (
             <RestoreConfirmation envName={envName} tenantName={tenantName} production={production} deleted={deletedTotal(preview)} onReadyChange={setConfirmed} />

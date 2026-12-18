@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Archive, Download, Loader2, RotateCcw, ShieldCheck, Trash2, Upload } from 'lucide-react';
+import { Archive, Download, ListChecks, Loader2, RotateCcw, ShieldCheck, Trash2, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -22,6 +22,7 @@ import { ImportReportView } from '@/components/transfer/import-report';
 import { NightlyBackups } from '@/components/transfer/nightly-backups';
 import { DamageNotice, VerificationLine } from '@/components/transfer/verification';
 import { RestoreConfirmation, deletedTotal } from '@/components/transfer/restore-confirmation';
+import { RestorePicker } from '@/components/transfer/restore-picker';
 import { BackupLevelFields, RestorePasswordField, emptySecret, passwordProblem, type BackupSecret } from '@/components/transfer/backup-password';
 import {
   backupDownloadUrl,
@@ -41,6 +42,7 @@ import {
   verifyBackup,
   verifyPackageFile,
   type VerifyReport,
+  backupContents,
 } from '@/lib/transfer-client';
 import { useTenant } from '@/lib/tenant-context';
 
@@ -127,6 +129,8 @@ export default function BackupsPage() {
   // Replace restores need the environment's name typed (spec 064 §7.1)
   const [confirmed, setConfirmed] = useState(false);
   const [restoreDone, setRestoreDone] = useState<ImportReport | null>(null);
+  // Granular restore (spec 064 §7.5): the backup being browsed
+  const [pickFrom, setPickFrom] = useState<BackupSummary | null>(null);
   const tenantName = currentTenant?.name ?? '';
   const production = currentEnvironment?.type === 'PRODUCTION';
 
@@ -266,6 +270,9 @@ export default function BackupsPage() {
                       }
                     >
                       <RotateCcw className="mr-1 h-4 w-4" /> Restore
+                    </Button>
+                    <Button variant="outline" size="sm" disabled={busy !== null} onClick={() => setPickFrom(b)}>
+                      <ListChecks className="mr-1 h-4 w-4" /> Restore items…
                     </Button>
                     <Button variant="ghost" size="sm" className="text-destructive" onClick={() => setDeleteTarget(b)}>
                       <Trash2 className="h-4 w-4" />
@@ -447,6 +454,15 @@ export default function BackupsPage() {
       )}
 
       {/* ------------------------------------------------------------ Dialogs */}
+      <RestorePicker
+        open={pickFrom !== null}
+        onClose={() => setPickFrom(null)}
+        what={pickFrom ? pickFrom.label || `the backup of ${new Date(pickFrom.created_at).toLocaleString()}` : ''}
+        envName={envName}
+        load={(query) => backupContents(pickFrom!.id, query)}
+        restore={(items, dryRun) => restoreBackup(pickFrom!.id, { items, dryRun })}
+      />
+
       <AlertDialog open={restoreTarget !== null} onOpenChange={(open) => !open && (setRestoreTarget(null), setRestorePreview(null), setRestorePassword(''))}>
         <AlertDialogContent>
           <AlertDialogHeader>

@@ -32,12 +32,16 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       return NextResponse.json({ error: 'Environment not found' }, { status: 404 });
     }
 
-    const input = (await request.json().catch(() => ({}))) as { dryRun?: unknown; mode?: unknown };
+    const input = (await request.json().catch(() => ({}))) as { dryRun?: unknown; mode?: unknown; items?: unknown; password?: unknown };
+    // Spec 064 §7.5: only picked items; §8: the backup password for the encrypted parts (passed on, never kept or audited)
+    const items = Array.isArray(input.items) && input.items.every((i) => typeof i === 'string') ? (input.items as string[]) : undefined;
+    if (input.items !== undefined && !items) return NextResponse.json({ error: 'items must be a list of selectors' }, { status: 400 });
+    const password = typeof input.password === 'string' && input.password ? input.password : undefined;
     const dryRun = input.dryRun === true;
     if (input.mode !== undefined && !(typeof input.mode === 'string' && MODES.has(input.mode))) {
       return NextResponse.json({ error: 'Unknown restore mode' }, { status: 400 });
     }
-    const body = { dry_run: dryRun, ...(typeof input.mode === 'string' && { mode: input.mode }) };
+    const body = { dry_run: dryRun, ...(typeof input.mode === 'string' && { mode: input.mode }), ...(items && { items }), ...(password && { password }) };
 
     const result = await nightlyApi(environmentId, 'POST', `${date}/restore/`, { body, actor: session.user.email });
     if (!result) return NextResponse.json({ error: 'This environment has no API write key' }, { status: 409 });
@@ -51,7 +55,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       resourceId: date,
       tenantId,
       environmentId,
-      metadata: { dryRun, mode: body.mode ?? 'replace', status: result.status },
+      metadata: { dryRun, mode: body.mode ?? (items ? 'merge' : 'replace'), status: result.status, ...(items && { picked: items.length }), ...(password && { withPassword: true }) },
     });
 
     return NextResponse.json(result.body, { status: result.status });

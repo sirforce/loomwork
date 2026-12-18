@@ -84,6 +84,36 @@ export async function setAuditRetention(environmentId: string, retention: string
   await call('PUT', `/organizations/${encodeURIComponent(environmentId)}/audit-retention`, { retention }, actor);
 }
 
+/** The public half of a backup password's key pair (spec 064 §8). Nothing in it can decrypt. */
+export interface BackupKey {
+  public_key: string;
+  salt: string;
+  n: number;
+  r: number;
+  p: number;
+  hint: string | null;
+  fingerprint: string;
+  set_at: string;
+}
+
+/**
+ * Derive the backup key from the password in the API (the password travels with this one request and is kept
+ * nowhere), store its public half on the environment, and return that public half.
+ */
+export async function deriveBackupKey(environmentId: string, password: string, hint: string | null, actor?: string): Promise<BackupKey> {
+  const res = (await call('PUT', `/organizations/${encodeURIComponent(environmentId)}/backup-key`, { password, ...(hint && { hint }) }, actor)) as { data: BackupKey };
+  return res.data;
+}
+
+/** Give another environment of the tenant the same public key. */
+export async function pushBackupKey(environmentId: string, key: BackupKey, actor?: string): Promise<void> {
+  await call('PUT', `/organizations/${encodeURIComponent(environmentId)}/backup-key`, { key }, actor);
+}
+
+export async function removeBackupKey(environmentId: string, actor?: string): Promise<void> {
+  await call('DELETE', `/organizations/${encodeURIComponent(environmentId)}/backup-key`, undefined, actor);
+}
+
 /** How many API audit events of the environment a retention would delete at the next prune. */
 export async function previewAuditRetention(environmentId: string, retention: string): Promise<number> {
   const res = (await call(

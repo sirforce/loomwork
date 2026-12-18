@@ -18,6 +18,7 @@ import type { SiteSettings } from '../seo/seo.types.js';
 import { AUDIT_RETENTION_OPTIONS, retentionCutoff } from '../../shared/audit/retention.js';
 import { readRetention, retentionSchema, setRetention } from '../retention/retention.service.js';
 import '../../shared/audit/request-augment.js';
+import { clearBackupKey, setBackupKey, setBackupPassword } from '../transfer/backup-key.service.js';
 
 function digest(value: string): Buffer {
   return createHash('sha256').update(value).digest();
@@ -262,6 +263,37 @@ export async function internalRoutes(fastify: FastifyInstance): Promise<void> {
     async (request) => {
       const org = await findOrganization(request.params.externalId);
       return { data: await readRetention(org.id) };
+    }
+  );
+
+  /**
+   * Backup key (spec 064 §8), set from the tenant's backup password in the Admin UI. `{ password, hint }` derives
+   * the key here and returns its public half; `{ key }` stores a public half derived for another environment of
+   * the tenant. The password is used for this request only: never stored, logged or audited.
+   */
+  fastify.put<ExternalIdParams>(
+    '/organizations/:externalId/backup-key',
+    { schema: { hide: true } },
+    async (request) => {
+      const body = (request.body ?? {}) as { password?: unknown; hint?: unknown; key?: unknown };
+      const org = await findOrganization(request.params.externalId, request);
+      const hint = typeof body.hint === 'string' ? body.hint : null;
+      const key = body.key !== undefined
+        ? await setBackupKey(org.id, body.key)
+        : await setBackupPassword(org.id, typeof body.password === 'string' ? body.password : '', hint);
+      request.auditContext = { ...request.auditContext, metadata: { fingerprint: key.fingerprint, derived_here: body.key === undefined } };
+      return { data: key };
+    }
+  );
+
+  /** Remove the backup key: nightly backups from now on hold no personal data and no secrets. */
+  fastify.delete<ExternalIdParams>(
+    '/organizations/:externalId/backup-key',
+    { schema: { hide: true } },
+    async (request, reply) => {
+      const org = await findOrganization(request.params.externalId, request);
+      await clearBackupKey(org.id);
+      reply.status(204);
     }
   );
 

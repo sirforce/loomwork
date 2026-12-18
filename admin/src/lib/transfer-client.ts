@@ -40,6 +40,8 @@ export interface ImportReport {
   to_finish?: string[];
   /** The package has encrypted sections and no password was given */
   encryption?: { hint: string | null; sections: string[] };
+  /** How many items were picked, when only picked items were restored */
+  picked?: number;
   /** The backup of this environment made just before a Replace restore */
   safety_backup?: { id: string; label: string; expires_at: string };
   created: KindCounts;
@@ -139,15 +141,64 @@ export async function createBackup(options: {
   ).data;
 }
 
-export async function restoreBackup(id: string, options: { mode?: ImportMode; dryRun?: boolean; allowDamaged?: boolean; password?: string }): Promise<ImportReport> {
+export async function restoreBackup(id: string, options: { mode?: ImportMode; dryRun?: boolean; allowDamaged?: boolean; password?: string; items?: string[] }): Promise<ImportReport> {
   return (
     await post<{ data: ImportReport }>(`/backups/${encodeURIComponent(id)}/restore/`, {
       ...(options.mode && { mode: options.mode }),
       ...(options.dryRun !== undefined && { dry_run: options.dryRun }),
       ...(options.allowDamaged && { allow_damaged: true }),
       ...(options.password && { password: options.password }),
+      ...(options.items && { items: options.items }),
     })
   ).data;
+}
+
+/** Granular restore (spec 064 §7.5): how an item in a backup compares with the environment now. */
+export type ItemState = 'missing' | 'different' | 'same';
+export type PickableKind = 'pages' | 'posts' | 'collection_items' | 'media' | 'forms';
+
+export interface ContentsItem {
+  selector: string;
+  kind: PickableKind;
+  title: string;
+  detail: string;
+  status: string;
+  state: ItemState;
+}
+
+export interface ContentsResult {
+  kinds: Array<{ kind: PickableKind; total: number; missing: number; different: number; same: number }>;
+  items: ContentsItem[];
+  selectors?: string[];
+  total: number;
+  offset: number;
+  limit: number;
+}
+
+export interface ContentsQuery {
+  kind?: PickableKind;
+  q?: string;
+  state?: ItemState;
+  offset?: number;
+  limit?: number;
+  selectorsOnly?: boolean;
+}
+
+export function contentsQueryString(query: ContentsQuery): string {
+  const p = new URLSearchParams();
+  if (query.kind) p.set('kind', query.kind);
+  if (query.q?.trim()) p.set('q', query.q.trim());
+  if (query.state) p.set('state', query.state);
+  if (query.offset) p.set('offset', String(query.offset));
+  if (query.limit) p.set('limit', String(query.limit));
+  if (query.selectorsOnly) p.set('selectors_only', 'true');
+  const s = p.toString();
+  return s ? `?${s}` : '';
+}
+
+/** One page of what a stored backup holds, compared with the environment now. Changes nothing. */
+export async function backupContents(id: string, query: ContentsQuery = {}): Promise<ContentsResult> {
+  return (await call<{ data: ContentsResult }>(`/backups/${encodeURIComponent(id)}/contents/${contentsQueryString(query)}`)).data;
 }
 
 export function deleteBackup(id: string): Promise<void> {

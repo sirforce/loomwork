@@ -295,6 +295,8 @@ export interface ImportReport {
   to_finish?: string[];
   /** Spec 064 §5: the package has encrypted sections and no password was given; the hint is the person's own */
   encryption?: { hint: string | null; sections: string[] };
+  /** Spec 064 §7.5: how many items were picked, when only picked items were restored */
+  picked?: number;
   /** Spec 064 §7.1: the backup of the target made just before a Replace restore */
   safety_backup?: { id: string; label: string; expires_at: string };
 }

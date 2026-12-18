@@ -143,8 +143,10 @@ describe('nightly backups (spec 058 §5)', () => {
         { key: 'ember-oak/production/2026-12-16.loomwork.json.gz', date: '2026-12-16', size: 7 },
         { key: 'ember-oak/production/2026-12-15.loomwork.json.gz', date: '2026-12-15', size: 5 },
       ],
+      // No backup password set: nightly backups hold no personal data (spec 064 §8)
+      backup_key: null,
     });
-    expect(await listNightlyBackups('o1', null)).toEqual({ configured: false, items: [] });
+    expect(await listNightlyBackups('o1', null)).toEqual({ configured: false, items: [], backup_key: null });
   });
 
   it('restores a nightly backup through the import path, replace mode by default', async () => {

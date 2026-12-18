@@ -9,6 +9,7 @@ import { listNightlyBackups, restoreNightlyBackup, getNightlyPackage, isValidNig
 import type { LoomworkPackage, ImportReport, VerifyReport } from './package.types.js';
 import { verifyPackage } from './manifest.js';
 import '../../shared/audit/request-augment.js';
+import { MAX_PICK, PICKABLE_KINDS, packageContents } from './contents.js';
 
 /** Audit metadata for imports and restores (spec 056): counts only. */
 function reportCounts(report: ImportReport | undefined): Record<string, unknown> {
@@ -67,7 +68,20 @@ const importOptions = z.object({
   safety_backup: z.boolean().optional(),
   /** Spec 064 §5: the password of a package with encrypted sections; without it they are skipped */
   password: z.string().max(1024).optional(),
+  /** Spec 064 §7.5: restore only these items (selectors from the contents listing), with what they need */
+  items: z.array(z.string().min(1).max(600)).max(MAX_PICK).optional(),
 });
+
+/** Spec 064 §7.5: browsing a package item by item */
+const contentsQuery = z.object({
+  kind: z.enum(PICKABLE_KINDS).optional(),
+  q: z.string().max(200).optional(),
+  state: z.enum(['missing', 'different', 'same']).optional(),
+  offset: z.coerce.number().int().min(0).optional(),
+  limit: z.coerce.number().int().min(1).max(200).optional(),
+  selectors_only: z.enum(['true', 'false', '1', '0']).optional(),
+});
+const contentsOptions = (q: z.infer<typeof contentsQuery>) => ({ kind: q.kind, q: q.q, state: q.state, offset: q.offset, limit: q.limit, selectorsOnly: q.selectors_only === 'true' || q.selectors_only === '1' });
 const verifyBody = z.object({ package: z.record(z.string(), z.unknown()) });
 
 /** What the audit log keeps about a check that found damage, or an import that went ahead despite it. */
@@ -78,6 +92,7 @@ const restoreMeta = (report: ImportReport, pkg?: LoomworkPackage) => ({
   ...(report.sections?.length && { sections: report.sections.map((s) => `${s.name}:${s.outcome}`) }),
   ...(report.to_finish?.length && { to_finish: report.to_finish.length }),
   ...(report.safety_backup && { safety_backup: report.safety_backup.id }),
+  ...(report.picked !== undefined && { picked: report.picked }),
   ...(report.encryption && { encrypted_sections_skipped: report.encryption.sections }),
 });
 
@@ -125,6 +140,7 @@ export async function transferRoutes(fastify: FastifyInstance): Promise<void> {
         allowDamaged: body.allow_damaged,
         safetyBackup: body.safety_backup,
         password: body.password,
+        items: body.items,
         ...(body.replace_text && { replaceText: body.replace_text }),
       }, source);
       request.auditContext = { metadata: { ...reportCounts(report), ...restoreMeta(report, pkg), ...damageMeta(report.verification, body.allow_damaged), fields: ['package'] } };
@@ -138,6 +154,14 @@ export async function transferRoutes(fastify: FastifyInstance): Promise<void> {
       const report = verifyPackage(body.package as unknown as LoomworkPackage);
       request.auditContext = { metadata: { ok: report.ok, verifiable: report.verifiable, ...damageMeta(report, false) } };
       return { data: report };
+    });
+
+  // Spec 064 §7.5: what a package holds, item by item, compared with the environment now. Changes nothing.
+  fastify.post('/contents/', { preHandler: writeAccess, bodyLimit: importLimit, schema: { tags: ['Admin Transfer'], summary: 'Browse a Loomwork package', description: 'Lists the items of a package (one kind at a time, searched, filtered by how each compares with the environment now: `missing`, `different` or `same`) so single items can be picked for `items` on import. Changes nothing.' } },
+    async (request) => {
+      const body = parse(verifyBody.extend(contentsQuery.shape), request.body);
+      request.auditContext = { metadata: { ...(body.kind && { kind: body.kind }) } };
+      return { data: await packageContents(request.user!.organizationId, body.package as unknown as LoomworkPackage, contentsOptions(body)) };
     });
 
   fastify.get('/backups/', { preHandler: writeAccess, schema: { tags: ['Admin Transfer'], summary: 'List backups' } },
@@ -155,8 +179,8 @@ export async function transferRoutes(fastify: FastifyInstance): Promise<void> {
   // Spec 058 §5: nightly backups in the private bucket (registered before /backups/:id/)
   fastify.get('/backups/nightly/', { preHandler: writeAccess, schema: { tags: ['Admin Transfer'], summary: 'List nightly backups' } },
     async (request) => {
-      const { configured, items } = await listNightlyBackups(request.user!.organizationId);
-      return { configured, data: items };
+      const { configured, items, backup_key } = await listNightlyBackups(request.user!.organizationId);
+      return { configured, data: items, backup_key };
     });
 
   fastify.post<{ Params: { date: string } }>('/backups/nightly/:date/restore/', { preHandler: writeAccess, bodyLimit: 1024 * 1024, schema: { tags: ['Admin Transfer'], summary: 'Restore a nightly backup' } },
@@ -164,10 +188,13 @@ export async function transferRoutes(fastify: FastifyInstance): Promise<void> {
       const { date } = request.params;
       if (!isValidNightlyDate(date)) throw ApiError.validationError({ date: ['Expected a date as YYYY-MM-DD'] });
       const body = parse(importOptions, request.body);
-      const report = await restoreNightlyBackup(request.user!.organizationId, date, { mode: body.mode, dryRun: body.dry_run, allowDamaged: body.allow_damaged, safetyBackup: body.safety_backup, password: body.password });
+      const report = await restoreNightlyBackup(request.user!.organizationId, date, { mode: body.mode, dryRun: body.dry_run, allowDamaged: body.allow_damaged, safetyBackup: body.safety_backup, password: body.password, items: body.items });
       request.auditContext = { metadata: { ...reportCounts(report), ...restoreMeta(report), ...damageMeta(report.verification, body.allow_damaged) } };
       return { data: report };
     });
+
+  fastify.get<{ Params: { date: string } }>('/backups/nightly/:date/contents/', { preHandler: writeAccess, schema: { tags: ['Admin Transfer'], summary: 'Browse a nightly backup', description: 'As `GET /backups/{id}/contents/`.' } },
+    async (request) => ({ data: await packageContents(request.user!.organizationId, await getNightlyPackage(request.user!.organizationId, request.params.date), contentsOptions(parse(contentsQuery, request.query))) }));
 
   fastify.get<{ Params: { date: string } }>('/backups/nightly/:date/verify/', { preHandler: writeAccess, schema: { tags: ['Admin Transfer'], summary: 'Verify a nightly backup', description: 'Reads the nightly backup and checks it against its manifest (spec 064). Changes nothing.' } },
     async (request) => ({ data: verifyPackage(await getNightlyPackage(request.user!.organizationId, request.params.date)) }));
@@ -182,10 +209,13 @@ export async function transferRoutes(fastify: FastifyInstance): Promise<void> {
   fastify.post<{ Params: { id: string } }>('/backups/:id/restore/', { preHandler: writeAccess, schema: { tags: ['Admin Transfer'], summary: 'Restore a backup' } },
     async (request) => {
       const body = parse(importOptions, request.body);
-      const report = await restoreBackup(request.user!.organizationId, request.params.id, { mode: body.mode, dryRun: body.dry_run, allowDamaged: body.allow_damaged, safetyBackup: body.safety_backup, password: body.password });
+      const report = await restoreBackup(request.user!.organizationId, request.params.id, { mode: body.mode, dryRun: body.dry_run, allowDamaged: body.allow_damaged, safetyBackup: body.safety_backup, password: body.password, items: body.items });
       request.auditContext = { metadata: { ...reportCounts(report), ...restoreMeta(report), ...damageMeta(report.verification, body.allow_damaged) } };
       return { data: report };
     });
+
+  fastify.get<{ Params: { id: string } }>('/backups/:id/contents/', { preHandler: writeAccess, schema: { tags: ['Admin Transfer'], summary: 'Browse a backup', description: 'Lists the items of a backup for granular restore: `kind` (pages, posts, collection_items, media, forms), `q` (search), `state` (`missing`, `different`, `same` compared with the environment now), `offset` and `limit` (up to 200), or `selectors_only=true` for every matching selector. Send the selectors as `items` to the restore route to restore only those. Changes nothing.' } },
+    async (request) => ({ data: await packageContents(request.user!.organizationId, await getBackupPackage(request.user!.organizationId, request.params.id), contentsOptions(parse(contentsQuery, request.query))) }));
 
   fastify.get<{ Params: { id: string } }>('/backups/:id/verify/', { preHandler: writeAccess, schema: { tags: ['Admin Transfer'], summary: 'Verify a backup', description: 'Reads the stored backup and checks it against its manifest (spec 064). Changes nothing.' } },
     async (request) => ({ data: await verifyBackup(request.user!.organizationId, request.params.id) }));

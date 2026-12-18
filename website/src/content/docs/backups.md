@@ -179,6 +179,37 @@ the password.
 
 In the Admin UI, **Settings → Backups** does the same, and shows what each backup holds.
 
+### Restoring single items
+
+You don't have to restore a whole backup. **Restore items…** beside each backup (and each nightly backup) opens a
+browser of what it holds: one kind at a time (pages, blog posts, collection items, media, forms) with counts,
+search, and a filter on how each item compares with the environment now: **Not here now**, **Different now** or
+**Same as now**. Tick what you want, across kinds and pages, or select everything that matches a filter; preview;
+restore.
+
+- Nothing is deleted. An item that is not here is created; one that differs gets a new version, so the current
+  one stays in its history.
+- What a picked item needs comes with it: a page's type, an item's collection, a post's author, categories and
+  tags, and the media it shows.
+- A deleted collection item comes back under its own number when that number is still free.
+- Settings, webhooks, version history, orders and secrets are never part of a picked restore.
+
+```bash
+# One page of pages that are no longer in the environment
+curl "$LOOMWORK_API_URL/v2/admin/backups/<id>/contents/?kind=pages&state=missing&limit=50" \
+  -H "Authorization: Bearer $LOOMWORK_WRITE_TOKEN"
+# Restore two of them (add "dry_run": true to preview)
+curl -X POST "$LOOMWORK_API_URL/v2/admin/backups/<id>/restore/" \
+  -H "Authorization: Bearer $LOOMWORK_WRITE_TOKEN" -H "Content-Type: application/json" \
+  -d '{ "items": ["page:landing-page/about", "collection_item:faq/12"] }'
+```
+
+`contents` takes `kind`, `q`, `state` (`missing`, `different`, `same`), `offset`, `limit` (up to 200) and
+`selectors_only=true` (every matching selector, up to 5,000). `kinds` in the answer has the totals per kind. The
+same exists for nightly backups (`/backups/nightly/{date}/contents/`) and for a package file
+(`POST /v2/admin/contents/` with `{ "package": … }`, then `items` on `/import/`). With `items` the mode is
+`merge` (or `skip_existing`), never `replace`.
+
 ### What a restore does
 
 A restore in `replace` mode returns the environment to the package. It always goes through the same steps:

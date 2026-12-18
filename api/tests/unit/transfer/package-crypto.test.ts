@@ -3,7 +3,7 @@
  * The password is never stored; only what is needed to derive the key again (salt, parameters) and the hint.
  */
 import { describe, it, expect } from 'vitest';
-import { decryptSections, encryptSections, checkPassword, PACKAGE_KDF, WrongPasswordError } from '../../../src/modules/transfer/package-crypto.js';
+import { decryptSections, encryptSections, checkPassword, PACKAGE_KDF, WrongPasswordError, deriveBackupKey, encryptSectionsToKey } from '../../../src/modules/transfer/package-crypto.js';
 
 // Real parameters take about half a second per derivation; the tests use the smallest the reader accepts
 const FAST = { n: 2 ** 14 };
@@ -82,3 +82,49 @@ describe('package encryption', () => {
     }
   });
 });
+
+/**
+ * Spec 064 §8: nightly backups run with nobody there to type a password. A backup password set once gives a key
+ * pair; only the public half is kept, so the server can encrypt every night and can never decrypt.
+ */
+describe('encrypting to a backup key (nightly backups)', () => {
+  const sections = { personal: { orders: [{ email: 'ada@example.test' }] }, secrets: { webhooks: [{ secret: 'whsec-1' }] } };
+
+  it('a backup password gives a public key, a hint and a fingerprint, and nothing that can decrypt', () => {
+    const key = deriveBackupKey(password, 'the usual one', FAST);
+    expect(Object.keys(key).sort()).toEqual(['fingerprint', 'hint', 'n', 'p', 'public_key', 'r', 'salt', 'set_at']);
+    expect(Buffer.from(key.public_key, 'base64')).toHaveLength(32);
+    expect(key.fingerprint).toMatch(/^[0-9a-f]{16}$/);
+    expect(JSON.stringify(key)).not.toContain(password);
+    // The same password gives another key the next time (a new salt): changing the password is a new key
+    expect(deriveBackupKey(password, null, FAST).public_key).not.toBe(key.public_key);
+  });
+
+  it('what is encrypted to the key opens with the password, and only with it', () => {
+    const key = deriveBackupKey(password, 'the usual one', FAST);
+    const sealed = encryptSectionsToKey(key, sections, aad);
+    expect(sealed.encryption).toMatchObject({ mode: 'x25519', hint: 'the usual one', fingerprint: key.fingerprint, sections: ['personal', 'secrets'] });
+    expect(JSON.stringify(sealed)).not.toContain('ada@example.test');
+    expect(decryptSections(password, sealed, aad)).toEqual(sections);
+    expect(() => decryptSections('not the password at all', sealed, aad)).toThrow(WrongPasswordError);
+    expect(checkPassword(password, sealed.encryption)).toBe(true);
+    expect(checkPassword('not the password at all', sealed.encryption)).toBe(false);
+  });
+
+  it('uses a new one-time key every night, bound to the package it was made for', () => {
+    const key = deriveBackupKey(password, null, FAST);
+    const a = encryptSectionsToKey(key, sections, aad);
+    const b = encryptSectionsToKey(key, sections, aad);
+    expect(a.encryption.ephemeral_public_key).not.toBe(b.encryption.ephemeral_public_key);
+    expect(a.encrypted.personal!.ciphertext).not.toBe(b.encrypted.personal!.ciphertext);
+    expect(() => decryptSections(password, a, { ...aad, slug: 'another-environment' })).toThrow();
+    // One night's one-time key does not open another night's backup
+    expect(() => decryptSections(password, { encryption: { ...a.encryption, ephemeral_public_key: b.encryption.ephemeral_public_key! }, encrypted: a.encrypted }, aad)).toThrow();
+  });
+
+  it('refuses a key that is not a key', () => {
+    const key = deriveBackupKey(password, null, FAST);
+    expect(refusal(() => encryptSectionsToKey({ ...key, public_key: 'AAAA' }, sections, aad))).toMatch(/backup key/i);
+  });
+});
+

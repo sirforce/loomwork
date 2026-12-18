@@ -140,6 +140,18 @@ describe('Transfer routes (spec 050)', () => {
     await request(app.server).post('/v2/admin/backups/').set('Authorization', `Bearer ${write}`).send({ level: 'all of it' }).expect(422);
   });
 
+  it('restores only picked items when given them, for stored and nightly backups (spec 064 §7.5)', async () => {
+    asKey('WRITE');
+    await request(app.server).post('/v2/admin/backups/b1/restore/').set('Authorization', `Bearer ${write}`).send({ items: ['page:landing/home', 'post:hello'], dry_run: true }).expect(200);
+    expect(restoreBackup).toHaveBeenLastCalledWith('org-1', 'b1', expect.objectContaining({ items: ['page:landing/home', 'post:hello'], dryRun: true }));
+    await request(app.server).post('/v2/admin/backups/nightly/2026-12-18/restore/').set('Authorization', `Bearer ${write}`).send({ items: ['post:hello'] }).expect(200);
+    expect(restoreNightlyBackup).toHaveBeenLastCalledWith('org-1', '2026-12-18', expect.objectContaining({ items: ['post:hello'] }));
+    await request(app.server).post('/v2/admin/backups/b1/restore/').set('Authorization', `Bearer ${write}`).send({ items: 'everything' }).expect(422);
+    // Browsing needs a write key, like every other backup route
+    asKey('READ');
+    await request(app.server).get('/v2/admin/backups/b1/contents/?kind=pages').set('Authorization', `Bearer ${read}`).expect(403);
+  });
+
   it('imports with update_media (refresh existing media only), which restores do not take', async () => {
     asKey('WRITE');
     const pkg = { format: 'loomwork-package', version: 1, media: [] };

@@ -165,6 +165,18 @@ webhook addresses to register at each provider, which webhooks are switched off.
 As 7.3, and in addition `secrets` and `personal` cannot be restored at all, whatever is chosen: another
 installation has a different key-encryption secret and, usually, a different owner of the data.
 
+### 7.5 Granular restore
+
+A backup can be restored item by item. The Admin UI lists what a backup holds one kind at a time (pages, posts,
+collection items, media, forms), searched and filtered on the server and paged, because a complex environment has
+thousands of items. Each item shows how it compares with the environment now: not here, different, or the same.
+The person picks items (across kinds and pages, or everything that matches a filter), previews, and restores.
+
+- Always a merge: nothing is deleted, a different item gets a new version, a missing one is created.
+- Dependencies come along: page type, collection, author, categories, tags and the media the items show.
+- Never part of it: settings, integrations, version history, personal data, secrets.
+- No typed confirmation and no safety backup: nothing is replaced, and every change is one version back.
+
 ## 8. Nightly backups
 
 Nightly backups run with nobody present, so nobody can type a password (decision 9.2).
@@ -226,7 +238,11 @@ Assumed unless changed:
    marked copies, form submissions with a notice, one provider key or webhook secret at a time), and telling
    another tenant or installation apart (7.4). Until then nothing sensitive crosses environments at all, which is
    the safe side of every row in the 7.3 table.
-4. Nightly backups encrypted to the backup password's public key (section 8).
+4. **Done 18 December.** Nightly backups encrypted to the backup password's public key (section 8). The public
+   key is kept in the tenant's settings and on each environment's organization. An environment added later gets
+   the key when the password is next set (not yet pushed at provisioning).
+5. **Done 18 December (added on request): granular restore, section 7.5.** Browse a backup item by item, compared
+   with the environment now, and restore picked items as a merge.
 
 Each step ships with tests first, database tests on `_test` databases only, entries in the audit route map, and
 the developer guide's Backups page.

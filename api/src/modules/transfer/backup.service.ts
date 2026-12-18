@@ -126,7 +126,7 @@ export async function verifyBackup(organizationId: string, id: string): Promise<
 export async function restoreBackup(organizationId: string, id: string, options: RestoreOptions): Promise<ImportReport> {
   const backup = await findBackup(organizationId, id);
   const pkg = JSON.parse(gunzipSync(backup.data).toString('utf8')) as LoomworkPackage;
-  return restoreWithSafety(organizationId, pkg, { ...options, mode: options.mode ?? 'replace' }, backup.label || `the backup of ${backup.createdAt.toISOString().slice(0, 16).replace('T', ' ')} UTC`);
+  return restoreWithSafety(organizationId, pkg, { ...options, mode: options.mode ?? (options.items ? undefined : 'replace') }, backup.label || `the backup of ${backup.createdAt.toISOString().slice(0, 16).replace('T', ' ')} UTC`);
 }
 
 export async function deleteBackup(organizationId: string, id: string): Promise<void> {

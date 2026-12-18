@@ -390,9 +390,10 @@ export async function importPackage(
           ? await findItemBySlug(tx, organizationId, col.id, item.versions)
           : null;
       let numericId = existing?.numericId;
-      // Spec 064: a Replace restore into the same environment keeps every item's number, so that links, orders
-      // and anything else that names an item by number still fits
-      if (numericId === undefined && sameEnvironment && mode === 'replace' && Number.isInteger(item.ref) && item.ref > 0 && !usedRefs.has(item.ref)) {
+      // Spec 064: an item restored into the environment it came from keeps its number when that number is free
+      // (a Replace restore, or a deleted item picked from a backup), so that links, orders and anything else that
+      // names it by number still fits
+      if (numericId === undefined && sameEnvironment && Number.isInteger(item.ref) && item.ref > 0 && !usedRefs.has(item.ref)) {
         const taken = await tx.collectionItem.findFirst({ where: { organizationId, numericId: item.ref }, select: { id: true } });
         if (!taken) {
           numericId = item.ref;
