@@ -9,11 +9,13 @@ internal sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> 
 {
     public List<Uri> Requests { get; } = [];
     public List<string?> Authorizations { get; } = [];
+    public List<string?> Claims { get; } = [];
 
     protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
     {
         Requests.Add(request.RequestUri!);
         Authorizations.Add(request.Headers.Authorization?.ToString());
+        Claims.Add(request.Headers.TryGetValues("X-Loomwork-Visitor-Claims", out var c) ? string.Join(",", c) : null);
         return Task.FromResult(respond(request));
     }
 
@@ -244,6 +246,29 @@ public class ClientTests
 public class CommerceTests
 {
     private const string Token = "cms_read_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+
+    [Fact]
+    public async Task Reads_docs_workspaces_a_tree_and_a_page_by_path()
+    {
+        const string version = """{"label":"2.0","status":"published","is_latest":true,"indexable":true,"published_at":"2026-12-01T00:00:00.000Z","created_at":"2026-11-01T00:00:00.000Z"}""";
+        var handler = new StubHandler(req => req.RequestUri!.AbsolutePath switch
+        {
+            "/v2/docs/" => StubHandler.Json("""{"data":[{"key":"api","name":"API docs","url_pattern":"/docs/{workspace}/{version}/{path}","locales":null,"latest":"2.0","versions":[VERSION]}]}""".Replace("VERSION", version)),
+            "/v2/docs/api/latest/" => StubHandler.Json("""{"data":{"workspace":{"key":"api","name":"API docs"},"version":VERSION,"locale":"en","pages":[{"slug":"guides","path":"guides","title":"Guides","summary":null,"children":[{"slug":"install","path":"guides/install","title":"Install","summary":"How","children":[]}]}]}}""".Replace("VERSION", version)),
+            "/v2/docs/api/2.0/guides/install/" => StubHandler.Json("""{"data":{"slug":"install","path":"guides/install","title":"Install","status":"published","published":null,"updated":"2026-12-01T00:00:00.000Z","access":{"mode":"public","tags":[]},"locale":"en","fields":{"title":"Install","body":"<p>b</p>"},"breadcrumbs":[{"title":"Guides","path":"guides"},{"title":"Install","path":"guides/install"}],"previous":{"title":"Guides","path":"guides"},"next":null,"workspace":{"key":"api","name":"API docs"},"version":VERSION,"latest":{"label":"2.0","path":null},"seo":{"title":"t"}}}""".Replace("VERSION", version)),
+            _ => StubHandler.Json("""{"status":404,"code":"NOT_FOUND","message":"nf"}""", HttpStatusCode.NotFound),
+        });
+        var client = new LoomworkClient(new HttpClient(handler), new LoomworkOptions { BaseUrl = "https://cms.example/", Token = Token });
+
+        var workspaces = await client.Docs.WorkspacesAsync();
+        Assert.Equal(("api", "2.0", true), (workspaces[0].Key, workspaces[0].Latest, workspaces[0].Versions[0].IsLatest));
+        var tree = await client.Docs.TreeAsync("api");
+        Assert.Equal("guides/install", tree.Pages[0].Children[0].Path);
+        var page = await client.Docs.PageAsync("api", "2.0", "/guides/install/");
+        Assert.Equal(("Install", "Guides", "<p>b</p>", "2.0"), (page.Title, page.Previous!.Title, page.Fields.GetProperty("body").GetString(), page.Latest!.Label));
+        Assert.Null(page.Next);
+        Assert.Null(await client.Docs.PageOrNullAsync("api", "2.0", "gone"));
+    }
 
     [Fact]
     public async Task Lists_products_and_gets_one()

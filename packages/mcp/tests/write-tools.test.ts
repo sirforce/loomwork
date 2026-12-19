@@ -313,6 +313,63 @@ describe('seo_audit, forms and export', () => {
     expect(calls[0]!.headers.get('authorization')).toBe(`Bearer ${WRITE}`);
   });
 
+  it('content_notes reads an item\'s notes with filters, and add_content_note posts a note that mentions nobody', async () => {
+    const { call, calls } = await connect({ 'GET /v2/content/page/p1/notes/': { data: [] }, 'POST /v2/content/page/p1/notes/': { data: { id: 'n1' }, mail: 'none' } }, w);
+    await call('content_notes', { type: 'page', id: 'p1', status: 'open', note_type: 'bug' });
+    expect(calls[0]!.query).toEqual({ status: 'open', type: 'bug' });
+    expect(calls[0]!.headers.get('authorization')).toBe(`Bearer ${WRITE}`);
+    await call('add_content_note', { type: 'page', id: 'p1', note_type: 'question', body: 'Is this final?', field: 'fields.price' });
+    expect(calls[1]!.body).toEqual({ type: 'question', body: 'Is this final?', anchor: { field: 'fields.price' } });
+    await call('add_content_note', { type: 'page', id: 'p1', note_type: 'task', body: 'Add alt text' });
+    expect(calls[2]!.body).toEqual({ type: 'task', body: 'Add alt text' });
+    expect(JSON.stringify(calls.map((c) => c.body))).not.toContain('mentions');
+  });
+
+  it('share_cards_list passes filters with the write key', async () => {
+    const { call, calls } = await connect({ 'GET /v2/admin/seo/share-cards/': { data: [], meta: { count: 0, counts: { ready: 0, skipped: 0 }, mode: 'queue' } } }, w);
+    await call('share_cards_list', { status: 'skipped', type: 'post', page: 2, page_size: 10 });
+    expect(calls[0]!.query).toEqual({ status: 'skipped', type: 'post', page: '2', page_size: '10' });
+    expect(calls[0]!.headers.get('authorization')).toBe(`Bearer ${WRITE}`);
+  });
+
+  it('share_cards_redraw sends one item or all, and refuses anything in between', async () => {
+    const { call, calls } = await connect({ 'POST /v2/admin/seo/share-cards/redraw/': { data: { queued: true, mode: 'queue' } } }, w);
+    await call('share_cards_redraw', { type: 'page', id: 'p1' });
+    await call('share_cards_redraw', { all: true });
+    expect(calls.map((c) => c.body)).toEqual([{ type: 'page', id: 'p1' }, { all: true }]);
+    for (const bad of [{}, { type: 'page' }, { id: 'p1' }, { all: false }, { all: true, type: 'page', id: 'p1' }]) {
+      expect((await call('share_cards_redraw', bad)).text).toMatch(/either type and id .* or all: true/);
+    }
+    expect(calls).toHaveLength(2);
+  });
+
+  it('set_visitor_access changes who may read an item only after the user agreed, and never through a field', async () => {
+    const routes = { 'PATCH /v2/pages/guide/pricing/': { status: 'accepted' }, 'PATCH /v2/posts/news/': { status: 'accepted' }, 'PATCH /v2/content/faq/3/': { status: 'accepted' }, 'GET /v2/posts/news/': { data: { slug: 'news', status: 'draft' } }, 'POST /v2/posts/': { status: 'accepted' } };
+    const { call, calls } = await connect(routes, w);
+    const access = { mode: 'restricted', tags: ['members'] };
+    expect((await call('set_visitor_access', { type: 'page', page_type: 'guide', slug: 'pricing', access })).text).toMatch(/confirm/);
+    expect((await call('set_visitor_access', { type: 'page', page_type: 'guide', slug: 'pricing', access, confirm: false })).text).toMatch(/confirm/);
+    expect(calls).toHaveLength(0);
+    await call('set_visitor_access', { type: 'page', page_type: 'guide', slug: 'pricing', access, confirm: true });
+    await call('set_visitor_access', { type: 'post', slug: 'news', access: { mode: 'public' }, confirm: true });
+    await call('set_visitor_access', { type: 'collection_item', collection: 'faq', id: 3, access, confirm: true });
+    expect(calls.map((c) => [c.method, c.path, c.body])).toEqual([
+      ['PATCH', '/v2/pages/guide/pricing/', { access }],
+      ['PATCH', '/v2/posts/news/', { access: { mode: 'public' } }],
+      ['PATCH', '/v2/content/faq/3/', { access }],
+    ]);
+    // A tag that is not one never reaches the API
+    const before = calls.length;
+    await call('set_visitor_access', { type: 'post', slug: 'news', access: { mode: 'restricted', tags: ['Gold Members'] }, confirm: true });
+    expect(calls).toHaveLength(before);
+
+    // A post's fields are sent at the top of the body: a field called access must not open or close the post
+    await call('update_draft', { type: 'post', slug: 'news', fields: { title: 'New title', access: { mode: 'public' } } });
+    expect(calls.at(-1)!.body).toEqual({ title: 'New title' });
+    await call('create_draft', { type: 'post', slug: 'fresh', fields: { title: 'Fresh', author: 'ada', access: { mode: 'public' } }, access });
+    expect(calls.at(-1)!.body).toEqual({ title: 'Fresh', author: 'ada', status: 'draft', slug: 'fresh', access });
+  });
+
   it('form_submissions resolves a key to the form id and passes filters', async () => {
     const { call, calls } = await connect({ ...forms, 'GET /v2/admin/forms/f1/submissions/': { meta: meta(0), data: [] } }, w);
     await call('form_submissions', { form: 'contact', status: 'new', spam: false, q: 'ada', page_size: 5 });

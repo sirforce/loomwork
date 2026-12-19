@@ -1,3 +1,4 @@
+import { accessOf, type AccessInput, type ContentAccess } from '../visitor-access/access.js';
 import type { Post, PostVersion, Author, Category, Tag } from '@prisma/client';
 import type { ResolvedSeo, SeoFields } from '../seo/seo.types.js';
 import type { SeoFieldsInput } from '../seo/seo.schemas.js';
@@ -31,6 +32,8 @@ export interface PostListItem {
   slug: string;
   title: string;
   status: string;
+  /** Who among the site's visitors may read it (spec 073) */
+  access?: ContentAccess;
   created: string;
   published: string | null;
   updated: string;
@@ -63,6 +66,10 @@ export interface PostDetail extends Omit<PostListItem, 'author'> {
   body: string;
   /** Preview only: the post is published and its newest version is a draft that is not live yet */
   has_unpublished_changes?: boolean;
+  /** Preview only (spec 076) */
+  version?: number;
+  version_saved_at?: string | null;
+  version_saved_by?: { type: string; name: string } | null;
   locale?: string;
   locale_fallback?: boolean;
   requested_locale?: string;
@@ -134,6 +141,8 @@ export interface SearchPostsOptions {
  * Input for creating a post
  */
 export interface CreatePostInput {
+  /** Who among the site's visitors may read it (spec 073). Public when left out. */
+  access?: AccessInput | undefined;
   title: string;
   slug: string;
   body?: string | undefined;
@@ -154,6 +163,10 @@ export interface CreatePostInput {
  * Input for updating a post
  */
 export interface UpdatePostInput {
+  /** Spec 076: the version this save started from (a number, or one per locale). A newer one: 409 STALE_DRAFT. */
+  base_version?: number | Record<string, number> | undefined;
+  /** Who among the site's visitors may read it (spec 073). Left out: unchanged. */
+  access?: AccessInput | undefined;
   title?: string | undefined;
   body?: string | undefined;
   status?: 'draft' | 'published' | undefined;
@@ -241,6 +254,7 @@ export function formatPostListItem(
     slug: post.slug,
     title: version.title,
     status: post.status.toLowerCase(),
+    access: accessOf(post),
     created: post.createdAt.toISOString(),
     published: post.publishedAt?.toISOString() ?? null,
     updated: post.updatedAt.toISOString(),
@@ -302,6 +316,7 @@ export function formatPostDetail(
     title: version.title,
     body: version.body,
     status: post.status.toLowerCase(),
+    access: accessOf(post),
     created: post.createdAt.toISOString(),
     published: post.publishedAt?.toISOString() ?? null,
     updated: post.updatedAt.toISOString(),

@@ -9,14 +9,26 @@ import { requiredCommerceRole } from './commerce/proxy-rules';
  */
 
 /** Admin areas that hold keys, secrets, members or whole-environment data: Admin for every method, reads included. */
-const ADMIN_AREAS = new Set(['auth', 'tokens', 'users', 'webhooks', 'backups', 'export', 'import', 'verify', 'audit']);
+const ADMIN_AREAS = new Set(['auth', 'tokens', 'users', 'webhooks', 'hooks', 'backups', 'export', 'import', 'verify', 'audit']);
 /** Everyone reads them (the content editor needs schemas and locales); Admins change them. */
 const SETTINGS_AREAS = new Set(['organization', 'locales', 'page-types', 'collections', 'seo']);
 /** Viewers read, Editors change. */
-const EDITOR_AREAS = new Set(['redirects', 'overview']);
+const EDITOR_AREAS = new Set(['redirects', 'overview', 'content-items']);
 
 export function cmsRequiredRole(method: string, path: string[]): TenantRole {
   const read = method === 'GET' || method === 'HEAD';
+  // Spec 051: review workflows are set up by Admins, and only an Admin hands an item to a named person.
+  // (The API checks the same roles from the signed identity; this refuses before it is called.)
+  if (path[0] === 'workflows') return read ? 'VIEWER' : 'ADMIN';
+  if (path[0] === 'content' && path[3] === 'workflow' && path[4] === 'reassign') return 'ADMIN';
+  // Taking content out is an Admin's: the package of a bulk export (as with the export routes)
+  if (path[0] === 'bulk' && path[2] === 'download') return 'ADMIN';
+  // Spec 071: Viewers add review notes and reply. Who may edit, resolve or delete is decided by the API from the
+  // signed identity (the author; Editors; Admins).
+  if (path[0] === 'content' && path[3] === 'notes') return 'VIEWER';
+  // Spec 076: everyone who can open an item is present on it. Who may hold or take over the edit lock is decided
+  // by the API from the signed identity (Editors and above).
+  if (path[0] === 'content' && path[3] === 'presence') return 'VIEWER';
   if (path[0] !== 'admin') return read ? 'VIEWER' : 'EDITOR';
 
   const area = path[1] ?? '';
@@ -24,11 +36,45 @@ export function cmsRequiredRole(method: string, path: string[]): TenantRole {
   if (ADMIN_AREAS.has(area)) return 'ADMIN';
   if (area === 'forms') return formsRequiredRole(method, rest);
   if (area === 'commerce') return requiredCommerceRole(method, rest);
+  // Spec 070: an Editor may regenerate one item's share card. The API reads the signed identity and keeps
+  // "redraw all" for Admins.
+  if (area === 'seo' && rest[0] === 'share-cards') return read ? 'VIEWER' : 'EDITOR';
   if (SETTINGS_AREAS.has(area)) return read ? 'VIEWER' : 'ADMIN';
   if (EDITOR_AREAS.has(area)) return read ? 'VIEWER' : 'EDITOR';
+  // Spec 075: Viewers read documentation; Editors write pages and reach the version routes (where the API lets
+  // through only the workspace's maintainers and Admins, from the signed identity); workspaces and the review
+  // workflow are an Admin's.
+  if (area === 'docs') {
+    if (read) return 'VIEWER';
+    return rest[1] === 'versions' ? 'EDITOR' : 'ADMIN';
+  }
+  // Spec 071: open-note counts and who can be mentioned (reads only)
+  if (area === 'content-notes') return read ? 'VIEWER' : 'ADMIN';
   if (area === 'authors') return method === 'DELETE' ? 'ADMIN' : read ? 'VIEWER' : 'EDITOR';
   // Anything new under admin/ stays Admin-only until it is added above
   return 'ADMIN';
+}
+
+/**
+ * `POST admin/imports/blog`: the upload of a blog export file (spec 074), up to 100 MB.
+ *
+ * A request body that passes the middleware is held in memory there, and cut at 10 MB without an error. So this
+ * one path is left out of the middleware's matcher (`IMPORT_UPLOAD_PATH` in middleware.ts), the content proxy
+ * runs the middleware's checks for it itself, and hands the body on as a stream.
+ */
+export const IMPORT_UPLOAD_PATH = '/api/cms/admin/imports/blog';
+export function isImportUpload(method: string, path: string[]): boolean {
+  return method === 'POST' && path.length === 3 && path[0] === 'admin' && path[1] === 'imports' && path[2] === 'blog';
+}
+
+/** `POST content/:type/:id/workflow/reassign`: names a person, who must be a member of the environment (spec 051). */
+export function isWorkflowReassign(method: string, path: string[]): boolean {
+  return method === 'POST' && path.length === 5 && path[0] === 'content' && path[3] === 'workflow' && path[4] === 'reassign';
+}
+
+/** `POST content/:type/:id/workflow/notify`: names people by address, who must be members who can act (spec 051). */
+export function isWorkflowNotify(method: string, path: string[]): boolean {
+  return method === 'POST' && path.length === 5 && path[0] === 'content' && path[3] === 'workflow' && path[4] === 'notify';
 }
 
 /** `PUT admin/seo/site`: the whole site settings object (SEO, theme, banners, social links, sharing). */

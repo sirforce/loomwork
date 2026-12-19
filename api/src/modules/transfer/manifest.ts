@@ -21,7 +21,7 @@ import {
 } from './package.types.js';
 
 /** What no package holds (spec 064 §3). */
-export const NOT_INCLUDED = ['audit_log', 'webhook_deliveries', 'form_drafts', 'form_upload_files', 'preview_links', 'rate_limit_counters'];
+export const NOT_INCLUDED = ['audit_log', 'webhook_deliveries', 'form_drafts', 'form_upload_files', 'preview_links', 'rate_limit_counters', 'workflow_items_in_review', 'bulk_operations'];
 
 /** JSON with object keys in sorted order: the same value gives the same text, whatever wrote the file. */
 export function canonicalJson(value: unknown): string {
@@ -49,6 +49,8 @@ function sectionsOf(pkg: LoomworkPackage): Record<string, ManifestSection> {
     out[kind] = section(list, list.length);
   }
   if (pkg.site !== undefined) out.site = section(pkg.site, 1);
+  // Spec 075: documentation workspaces and their versions
+  if (pkg.docs !== undefined) out.docs = section(pkg.docs, pkg.docs.length);
   // Sections only a complete package has (spec 064): counted in items a person would recognise
   if (pkg.history !== undefined) {
     out.history = section(pkg.history, ['pages', 'posts', 'collection_items'].reduce((n, k) => n + ((pkg.history as unknown as Record<string, Array<{ versions?: unknown[] }>>)[k] ?? []).reduce((m, i) => m + (i.versions?.length ?? 0), 0), 0));
@@ -56,7 +58,7 @@ function sectionsOf(pkg: LoomworkPackage): Record<string, ManifestSection> {
   if (pkg.schedules !== undefined) out.schedules = section(pkg.schedules, pkg.schedules.length);
   if (pkg.settings !== undefined) out.settings = section(pkg.settings, 1);
   if (pkg.integrations !== undefined) {
-    out.integrations = section(pkg.integrations, (pkg.integrations.webhooks?.length ?? 0) + (pkg.integrations.payment_providers?.length ?? 0));
+    out.integrations = section(pkg.integrations, (pkg.integrations.webhooks?.length ?? 0) + (pkg.integrations.payment_providers?.length ?? 0) + (pkg.integrations.hook_gates?.length ?? 0));
   }
   // Encrypted sections (spec 064 §5): the checksum is over the ciphertext, so damage shows without the password
   for (const [name, envelope] of Object.entries(pkg.encrypted ?? {})) {

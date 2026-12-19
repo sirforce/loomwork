@@ -29,7 +29,7 @@ export function injectFetch(app: FastifyInstance, remoteAddress?: string): typeo
     }
     const empty = res.statusCode === 204 || res.statusCode === 304;
     return new Response(empty ? null : res.rawPayload, { status: res.statusCode, headers });
-  }) as typeof fetch;
+  });
 }
 
 export interface McpRoutesOptions {

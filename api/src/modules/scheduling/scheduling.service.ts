@@ -1,3 +1,6 @@
+import { beforeContentAction } from '../content/hooks.js';
+import { requestShareCards } from '../share-cards/request.js';
+import { HookRefusedError } from '../../shared/hooks/runner.js';
 import { prisma } from '../../shared/database/client.js';
 import { ContentType, ScheduleType, Prisma } from '@prisma/client';
 import { ApiError } from '../../shared/errors/index.js';
@@ -14,6 +17,8 @@ import {
 } from './scheduling.types.js';
 
 /** The scheduled content is gone, or is not in the schedule's organization: the schedule can never run. */
+const HOOK_RESOURCE = { PAGE: 'page', POST: 'post', COLLECTION_ITEM: 'collection_item' } as const;
+
 class ScheduledContentMissingError extends Error {
   constructor() {
     super('Scheduled content not found in the schedule\'s organization');
@@ -374,9 +379,12 @@ export class SchedulingService {
     error: unknown
   ): Promise<void> {
     const missing = error instanceof ScheduledContentMissingError;
+    // Spec 067: a gate said no. Asking again every minute would not change its answer: the schedule is
+    // cancelled and says why, and someone schedules or publishes again once the reason is dealt with.
+    const refused = error instanceof HookRefusedError;
     const kind = schedule.contentType.toLowerCase();
 
-    if (missing) {
+    if (missing || refused) {
       try {
         await prisma.contentSchedule.updateMany({
           where: { id: schedule.id },
@@ -393,7 +401,7 @@ export class SchedulingService {
         outcome: 'failure',
         resourceType: kind,
         resourceId: schedule.contentId,
-        metadata: { scheduleId: schedule.id, scheduleType: schedule.scheduleType, reason: 'content_not_found' },
+        metadata: { scheduleId: schedule.id, scheduleType: schedule.scheduleType, reason: refused ? 'hook_refused' : 'content_not_found', ...(refused && { hook: typeof error.details?.hook === 'string' ? error.details.hook : '', message: error.message.slice(0, 200) }) },
       });
       return;
     }
@@ -766,11 +774,15 @@ export class SchedulingService {
   }
 
   private async publishContent(organizationId: string, contentType: ContentType, contentId: string): Promise<void> {
+    await beforeContentAction(HOOK_RESOURCE[contentType], 'publish', organizationId, { type: HOOK_RESOURCE[contentType], id: contentId });
     await this.setContentStatus(organizationId, contentType, contentId, { status: 'PUBLISHED', publishedAt: new Date() });
+    void requestShareCards(organizationId);
   }
 
   private async unpublishContent(organizationId: string, contentType: ContentType, contentId: string): Promise<void> {
+    await beforeContentAction(HOOK_RESOURCE[contentType], 'unpublish', organizationId, { type: HOOK_RESOURCE[contentType], id: contentId });
     await this.setContentStatus(organizationId, contentType, contentId, { status: 'DRAFT' });
+    void requestShareCards(organizationId);
   }
 
   private async getContentTitle(

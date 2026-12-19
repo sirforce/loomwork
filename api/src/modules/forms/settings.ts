@@ -78,7 +78,7 @@ export function parseSettings(input: unknown): ParsedSettings {
 }
 
 /** Settings as stored (already validated), read leniently. */
-export const settingsOf = (raw: unknown): FormSettings => (raw && typeof raw === 'object' ? (raw as FormSettings) : {});
+export const settingsOf = (raw: unknown): FormSettings => (raw && typeof raw === 'object' ? (raw) : {});
 
 export function workflowOf(settings: FormSettings): { statuses: string[]; dispositions: string[]; default_assignee: string | null } {
   return {

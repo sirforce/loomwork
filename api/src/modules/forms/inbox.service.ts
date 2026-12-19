@@ -3,6 +3,7 @@
  * the timeline, review decisions, reruns, resending notifications, reports, exports and pipeline dry runs.
  * Every change is a timeline event with its actor.
  */
+import { decideReview, reviewInfo, type Decider, assertEnvironmentAdmin } from './review.service.js';
 import { adminBaseUrl, formEntryLink } from './admin-links.js';
 import type { Prisma, FormSubmission } from '@prisma/client';
 import { cleanAnswers, score as scoreOf, type FormDefinition } from '@loomwork-cms/forms';
@@ -20,11 +21,10 @@ import {
   validatePipeline,
   type PipelineDeps,
   type PipelineEvent,
-  type PipelineState,
-  type PipelineStep,
-} from './pipeline.js';
+  type PipelineStep, pipelineVariables } from './pipeline.js';
 import { liveDeps, recordEvent, runPipelineNow, runnerIo, stepsFor, workItemOf } from './runner.js';
 import { sendEmail } from './resend.js';
+import { withPipelineLock } from './lock.js';
 
 /** The form a submission belongs to, for webhook envelopes (plain contact submissions have none). */
 async function formRefOf(s: FormSubmission): Promise<FormRef> {
@@ -184,7 +184,8 @@ async function getSubmissionOrThrow(organizationId: string, id: string) {
 }
 
 export async function getSubmission(organizationId: string, id: string) {
-  return formatSubmission(await getSubmissionOrThrow(organizationId, id));
+  // Spec 068: with what can be decided on it now (the outcomes, who was asked, who has decided)
+  return { ...formatSubmission(await getSubmissionOrThrow(organizationId, id)), review: await reviewInfo(organizationId, id) };
 }
 
 // =============================================================================
@@ -366,16 +367,9 @@ export async function listEvents(organizationId: string, id: string) {
 // Pipeline actions
 // =============================================================================
 
-export async function reviewSubmission(organizationId: string, id: string, body: unknown, actor: string) {
-  const s = await getSubmissionOrThrow(organizationId, id);
-  const b = z.object({ decision: z.enum(['approve', 'reject']), comment: z.string().max(5000).optional() }).strict().safeParse(body ?? {});
-  if (!b.success) throw ApiError.validationError({ decision: ['Must be "approve" or "reject"'] });
-  const state = (s.pipeline ?? {}) as unknown as PipelineState;
-  if (state.status !== 'paused' || state.waiting !== 'review') throw ApiError.conflict('This submission is not waiting for a review');
-  await runPipelineNow(id, { decision: { decision: b.data.decision, actor, ...(b.data.comment && { comment: b.data.comment }) } });
-  const updated = await getSubmissionOrThrow(organizationId, id);
-  await emitFormWebhook(organizationId, 'form.submission.updated', await formRefOf(updated), updated, null, actor);
-  return formatSubmission(updated);
+/** Decide a review (spec 068): see review.service.ts for who may and what they may choose. */
+export async function reviewSubmission(organizationId: string, id: string, body: unknown, decider: Decider) {
+  return formatSubmission(await decideReview(organizationId, id, body, decider));
 }
 
 async function loadForPipeline(organizationId: string, id: string) {
@@ -385,17 +379,38 @@ async function loadForPipeline(organizationId: string, id: string) {
   return { s, form, steps: stepsFor(form, form.organization.settings) };
 }
 
-export async function rerunSubmission(organizationId: string, id: string, body: unknown, actor: string) {
-  const { s, steps } = await loadForPipeline(organizationId, id);
+export async function rerunSubmission(organizationId: string, id: string, body: unknown, actor: string, decider?: Decider) {
+  const first = await loadForPipeline(organizationId, id);
   const from = (body as { from_step?: unknown } | null)?.from_step;
-  if (from !== undefined && (typeof from !== 'string' || !steps.some((x) => x.id === from))) {
+  if (from !== undefined && (typeof from !== 'string' || !first.steps.some((x) => x.id === from))) {
     throw ApiError.validationError({ from_step: [`Not a step of this pipeline: ${String(from)}`] });
   }
-  await recordEvent(s.id, { type: 'rerun', data: { from_step: from ?? steps[0]?.id ?? null } }, actor);
-  // A rerun starts fresh: a pending review or delay is dropped
-  await prisma.formSubmission.update({ where: { id }, data: { pipeline: { status: 'running', current: null, history: ((s.pipeline ?? {}) as { history?: unknown[] }).history ?? [] } as Prisma.InputJsonValue } });
-  await runPipelineNow(id, typeof from === 'string' ? { from } : {});
-  return formatSubmission(await getSubmissionOrThrow(organizationId, id));
+  return withPipelineLock(id, async () => {
+    // Read holding the lease: a decision may just have been recorded
+    const { s, steps } = await loadForPipeline(organizationId, id);
+    const before = (s.pipeline ?? {}) as { status?: string; waiting?: string; outputs?: unknown; reviews?: unknown; rounds?: unknown; history?: unknown[] };
+    const partWay = typeof from === 'string' && from !== steps[0]?.id;
+    // Spec 068: a rerun can take a response past a review without anyone deciding it (dropping a review that
+    // waits, or starting after one). That is for the environment's Admins, not for every Editor.
+    const waitingOnPeople = before.status === 'paused' && (before.waiting === 'review' || before.waiting === 'changes');
+    if (decider && (waitingOnPeople || (partWay && steps.some((x) => x.type === 'review')))) {
+      assertEnvironmentAdmin(decider, waitingOnPeople ? 'Running the pipeline again while a review waits' : 'Running a pipeline that has a review step from part way');
+    }
+    await recordEvent(s.id, { type: 'rerun', data: { from_step: from ?? steps[0]?.id ?? null } }, actor);
+    // A rerun starts fresh: a pending review or delay is dropped. Started part way, it keeps what earlier steps
+    // captured and decided, since those steps do not run again (spec 066); from the top, they produce it anew.
+    // How often each review step has sent the response back is always kept: a rerun is not a way round the limit.
+    const kept = {
+      ...(partWay && before.outputs !== undefined && { outputs: before.outputs }),
+      ...(partWay && before.reviews !== undefined && { reviews: before.reviews }),
+      ...(before.rounds !== undefined && { rounds: before.rounds }),
+    };
+    // A link that was sent to the respondent for changes stays until it runs out: used now, it says that the
+    // response is not waiting for changes any more (public.service.ts), which a link that is gone could not.
+    await prisma.formSubmission.update({ where: { id }, data: { pipeline: { status: 'running', current: null, history: before.history ?? [], ...kept } as Prisma.InputJsonValue } });
+    await runPipelineNow(id, typeof from === 'string' ? { from } : {});
+    return formatSubmission(await getSubmissionOrThrow(organizationId, id));
+  });
 }
 
 /** Send the notify steps again (conditions still apply); nothing else runs. */
@@ -412,6 +427,15 @@ export async function resendNotifications(organizationId: string, id: string, ac
   return { sent: result.events.filter((e) => e.type === 'email_sent').length, failed: result.events.filter((e) => e.type === 'email_failed').length };
 }
 
+/** Spec 066: the variables each step of the saved pipeline may use. */
+export async function formPipelineVariables(organizationId: string, formId: string) {
+  const form = await getFormOrThrow(organizationId, formId);
+  const org = await prisma.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { settings: true } });
+  const def = form.definition as unknown as FormDefinition;
+  const steps = stepsFor(form, org.settings);
+  return { steps: steps.map((s) => ({ id: s.id, name: s.name ?? null, type: s.type })), variables: pipelineVariables(steps, def) };
+}
+
 /** A dry run of the pipeline (saved, or the steps given) for a sample entry: nothing is sent or saved. */
 export async function testPipeline(organizationId: string, formId: string, body: unknown) {
   const form = await getFormOrThrow(organizationId, formId);
@@ -423,6 +447,12 @@ export async function testPipeline(organizationId: string, formId: string, body:
       meta: z.record(z.string(), z.string()).optional(),
       steps: z.array(z.record(z.string(), z.unknown())).max(50).optional(),
       decision: z.enum(['approve', 'reject']).optional(),
+      /** Spec 068: the outcome each review step ends with, by step id (`approve`, `reject`, `request_changes` or one of the step's own) */
+      decisions: z.record(z.string().regex(/^[a-z0-9][a-z0-9_-]{0,39}$/i), z.string().regex(/^[a-z][a-z0-9_]{0,39}$/i)).optional(),
+      /** Spec 066: what steps that capture values "received", by step id, so later steps can be tried */
+      sample_outputs: z
+        .record(z.string().regex(/^[a-z0-9][a-z0-9_-]{0,39}$/i), z.record(z.string().regex(/^[a-z][a-z0-9_]{0,39}$/i), z.union([z.string().max(2048), z.number(), z.boolean()])))
+        .optional(),
     })
     .strict()
     .safeParse(body ?? {});
@@ -435,6 +465,7 @@ export async function testPipeline(organizationId: string, formId: string, body:
   const deps: PipelineDeps = {
     ...liveDeps({ ...form, organization: org }, org.settings),
     dryRun: true,
+    ...(b.data.sample_outputs && { sampleOutputs: b.data.sample_outputs }),
     sendEmail: async () => {},
     postWebhook: async () => ({ status: 200 }),
     roundRobinIndex: async () => 0,
@@ -461,13 +492,17 @@ export async function testPipeline(organizationId: string, formId: string, body:
           respondentEmail: respondentEmail(def, answers),
         },
         deps,
-        b.data.decision ? { decision: { decision: b.data.decision, actor: 'test' } } : {}
+        { ...(b.data.decision && { decision: { decision: b.data.decision, actor: 'reviewer@example.com' } }), ...(b.data.decisions && { decisions: b.data.decisions }) }
       );
   return {
     valid: errors.length === 0,
     errors,
     path: result?.path ?? [],
     events: result?.events ?? [],
+    /** Spec 066: what every template of each step resolved to (credential headers hidden) */
+    resolved: result?.resolved ?? [],
+    /** Spec 066: the variables each step may use (for `steps` that are not saved yet, too) */
+    variables: errors.length && !Array.isArray(steps) ? {} : pipelineVariables(steps, def),
     result: result
       ? {
           pipeline: result.state.status,

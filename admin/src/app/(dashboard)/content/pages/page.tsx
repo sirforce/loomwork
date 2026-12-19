@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { RestrictedBadge } from '@/components/content/access-card';
+import { OpenBugsBadge, useOpenBugs } from '@/components/content/open-bugs';
 import { useRouter } from 'next/navigation';
 import { Plus, Search, FileText } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -20,6 +22,7 @@ import { CreatePageDialog } from '@/components/content/create-page-dialog';
 export default function PagesListPage() {
   const router = useRouter();
   const [pages, setPages] = useState<Page[]>([]);
+  const bugs = useOpenBugs('page');
   const [pageTypes, setPageTypes] = useState<PageType[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -193,6 +196,8 @@ export default function PagesListPage() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
+                    <OpenBugsBadge count={bugs.get(`${page.page_type || '*'}/${page.slug}`)} />
+                    <RestrictedBadge access={page.access} />
                     <Badge
                       variant={page.status === 'published' ? 'default' : 'secondary'}
                     >

@@ -25,6 +25,9 @@ import { SharePreviews } from './share-previews';
 import { SeoChecklist } from './seo-checklist';
 import { FaqEditor } from './faq-editor';
 import { HowToEditor } from './howto-editor';
+import { ShareCardStatus } from './share-card-status';
+import { resolveSeoText, validateSeoTemplate, type SeoVariableScope } from '@loomwork-cms/forms';
+import type { ShareCardItem } from '@/lib/share-cards';
 
 export interface SeoPanelContext {
   /** The item's own title */
@@ -38,6 +41,12 @@ export interface SeoPanelContext {
   imageAlt: string | null;
   /** The API's resolved block, for fallbacks the Admin UI can't compute (templates, site defaults) */
   resolved?: ResolvedSeo | null | undefined;
+  /** The SEO values as they were read: a text left as it was is shown as the API shows it (spec 072) */
+  saved?: SeoFields | null | undefined;
+  /** What the item's variables hold now, for previews of text that uses them (spec 072) */
+  variables?: SeoVariableScope | undefined;
+  /** The saved item, for its generated share card (spec 070); absent while the item is new */
+  shareCard?: ShareCardItem | undefined;
 }
 
 interface SeoPanelProps {
@@ -56,10 +65,23 @@ export function SeoPanel({ value, onChange, context }: SeoPanelProps) {
   const [jsonError, setJsonError] = useState<string | null>(null);
 
   const r = context.resolved;
-  const title = value.title || r?.title || context.title;
-  const description = value.description || (r && !value.description ? r.description : '') || '';
+  // Spec 072: text an editor typed may hold variables; previews and length bars show what visitors will see
+  const scope: SeoVariableScope = context.variables ?? { item: { title: context.title }, site: { name: context.siteName } };
+  // The API fills the variables of a text that was saved with some, and of one that is being changed now. A text
+  // from before there were variables is left as it was written, here as there.
+  type TextField = 'title' | 'description' | 'og_title' | 'og_description' | 'og_image_alt';
+  const fills = (field: TextField): boolean => value[field] !== (context.saved?.[field] ?? undefined) || !!context.saved?.variables?.includes(field);
+  const shownField = (field: TextField): string => {
+    const text = value[field];
+    return text ? (fills(field) ? resolveSeoText(text, scope) : text) : '';
+  };
+  const FIELDS: TextField[] = ['title', 'description', 'og_title', 'og_description', 'og_image_alt'];
+  // Only what will be sent is checked, as the API will check it
+  const problems = FIELDS.flatMap((field) => (value[field] && value[field] !== (context.saved?.[field] ?? undefined) ? validateSeoTemplate(value[field]) : []));
+  const title = shownField('title') || r?.title || context.title;
+  const description = shownField('description') || (r && !value.description ? r.description : '') || '';
   const image = value.og_image || r?.open_graph.image || context.image || null;
-  const imageAlt = value.og_image_alt || (image === context.image ? context.imageAlt : null) || r?.open_graph.image_alt || null;
+  const imageAlt = shownField('og_image_alt') || (image === context.image ? context.imageAlt : null) || r?.open_graph.image_alt || null;
   const url = value.canonical_url || r?.canonical || context.url;
   const words = value.answer?.trim() ? value.answer.trim().split(/\s+/).length : 0;
 
@@ -75,7 +97,7 @@ export function SeoPanel({ value, onChange, context }: SeoPanelProps) {
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <Label htmlFor="seo-title">SEO title</Label>
-                <CharCounter length={(value.title ?? '').length} recommended={SEO_LIMITS.title.recommended} max={SEO_LIMITS.title.max} />
+                <CharCounter length={shownField('title').length} recommended={SEO_LIMITS.title.recommended} max={SEO_LIMITS.title.max} />
               </div>
               <Input
                 id="seo-title"
@@ -93,7 +115,7 @@ export function SeoPanel({ value, onChange, context }: SeoPanelProps) {
                     <Sparkles className="mr-1 h-3.5 w-3.5" />
                     Generate description
                   </Button>
-                  <CharCounter length={(value.description ?? '').length} recommended={SEO_LIMITS.description.recommended} max={SEO_LIMITS.description.max} />
+                  <CharCounter length={shownField('description').length} recommended={SEO_LIMITS.description.recommended} max={SEO_LIMITS.description.max} />
                 </div>
               </div>
               <textarea
@@ -126,6 +148,17 @@ export function SeoPanel({ value, onChange, context }: SeoPanelProps) {
                 Don&apos;t follow links (nofollow)
               </label>
             </div>
+            <p className="text-xs text-muted-foreground">
+              Titles, descriptions and share text can use variables: <code>{'{item.title}'}</code>, <code>{'{item.<field>}'}</code>, <code>{'{site.name}'}</code>,{' '}
+              <code>{'{type.name}'}</code>, <code>{'{locale}'}</code>, <code>{'{page_number}'}</code>. The previews show the result.
+            </p>
+            {problems.length > 0 && (
+              <ul role="alert" className="space-y-1 text-sm text-destructive">
+                {[...new Set(problems)].map((problem) => (
+                  <li key={problem}>{problem}</li>
+                ))}
+              </ul>
+            )}
             <SearchPreview title={title} description={description} url={url} siteName={r?.open_graph.site_name ?? context.siteName} />
           </CardContent>
         </Card>
@@ -140,7 +173,7 @@ export function SeoPanel({ value, onChange, context }: SeoPanelProps) {
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="seo-og-title">Share title</Label>
-                  <CharCounter length={(value.og_title ?? '').length} recommended={SEO_LIMITS.title.recommended} max={SEO_LIMITS.title.max} />
+                  <CharCounter length={shownField('og_title').length} recommended={SEO_LIMITS.title.recommended} max={SEO_LIMITS.title.max} />
                 </div>
                 <Input id="seo-og-title" value={value.og_title ?? ''} maxLength={SEO_LIMITS.title.max} placeholder={title} onChange={(e) => set({ og_title: e.target.value })} />
               </div>
@@ -161,7 +194,7 @@ export function SeoPanel({ value, onChange, context }: SeoPanelProps) {
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <Label htmlFor="seo-og-description">Share description</Label>
-                <CharCounter length={(value.og_description ?? '').length} recommended={SEO_LIMITS.description.recommended} max={SEO_LIMITS.description.max} />
+                <CharCounter length={shownField('og_description').length} recommended={SEO_LIMITS.description.recommended} max={SEO_LIMITS.description.max} />
               </div>
               <textarea id="seo-og-description" rows={2} className={textareaClass} value={value.og_description ?? ''} maxLength={SEO_LIMITS.description.max} placeholder={description} onChange={(e) => set({ og_description: e.target.value })} />
             </div>
@@ -175,8 +208,8 @@ export function SeoPanel({ value, onChange, context }: SeoPanelProps) {
               <Input id="seo-og-alt" value={value.og_image_alt ?? ''} maxLength={500} placeholder={imageAlt ?? 'Describe the image'} onChange={(e) => set({ og_image_alt: e.target.value })} />
             </div>
             <SharePreviews
-              title={value.og_title || title}
-              description={value.og_description || description}
+              title={shownField('og_title') || title}
+              description={shownField('og_description') || description}
               image={image}
               imageAlt={imageAlt}
               url={url}
@@ -185,6 +218,8 @@ export function SeoPanel({ value, onChange, context }: SeoPanelProps) {
             />
           </CardContent>
         </Card>
+
+        {context.shareCard && !value.og_image && !context.image && <ShareCardStatus item={context.shareCard} />}
 
         <Card>
           <CardHeader>

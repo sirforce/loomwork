@@ -1,3 +1,4 @@
+import { accessOf } from '../visitor-access/access.js';
 import { creditsOf } from '../media/media-credits.js';
 import { prisma } from '../../shared/database/client.js';
 import { getStorageDriver } from '../../shared/storage/index.js';
@@ -138,7 +139,7 @@ export async function exportPackage(organizationId: string, options: ExportOptio
         }
       : null;
   const pages = pageWhere
-    ? await prisma.page.findMany({ where: pageWhere, include: { pageType: true, versions: true }, orderBy: { slug: 'asc' } })
+    ? await prisma.page.findMany({ where: pageWhere, include: { pageType: true, versions: true, docVersion: { include: { workspace: true } } }, orderBy: { slug: 'asc' } })
     : [];
 
   // --- Posts -----------------------------------------------------------------
@@ -192,6 +193,13 @@ export async function exportPackage(organizationId: string, options: ExportOptio
     orderBy: { slug: 'asc' },
   });
 
+  // Spec 075: the workspaces the exported doc pages are in (every workspace, for a full export)
+  const docSlugById = new Map(pages.filter((p) => p.docSlug).map((p) => [p.id, p.docSlug!]));
+  const docKeys = [...new Set(pages.filter((p) => p.docVersion).map((p) => p.docVersion!.workspace.key))];
+  const docWorkspaces = full || docKeys.length
+    ? await prisma.docWorkspace.findMany({ where: { organizationId, ...(!full && { key: { in: docKeys } }) }, include: { versions: { orderBy: { createdAt: 'asc' } } }, orderBy: { key: 'asc' } })
+    : [];
+
   const pkg: LoomworkPackage = {
     format: PACKAGE_FORMAT,
     // Sealed as version 2, with its manifest, once everything is in (spec 064)
@@ -215,7 +223,10 @@ export async function exportPackage(organizationId: string, options: ExportOptio
     tags: tags.map((t) => ({ slug: t.slug, name: t.name })),
     pages: pages.map((p) => ({
       slug: p.slug,
+      ...(p.docVersion && p.docSlug && { doc: { workspace: p.docVersion.workspace.key, version: p.docVersion.label, slug: p.docSlug, parent: p.docParentId ? (docSlugById.get(p.docParentId) ?? null) : null, order: p.docOrder } }),
       page_type: p.pageType?.slug ?? null,
+      access: accessOf(p),
+      ...(p.importRef && { import_ref: p.importRef }),
       status: toStatus(p.status),
       published_at: p.publishedAt?.toISOString() ?? null,
       versions: latestVersions(p.versions).map((v) => ({
@@ -228,6 +239,8 @@ export async function exportPackage(organizationId: string, options: ExportOptio
     })),
     posts: posts.map((p) => ({
       slug: p.slug,
+      access: accessOf(p),
+      ...(p.importRef && { import_ref: p.importRef }),
       status: toStatus(p.status),
       published_at: p.publishedAt?.toISOString() ?? null,
       author: p.author.slug,
@@ -249,6 +262,7 @@ export async function exportPackage(organizationId: string, options: ExportOptio
     collection_items: items.map((i) => ({
       collection: i.collection.key,
       ref: i.numericId,
+      access: accessOf(i),
       status: toStatus(i.status),
       published_at: i.publishedAt?.toISOString() ?? null,
       versions: latestVersions(i.versions).map((v) => ({
@@ -259,6 +273,15 @@ export async function exportPackage(organizationId: string, options: ExportOptio
       })),
     })),
     media: [],
+    ...(docWorkspaces.length > 0 && {
+      docs: docWorkspaces.map((w) => ({
+        key: w.key,
+        name: w.name,
+        url_pattern: w.urlPattern,
+        locales: (w.locales as { locales: string[]; default_locale: string } | null) ?? null,
+        versions: w.versions.map((v) => ({ label: v.label, status: v.status.toLowerCase() as 'draft' | 'published' | 'archived', is_latest: v.isLatest, indexable: v.indexable })),
+      })),
+    }),
     redirects: wants('redirects')
       ? (await prisma.redirect.findMany({ where: { organizationId }, orderBy: { from: 'asc' } })).map((r) => ({ from: r.from, to: r.to, status: r.status }))
       : [],

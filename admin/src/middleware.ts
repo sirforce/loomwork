@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getSessionCookie } from 'better-auth/cookies';
 import type { NextRequest } from 'next/server';
 import { allowMutatingApiRequest } from '@/lib/origin-check';
+import { gateRequest, refusalBody, refusalStatus } from '@/lib/two-factor/gate';
 
 // Public paths that don't require authentication
 const publicPaths = [
@@ -11,13 +12,24 @@ const publicPaths = [
   '/reset-password',
   '/api/auth',
   '/invite', // Allow invite acceptance pages
+  // Spec 068: the CMS API's signed question about reviewers. It has no session; the route checks the signature.
+  '/api/internal/',
+  // Spec 069: what the sign-in pages need before anyone is signed in (which captcha, whether links can be sent)
+  '/api/auth-config',
+  // Spec 069: the code page. After a correct password there is no session yet (only the library's pending
+  // sign-in cookie), so it cannot be behind the session check. It shows nothing by itself.
+  '/two-factor',
 ];
+
+/** Spec 068: an email action link's two parameters, kept through sign-in. Nothing else of a query string is. */
+const DECIDE = /^[A-Za-z][A-Za-z0-9_]{0,39}$/;
+const TOKEN = /^v1\.\d{1,12}\.[A-Za-z0-9_-]{43}$/;
 
 // The CMS API requires trailing slashes, so requests
 // proxied through /api/cms/ must keep theirs.
 const KEEP_TRAILING_SLASH_PREFIX = '/api/cms/';
 
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // next.config sets skipTrailingSlashRedirect; reproduce Next's default
@@ -51,18 +63,37 @@ export function middleware(request: NextRequest) {
   // If no session, redirect to login
   if (!sessionCookie) {
     const loginUrl = new URL('/login', request.url);
-    loginUrl.searchParams.set('callbackUrl', pathname);
+    const decide = request.nextUrl.searchParams.get('decide');
+    const token = request.nextUrl.searchParams.get('t');
+    const action = pathname.startsWith('/open/') && decide && token && DECIDE.test(decide) && TOKEN.test(token) ? `?decide=${encodeURIComponent(decide)}&t=${encodeURIComponent(token)}` : '';
+    // Spec 071: a mention mail names its review note; it is kept through sign-in, as the action link's two are
+    const note = request.nextUrl.searchParams.get('note');
+    const noted = !action && note && /^[A-Za-z0-9]{1,40}$/.test(note) ? `?note=${note}` : '';
+    loginUrl.searchParams.set('callbackUrl', `${pathname}${action}${noted}`);
     return NextResponse.redirect(loginUrl);
+  }
+
+  // Spec 069: two-factor sign-in. A session that owes its second factor, or a person who must set one up before
+  // entering this tenant, goes no further: pages are sent to the page that settles it, API calls are refused.
+  // Asked of the database on every request, so that requiring it or resetting it takes effect at once. The same
+  // look-up ends a session whose row is gone (a reset, signing out elsewhere), whatever the library's cached copy says.
+  const refusal = await gateRequest({ pathname, headers: request.headers, environmentHeader: request.headers.get('x-loomwork-environment') });
+  if (refusal) {
+    if (pathname.startsWith('/api/')) return NextResponse.json(refusalBody(refusal), { status: refusalStatus(refusal) });
+    const target = new URL(refusal.url, request.url);
+    if (request.method === 'GET' && pathname !== '/') target.searchParams.set('callbackUrl', pathname);
+    return NextResponse.redirect(target);
   }
 
   // For super admin paths, we need to check server-side
   // The actual check happens in the page/layout components
-  // This middleware just ensures there's a session
 
   return NextResponse.next();
 }
 
 export const config = {
+  // Node, not the edge runtime: the two-factor rule reads the session from the database
+  runtime: 'nodejs',
   matcher: [
     /*
      * Match all request paths except for the ones starting with:
@@ -70,7 +101,10 @@ export const config = {
      * - _next/image (image optimization files)
      * - favicon.ico (favicon file)
      * - public folder
+     * - the upload of a blog export file (spec 074): exactly that path, with or without its trailing slash.
+     *   A body that passes here is held in memory and cut at 10 MB; the content proxy runs this file's checks
+     *   for that one request itself (see isImportUpload) and streams the body on.
      */
-    '/((?!_next/static|_next/image|favicon.ico|public).*)',
+    '/((?!_next/static|_next/image|favicon.ico|public|api/cms/admin/imports/blog/?$).*)',
   ],
 };

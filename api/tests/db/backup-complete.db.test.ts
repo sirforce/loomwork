@@ -170,7 +170,7 @@ describe('complete backups and careful restore (database)', () => {
       const backup = await createBackup(source, { includeMedia: false });
       await prisma.webhook.deleteMany({ where: { organizationId: source } });
       const report = await restoreBackup(source, backup.id, { mode: 'merge' });
-      expect(report.sections.filter((s) => s.outcome === 'skipped').map((s) => s.name).sort()).toEqual(['history', 'integrations', 'schedules', 'settings']);
+      expect(report.sections.filter((s) => s.outcome === 'skipped').map((s) => s.name).sort()).toEqual(['history', 'integrations', 'notes', 'schedules', 'settings']);
       expect(await prisma.webhook.count({ where: { organizationId: source } })).toBe(0);
     });
 

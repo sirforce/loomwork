@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { requestShareCards } from '../share-cards/request.js';
 import { z } from 'zod';
 import { apiAuth } from '../../shared/middleware/api-auth.js';
 import { ApiError } from '../../shared/errors/api-error.js';
@@ -310,6 +311,8 @@ export async function versionsRoutes(fastify: FastifyInstance): Promise<void> {
       locale,
       bodyValidation.data
     );
+    // Spec 070: a version restored as published changes what the item's share card says
+    void requestShareCards(organizationId);
 
     reply.status(202);
     return {

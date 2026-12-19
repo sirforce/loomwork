@@ -17,7 +17,9 @@ export interface PageLike {
   title?: string;
   page_type?: string | null;
   fields: Fields;
-  seo_fields?: { title?: string; description?: string } | null;
+  seo_fields?: { title?: string; description?: string; variables?: string[] | null } | null;
+  /** The resolved SEO block: what `seo_fields` says once its variables are filled */
+  seo?: { title?: string; description?: string | null } | null;
   updated?: string;
   published?: string | null;
 }
@@ -113,15 +115,25 @@ export interface PageView {
   updated: Date | null;
 }
 
+/**
+ * The SEO title or description an editor wrote for the item itself. When it holds variables (the API says which
+ * fields do), the text is the resolved one from `seo`, not the template.
+ */
+function ownSeo(item: { seo_fields?: { title?: string; description?: string; variables?: string[] | null } | null; seo?: { title?: string; description?: string | null } | null }, field: 'title' | 'description'): string | null {
+  const written = str(item.seo_fields?.[field]);
+  if (!written) return null;
+  return item.seo_fields?.variables?.includes(field) ? (str(item.seo?.[field]) ?? null) : written;
+}
+
 export function pageView(page: PageLike): PageView {
   const f = page.fields ?? {};
-  const seoTitle = str(page.seo_fields?.title);
+  const seoTitle = ownSeo(page, 'title');
   const headline = str(f.headline) ?? str(page.title) ?? page.slug;
   const subheadline = str(f.subheadline) ?? str(f.intro) ?? str(f.summary);
   return {
     slug: page.slug,
     title: seoTitle ? plainTitle(seoTitle) : (str(page.title) ?? headline),
-    description: str(page.seo_fields?.description) ?? subheadline ?? headline,
+    description: ownSeo(page, 'description') ?? subheadline ?? headline,
     eyebrow: str(f.eyebrow),
     headline,
     subheadline,
@@ -367,7 +379,9 @@ export interface PostLike {
   author?: { first_name?: string; last_name?: string } | null;
   categories?: Array<{ name: string; slug: string }>;
   tags?: Array<{ name: string; slug: string }>;
-  seo_fields?: { title?: string; description?: string } | null;
+  seo_fields?: { title?: string; description?: string; variables?: string[] | null } | null;
+  /** The resolved SEO block: what `seo_fields` says once its variables are filled */
+  seo?: { title?: string; description?: string | null } | null;
 }
 
 export interface PostView {
@@ -391,7 +405,7 @@ export function postView(p: PostLike): PostView {
     slug: p.slug,
     path: `/blog/${p.slug}/`,
     title: p.title,
-    description: str(p.seo_fields?.description) ?? str(p.summary) ?? p.title,
+    description: ownSeo(p, 'description') ?? str(p.summary) ?? p.title,
     html: sanitizeCmsHtml(p.body ?? ''),
     published,
     updated: p.updated ? new Date(p.updated) : published,

@@ -18,6 +18,9 @@ const TIMELINE_EVENTS: Record<string, { event: WebhookEventString; field?: strin
   review_requested: { event: 'form.submission.review_requested' },
   approved: { event: 'form.submission.approved' },
   rejected: { event: 'form.submission.rejected' },
+  // Spec 068: a step that ended with one of its own outcomes, and a response sent back to the respondent
+  decided: { event: 'form.submission.decided', field: 'decision' },
+  changes_requested: { event: 'form.submission.changes_requested' },
   note: { event: 'form.submission.note_added' },
   step_failed: { event: 'form.pipeline.step_failed' },
 };
@@ -93,9 +96,13 @@ export async function emitTimelineWebhooks(
   for (const e of events) {
     const m = TIMELINE_EVENTS[e.type];
     if (!m) continue;
-    const change = m.field ? { field: m.field, from: e.data.from ?? null, to: e.data.to ?? null } : null;
+    const ended = e.type === 'approved' || e.type === 'rejected' || e.type === 'decided';
+    const decision = { field: 'decision', from: null, to: (e.data.outcome ?? (e.type === 'approved' ? 'approve' : 'reject')) as string };
+    const change = ended ? decision : m.field ? { field: m.field, from: e.data.from ?? null, to: e.data.to ?? null } : null;
     // Pipeline review decisions carry the reviewer as their actor
-    const who = (e.type === 'approved' || e.type === 'rejected') && typeof e.data.actor === 'string' ? e.data.actor : actor;
-    await emitFormWebhook(organizationId, m.event, form, submission, change, who);
+    const who = (ended || e.type === 'changes_requested') && typeof e.data.actor === 'string' ? e.data.actor : actor;
+    await emitFormWebhook(organizationId, m.event, form, submission, e.type === 'approved' || e.type === 'rejected' ? null : change, who);
+    // Spec 068: `decided` is sent whenever a review step ends, whatever the outcome, with the outcome as the change
+    if (e.type === 'approved' || e.type === 'rejected') await emitFormWebhook(organizationId, 'form.submission.decided', form, submission, decision, who);
   }
 }

@@ -1,0 +1,11 @@
+# Added to the root compose file for the spec 067 fresh-install proof: a stand-in HTTP gate on the stack's own
+# network. See 067-hooks.mjs for the command.
+services:
+  gate:
+    image: node:22-alpine
+    restart: unless-stopped
+    command: ["node", "/gate/server.mjs"]
+    volumes:
+      - ./e2e/fresh-install/067-gate:/gate:ro
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${GATE_PORT:-3967}:8080"

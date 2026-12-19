@@ -112,7 +112,7 @@ export async function organizationRoutes(fastify: FastifyInstance): Promise<void
       },
     },
   }, async (request: FastifyRequest, _reply: FastifyReply) => {
-    const organizationId = request.user!.organizationId;
+    const organizationId = request.user.organizationId;
 
     const org = await prisma.organization.findUnique({
       where: { id: organizationId },
@@ -163,7 +163,7 @@ export async function organizationRoutes(fastify: FastifyInstance): Promise<void
       },
     },
   }, async (request: FastifyRequest, _reply: FastifyReply) => {
-    const organizationId = request.user!.organizationId;
+    const organizationId = request.user.organizationId;
     const validation = updateOrganizationSchema.safeParse(request.body);
 
     if (!validation.success) {
@@ -188,7 +188,7 @@ export async function organizationRoutes(fastify: FastifyInstance): Promise<void
     let mergedSettings = currentSettings;
 
     if (newSettings) {
-      const allowed = pickAllowedSettings(newSettings as Record<string, unknown>);
+      const allowed = pickAllowedSettings(newSettings);
       // Keep reserved keys from the current settings; never take them from the body
       mergedSettings = { ...currentSettings, ...allowed };
 

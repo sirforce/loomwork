@@ -3,6 +3,7 @@ import { getSessionContext } from '@/lib/auth-server';
 import { prisma } from '@/lib/db';
 import { hasMinimumRole } from '@/lib/permissions';
 import { TeamList } from '@/components/team/team-list';
+import { TwoFactorPolicy } from '@/components/auth/two-factor-policy';
 
 export default async function TeamSettingsPage() {
   const context = await getSessionContext();
@@ -53,6 +54,11 @@ export default async function TeamSettingsPage() {
         environments={environments}
         isAdmin={isAdmin}
       />
+
+      {/* Spec 069: shown to Admins and Owners; only an Owner can change it */}
+      <div className="mt-8">
+        <TwoFactorPolicy tenantId={context.activeTenant.id} />
+      </div>
     </div>
   );
 }

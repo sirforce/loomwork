@@ -8,7 +8,7 @@ import type { AuditContext, AuditLogInput } from '@/lib/audit/audit-service';
 import { emailConfig } from './config';
 import { ResendError, sendWithResend } from './resend';
 
-export type EmailKind = 'password_reset' | 'email_verification' | 'invitation';
+export type EmailKind = 'password_reset' | 'email_verification' | 'invitation' | 'magic_link' | 'two_factor_reset';
 
 export interface EmailMessage {
   kind: EmailKind;

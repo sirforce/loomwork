@@ -10,8 +10,16 @@ import { authorsRoutes } from './authors.routes.js';
 import { adminLocalesRoutes } from './locales.routes.js';
 import { webhooksRoutes } from '../webhooks/webhooks.routes.js';
 import { overviewRoutes } from './overview.routes.js';
+import { contentItemsRoutes } from './content-items.routes.js';
+import { hooksRoutes } from '../hooks/hooks.routes.js';
 import { transferRoutes } from '../transfer/index.js';
 import { adminSeoRoutes, adminRedirectsRoutes } from '../seo/index.js';
+import { shareCardRoutes } from '../share-cards/share-cards.routes.js';
+import { visitorAccessRoutes } from '../visitor-access/visitor-access.routes.js';
+import { importsRoutes } from '../blog-import/imports.routes.js';
+import { docsAdminRoutes } from '../docs/docs.routes.js';
+import { adminContentNotesRoutes } from '../notes/notes.routes.js';
+import { requestShareCards } from '../share-cards/request.js';
 import { adminFormsRoutes } from '../forms/index.js';
 import { adminCommerceRoutes } from '../commerce/index.js';
 import { auditRoutes } from '../audit/index.js';
@@ -31,6 +39,15 @@ export async function adminModule(fastify: FastifyInstance): Promise<void> {
     await fastify.register(authorsRoutes, { prefix: '/authors' });
   }
 
+  // Spec 070: a type's SEO settings (URL pattern, image field, description field) decide which items get a share
+  // card and what it says, so a change to the content model asks for the cards to be brought up to date
+  fastify.addHook('onResponse', async (request, reply) => {
+    if (request.method === 'GET' || reply.statusCode >= 300) return;
+    if (!/^\/v2\/admin\/(page-types|collections)(\/|$)/.test(request.routeOptions.url ?? '')) return;
+    const organizationId = (request as { user?: { organizationId?: string } }).user?.organizationId;
+    if (organizationId) void requestShareCards(organizationId);
+  });
+
   // Content model: read keys may GET (clients and codegen); mutations need a write key
   await fastify.register(pageTypesRoutes, { prefix: '/page-types' });
   await fastify.register(adminCollectionsRoutes, { prefix: '/collections' });
@@ -40,8 +57,15 @@ export async function adminModule(fastify: FastifyInstance): Promise<void> {
   await fastify.register(adminFormsRoutes, { prefix: '/forms' });
   await fastify.register(adminCommerceRoutes, { prefix: '/commerce' });
   await fastify.register(overviewRoutes, { prefix: '/overview' });
+  await fastify.register(contentItemsRoutes, { prefix: '/content-items' });
+  await fastify.register(hooksRoutes, { prefix: '/hooks' });
   await fastify.register(transferRoutes);
   await fastify.register(adminSeoRoutes, { prefix: '/seo' });
+  await fastify.register(shareCardRoutes, { prefix: '/seo/share-cards' });
+  await fastify.register(visitorAccessRoutes, { prefix: '/visitor-access' });
+  await fastify.register(importsRoutes, { prefix: '/imports' });
+  await fastify.register(docsAdminRoutes, { prefix: '/docs' });
+  await fastify.register(adminContentNotesRoutes, { prefix: '/content-notes' });
   await fastify.register(adminRedirectsRoutes, { prefix: '/redirects' });
   await fastify.register(auditRoutes, { prefix: '/audit' });
 }

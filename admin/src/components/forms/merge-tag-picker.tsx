@@ -11,13 +11,14 @@ import type { FormDefinition } from '@loomwork-cms/forms';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { mergeTagsFor } from '@/lib/forms/pipeline';
+import { mergeTagsFor, type MergeTag } from '@/lib/forms/pipeline';
 import { Textarea } from './ui';
 
-export function MergeTagPicker({ definition, onInsert, label = 'Insert merge tag' }: { definition: FormDefinition; onInsert: (tag: string) => void; label?: string }) {
+/** `tags`: what may be inserted here (spec 066: a pipeline step passes what is valid at that step). Default: the form's own tags. */
+export function MergeTagPicker({ definition, onInsert, label = 'Insert merge tag', tags: offered }: { definition: FormDefinition; onInsert: (tag: string) => void; label?: string; tags?: MergeTag[] | undefined }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
-  const tags = mergeTagsFor(definition).filter((t) => !q || `${t.tag} ${t.label}`.toLowerCase().includes(q.toLowerCase()));
+  const tags = (offered ?? mergeTagsFor(definition)).filter((t) => !q || `${t.tag} ${t.label}`.toLowerCase().includes(q.toLowerCase()));
   const groups = [...new Set(tags.map((t) => t.group))];
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -71,6 +72,7 @@ export function TemplateInput({
   placeholder,
   help,
   error,
+  tags,
 }: {
   id: string;
   label: string;
@@ -81,6 +83,7 @@ export function TemplateInput({
   placeholder?: string;
   help?: string;
   error?: string | undefined;
+  tags?: MergeTag[] | undefined;
 }) {
   const ref = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
   const insert = (tag: string) => {
@@ -101,7 +104,7 @@ export function TemplateInput({
         <label htmlFor={id} className="text-sm font-medium">
           {label}
         </label>
-        <MergeTagPicker definition={definition} onInsert={insert} label={`Insert merge tag into ${label}`} />
+        <MergeTagPicker definition={definition} onInsert={insert} label={`Insert merge tag into ${label}`} tags={tags} />
       </div>
       {multiline ? (
         <Textarea ref={ref} id={id} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} rows={6} aria-describedby={describedBy} aria-invalid={error ? true : undefined} className="font-mono text-xs" />

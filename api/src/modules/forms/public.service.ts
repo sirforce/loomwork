@@ -2,6 +2,8 @@
  * Forms (spec 053), public side: the published form for sites, funnel events, submissions (validated with the
  * engine against the published version), and save and continue / partial entries.
  */
+import { afterSubmissionCreate, beforeSubmissionCreate, refusalForVisitor } from './hooks.js';
+import { HookRefusedError } from '../../shared/hooks/runner.js';
 import type { Form, Prisma } from '@prisma/client';
 import {
   endingFor,
@@ -20,7 +22,8 @@ import { answerText, publicDefinition, respondentEmail, respondentName } from '.
 import { hashResumeToken, newResumeToken, signStartedToken, verifyStartedToken, formsTokenSecret } from './tokens.js';
 import { spamReason } from './spam.js';
 import { renderEnding, type PublicEnding } from './merge.js';
-import { startPipeline, recordEvent, runnerIo } from './runner.js';
+import { startPipeline, recordEvent, runnerIo, runPipelineNow } from './runner.js';
+import type { PipelineState } from './pipeline.js';
 import { sendEmail } from './resend.js';
 import { checkFileAnswers } from './uploads.js';
 import { emitFormWebhook } from './form-events.js';
@@ -28,6 +31,7 @@ import { RESPONDENT_ACTOR } from './actor.js';
 import { assertStorable, isHttpUrl, sameOrigin } from './sanitize.js';
 import { testAuthorPattern } from './pattern.js';
 import { assertAutoreplyRecipient } from './autoreply-limit.js';
+import { withPipelineLock } from './lock.js';
 
 export const DRAFT_DAYS = 30;
 
@@ -222,25 +226,41 @@ export async function submitAnswers(
   // Honeypot: accepted, never stored or processed
   if (body.website && body.website.trim()) return { received: true, ending: endingOf({}, 0) };
 
-  // Open, scheduled and limits
+  const draft = body.resume_token
+    ? await prisma.formDraft.findUnique({ where: { tokenHash: hashResumeToken(body.resume_token) } })
+    : null;
+  const usableDraft = draft && draft.formId === form.id ? draft : null;
+  // What the draft belongs to: nothing, a partial entry (it becomes the response), or (spec 068) a response a
+  // reviewer sent back. A draft of the last kind is only ever the answer to that request: it never creates a
+  // response and never replaces one that is not waiting for it.
+  const linked = usableDraft?.submissionId
+    ? await prisma.formSubmission.findFirst({ where: { id: usableDraft.submissionId, organizationId, formId: form.id }, select: { id: true, partial: true } })
+    : null;
+  const partialEntryId = linked?.partial ? linked.id : null;
+  const forChanges = linked && !linked.partial ? linked.id : null;
+  const resubmitted = forChanges ? await waitingForChanges(organizationId, form.id, forChanges) : null;
+  if (forChanges && usableDraft!.expiresAt < now) throw new ApiError({ status: 410, code: 'LINK_EXPIRED', message: 'This link has expired. Ask the person who wrote to you for a new one.' });
+  if (forChanges && !resubmitted) throw notWaitingForChanges();
+
+  // Open, scheduled and limits. Not for an answer to a request for changes: that response already exists.
   const closed = closedState(form, now);
-  if (closed.closed) throw closedError(settings.limits?.closed_message ?? undefined);
+  if (closed.closed && !resubmitted) throw closedError(settings.limits?.closed_message ?? undefined);
 
   // Validate with the engine against the published version (admin-only fields are never accepted from sites)
   const result = validateAnswers(pubDef, body.answers, hidden);
   if (!result.ok) {
     throw ApiError.validationError(Object.fromEntries(Object.entries(result.errors).map(([k, m]) => [k, [m]])));
   }
-  const answers = result.answers;
+  let answers = result.answers;
   const rePattern = patternErrors(pubDef, answers);
   if (Object.keys(rePattern).length) throw ApiError.validationError(rePattern);
   const fileErrors = checkFileAnswers(organizationId, form.id, pubDef, answers);
   if (Object.keys(fileErrors).length) throw ApiError.validationError(fileErrors);
-  const total = score(pubDef, body.answers, hidden);
-  const email = respondentEmail(pubDef, answers);
+  let total = score(pubDef, body.answers, hidden);
+  let email = respondentEmail(pubDef, answers);
 
   // One response per email: same ending as a success so the visitor learns nothing (L9)
-  if (settings.limits?.one_per_email && email) {
+  if (settings.limits?.one_per_email && email && !resubmitted) {
     const dup = await prisma.formSubmission.findFirst({ where: { formId: form.id, email, spam: false, partial: false }, select: { id: true } });
     if (dup) return { received: true, ending: endingOf(answers, total) };
   }
@@ -248,15 +268,60 @@ export async function submitAnswers(
   // Started token is required for builder forms (L1): missing, forged or expired → spam, normal ending
   const verified = body.started_token ? verifyStartedToken(body.started_token, form.id, formsTokenSecret(), now.getTime()) : null;
   const startedAt: number | null | 'invalid' = body.started_token ? (verified ?? 'invalid') : 'invalid';
-  const spam = spamReason(settings.spam, { email, text: answerText(answers), startedAt, now: now.getTime() });
+  // A resubmission arrives through a link only its respondent has: the timing and content heuristics do not apply
+  const spam = resubmitted ? null : spamReason(settings.spam, { email, text: answerText(answers), startedAt, now: now.getTime() });
+
+  // Spec 067: hooks see a response that passed validation and is not spam, before anything is stored. A gate may
+  // refuse it (422 with its message); a transform may change the answers, which are then validated again.
+  if (!spam) {
+    const changed = await beforeSubmissionCreate(organizationId, form, answers, hidden, (candidate) => {
+      assertStorable(candidate, 'answers');
+      const again = validateAnswers(pubDef, candidate, hidden);
+      if (!again.ok) throw new Error('The changed answers are not valid for this form');
+      if (Object.keys(patternErrors(pubDef, again.answers)).length || Object.keys(checkFileAnswers(organizationId, form.id, pubDef, again.answers)).length) throw new Error('The changed answers are not valid for this form');
+      return again.answers;
+    }).catch((error: unknown) => {
+      throw error instanceof HookRefusedError ? refusalForVisitor(error) : error;
+    });
+    if (changed !== answers) {
+      answers = changed;
+      total = score(pubDef, answers, hidden);
+      email = respondentEmail(pubDef, answers);
+    }
+  }
 
   const ending = endingFor(pubDef, answers, hidden);
   const meta = metaFor(body, hidden, ctx, typeof startedAt === 'number' ? startedAt : null, now.getTime());
   assertStorable(meta, 'meta');
-  const draft = body.resume_token
-    ? await prisma.formDraft.findUnique({ where: { tokenHash: hashResumeToken(body.resume_token) } })
-    : null;
-  const usableDraft = draft && draft.formId === form.id ? draft : null;
+  // Spec 068: a response that a reviewer sent back comes in again. The same response gets the new answers and
+  // goes back to the review step that asked; it is not a new response.
+  if (resubmitted) {
+    // One writer at a time (lock.ts), and the link is used once: two sends of the same form are one resubmission
+    await withPipelineLock(resubmitted.id, async () => {
+      const waiting = await waitingForChanges(organizationId, form.id, resubmitted.id);
+      const claimed = waiting ? await prisma.formDraft.deleteMany({ where: { id: usableDraft!.id } }) : { count: 0 };
+      if (!waiting || claimed.count !== 1) throw notWaitingForChanges();
+      const { changes } = waiting.pipeline as unknown as PipelineState;
+      const emailChanged = (waiting.email ?? null) !== (email ?? null);
+      await prisma.$transaction(async (tx) => {
+        await tx.formSubmission.update({
+          where: { id: waiting.id },
+          // The answers were checked against the version that is published now: the response is of that version
+          data: { answers: answers as Prisma.InputJsonValue, name: respondentName(pubDef, answers), email, score: total, ending: ending.id, version },
+        });
+        await tx.formDraft.deleteMany({ where: { submissionId: waiting.id } });
+        await tx.formSubmissionEvent.create({ data: { submissionId: waiting.id, type: 'resubmitted', actor: RESPONDENT_ACTOR, data: { step: changes!.step, round: changes!.round, ...(emailChanged && { email_changed: true }) } } });
+      });
+      try {
+        await runPipelineNow(waiting.id, { from: changes!.step });
+      } catch (e) {
+        await recordEvent(waiting.id, { type: 'step_failed', data: { error: (e instanceof Error ? e.message : String(e)).slice(0, 500) } }, 'pipeline').catch(() => {});
+      }
+    });
+    const fresh = await prisma.formSubmission.findUnique({ where: { id: resubmitted.id } });
+    if (fresh) await emitFormWebhook(organizationId, 'form.submission.updated', form, fresh, null, RESPONDENT_ACTOR);
+    return { received: true, ending: endingOf(answers, total) };
+  }
 
   const row = {
     organizationId,
@@ -281,8 +346,9 @@ export async function submitAnswers(
   };
 
   const saved = await prisma.$transaction(async (tx) => {
-    const sub = usableDraft?.submissionId
-      ? await tx.formSubmission.update({ where: { id: usableDraft.submissionId }, data: { ...row, createdAt: now } })
+    // Only a partial entry becomes the response; anything else a draft points at is left alone
+    const sub = partialEntryId
+      ? await tx.formSubmission.update({ where: { id: partialEntryId }, data: { ...row, createdAt: now } })
       : await tx.formSubmission.create({ data: row });
     if (usableDraft) await tx.formDraft.delete({ where: { id: usableDraft.id } });
     await tx.formSubmissionEvent.create({
@@ -306,6 +372,7 @@ export async function submitAnswers(
     }
     const fresh = await prisma.formSubmission.findUnique({ where: { id: saved.id } });
     if (fresh) await emitFormWebhook(organizationId, 'form.submission.created', form, fresh, null, RESPONDENT_ACTOR);
+    afterSubmissionCreate(organizationId, form, { id: saved.id, status: fresh?.status ?? saved.status }, answers, hidden);
   }
 
   return { received: true, ending: endingOf(answers, total) };
@@ -326,6 +393,16 @@ const draftSchema = z.object({
   /** The page to resume on; must match the environment site base URL. The token is added as `?resume=`. */
   resume_url: httpUrl.optional(),
 });
+
+/** The response a draft belongs to, when a reviewer sent it back and it is waiting for its respondent (spec 068) */
+/** A link for changes whose response does not wait for them (any more): decided, run again, marked as spam, used */
+const notWaitingForChanges = () => new ApiError({ status: 409, code: 'CHANGES_NOT_WAITING', message: 'This response is not waiting for changes any more. Nothing was changed.' });
+
+async function waitingForChanges(organizationId: string, formId: string, submissionId: string) {
+  const sub = await prisma.formSubmission.findFirst({ where: { id: submissionId, organizationId, formId, partial: false, spam: false } });
+  const state = (sub?.pipeline ?? {}) as unknown as PipelineState;
+  return sub && state.status === 'paused' && state.waiting === 'changes' && state.changes ? sub : null;
+}
 
 function draftsAllowed(form: Form) {
   const s = settingsOf(form.settings);
@@ -375,6 +452,14 @@ export async function saveDraft(
   if (existing && (existing.formId !== form.id || existing.expiresAt < now)) existing = null;
   if (!existing) tokenValue = newResumeToken();
 
+  // Spec 068: a link a reviewer sent for changes. Saving along the way keeps the answers in the draft only: the
+  // response itself changes when the form is sent, not before, and the link does not last longer for being used.
+  const owner = existing?.submissionId ? await prisma.formSubmission.findUnique({ where: { id: existing.submissionId }, select: { partial: true } }) : null;
+  if (existing && owner && !owner.partial) {
+    await prisma.formDraft.update({ where: { id: existing.id }, data: { answers: answers as Prisma.InputJsonValue, hidden: hidden, step: body.step ?? null } });
+    return { created: false, data: { resume_token: tokenValue!, expires_at: existing.expiresAt.toISOString() } };
+  }
+
   // Cap open partial entries per form (M3 flooding)
   let submissionId = existing?.submissionId ?? null;
   if (settings.partial_entries) {
@@ -402,7 +487,7 @@ export async function saveDraft(
   if (existing) {
     await prisma.formDraft.update({
       where: { id: existing.id },
-      data: { answers: answers as Prisma.InputJsonValue, hidden: hidden as Prisma.InputJsonValue, step: body.step ?? null, expiresAt, submissionId },
+      data: { answers: answers as Prisma.InputJsonValue, hidden: hidden, step: body.step ?? null, expiresAt, submissionId },
     });
   } else {
     await prisma.formDraft.create({
@@ -410,7 +495,7 @@ export async function saveDraft(
         formId: form.id,
         tokenHash: hashResumeToken(tokenValue!),
         answers: answers as Prisma.InputJsonValue,
-        hidden: hidden as Prisma.InputJsonValue,
+        hidden: hidden,
         step: body.step ?? null,
         expiresAt,
         submissionId,

@@ -8,7 +8,7 @@ describe('redactSecrets', () => {
       notify_to: 'ops@example.com',
     });
     expect(out).toEqual({
-      pipeline: [{ type: 'webhook', url: 'https://hooks.example/x?token=%5Bredacted%5D', secret: '[redacted]' }],
+      pipeline: [{ type: 'webhook', url: 'https://hooks.example/x?token=[redacted]', secret: '[redacted]' }],
       notify_to: 'ops@example.com',
     });
   });

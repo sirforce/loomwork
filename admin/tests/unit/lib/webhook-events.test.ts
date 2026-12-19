@@ -22,7 +22,7 @@ describe('webhook events offered in the Admin UI', () => {
   });
 
   it('groups events by area, each with a label', () => {
-    expect(WEBHOOK_EVENT_GROUPS.map((g) => g.label)).toEqual(['Pages', 'Posts', 'Collections', 'Media', 'Forms', 'Orders']);
+    expect(WEBHOOK_EVENT_GROUPS.map((g) => g.label)).toEqual(['Pages', 'Posts', 'Collections', 'Media', 'Review workflow', 'Forms', 'Orders', 'Review notes']);
     for (const g of WEBHOOK_EVENT_GROUPS) for (const e of g.events) expect(e.label.length).toBeGreaterThan(0);
   });
 });

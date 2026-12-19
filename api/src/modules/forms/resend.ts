@@ -10,8 +10,17 @@ export interface EmailMessage {
   text: string;
 }
 
+/**
+ * Where mail is handed over: Resend, unless `RESEND_API_URL` names another service that speaks the same API (a
+ * relay, or a mail catcher in a test stack). It is the operator's setting, like a database address.
+ */
+export function resendBaseUrl(env: Record<string, string | undefined> = process.env): string {
+  const custom = env.RESEND_API_URL?.trim().replace(/\/+$/, '');
+  return custom && /^https?:\/\/[^\s]+$/i.test(custom) ? custom : 'https://api.resend.com';
+}
+
 export async function sendEmail(m: EmailMessage, fetchImpl: typeof fetch = fetch): Promise<void> {
-  const res = await fetchImpl('https://api.resend.com/emails', {
+  const res = await fetchImpl(`${resendBaseUrl()}/emails`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${m.apiKey}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({

@@ -1,0 +1,19 @@
+/** Helpers for routes that act for a person (spec 051): validated input, and an actor holding a minimum role. */
+import type { FastifyRequest } from 'fastify';
+import type { z } from 'zod';
+import { ApiError } from '../errors/api-error.js';
+import { assertActorRole, requireActor, type Actor, type ActorRole } from './index.js';
+
+/** The value parsed by the schema, or 400 with the field errors. */
+export function parsed<S extends z.ZodTypeAny>(schema: S, value: unknown, what = 'request body'): z.output<S> {
+  const result = schema.safeParse(value ?? {});
+  if (!result.success) throw ApiError.badRequest(`Invalid ${what}`, { errors: result.error.flatten() });
+  return result.data;
+}
+
+/** The actor behind the request, holding at least this role in the environment (403 otherwise). */
+export function actorWith(request: FastifyRequest, minimum: ActorRole, what: string): Actor {
+  const actor = requireActor(request);
+  assertActorRole(actor, minimum, what);
+  return actor;
+}

@@ -6,6 +6,9 @@
  * every request when the secret is not configured.
  */
 import { timingSafeEqual, createHash } from 'node:crypto';
+import { requestShareCards } from '../share-cards/request.js';
+import { markAuth } from '../../shared/http/auth-mark.js';
+import { guardRoutes } from '../../shared/http/route-inventory.js';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { Prisma } from '@prisma/client';
@@ -103,14 +106,15 @@ async function freeSlug(slug: string, externalId: string): Promise<string> {
 }
 
 export async function internalRoutes(fastify: FastifyInstance): Promise<void> {
-  fastify.addHook('preHandler', requireProvisioningSecret);
+  // On every route of this plugin (and visible to the route inventory, unlike a plugin-wide hook)
+  guardRoutes(fastify, markAuth(requireProvisioningSecret, 'provisioning'));
 
   fastify.put<ExternalIdParams>(
     '/organizations/:externalId',
     { schema: { hide: true } },
     async (request) => {
       const parsed = orgBody.safeParse(request.body);
-      if (!parsed.success) throw ApiError.validationError(parsed.error.flatten().fieldErrors as Record<string, string[]>);
+      if (!parsed.success) throw ApiError.validationError(parsed.error.flatten().fieldErrors);
       const { externalId } = request.params;
 
       const slug = await freeSlug(parsed.data.slug, externalId);
@@ -133,7 +137,7 @@ export async function internalRoutes(fastify: FastifyInstance): Promise<void> {
     { schema: { hide: true } },
     async (request, reply: FastifyReply) => {
       const parsed = tokenBody.safeParse(request.body);
-      if (!parsed.success) throw ApiError.validationError(parsed.error.flatten().fieldErrors as Record<string, string[]>);
+      if (!parsed.success) throw ApiError.validationError(parsed.error.flatten().fieldErrors);
       const { token, type, name } = parsed.data;
       if (!isValidTokenFormat(token) || getTokenType(token) !== type) {
         throw ApiError.validationError({ token: ['Token format does not match its type'] });
@@ -199,9 +203,11 @@ export async function internalRoutes(fastify: FastifyInstance): Promise<void> {
     { schema: { hide: true } },
     async (request) => {
       const parsed = siteSettingsSchema.safeParse(request.body ?? {});
-      if (!parsed.success) throw ApiError.validationError(parsed.error.flatten().fieldErrors as Record<string, string[]>);
+      if (!parsed.success) throw ApiError.validationError(parsed.error.flatten().fieldErrors);
       const org = await findOrganization(request.params.externalId, request);
-      return { data: await applySiteDefaults(org.id, parsed.data as SiteSettings) };
+      const applied = await applySiteDefaults(org.id, parsed.data as SiteSettings);
+      void requestShareCards(org.id);
+      return { data: applied };
     }
   );
 
@@ -211,7 +217,7 @@ export async function internalRoutes(fastify: FastifyInstance): Promise<void> {
     { schema: { hide: true } },
     async (request) => {
       const parsed = retentionBody.safeParse(request.body ?? {});
-      if (!parsed.success) throw ApiError.validationError(parsed.error.flatten().fieldErrors as Record<string, string[]>);
+      if (!parsed.success) throw ApiError.validationError(parsed.error.flatten().fieldErrors);
       const org = await findOrganization(request.params.externalId, request);
       await prisma.organization.update({ where: { id: org.id }, data: { auditRetention: parsed.data.retention } });
       request.auditContext = { ...request.auditContext, metadata: { retention: parsed.data.retention } };
@@ -228,7 +234,7 @@ export async function internalRoutes(fastify: FastifyInstance): Promise<void> {
     { schema: { hide: true } },
     async (request) => {
       const parsed = retentionSchema.strict().safeParse(request.body ?? {});
-      if (!parsed.success) throw ApiError.validationError(parsed.error.flatten().fieldErrors as Record<string, string[]>);
+      if (!parsed.success) throw ApiError.validationError(parsed.error.flatten().fieldErrors);
       const org = await findOrganization(request.params.externalId, request);
       const data = await setRetention(org.id, parsed.data);
       request.auditContext = { ...request.auditContext, metadata: { ...data } };
@@ -242,14 +248,14 @@ export async function internalRoutes(fastify: FastifyInstance): Promise<void> {
     { schema: { hide: true } },
     async (request) => {
       const parsed = formsSettingsBody.safeParse(request.body ?? {});
-      if (!parsed.success) throw ApiError.validationError(parsed.error.flatten().fieldErrors as Record<string, string[]>);
+      if (!parsed.success) throw ApiError.validationError(parsed.error.flatten().fieldErrors);
       const org = await findOrganization(request.params.externalId, request);
       const data = await prisma.$transaction(async (tx) => {
         const current = await tx.organization.findUniqueOrThrow({ where: { id: org.id }, select: { settings: true } });
         const settings = (current.settings && typeof current.settings === 'object' && !Array.isArray(current.settings) ? current.settings : {}) as Record<string, unknown>;
         const forms = (settings.forms && typeof settings.forms === 'object' ? settings.forms : {}) as Record<string, unknown>;
         const next = { ...forms, notify_to: parsed.data.notify_to };
-        await tx.organization.update({ where: { id: org.id }, data: { settings: { ...settings, forms: next } as Prisma.InputJsonValue } });
+        await tx.organization.update({ where: { id: org.id }, data: { settings: { ...settings, forms: next } } });
         return { notify_to: parsed.data.notify_to };
       });
       request.auditContext = { ...request.auditContext, metadata: { fields: ['notify_to'] } };
@@ -303,7 +309,7 @@ export async function internalRoutes(fastify: FastifyInstance): Promise<void> {
     { schema: { hide: true } },
     async (request) => {
       const parsed = retentionBody.safeParse({ retention: request.query.retention });
-      if (!parsed.success) throw ApiError.validationError(parsed.error.flatten().fieldErrors as Record<string, string[]>);
+      if (!parsed.success) throw ApiError.validationError(parsed.error.flatten().fieldErrors);
       const org = await findOrganization(request.params.externalId);
       const cutoff = retentionCutoff(parsed.data.retention);
       const count = cutoff

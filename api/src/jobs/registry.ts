@@ -3,6 +3,7 @@
  * `src/jobs/worker.ts` starts them all; a test checks the list (spec 058 §8b:
  * scheduling and version cleanup were once never started).
  */
+import { closeContentImportQueue, closeContentImportWorker, createContentImportWorker, scheduleImportPurge } from './content-import/index.js';
 import type { Worker } from 'bullmq';
 import { createContentWorker, closeContentWorker } from './content/content.worker.js';
 import { createSearchWorker, closeSearchWorker } from './search/search.worker.js';
@@ -16,6 +17,8 @@ import { startSchedulingWorker, stopSchedulingWorker, startScheduleProcessing, c
 import { startVersionCleanupWorker, stopVersionCleanupWorker, scheduleVersionCleanup, closeVersionCleanupQueue } from './version-cleanup/index.js';
 import { createRetentionPruneWorker, closeRetentionPruneWorker, scheduleRetentionPrune, closeRetentionPruneQueue } from './retention-prune/index.js';
 import { createBackupsNightlyWorker, closeBackupsNightlyWorker, scheduleBackupsNightly, closeBackupsNightlyQueue } from './backups-nightly/index.js';
+import { startBulkWorker, stopBulkWorker, closeBulkQueue } from './bulk/index.js';
+import { createShareCardsWorker, closeShareCardsWorker, closeShareCardsQueue } from './share-cards/index.js';
 import { QUEUE_NAMES, type QueueName } from './queue.config.js';
 
 export interface WorkerEntry {
@@ -38,12 +41,32 @@ export function workerRegistry(): WorkerEntry[] {
     { name: 'webhooks', description: 'concurrency 10', deadLetterQueue: QUEUE_NAMES.WEBHOOKS, start: createWebhookWorker, close: closeWebhookWorker },
     { name: 'dead-letter', description: 'concurrency 1', start: createDeadLetterWorker, close: closeDeadLetterWorker },
     {
+      name: 'bulk',
+      description: 'bulk operations on content, concurrency 3 (spec 051)',
+      deadLetterQueue: QUEUE_NAMES.BULK_OPERATIONS,
+      start: startBulkWorker,
+      close: async () => {
+        await stopBulkWorker();
+        await closeBulkQueue();
+      },
+    },
+    {
       name: 'forms',
       description: 'pipeline runs, retries, delays, review reminders',
       deadLetterQueue: QUEUE_NAMES.FORMS,
       start: createFormsWorker,
       schedule: startFormsSweep,
       close: closeFormsWorker,
+    },
+    {
+      name: 'share-cards',
+      description: 'draws share images for items without one, concurrency 1 (spec 070)',
+      deadLetterQueue: QUEUE_NAMES.SHARE_CARDS,
+      start: createShareCardsWorker,
+      close: async () => {
+        await closeShareCardsWorker();
+        await closeShareCardsQueue();
+      },
     },
     {
       name: 'audit-prune',
@@ -53,6 +76,17 @@ export function workerRegistry(): WorkerEntry[] {
       close: async () => {
         await closeAuditPruneWorker();
         await closeAuditPruneQueue();
+      },
+    },
+    {
+      name: 'content-import',
+      description: 'imports from a blog export file, one at a time; daily clean-up of old imports at 04:20 UTC (spec 074)',
+      deadLetterQueue: QUEUE_NAMES.CONTENT_IMPORT,
+      start: createContentImportWorker,
+      schedule: scheduleImportPurge,
+      close: async () => {
+        await closeContentImportWorker();
+        await closeContentImportQueue();
       },
     },
     {

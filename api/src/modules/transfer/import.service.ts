@@ -1,4 +1,9 @@
+import { DOC_LABEL, DOC_SLUG, MAX_DOC_DEPTH, MAX_DOC_PAGES, urlPattern } from '../docs/docs.types.js';
+import { generatedPageSlug, placePages } from '../docs/places.js';
+import { accessColumns, accessInputSchema } from '../visitor-access/access.js';
 import { creditsFromPackage } from '../media/media-credits.js';
+import { requestShareCards } from '../share-cards/request.js';
+import { closeWorkInFlight } from './in-flight.js';
 import { prepareMediaBuffer, objectHeadersFor, extensionOf } from '../media/content-type.js';
 import { getMimeTypeFromExtension } from '../media/media.types.js';
 import { randomUUID } from 'node:crypto';
@@ -8,7 +13,6 @@ import { getStorageDriver } from '../../shared/storage/index.js';
 import { ApiError } from '../../shared/errors/api-error.js';
 import { getStoredSite, mergeImportedSite, saveSite } from '../seo/site.service.js';
 import { siteSettingsSchema } from '../seo/seo.schemas.js';
-import type { SiteSettings } from '../seo/seo.types.js';
 import { validateDefinition, type FormDefinition } from '@loomwork-cms/forms';
 import { parseSettings } from '../forms/settings.js';
 import { stableJson } from '../forms/definition.js';
@@ -69,6 +73,14 @@ const json = (v: unknown) => (v ?? {}) as Prisma.InputJsonValue;
 /** Spread into a version create: seo values (spec 039) only when present */
 const seoData = (seo: unknown) => (seo && typeof seo === 'object' ? { seo: seo as Prisma.InputJsonValue } : {});
 
+/** A documentation workspace's own locales from a package, when they are what they should be */
+function docLocales(value: unknown): { locales: string[]; default_locale: string } | null {
+  const v = value as { locales?: unknown; default_locale?: unknown } | null;
+  const ok = (l: unknown): l is string => typeof l === 'string' && /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(l);
+  if (!v || !Array.isArray(v.locales) || v.locales.length === 0 || v.locales.length > 50 || !v.locales.every(ok) || !ok(v.default_locale) || !v.locales.includes(v.default_locale)) return null;
+  return { locales: [...new Set(v.locales)], default_locale: v.default_locale };
+}
+
 function validatePackage(pkg: unknown): asserts pkg is LoomworkPackage {
   const p = pkg as Partial<LoomworkPackage> | null;
   if (!p || p.format !== PACKAGE_FORMAT) {
@@ -82,6 +94,7 @@ function validatePackage(pkg: unknown): asserts pkg is LoomworkPackage {
       throw ApiError.validationError({ package: [`"${kind}" must be a list`] });
     }
   }
+  if (p.docs !== undefined && !Array.isArray(p.docs)) throw ApiError.validationError({ package: ['"docs" must be a list'] });
 }
 
 /**
@@ -178,6 +191,13 @@ async function deleteKinds(tx: Tx, organizationId: string, kinds: Set<ContentKin
   if (kinds.has('posts')) report.deleted.posts = (await tx.post.deleteMany({ where: org })).count;
   if (kinds.has('pages')) report.deleted.pages = (await tx.page.deleteMany({ where: org })).count;
   if (kinds.has('collection_items')) report.deleted.collection_items = (await tx.collectionItem.deleteMany({ where: org })).count;
+  // Spec 071: review notes name their item by id, and these ids are gone. A package that carries notes puts
+  // them back on the restored items (complete.ts); one that does not leaves none pointing at nothing.
+  const gone = [...(kinds.has('pages') ? ['PAGE' as const] : []), ...(kinds.has('posts') ? ['POST' as const] : []), ...(kinds.has('collection_items') ? ['COLLECTION_ITEM' as const] : [])];
+  if (gone.length) {
+    const { count } = await tx.contentNote.deleteMany({ where: { ...org, contentType: { in: gone } } });
+    if (count) report.warnings.push(`${count} review note${count === 1 ? '' : 's'} on the replaced content ${count === 1 ? 'was' : 'were'} deleted with it.`);
+  }
   if (kinds.has('page_types')) report.deleted.page_types = (await tx.pageType.deleteMany({ where: { ...org, pages: { none: {} } } })).count;
   if (kinds.has('collections')) report.deleted.collections = (await tx.collection.deleteMany({ where: { ...org, items: { none: {} } } })).count;
   if (kinds.has('authors')) report.deleted.authors = (await tx.author.deleteMany({ where: { ...org, posts: { none: {} } } })).count;
@@ -195,6 +215,23 @@ async function deleteKinds(tx: Tx, organizationId: string, kinds: Set<ContentKin
  * Import a Loomwork package into an organization (environment).
  * Media files are uploaded first; all database writes happen in one transaction.
  */
+/**
+ * An item's `access` from a package (spec 073). A package made before there was any has none: nothing is set, so
+ * an existing item keeps its access and a new one is public. One that is there must be right: an access that
+ * cannot be read is never taken for "public".
+ */
+function packageAccess(access: unknown, what: string, kept?: ReturnType<typeof accessColumns>): ReturnType<typeof accessColumns> {
+  if (access === undefined || access === null) return kept ?? {};
+  const parsed = accessInputSchema.safeParse(access);
+  if (!parsed.success) throw ApiError.validationError({ access: [`The access of ${what} is not valid: ${parsed.error.issues[0]?.message ?? 'unreadable'}`] });
+  return accessColumns({ mode: parsed.data.mode, tags: parsed.data.tags ?? [] });
+}
+
+/** Spec 074: where an item came from in an import of another site. Text of a known shape, or nothing. */
+function packageImportRef(value: unknown): { importRef?: string } {
+  return typeof value === 'string' && /^[a-z]{1,20}:[a-z0-9.-]{1,253}:[\w.-]{1,100}$/.test(value) ? { importRef: value } : {};
+}
+
 export async function importPackage(
   organizationId: string,
   original: LoomworkPackage,
@@ -314,8 +351,25 @@ export async function importPackage(
     urlMap
   );
 
+  const keptAccess = new Map<string, ReturnType<typeof accessColumns>>();
+  let keptCount = 0;
+  const kept = (key: string, access: unknown) => {
+    const found = access === undefined || access === null ? keptAccess.get(key) : undefined;
+    if (found) keptCount++;
+    return found;
+  };
   const run = async (tx: Tx) => {
-    if (mode === 'replace') await deleteKinds(tx, organizationId, replacing, report);
+    if (mode === 'replace') {
+      // Spec 073: Replace deletes and makes again. A package from before there was any access says nothing of
+      // it, and what is made again must not come back public: remember who could read what is restricted now.
+      const select = { accessMode: true, accessTags: true } as const;
+      const restricted = { organizationId, accessMode: 'RESTRICTED' as const };
+      for (const p of await tx.page.findMany({ where: restricted, select: { slug: true, ...select } })) keptAccess.set(`page:${p.slug}`, { accessMode: p.accessMode, accessTags: p.accessTags });
+      for (const p of await tx.post.findMany({ where: restricted, select: { slug: true, ...select } })) keptAccess.set(`post:${p.slug}`, { accessMode: p.accessMode, accessTags: p.accessTags });
+      for (const i of await tx.collectionItem.findMany({ where: restricted, select: { numericId: true, collection: { select: { key: true } }, ...select } })) keptAccess.set(`item:${i.collection.key}#${i.numericId}`, { accessMode: i.accessMode, accessTags: i.accessTags });
+      await closeWorkInFlight(tx, organizationId, replacing, report);
+      await deleteKinds(tx, organizationId, replacing, report);
+    }
     if (mediaRows.length) await tx.media.createMany({ data: mediaRows.map(({ sourceRef: _ref, ...row }) => row) });
 
     const decide = async <T>(kind: ContentKind, existing: T | null, create: () => Promise<unknown>, update: (e: T) => Promise<unknown>) => {
@@ -434,7 +488,7 @@ export async function importPackage(
       const schema = pkg.collections.find((c) => c.key === item.collection)?.schema
         ?? (await tx.collection.findUnique({ where: { id: col.id } }))?.schema;
       const versions = item.versions.map((v) => ({ ...v, fields: remapAll(v.fields, schema) }));
-      const data = { status: dbStatus(item.status), publishedAt: date(item.published_at) };
+      const data = { status: dbStatus(item.status), publishedAt: date(item.published_at), ...packageAccess(item.access, `collection item ${item.collection} #${item.ref}`, sameEnvironment ? kept(`item:${item.collection}#${numericId}`, item.access) : undefined) };
       if (existingId && mode === 'skip_existing') {
         report.skipped.collection_items++;
         continue;
@@ -454,6 +508,56 @@ export async function importPackage(
       }
     }
 
+    // --- Documentation workspaces and versions (spec 075) --------------------------
+    // Made before the pages that live in them. Replacing pages replaces the documentation's structure with the
+    // package's (maintainers, who are people and are in no package, are kept by workspace key). Otherwise what
+    // is here is left as it is and what is missing is added.
+    const docVersionIds = new Map<string, string>();
+    const keptMaintainers = new Map<string, Prisma.JsonValue>();
+    if (replacing.has('pages')) {
+      for (const w of await tx.docWorkspace.findMany({ where: { organizationId }, select: { key: true, maintainers: true } })) keptMaintainers.set(w.key, w.maintainers);
+      await tx.docVersion.deleteMany({ where: { workspace: { organizationId } } });
+      await tx.docWorkspace.deleteMany({ where: { organizationId } });
+    }
+    for (const w of pkg.docs ?? []) {
+      if (!w || typeof w !== 'object' || typeof w.key !== 'string' || w.key.length > 60 || !DOC_SLUG.test(w.key) || !Array.isArray(w.versions)) {
+        report.warnings.push('Skipped a documentation workspace that could not be read');
+        continue;
+      }
+      const pattern = urlPattern.safeParse(w.url_pattern);
+      const localeList = docLocales(w.locales);
+      const kept = keptMaintainers.get(w.key);
+      const workspace =
+        (await tx.docWorkspace.findUnique({ where: { organizationId_key: { organizationId, key: w.key } } })) ??
+        (await tx.docWorkspace.create({
+          data: { organizationId, key: w.key, name: String(w.name ?? w.key).slice(0, 100) || w.key, ...(pattern.success && { urlPattern: pattern.data }), ...(localeList && { locales: localeList }), ...(kept !== undefined && kept !== null && { maintainers: kept }) },
+        }));
+      let hasLatest = (await tx.docVersion.count({ where: { workspaceId: workspace.id, isLatest: true } })) > 0;
+      for (const v of w.versions.slice(0, 500)) {
+        if (!v || typeof v.label !== 'string' || !DOC_LABEL.test(v.label) || v.label.toLowerCase() === 'latest') continue;
+        const status = v.status === 'published' ? 'PUBLISHED' : v.status === 'archived' ? 'ARCHIVED' : 'DRAFT';
+        let version = await tx.docVersion.findUnique({ where: { workspaceId_label: { workspaceId: workspace.id, label: v.label } } });
+        if (!version) {
+          const latest = !hasLatest && v.is_latest === true && status === 'PUBLISHED';
+          version = await tx.docVersion.create({ data: { workspaceId: workspace.id, label: v.label, status, indexable: v.indexable === true, isLatest: latest, ...(status === 'PUBLISHED' && { publishedAt: new Date() }) } });
+          hasLatest ||= latest;
+        }
+        docVersionIds.set(`${w.key}\u0000${v.label}`, version.id);
+      }
+      // A workspace with something published has a latest version, whatever the package said
+      if (!hasLatest) {
+        const newest = await tx.docVersion.findFirst({ where: { workspaceId: workspace.id, status: 'PUBLISHED' }, orderBy: { createdAt: 'desc' } });
+        if (newest) await tx.docVersion.update({ where: { id: newest.id }, data: { isLatest: true } });
+      }
+    }
+    const docCounts = new Map<string, number>();
+    const roomIn = async (versionId: string): Promise<boolean> => {
+      if (!docCounts.has(versionId)) docCounts.set(versionId, await tx.page.count({ where: { organizationId, docVersionId: versionId, deletedAt: null } }));
+      return docCounts.get(versionId)! < MAX_DOC_PAGES;
+    };
+    /** Doc pages get their parents once every page of the package is there */
+    const docParents: Array<{ versionId: string; slug: string; parent: string | null }> = [];
+
     // --- Pages ------------------------------------------------------------------
     for (const page of content.pages) {
       const typeId = page.page_type ? await pageTypeId(page.page_type) : null;
@@ -466,12 +570,34 @@ export async function importPackage(
         ? pkg.page_types.find((t) => t.slug === page.page_type)?.schema ?? (await tx.pageType.findUnique({ where: { id: typeId! } }))?.schema
         : null;
       const versions = page.versions.map((v) => ({ locale: v.locale, isDraft: v.is_draft, title: v.title, fields: remapAll(v.fields, schema), seo: v.seo }));
-      const data = { status: dbStatus(page.status), publishedAt: date(page.published_at), pageTypeId: typeId ?? null };
-      const existing = await tx.page.findUnique({ where: { slug_organizationId: { slug: page.slug, organizationId } } });
+      const data = { status: dbStatus(page.status), publishedAt: date(page.published_at), pageTypeId: typeId ?? null, ...packageAccess(page.access, `page ${page.slug}`, kept(`page:${page.slug}`, page.access)), ...packageImportRef(page.import_ref) };
+      // A doc page is found by its place, not by its slug as a page (which names the version it is in here)
+      const docVersionId = page.doc && typeof page.doc.slug === 'string' && DOC_SLUG.test(page.doc.slug) ? docVersionIds.get(`${page.doc.workspace}\u0000${page.doc.version}`) : undefined;
+      if (page.doc && !docVersionId) {
+        report.warnings.push(`Skipped doc page "${String(page.doc.slug).slice(0, 60)}": its workspace or version is not in the package`);
+        report.skipped.pages++;
+        continue;
+      }
+      // A doc page has no page type (the docs routes would not find it), and a version has room for so many
+      if (page.doc && (typeId || !(await roomIn(docVersionId!)))) {
+        report.warnings.push(`Skipped doc page "${String(page.doc.slug).slice(0, 60)}": ${typeId ? 'a doc page cannot have a page type' : 'its version is full'}`);
+        report.skipped.pages++;
+        continue;
+      }
+      const doc = page.doc && docVersionId ? { docVersionId, docSlug: page.doc.slug, docOrder: Number.isInteger(page.doc.order) && page.doc.order >= 0 && page.doc.order <= 100_000 ? page.doc.order : 0 } : null;
+      if (doc) docParents.push({ versionId: doc.docVersionId, slug: doc.docSlug, parent: typeof page.doc!.parent === 'string' ? page.doc!.parent : null });
+      Object.assign(data, doc ?? {});
+      const existing = doc
+        ? await tx.page.findFirst({ where: { organizationId, docVersionId: doc.docVersionId, docSlug: doc.docSlug } })
+        : await tx.page.findUnique({ where: { slug_organizationId: { slug: page.slug, organizationId } } });
+      if (doc && (!existing || existing.deletedAt)) docCounts.set(doc.docVersionId, (docCounts.get(doc.docVersionId) ?? 0) + 1);
+      // A new doc page keeps the slug it had as a page when that is free here, so that what a backup holds by
+      // slug (history, schedules, review notes) finds it again; otherwise it gets one made for this version
+      const pageSlug = !doc || (!existing && !(await tx.page.findUnique({ where: { slug_organizationId: { slug: page.slug, organizationId } }, select: { id: true } }))) ? page.slug : generatedPageSlug(doc.docVersionId, doc.docSlug);
       await decide('pages', existing,
         () => tx.page.create({
           data: {
-            ...data, organizationId, slug: page.slug,
+            ...data, organizationId, slug: pageSlug,
             versions: { create: numbered(versions).map(([v, n]) => ({ locale: v.locale, versionNumber: n, status: versionStatus(v.isDraft), title: v.title, fields: json(v.fields), isDraft: v.isDraft, ...seoData(v.seo) })) },
           },
         }),
@@ -479,6 +605,30 @@ export async function importPackage(
           await tx.page.update({ where: { id: e.id }, data: { ...data, deletedAt: null } });
           await appendVersions(tx, 'page', e.id, versions);
         });
+    }
+
+    for (const place of docParents) {
+      const parent = place.parent && DOC_SLUG.test(place.parent) ? await tx.page.findFirst({ where: { organizationId, docVersionId: place.versionId, docSlug: place.parent, deletedAt: null }, select: { id: true } }) : null;
+      await tx.page.updateMany({ where: { organizationId, docVersionId: place.versionId, docSlug: place.slug }, data: { docParentId: parent?.id ?? null } });
+    }
+    // The trees a package describes are not taken on trust: a page in a loop, or deeper than pages go, would be
+    // on no list and still hold its name. Such pages are moved to the top of their version.
+    for (const versionId of new Set(docParents.map((p) => p.versionId))) {
+      const rows = (await tx.page.findMany({ where: { organizationId, docVersionId: versionId, deletedAt: null }, select: { id: true, docSlug: true, docParentId: true, docOrder: true } })).map((r) => ({ ...r, docSlug: r.docSlug ?? '' }));
+      let moved = 0;
+      for (;;) {
+        const reached = placePages(rows).byId;
+        const lost = rows.filter((r) => !reached.has(r.id));
+        if (!lost.length) break;
+        // Those just below what is reached (too deep), or one of a loop
+        const below = lost.filter((r) => r.docParentId && reached.has(r.docParentId));
+        for (const row of below.length ? below : [lost[0]!]) {
+          row.docParentId = null;
+          moved++;
+          await tx.page.update({ where: { id: row.id }, data: { docParentId: null } });
+        }
+      }
+      if (moved) report.warnings.push(`${moved} doc page${moved === 1 ? ' was' : 's were'} moved to the top of ${moved === 1 ? 'its' : 'their'} version: the package placed ${moved === 1 ? 'it' : 'them'} in a loop or more than ${MAX_DOC_DEPTH} deep`);
     }
 
     // --- Posts ------------------------------------------------------------------
@@ -489,7 +639,7 @@ export async function importPackage(
         report.skipped.posts++;
         continue;
       }
-      const data = { status: dbStatus(post.status), publishedAt: date(post.published_at), authorId: author.id };
+      const data = { status: dbStatus(post.status), publishedAt: date(post.published_at), authorId: author.id, ...packageAccess(post.access, `post ${post.slug}`, kept(`post:${post.slug}`, post.access)), ...packageImportRef(post.import_ref) };
       const versions = post.versions.map((v) => ({
         locale: v.locale, isDraft: v.is_draft, title: v.title, body: v.body, summary: v.summary,
         featuredImage: v.featured_image, featuredImageAlt: v.featured_image_alt, seoTitle: v.seo_title, seoDescription: v.seo_description,
@@ -539,7 +689,7 @@ export async function importPackage(
         const latest = current ? await tx.formVersion.findUnique({ where: { formId_version: { formId, version: current } } }) : null;
         if (latest && stableJson(latest.definition) === stableJson(published)) return { publishedVersion: current };
         const version = (current ?? 0) + 1;
-        await tx.formVersion.create({ data: { formId, version, definition: published as Prisma.InputJsonValue } });
+        await tx.formVersion.create({ data: { formId, version, definition: published } });
         return { publishedVersion: version };
       };
       await decide('forms', existing,
@@ -557,7 +707,7 @@ export async function importPackage(
 
     if (content.site && Object.keys(content.site).length) {
       const current = await getStoredSite(organizationId, tx);
-      await saveSite(organizationId, mergeImportedSite(current, content.site as SiteSettings), tx);
+      await saveSite(organizationId, mergeImportedSite(current, content.site), tx);
     }
 
     // Spec 064: what only a complete package has (history, schedules, settings, integrations)
@@ -569,6 +719,7 @@ export async function importPackage(
       { mode, same: sameEnvironment, sibling, optIn, replacing, refMaps, encrypted: encryptedNames, sensitive },
       report
     );
+    if (keptCount) report.warnings.push(`${keptCount} item${keptCount === 1 ? '' : 's'} restricted to some visitors kept that restriction: this package says nothing about visitor access.`);
   };
 
   if (dryRun) {
@@ -594,6 +745,8 @@ export async function importPackage(
       if (check.state !== 'registered') (report.to_finish ??= []).push(`${provider}: ${check.message}${check.blocks ? ` ${provider} cannot be switched on here until then.` : ''}`);
     }
   }
+  // Spec 070: share cards are not in packages; they are drawn again from what was imported
+  if (!dryRun) void requestShareCards(organizationId);
   return report;
 }
 

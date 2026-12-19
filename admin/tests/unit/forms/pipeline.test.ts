@@ -55,7 +55,7 @@ describe('pipeline validation', () => {
       expect.arrayContaining([
         'a: Duplicate step id "a"',
         'a: Next goes to "missing", which is not a step',
-        'a: "nope" is not an email address or {field} tag',
+        'a: "nope" is not an email address or a variable',
         'a: Add a subject',
         'a: Enter an http(s) URL',
         'b: Path "X" goes to "zzz", which is not a step',

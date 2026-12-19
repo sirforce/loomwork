@@ -252,12 +252,13 @@ function getVersionsToDelete<
         shouldDelete = i >= (config.maxVersions ?? 50);
         break;
 
-      case 'days':
+      case 'days': {
         // Delete if older than retentionDays
         const cutoffDate = new Date();
         cutoffDate.setDate(cutoffDate.getDate() - (config.retentionDays ?? 90));
         shouldDelete = version.createdAt < cutoffDate;
         break;
+      }
 
       case 'published_only':
         // Delete all non-published versions (except current/first if configured)

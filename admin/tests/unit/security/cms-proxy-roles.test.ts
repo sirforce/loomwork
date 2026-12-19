@@ -38,6 +38,28 @@ const table: Row[] = [
   ['PUT', 'admin/seo/site', 'ADMIN'],
   ['GET', 'admin/seo/audit', 'VIEWER'],
 
+  // Share cards (spec 070): everyone reads; an Editor may ask for a redraw (the API keeps "redraw all" for Admins)
+  ['GET', 'admin/seo/share-cards', 'VIEWER'],
+  ['GET', 'admin/seo/share-cards/page/p1', 'VIEWER'],
+  ['POST', 'admin/seo/share-cards/redraw', 'EDITOR'],
+  ['DELETE', 'admin/seo/share-cards/page/p1', 'EDITOR'],
+  ['POST', 'admin/seo/anything-else', 'ADMIN'],
+
+  // Review notes (spec 071): Viewers read, add and reply. The API decides who may edit (the author), resolve
+  // (Editors) and delete (Admins) from the signed identity
+  ['GET', 'content/page/p1/notes', 'VIEWER'],
+  ['POST', 'content/page/p1/notes', 'VIEWER'],
+  ['POST', 'content/post/p1/notes/n1/replies', 'VIEWER'],
+  ['PATCH', 'content/collection_item/i1/notes/n1', 'VIEWER'],
+  ['POST', 'content/page/p1/notes/n1/resolve', 'VIEWER'],
+  ['DELETE', 'content/page/p1/notes/n1', 'VIEWER'],
+  ['GET', 'admin/content-notes/summary', 'VIEWER'],
+  ['GET', 'admin/content-notes/mentionable', 'VIEWER'],
+  ['POST', 'admin/content-notes/summary', 'ADMIN'],
+  // Not notes: other writes on an item keep their rule
+  ['POST', 'content/page/p1/workflow/start', 'EDITOR'],
+  ['POST', 'content/page/p1/preview', 'EDITOR'],
+
   // Redirects: Editors
   ['GET', 'admin/redirects', 'VIEWER'],
   ['POST', 'admin/redirects', 'EDITOR'],
@@ -83,6 +105,43 @@ const table: Row[] = [
   ['GET', 'admin/commerce/settings', 'ADMIN'],
   ['PATCH', 'admin/commerce/providers/stripe', 'ADMIN'],
   ['POST', 'admin/commerce/catalog/install', 'ADMIN'],
+
+  // Hooks (spec 067): a gate can refuse the environment's work and holds a signing secret
+  ['GET', 'admin/hooks', 'ADMIN'],
+  ['POST', 'admin/hooks/gates', 'ADMIN'],
+  ['PATCH', 'admin/hooks/gates/g1', 'ADMIN'],
+  ['POST', 'admin/hooks/gates/g1/rotate-secret', 'ADMIN'],
+  ['POST', 'admin/hooks/gates/g1/test', 'ADMIN'],
+  ['DELETE', 'admin/hooks/gates/g1', 'ADMIN'],
+
+  // Finding items and their ids (spec 051): everyone who can read content
+  ['GET', 'admin/content-items', 'VIEWER'],
+
+  // Who is editing an item (spec 076): everyone who can open it; the API decides who may hold the lock
+  ['GET', 'content/page/abc/presence', 'VIEWER'],
+  ['POST', 'content/page/abc/presence', 'VIEWER'],
+  ['DELETE', 'content/post/abc/presence', 'VIEWER'],
+  ['GET', 'content/collection_item/abc/presence/stream', 'VIEWER'],
+  ['POST', 'content/page/abc/presence/take-over', 'VIEWER'],
+
+  // Documentation (spec 075): Viewers read, Editors write pages and reach the version routes (the API lets only
+  // maintainers and Admins through there), Admins manage workspaces
+  ['GET', 'admin/docs', 'VIEWER'],
+  ['GET', 'admin/docs/api', 'VIEWER'],
+  ['GET', 'admin/docs/api/versions/1.0/pages', 'VIEWER'],
+  ['POST', 'admin/docs/api/versions/1.0/pages', 'EDITOR'],
+  ['PATCH', 'admin/docs/api/versions/1.0/pages/intro', 'EDITOR'],
+  ['DELETE', 'admin/docs/api/versions/1.0/pages/intro', 'EDITOR'],
+  ['POST', 'admin/docs/api/versions', 'EDITOR'],
+  ['PATCH', 'admin/docs/api/versions/1.0', 'EDITOR'],
+  ['POST', 'admin/docs/api/versions/1.0/make-latest', 'EDITOR'],
+  ['DELETE', 'admin/docs/api/versions/1.0', 'EDITOR'],
+  ['POST', 'admin/docs', 'ADMIN'],
+  ['PATCH', 'admin/docs/api', 'ADMIN'],
+  ['DELETE', 'admin/docs/api', 'ADMIN'],
+  ['POST', 'admin/docs/review-workflow', 'ADMIN'],
+  // (A workspace cannot make itself an Editor's by its key)
+  ['DELETE', 'admin/docs/versions', 'ADMIN'],
 
   // Anything new under admin/ is Admin-only until someone decides otherwise
   ['GET', 'admin/something-new', 'ADMIN'],

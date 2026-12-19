@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import fp from 'fastify-plugin';
 import swagger from '@fastify/swagger';
+import { routeDoc } from '../http/route-docs.js';
 import scalarReference from '@scalar/fastify-api-reference';
 import { getConfig } from '../../config/index.js';
 
@@ -132,6 +133,13 @@ async function swaggerPlugin(fastify: FastifyInstance): Promise<void> {
 
   // Register Swagger/OpenAPI
   await fastify.register(swagger, {
+    // Routes that check their input in the handler document their shapes apart (shared/http/route-docs.ts)
+    transform: ({ schema, url, route }) => {
+      const methods = Array.isArray(route.method) ? route.method : [route.method];
+      const doc = methods.map((m) => routeDoc(m, url)).find(Boolean);
+      if (!doc || !schema) return { schema, url };
+      return { schema: { ...schema, ...(doc.body && { body: doc.body }), ...(doc.querystring && { querystring: doc.querystring }), ...(doc.response && { response: doc.response }) }, url };
+    },
     openapi: {
       openapi: '3.1.0',
       info: {

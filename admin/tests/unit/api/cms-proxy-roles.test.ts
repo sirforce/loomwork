@@ -7,6 +7,13 @@ import { NextRequest } from 'next/server';
  */
 const ORDER = ['VIEWER', 'EDITOR', 'ADMIN', 'OWNER'];
 const userRole = vi.hoisted(() => ({ current: 'EDITOR' }));
+// What the two-factor rule says of the session (null: it may go in). Asked by the proxy only for the one path
+// that does not pass the middleware.
+const gate = vi.hoisted(() => ({ refusal: null as null | { action: string; reason: string; url: string }, asked: [] as string[] }));
+vi.mock('../../../src/lib/two-factor/gate', async (importOriginal) => ({
+  ...((await importOriginal()) as object),
+  gateRequest: vi.fn(async (input: { pathname: string }) => (gate.asked.push(input.pathname), gate.refusal)),
+}));
 
 vi.mock('../../../src/lib/demo-visitor', async (importOriginal) => ({
   ...((await importOriginal()) as object),
@@ -100,6 +107,82 @@ describe('CMS proxy: roles', () => {
       }
     }
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('visitor access (spec 073): Editors restrict content, Viewers do not; only Admins reach the signing secret', async () => {
+    const access = { access: { mode: 'restricted', tags: ['members'] } };
+    for (const [role, expected] of [['VIEWER', 403], ['EDITOR', 200], ['ADMIN', 200], ['OWNER', 200]] as const) {
+      userRole.current = role;
+      expect([role, (await PATCH(json('PATCH', '/api/cms/pages/guide/pricing/', access), params(['pages', 'guide', 'pricing']))).status]).toEqual([role, expected]);
+      expect([role, (await PATCH(json('PATCH', '/api/cms/posts/news/', access), params(['posts', 'news']))).status]).toEqual([role, expected]);
+      expect([role, (await PATCH(json('PATCH', '/api/cms/content/faq/3/', access), params(['content', 'faq', '3']))).status]).toEqual([role, expected]);
+    }
+    fetchMock.mockClear();
+    for (const [role, expected] of [['VIEWER', 403], ['EDITOR', 403], ['ADMIN', 200], ['OWNER', 200]] as const) {
+      userRole.current = role;
+      const get = () => GET(new NextRequest('http://localhost:3801/api/cms/admin/visitor-access/', { headers: { 'x-loomwork-environment': 'e-1' } }), params(['admin', 'visitor-access']));
+      expect([role, 'GET', (await get()).status]).toEqual([role, 'GET', expected]);
+      expect([role, 'POST', (await POST(json('POST', '/api/cms/admin/visitor-access/secret/', {}), params(['admin', 'visitor-access', 'secret']))).status]).toEqual([role, 'POST', expected]);
+      expect([role, 'rotate', (await POST(json('POST', '/api/cms/admin/visitor-access/secret/rotate/', { grace_hours: 1 }), params(['admin', 'visitor-access', 'secret', 'rotate']))).status]).toEqual([role, 'rotate', expected]);
+      expect([role, 'DELETE', (await DELETE(new NextRequest('http://localhost:3801/api/cms/admin/visitor-access/secret/', { method: 'DELETE', headers: { 'x-loomwork-environment': 'e-1' } }), params(['admin', 'visitor-access', 'secret']))).status]).toEqual([role, 'DELETE', expected]);
+    }
+    // Only the Admin's and the Owner's requests reached the API, with the write key
+    expect(fetchMock).toHaveBeenCalledTimes(8);
+    for (const [, init] of fetchMock.mock.calls) expect(new Headers((init as RequestInit).headers).get('authorization')).toBe('Bearer cms_write_' + 'e'.repeat(32));
+  });
+
+  it('imports (spec 074) are an Admin\'s: the report can hold drafts and private posts of the old site', async () => {
+    const xml = () => new NextRequest('http://localhost:3801/api/cms/admin/imports/blog/?filename=export.xml', { method: 'POST', body: '<rss/>', headers: { 'content-type': 'application/xml', 'x-loomwork-environment': 'e-1' } });
+    const get = (path: string[]) => GET(new NextRequest(`http://localhost:3801/api/cms/${path.join('/')}/`, { headers: { 'x-loomwork-environment': 'e-1' } }), params(path));
+    for (const [role, expected] of [['VIEWER', 403], ['EDITOR', 403], ['ADMIN', 200], ['OWNER', 200]] as const) {
+      userRole.current = role;
+      expect([role, 'upload', (await POST(xml(), params(['admin', 'imports', 'blog']))).status]).toEqual([role, 'upload', expected]);
+      expect([role, 'list', (await get(['admin', 'imports'])).status]).toEqual([role, 'list', expected]);
+      expect([role, 'report', (await get(['admin', 'imports', 'i1'])).status]).toEqual([role, 'report', expected]);
+      expect([role, 'items', (await get(['admin', 'imports', 'i1', 'items'])).status]).toEqual([role, 'items', expected]);
+      expect([role, 'start', (await POST(json('POST', '/api/cms/admin/imports/i1/start/', {}), params(['admin', 'imports', 'i1', 'start']))).status]).toEqual([role, 'start', expected]);
+      expect([role, 'cancel', (await POST(json('POST', '/api/cms/admin/imports/i1/cancel/', {}), params(['admin', 'imports', 'i1', 'cancel']))).status]).toEqual([role, 'cancel', expected]);
+    }
+    // The file goes on as it came, as a stream (it is never read whole here), and that it is XML
+    const upload = fetchMock.mock.calls.find(([url, init]) => new URL(url).pathname === '/v2/admin/imports/blog/' && (init as RequestInit).method === 'POST')!;
+    expect(new URL(upload[0]).searchParams.get('filename')).toBe('export.xml');
+    expect(new Headers((upload[1] as RequestInit).headers).get('content-type')).toBe('application/xml');
+    expect((upload[1] as RequestInit & { duplex?: string }).duplex).toBe('half');
+    expect(await new Response((upload[1] as RequestInit).body).text()).toBe('<rss/>');
+    // Other requests are still read and sent as bytes
+    const start = fetchMock.mock.calls.find(([url]) => new URL(url).pathname === '/v2/admin/imports/i1/start/')!;
+    expect((start[1] as RequestInit & { duplex?: string }).duplex).toBeUndefined();
+  });
+
+  it('the export upload skips the middleware, so the proxy asks its questions itself: same origin, two-factor', async () => {
+    userRole.current = 'ADMIN';
+    const from = (headers: Record<string, string>) => new NextRequest('http://localhost:3801/api/cms/admin/imports/blog/', { method: 'POST', body: '<rss/>', headers: { 'content-type': 'application/xml', 'x-loomwork-environment': 'e-1', ...headers } });
+    // Another site's page posting a file with the Admin's cookies
+    expect((await POST(from({ origin: 'https://evil.example' }), params(['admin', 'imports', 'blog']))).status).toBe(403);
+    expect((await POST(from({ 'sec-fetch-site': 'cross-site' }), params(['admin', 'imports', 'blog']))).status).toBe(403);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect((await POST(from({ origin: 'http://localhost:3801' }), params(['admin', 'imports', 'blog']))).status).toBe(200);
+    // A session that owes its second factor is refused here as the middleware would refuse it
+    gate.refusal = { action: 'verify', reason: 'Enter your code to continue', url: '/two-factor' };
+    fetchMock.mockClear();
+    expect((await POST(from({ origin: 'http://localhost:3801' }), params(['admin', 'imports', 'blog']))).status).toBe(403);
+    expect(fetchMock).not.toHaveBeenCalled();
+    gate.refusal = null;
+    // Only that path: every other request has been through the middleware, and is not asked twice
+    gate.asked.length = 0;
+    await POST(json('POST', '/api/cms/admin/imports/i1/start/', {}), params(['admin', 'imports', 'i1', 'start']));
+    await GET(new NextRequest('http://localhost:3801/api/cms/admin/imports/', { headers: { 'x-loomwork-environment': 'e-1' } }), params(['admin', 'imports']));
+    expect(gate.asked).toEqual([]);
+    await GET(new NextRequest('http://localhost:3801/api/cms/admin/imports/blog/', { headers: { 'x-loomwork-environment': 'e-1' } }), params(['admin', 'imports', 'blog']));
+    expect(gate.asked).toEqual(['/api/cms/admin/imports/blog/']);
+  });
+
+  it('never passes on visitor claims from a browser: the Admin UI reads as an editor, not as a site visitor', async () => {
+    userRole.current = 'VIEWER';
+    const req = new NextRequest('http://localhost:3801/api/cms/pages/guide/', { headers: { 'x-loomwork-environment': 'e-1', 'x-loomwork-visitor-claims': 'aaa.bbb.ccc' } });
+    expect((await GET(req, params(['pages', 'guide']))).status).toBe(200);
+    const sent = new Headers((fetchMock.mock.calls[0]![1] as RequestInit).headers);
+    expect(sent.get('x-loomwork-visitor-claims')).toBeNull();
   });
 
   it('lets Editors read schemas and edit content', async () => {

@@ -25,6 +25,22 @@ export BIND_ADDRESS=${BIND_ADDRESS:-127.0.0.1}
 # Bootstrap creates the admin through the BetterAuth server API, not the public sign-up
 # endpoint, so the Admin UI can stay invite-only.
 export ADMIN_SIGNUP=${ADMIN_SIGNUP:-invite}
+# The tests sign in many times from one address within minutes: no sign-in rate limits on this stack
+# (the switch counts only with ALLOW_INSECURE_DEFAULT_SECRETS=true, which a real deployment never sets).
+export AUTH_RATE_LIMITS=${AUTH_RATE_LIMITS:-off}
+
+# A mail catcher beside the stack: the API hands its email to it instead of to a mail service, and the tests read
+# what a person would have received (review requests and their action links). Nothing leaves this machine.
+export COMPOSE_FILE=docker-compose.yml:e2e/mail.compose.yml
+export MAIL_PORT=${E2E_MAIL_PORT:-3952}
+export RESEND_API_URL=http://mail:8025
+export RESEND_API_KEY=e2e-not-a-real-key
+export FORMS_FROM="Loomwork e2e <forms@loomwork.local>"
+# The Admin UI's own email (invitations, address checks, sign-in links) goes to the same catcher
+export EMAIL_FROM="Loomwork e2e <admin@loomwork.local>"
+export FORMS_TOKEN_SECRET=${FORMS_TOKEN_SECRET:-e2e-forms-token-secret-not-secret}
+# The site the demo forms are "on", so a response can be sent back to its respondent
+export E2E_SITE_URL=${E2E_SITE_URL:-https://site.e2e.test}
 
 cleanup() {
   if [ "${KEEP_STACK:-0}" != "1" ]; then
@@ -38,4 +54,6 @@ docker compose up -d --build --wait
 export E2E_BASE_URL="http://localhost:${ADMIN_PORT}"
 export E2E_ADMIN_EMAIL="$LOOMWORK_ADMIN_EMAIL"
 export E2E_ADMIN_PASSWORD="$LOOMWORK_ADMIN_PASSWORD"
+export E2E_MAIL_URL="http://localhost:${MAIL_PORT}"
+export E2E_API_URL="http://localhost:${API_PORT}"
 pnpm --filter admin exec playwright test "$@"

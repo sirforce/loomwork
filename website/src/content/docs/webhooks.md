@@ -5,7 +5,7 @@ description: Get signed HTTP callbacks when content changes, verify them, and us
 updated: 2026-12-17
 ---
 
-Webhooks tell your site when content changes, so it can refresh a cache, revalidate a page or start a rebuild.
+Webhooks tell your site when content changes, so it can refresh a cache, revalidate a page or start a rebuild. A webhook reports what already happened; to change or refuse an action before it happens, use a [hook](/docs/hooks/).
 
 > Every create, update and delete of a page, post or collection item queues a delivery to each active webhook subscribed to that event (`page.published`, `page.unpublished`, `page.deleted`, `post.published`, `post.draft`, `collection_item.published`, …, or the `*.all` events). Deliveries are signed, retried with backoff and recorded in the delivery history; use **Test** in the Admin UI to check an endpoint.
 
@@ -35,7 +35,9 @@ Webhooks belong to one environment, like everything else.
 | Posts | `post.published`, `post.draft`, `post.deleted`, `post.all` |
 | Collection items | `collection_item.published`, `collection_item.draft`, `collection_item.unpublished`, `collection_item.deleted`, `collection_item.all` |
 | Media | `media.video_uploaded` |
-| Forms | `form.submission.created`, `form.submission.updated`, `form.submission.status_changed`, `form.submission.disposition_set`, `form.submission.assigned`, `form.submission.review_requested`, `form.submission.approved`, `form.submission.rejected`, `form.submission.note_added`, `form.pipeline.step_failed`, `form.published`, `form.closed`, `form.all` (see [Form events](#form-events) and [Forms](/docs/forms/)) |
+| Review workflow | `workflow.started`, `workflow.stage_changed` (moved, returned for changes or reassigned), `workflow.approved`, `workflow.rejected`, `workflow.cancelled`, `workflow.all` |
+| Forms | `form.submission.created`, `form.submission.updated`, `form.submission.status_changed`, `form.submission.disposition_set`, `form.submission.assigned`, `form.submission.review_requested`, `form.submission.approved`, `form.submission.rejected`, `form.submission.decided`, `form.submission.changes_requested`, `form.submission.note_added`, `form.pipeline.step_failed`, `form.published`, `form.closed`, `form.all` (see [Form events](#form-events) and [Forms](/docs/forms/)) |
+| Review notes | `note.created`, `note.resolved`, `note.all` (the note's id, type, status and what it is on, the item and who acted; never its text or who was mentioned. See [Review notes](/docs/workflow-scheduling/#review-notes)) |
 | Orders | `order.created`, `order.paid`, `order.failed`, `order.refunded`, `order.canceled`, `order.fulfilled`, `order.all` (see [Orders](/docs/orders/#order-webhooks)) |
 
 ## Delivery
@@ -100,7 +102,9 @@ note, or publishing and closing a form.
 | `form.submission.disposition_set` | The disposition changed |
 | `form.submission.assigned` | The assignee changed (including round-robin assignment) |
 | `form.submission.review_requested` | The pipeline reached a review step and is waiting for a person |
-| `form.submission.approved`, `form.submission.rejected` | A reviewer decided |
+| `form.submission.approved`, `form.submission.rejected` | A review step ended approved or rejected |
+| `form.submission.decided` | A review step ended, with any outcome (the outcome is in `change.to`) |
+| `form.submission.changes_requested` | A reviewer sent a response back to its respondent |
 | `form.submission.note_added` | Someone added a note |
 | `form.pipeline.step_failed` | A pipeline step failed (an email that could not be sent, a webhook step that kept failing) |
 | `form.published`, `form.closed` | A form was published (a new version) or closed |
@@ -154,6 +158,11 @@ A form's processing pipeline can also have **webhook steps**. They are part of t
 | Event | `form.submission.*`, `form.published`, … | `form.pipeline.webhook` |
 | Answers | Only with `include_answers: true` on the webhook | Only when the step's `include` lists `"answers"` (`"meta"` adds page, referrer and UTM values) |
 | Retries | The job queue, with backoff; delivery history per webhook | Four attempts with backoff, then (with the job queue) up to three more retries of the step; every attempt is on the submission's timeline (`webhook_sent` / `webhook_failed`) |
+
+A step can also design its own request: an address with [variables](/docs/forms/#variables) after the host, its
+own headers, a JSON `body` in place of the envelope below, and `capture` to keep values from the receiver's answer
+for later steps ([step outputs](/docs/forms/#step-outputs)). The signature, when the step has a secret, is over
+the body that is sent.
 
 A form can have as many webhook steps as it needs, each with its own URL, secret and condition, and they work after
 review steps and inside branches (for example: send qualified leads to the CRM after a reviewer approves them, and

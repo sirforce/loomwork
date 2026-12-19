@@ -319,6 +319,33 @@ to your production domain.
 The write key is only read in `src/lib/cms.ts`, which is `server-only`; the smoke test checks that
 it appears in no HTML or bundle.
 
+### Members-only content
+
+Loomwork can restrict pages, posts and collection items to visitors who hold an access tag
+([guide](https://www.loomwork.link/docs/members-only-content/)). This starter has a working example, off until you
+set it up:
+
+| Variable | |
+|---|---|
+| `LOOMWORK_VISITOR_SECRET` | The environment's visitor signing secret (Admin UI → Settings → Visitor access). Server side only |
+| `LOOMWORK_VISITOR_AUDIENCE` | The environment id shown beside the secret |
+| `DEMO_MEMBER_PASSPHRASE` | **Demo sign-in:** a shared passphrase, 12 characters or more, that signs anyone in |
+| `DEMO_MEMBER_TAGS` | The tags the demo sign-in gives (default `members`) |
+
+- `/members` signs in and lists what the visitor's tags open. **The sign-in is a demo**, not for production: one
+  passphrase for everyone, and no limit on guesses. Replace
+  `src/app/api/members/sign-in/route.ts` with your real one: decide who the visitor is and which tags they hold,
+  then set the session cookie as that route does.
+- `src/lib/members.ts`: the session (a signed, HTTP-only cookie) and the token signed for the API on each request.
+- `src/proxy.ts` sends a request that carries the member cookie to `src/app/[lang]/members-view/`, which renders
+  the same site for that visitor, on every request, with nothing cached. Everyone else gets the statically cached
+  pages, which never hold restricted content. A stale cookie, or a token the API refuses (the secret was
+  replaced: update `LOOMWORK_VISITOR_SECRET`), gets the public page. Any request with a cookie of that name is
+  rendered per request, so put your usual rate limiting in front of the site.
+- Never read with a visitor's token in code that is cached or prerendered (`getPage` and friends in `src/lib/cms.ts`
+  are): use `src/lib/members-content.ts`.
+- Images and files stay public. Restricting a page does not restrict its media.
+
 ### Revalidation
 
 Create a webhook in Loomwork (**Settings → Webhooks**) pointing at `https://your-site/api/revalidate`

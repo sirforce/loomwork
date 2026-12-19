@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { superAdminsMustEnrol } from './two-factor/standing';
 
 /**
  * First-run bootstrap for a fresh Loomwork install (used by `docker compose up`
@@ -178,7 +179,7 @@ export function generatePassword(): string {
   return randomBytes(18).toString('base64url');
 }
 
-export function formatCredentialsBanner(adminUrl: string, admin: AdminOutcome): string {
+export function formatCredentialsBanner(adminUrl: string, admin: AdminOutcome, env: Record<string, string | undefined> = process.env): string {
   const line = '='.repeat(64);
   const rows = [line, '  Loomwork is ready', '', `  Admin UI:  ${adminUrl}`, `  Email:     ${admin.email}`];
   if (admin.status === 'created' && admin.passwordSource === 'generated') {
@@ -191,6 +192,16 @@ export function formatCredentialsBanner(adminUrl: string, admin: AdminOutcome): 
     rows.push("  Password:  (that user's existing password)");
   } else {
     rows.push('  Password:  (unchanged; the super admin already exists)');
+  }
+  // Spec 069: say what the first sign-in will ask for
+  rows.push('');
+  if (superAdminsMustEnrol(env)) {
+    rows.push('  At the first sign-in you set up two-factor sign-in: have an');
+    rows.push('  authenticator app ready. Super admins must use it.');
+  } else {
+    rows.push('  Two-factor sign-in is not required of the super admin on this');
+    rows.push('  local install (REQUIRE_SUPER_ADMIN_TWO_FACTOR=false). Turn it on');
+    rows.push('  under Profile → Security.');
   }
   rows.push(line);
   return rows.join('\n');

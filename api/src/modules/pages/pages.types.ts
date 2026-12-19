@@ -1,3 +1,4 @@
+import type { AccessInput, ContentAccess } from '../visitor-access/access.js';
 import type { Page, PageVersion, PageType } from '@prisma/client';
 import type { ResolvedSeo, SeoFields } from '../seo/seo.types.js';
 import type { SeoFieldsInput } from '../seo/seo.schemas.js';
@@ -34,6 +35,8 @@ export interface GetPageOptions {
   levels: number;
   /** Add the resolved `seo` block and raw `seo_fields` (spec 039). */
   seo?: boolean | undefined;
+  /** Spec 072: for `{page_number}` */
+  pageNumber?: number | undefined;
 }
 
 /**
@@ -58,12 +61,16 @@ export interface CreatePageInput {
   locale?: string;
   /** SEO values (spec 039); with localized fields they apply to every locale given. */
   seo?: SeoFieldsInput | undefined;
+  /** Who among the site's visitors may read it (spec 073). Public when left out. */
+  access?: AccessInput | undefined;
 }
 
 /**
  * Input for updating a page
  */
 export interface UpdatePageInput {
+  /** Spec 076: the version this save started from (a number, or one per locale). A newer one: 409 STALE_DRAFT. */
+  base_version?: number | Record<string, number> | undefined;
   status?: 'draft' | 'published' | undefined;
   fields?: Record<string, unknown> | undefined;
   locale?: string | undefined;
@@ -71,6 +78,8 @@ export interface UpdatePageInput {
   seo?: SeoFieldsInput | undefined;
   /** New slug; a published page that moves gets a 301 from its old URL. */
   slug?: string | undefined;
+  /** Who among the site's visitors may read it (spec 073). Left out: unchanged. */
+  access?: AccessInput | undefined;
 }
 
 /**
@@ -96,6 +105,8 @@ export interface PageResponse {
   status: string;
   published: string | null;
   updated: string;
+  /** Who among the site's visitors may read it (spec 073) */
+  access?: ContentAccess;
   fields: Record<string, unknown>;
   locale?: string;
   locale_fallback?: boolean;
@@ -104,6 +115,12 @@ export interface PageResponse {
   seo_fields?: SeoFields | null;
   /** Preview only: the page is published and its newest version is a draft that is not live yet */
   has_unpublished_changes?: boolean;
+  /** Preview only (spec 076): the newest version of the text shown, and who saved it. `base_version` of a save. */
+  version?: number;
+  version_saved_at?: string | null;
+  version_saved_by?: { type: string; name: string } | null;
+  /** Preview only, doc pages only (spec 075): where the page is in the documentation */
+  doc?: { workspace: string; version: string; slug: string; path: string };
 }
 
 /**

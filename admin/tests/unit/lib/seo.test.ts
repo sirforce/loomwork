@@ -133,3 +133,27 @@ describe('formatApiError', () => {
     expect(formatApiError({ details: { nested: { deep: 1 } } }, 422)).not.toContain('[object Object]');
   });
 });
+
+// Spec 072: the API checks the variables of every SEO text it is sent, so only what changed is sent
+describe('cleanSeo with what was loaded', () => {
+  const loaded = { title: 'Hello {name}', description: 'Plain', noindex: true, faq: [{ question: 'Q', answer: 'A' }], variables: ['og_title'], og_title: '{item.title}' };
+
+  it('sends nothing when nothing changed, and never the API\'s own note', () => {
+    expect(cleanSeo({ ...loaded }, loaded)).toEqual({});
+    expect(cleanSeo(loaded)).not.toHaveProperty('variables');
+  });
+
+  it('sends only the keys that changed, and null for one that was emptied or removed', () => {
+    expect(cleanSeo({ ...loaded, description: 'Changed' }, loaded)).toEqual({ description: 'Changed' });
+    expect(cleanSeo({ ...loaded, description: '  ' }, loaded)).toEqual({ description: null });
+    const { noindex: _gone, ...rest } = loaded;
+    expect(cleanSeo(rest, loaded)).toEqual({ noindex: null });
+    expect(cleanSeo({ ...loaded, faq: [] }, loaded)).toEqual({ faq: null });
+    expect(cleanSeo({ ...loaded, faq: [{ question: 'Q', answer: 'A' }] }, loaded)).toEqual({});
+    expect(cleanSeo({ ...loaded, canonical_url: 'https://e.example/x' }, loaded)).toEqual({ canonical_url: 'https://e.example/x' });
+  });
+
+  it('a new item sends everything that is set', () => {
+    expect(cleanSeo({ title: 'T', description: '' }, {})).toEqual({ title: 'T' });
+  });
+});

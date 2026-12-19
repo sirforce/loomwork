@@ -5,6 +5,7 @@ import { ApiError } from '../errors/api-error.js';
 import { apiAuth } from './api-auth.js';
 import { jwtAuth } from './jwt-auth.js';
 import { getConfig } from '../../config/index.js';
+import { markAuth } from '../http/auth-mark.js';
 
 /** Role an API key acts with on admin routes */
 const API_KEY_ROLE = { READ: 'VIEWER', WRITE: 'ADMIN' } as const satisfies Record<string, UserRole>;
@@ -25,7 +26,7 @@ export function adminAuth(
   const viaJwt = jwtAuth(allowedRoles);
   const allowReadKey = options.allowReadKey === true;
 
-  return async function (this: unknown, request: FastifyRequest, reply: FastifyReply) {
+  return markAuth(async function (this: unknown, request: FastifyRequest, reply: FastifyReply) {
     const queryToken = (request.query as Record<string, unknown> | undefined)?.auth_token as
       | string
       | undefined;
@@ -47,6 +48,8 @@ export function adminAuth(
       return viaJwt.call(this as never, request, reply, () => {});
     }
 
+    // The hook is async; its declared type also allows a callback style, which hides the promise
+    // eslint-disable-next-line @typescript-eslint/await-thenable
     await viaApiKey.call(this as never, request, reply, () => {});
 
     const role = API_KEY_ROLE[request.tokenType!];
@@ -62,5 +65,5 @@ export function adminAuth(
       organizationId: request.organization!.id,
       role,
     };
-  };
+  }, 'admin');
 }

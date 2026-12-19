@@ -40,6 +40,8 @@ export async function withTransaction<T>(
     }
   }
 
+  // The original failure, whatever it was
+  // eslint-disable-next-line @typescript-eslint/only-throw-error
   throw lastError;
 }
 

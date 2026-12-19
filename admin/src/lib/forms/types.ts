@@ -46,6 +46,7 @@ export type PipelineStepType =
   | 'notify'
   | 'autoreply'
   | 'webhook'
+  | 'hook'
   | 'assign'
   | 'update'
   | 'branch'

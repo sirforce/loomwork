@@ -3,6 +3,7 @@
  * titles up to 255 characters, short descriptions up to 500.
  */
 import { z } from 'zod';
+import { templateVariables, validateSeoTemplate } from '@loomwork-cms/forms';
 import type { SeoFields } from './seo.types.js';
 import { MAX_SOCIAL, SHARE_KINDS, SHARE_NETWORKS, SOCIAL_NETWORKS, socialUrlProblem } from './social.js';
 
@@ -12,18 +13,76 @@ const DESCRIPTION_MAX = 500;
 const url = z.string().url().max(2048).refine((v) => /^https?:\/\//i.test(v), 'Must be an http(s) URL');
 const text = (max: number) => z.string().max(max);
 
+/** The fields of an item's SEO values that may hold variables (spec 072). */
+export const SEO_TEMPLATE_FIELDS = ['title', 'description', 'og_title', 'og_description', 'og_image_alt'] as const;
+export type SeoTemplateField = (typeof SEO_TEMPLATE_FIELDS)[number];
+
+/** The names a type's title template took before spec 072, beside the ones the variable table knows. */
+const OLD_TITLE_NAMES = new Set(['title', 'slug', 'summary', 'site_name', 'separator', 'fields', 'id', 'type', 'body', 'featured_image', 'published', 'updated']);
+
+/**
+ * What is wrong with the variables of an SEO template (spec 072); empty when it can be saved.
+ * @param fields the type's field keys, when known: `{item.<field>}` must be one
+ * @param oldNames a title template: it also takes every name it took before this spec, which is any path that
+ *   starts at one of the item's own values or at a field of the type (`{name}`, `{author.name}`, `{id}`)
+ */
+export function templateProblems(template: string, options: { fields?: ReadonlySet<string> | undefined; oldNames?: boolean } = {}): string[] {
+  const problems: string[] = [];
+  for (const { name, modifier } of templateVariables(template)) {
+    if (options.oldNames && !modifier) {
+      const first = name.split('.')[0]!;
+      if (OLD_TITLE_NAMES.has(first) || options.fields?.has(first)) continue;
+    }
+    problems.push(...validateSeoTemplate(modifier ? `{${name}:${modifier}}` : `{${name}}`, { fields: options.fields }));
+  }
+  return [...new Set(problems)];
+}
+
+/** A text an item's SEO values hold for visitors: refused when one of its variables is not a variable. */
+const template = (max: number) =>
+  text(max).superRefine((value, ctx) => {
+    for (const message of templateProblems(value)) ctx.addIssue({ code: 'custom', message });
+  });
+
+/** The field keys a type defines (its own fields; not the keys nested inside a repeater or component). */
+export function fieldKeysOf(fields: unknown): Set<string> {
+  const keys = new Set<string>();
+  for (const f of Array.isArray(fields) ? fields : []) {
+    if (f && typeof f === 'object' && typeof (f as { key?: unknown }).key === 'string') keys.add((f as { key: string }).key);
+  }
+  return keys;
+}
+
+type Templates = { title_template?: string | null | undefined; description_template?: string | null | undefined } | null | undefined;
+
+/**
+ * The problems of a type's or the site's templates **that this save changes**. One left as it was is not looked
+ * at: templates written before spec 072 took any name, and a save of something else must not be refused for them.
+ * @returns field errors by key (`title_template`, ...), empty when there is nothing wrong
+ */
+export function changedTemplateProblems(next: Templates, before: Templates, options: { fields?: ReadonlySet<string> | undefined; oldTitleNames?: boolean } = {}): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  for (const key of ['title_template', 'description_template'] as const) {
+    const value = next?.[key];
+    if (typeof value !== 'string' || value === (before?.[key] ?? null)) continue;
+    const problems = templateProblems(value, { fields: options.fields, oldNames: key === 'title_template' && options.oldTitleNames === true });
+    if (problems.length) out[key] = problems;
+  }
+  return out;
+}
+
 export const seoFieldsSchema = z
   .object({
-    title: text(TITLE_MAX).nullable(),
-    description: text(DESCRIPTION_MAX).nullable(),
+    title: template(TITLE_MAX).nullable(),
+    description: template(DESCRIPTION_MAX).nullable(),
     canonical_url: url.nullable(),
     noindex: z.boolean().nullable(),
     nofollow: z.boolean().nullable(),
     focus_keyword: text(100).nullable(),
-    og_title: text(TITLE_MAX).nullable(),
-    og_description: text(DESCRIPTION_MAX).nullable(),
+    og_title: template(TITLE_MAX).nullable(),
+    og_description: template(DESCRIPTION_MAX).nullable(),
     og_image: url.nullable(),
-    og_image_alt: text(DESCRIPTION_MAX).nullable(),
+    og_image_alt: template(DESCRIPTION_MAX).nullable(),
     twitter_card: z.enum(['summary', 'summary_large_image']).nullable(),
     answer: text(1000).nullable(),
     faq: z
@@ -43,6 +102,8 @@ export const seoFieldsSchema = z
       .nullable(),
     schema_type: z.string().regex(/^[A-Za-z]+$/).max(100).nullable(),
     json_ld_extra: z.union([z.record(z.string(), z.unknown()), z.array(z.record(z.string(), z.unknown())).max(20)]).nullable(),
+    /** Set by the API: which of the text fields hold variables (spec 072). Accepted so that what was read can be sent back; what is sent is ignored. */
+    variables: z.array(z.string().max(40)).max(10).nullable(),
   })
   .partial()
   .strict();
@@ -57,13 +118,15 @@ export function mergeSeo(existing: SeoFields | null | undefined, update: SeoFiel
     if (v === null || v === undefined) delete out[k];
     else out[k] = v;
   }
-  return Object.keys(out).length ? (out as SeoFields) : null;
+  return Object.keys(out).length ? (out) : null;
 }
 
 const typeSeoConfigSchema = z
   .object({
     url_pattern: z.string().max(255).regex(/^\//, 'Must start with /').nullable(),
     title_template: text(TITLE_MAX).nullable(),
+    /** Spec 072: a description for every item of the type, when the item has none of its own. Its variables are checked when it changes (see `changedTemplateProblems`) */
+    description_template: text(DESCRIPTION_MAX).nullable(),
     schema_type: z.string().regex(/^[A-Za-z]+$/).max(100).nullable(),
     json_ld_map: z.record(z.string(), z.string().max(500)).nullable(),
     og_type: z.string().max(50).nullable(),
@@ -275,6 +338,8 @@ export const siteSettingsSchema = z
       .partial()
       .nullable(),
     posts: typeSeoConfigSchema.nullable(),
+    /** Spec 072: templates for every kind whose type sets none */
+    seo_defaults: z.object({ title_template: text(TITLE_MAX).nullable(), description_template: text(DESCRIPTION_MAX).nullable() }).partial().strict().nullable(),
     theme: themeSchema.nullable(),
     navigation: z
       .object({

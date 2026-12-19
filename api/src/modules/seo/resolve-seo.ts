@@ -13,6 +13,7 @@ import type {
   TypeSeoConfig,
 } from './seo.types.js';
 import { derivedSameAs } from './social.js';
+import { resolveSeoText, resolveTextWith, seoVariable, SEO_SEPARATORS, type SeoVariableScope } from '@loomwork-cms/forms';
 import { toDecimalString } from '../commerce/money.js';
 import { imageObject, pageVideos, videoObject, type MediaLookup } from './media-objects.js';
 
@@ -24,6 +25,8 @@ const WEB_PAGE_TYPES = new Set([
   'SearchResultsPage', 'QAPage', 'MedicalWebPage', 'RealEstateListing',
 ]);
 export const DESCRIPTION_LENGTH = 160;
+/** The longest description a template may produce: what a stored one may be (spec 072) */
+const TEMPLATE_DESCRIPTION_MAX = 500;
 
 const BUILT_IN: Record<SeoItemKind, TypeSeoConfig> = {
   page: { url_pattern: '/{slug}', schema_type: 'WebPage', og_type: 'website' },
@@ -107,6 +110,24 @@ export function readPath(source: unknown, path: string): unknown {
 }
 
 const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() !== '' ? v : null);
+
+/** A value as a title template always wrote it out: a list as its items joined by commas, an object as the text for one. */
+function writtenOut(value: unknown): string {
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint') return `${value}`;
+  if (Array.isArray(value)) return value.map((v) => (v === null || v === undefined ? '' : writtenOut(v))).join(',');
+  return typeof value === 'object' ? '[object Object]' : '';
+}
+
+/** As `readPath`, through own properties only: a template's `{constructor}` is not a value. */
+function readOwnPath(source: unknown, path: string): unknown {
+  let cur: unknown = source;
+  for (const part of path.split('.')) {
+    if (cur === null || typeof cur !== 'object' || Array.isArray(cur) || !Object.prototype.hasOwnProperty.call(cur, part)) return undefined;
+    cur = (cur as Record<string, unknown>)[part];
+  }
+  return cur;
+}
 
 /** The values an item exposes to patterns, templates and json_ld_map paths. */
 function itemScope(item: SeoItem): Record<string, unknown> {
@@ -300,6 +321,8 @@ function breadcrumbNode(path: string, baseUrl: string | null, title: string): Re
  * @param alternates the locales the item exists in (for hreflang)
  * @param media what the media library knows about the item's images and videos (spec 063): known images become
  *   ImageObjects with credit and licence, videos become VideoObjects
+ * @param card the item's generated share card (spec 070): used when the item has no image of its own and may be
+ *   indexed, before the site's default image
  */
 export function resolveSeo(
   site: SiteSettings,
@@ -308,7 +331,11 @@ export function resolveSeo(
   seo: SeoFields | null | undefined,
   locale: string,
   alternates: string[],
-  media?: MediaLookup | null
+  media?: MediaLookup | null,
+  /** URL of the item's generated share card in this locale, when one has been drawn (spec 070). */
+  card?: string | null,
+  /** The page of a paged view the site is showing, for `{page_number}` (spec 072). */
+  pageNumber?: number | null
 ): ResolvedSeo {
   const lookup: MediaLookup = media ?? (() => null);
   /** An ImageObject when the media library knows the image, else the plain URL. */
@@ -327,29 +354,78 @@ export function resolveSeo(
   const pattern = str(type.url_pattern);
   const path = pattern ? itemPath(pattern, item, locale, defaultLocale) : null;
   const url = path ? joinUrl(baseUrl, path) : null;
-  const canonical = str(s.canonical_url) ?? url;
+  // Spec 075: an older version of a doc page points at the same page of the latest version
+  const canonical = str(s.canonical_url) ?? (str(item.canonical_path) ? joinUrl(baseUrl, itemPath(item.canonical_path!, item, locale, defaultLocale)) : url);
+
+  // --- variables (spec 072) ----------------------------------------------------
+  const variables: SeoVariableScope = {
+    item: { title: item.title, slug: item.slug, summary: item.summary, fields: item.kind === 'post' ? null : item.fields },
+    site: { name: siteName, separator: site.title_separator ?? ' | ' },
+    type: { name: str(item.type_name) ?? (item.kind === 'post' ? 'Post' : null) },
+    locale,
+    pageNumber: pageNumber ?? null,
+  };
+  /**
+   * One of the item's own text values. Its variables are filled only when the API noted, as it was saved, that
+   * it holds some (`seo.variables`, see seo-write.ts): text stored before spec 072 is shown exactly as written.
+   */
+  const withVariables = new Set(Array.isArray(s.variables) ? s.variables : []);
+  const filled = (field: 'title' | 'description' | 'og_title' | 'og_description' | 'og_image_alt'): string | null => {
+    const value = str(s[field]);
+    if (!value || !withVariables.has(field)) return value;
+    return str(resolveSeoText(value, variables));
+  };
+  /** A template of spec 072 (a description template, the site's defaults): the variable table and nothing else. */
+  const fromTemplate = (value: string | null | undefined): string | null => (str(value) ? str(resolveSeoText(value!, variables).trim()) : null);
+  /**
+   * A title template, which is older than the variable table. Every name it took before still means what it
+   * meant: a path into the item (`{title}`, `{name}` for a field, `{author.name}`, `{id}`), read as it always
+   * was and inserted as it is. A name that is none of those is looked up in the table, and one that is nothing
+   * is empty, as it always was. What an empty one leaves hanging in the template is tidied away.
+   */
+  const separators = [...new Set([...SEO_SEPARATORS, (site.title_separator ?? '').trim()].filter(Boolean))];
+  const oldScope: Record<string, unknown> = { ...scope, site_name: siteName ?? '', separator: site.title_separator ?? ' | ' };
+  const fromTitleTemplate = (value: string | null | undefined): string | null => {
+    if (!str(value)) return null;
+    const text = resolveTextWith(
+      value!,
+      (name, modifier) => {
+        if (modifier || !/^[\w.]+$/.test(name)) return { known: false, text: '' };
+        const old = readOwnPath(oldScope, name);
+        // As it always was written out: a list as its items joined by commas, an object as the text for one
+        if (old !== null && old !== undefined) return { known: true, text: writtenOut(old), raw: true };
+        const known = seoVariable(name, variables);
+        return known.known ? known : { known: true, text: '' };
+      },
+      { singleLine: true, separators, dropUnresolved: /\{[\w.]+\}/g }
+    );
+    return str(text.trim());
+  };
 
   // --- title -------------------------------------------------------------------
-  const template = str(type.title_template);
-  const title =
-    str(s.title) ??
-    (template
-      ? fill(template, { ...scope, site_name: siteName ?? '', separator: site.title_separator ?? ' | ' }).trim()
-      : null) ??
-    item.title;
+  const title = filled('title') ?? fromTitleTemplate(type.title_template) ?? fromTemplate(site.seo_defaults?.title_template) ?? item.title;
 
   // --- description ---------------------------------------------------------------
   const fromField = type.description_field ? str(readPath(scope, type.description_field)) : null;
   const text = itemText(item);
+  /** A description from a template: text only (a rich text field brings its markup), and no longer than one may be */
+  const described = (value: string | null | undefined): string | null => {
+    const text = fromTemplate(value);
+    return text ? str(truncateAtWord(stripHtml(text), TEMPLATE_DESCRIPTION_MAX)) : null;
+  };
   const description =
-    str(s.description) ??
+    filled('description') ??
     (fromField ? stripHtml(fromField) : null) ??
+    described(type.description_template) ??
+    // What the author wrote for this one item comes before a pattern for the whole site
     str(item.summary) ??
+    described(site.seo_defaults?.description_template) ??
     str(s.answer) ??
     (text ? truncateAtWord(text, DESCRIPTION_LENGTH) : null);
 
   // --- robots --------------------------------------------------------------------
-  const noindex = !!s.noindex || !!site.noindex;
+  // Spec 073: a restricted item is never for a search engine
+  const noindex = !!s.noindex || !!site.noindex || !!item.restricted || !!item.noindex;
   const robots = `${noindex ? 'noindex' : 'index'}, ${s.nofollow ? 'nofollow' : 'follow'}, max-image-preview:large`;
 
   // --- image ---------------------------------------------------------------------
@@ -361,7 +437,7 @@ export function resolveSeo(
     }
   }
   let image: string | null = null;
-  let imageAlt: string | null = str(s.og_image_alt);
+  let imageAlt: string | null = filled('og_image_alt');
   if (str(s.og_image)) image = s.og_image!;
   else if (fieldImage) {
     image = fieldImage.url;
@@ -369,6 +445,9 @@ export function resolveSeo(
   } else if (str(item.featured_image)) {
     image = item.featured_image!;
     imageAlt = imageAlt ?? str(item.featured_image_alt);
+  } else if (str(card) && !noindex) {
+    image = card!;
+    imageAlt = imageAlt ?? title;
   } else if (str(site.default_og_image)) image = site.default_og_image!;
 
   // --- open graph / twitter --------------------------------------------------------
@@ -377,8 +456,8 @@ export function resolveSeo(
   const isEvent = /Event$/.test(str(s.schema_type) ?? str(type.schema_type) ?? '');
   const date = isEvent ? eventDate(scope, type, locale) : null;
   const datedTitle = date && !title.includes(date) ? (title.includes(item.title) ? title.replace(item.title, `${item.title}, ${date}`) : `${title}, ${date}`) : title;
-  const ogTitle = str(s.og_title) ?? datedTitle;
-  const ogDescription = str(s.og_description) ?? (date && description ? `${date}: ${description}` : description ?? date);
+  const ogTitle = filled('og_title') ?? datedTitle;
+  const ogDescription = filled('og_description') ?? (date && description ? `${date}: ${description}` : description ?? date);
   const open_graph: ResolvedSeo['open_graph'] = {
     title: ogTitle,
     description: ogDescription,
@@ -535,7 +614,7 @@ export function resolveSeo(
   // --- ready-made tags -----------------------------------------------------------------
   const meta_tags: MetaTag[] = [];
   const meta = (key: 'name' | 'property', k: string, v: string | null | undefined) => {
-    if (v !== null && v !== undefined && v !== '') meta_tags.push({ [key]: k, content: v } as MetaTag);
+    if (v !== null && v !== undefined && v !== '') meta_tags.push({ [key]: k, content: v });
   };
   meta('name', 'description', description);
   meta('name', 'robots', robots);

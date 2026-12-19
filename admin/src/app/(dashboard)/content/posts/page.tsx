@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { RestrictedBadge } from '@/components/content/access-card';
+import { OpenBugsBadge, useOpenBugs } from '@/components/content/open-bugs';
 import { useRouter } from 'next/navigation';
 import { Plus, Search, FileText, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -21,6 +23,7 @@ import { DeleteConfirmDialog } from '@/components/shared/delete-confirm-dialog';
 export default function PostsListPage() {
   const router = useRouter();
   const [posts, setPosts] = useState<Post[]>([]);
+  const bugs = useOpenBugs('post');
   const [authors, setAuthors] = useState<Author[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
@@ -218,6 +221,8 @@ export default function PostsListPage() {
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
+                    <OpenBugsBadge count={bugs.get(post.slug)} />
+                    <RestrictedBadge access={post.access} />
                     <Badge
                       variant={post.status === 'published' ? 'default' : 'secondary'}
                     >

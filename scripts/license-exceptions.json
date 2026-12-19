@@ -17,7 +17,7 @@
   },
   "@img/sharp-libvips-*": {
     "license": "LGPL-3.0-or-later",
-    "reason": "Prebuilt libvips for each platform, loaded dynamically by sharp (Next.js image optimisation; the website's build-time share images); unmodified, replaceable library"
+    "reason": "Prebuilt libvips for each platform, loaded dynamically by sharp (Next.js image optimisation; the website's build-time share images; the API's share cards, spec 070); unmodified, replaceable library"
   },
   "@fontsource/space-grotesk": {
     "license": "OFL-1.1",
@@ -82,5 +82,17 @@
   "@fontsource/syne": {
     "license": "OFL-1.1",
     "reason": "Syne font files (a site-theme font, spec 060), self-hosted unmodified by the starters and the website; the SIL Open Font License permits bundling with any software and covers only the fonts"
+  },
+  "@fontsource/noto-sans-arabic": {
+    "license": "OFL-1.1",
+    "reason": "Noto Sans Arabic font files, used unmodified by the API to draw share cards (spec 070) for text the theme fonts do not cover; the SIL Open Font License permits bundling with any software and covers only the fonts"
+  },
+  "@fontsource/noto-sans-hebrew": {
+    "license": "OFL-1.1",
+    "reason": "Noto Sans Hebrew font files, used unmodified by the API to draw share cards (spec 070) for text the theme fonts do not cover; the SIL Open Font License permits bundling with any software and covers only the fonts"
+  },
+  "@fontsource/noto-emoji": {
+    "license": "OFL-1.1",
+    "reason": "Noto Emoji font files, used unmodified by the API to draw share cards (spec 070) for text the theme fonts do not cover; the SIL Open Font License permits bundling with any software and covers only the fonts"
   }
 }

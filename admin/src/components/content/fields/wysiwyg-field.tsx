@@ -1,6 +1,8 @@
 'use client';
 
+import { useEffect } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
+import { useReadOnly } from '@/components/content/read-only';
 import StarterKit from '@tiptap/starter-kit';
 import Link from '@tiptap/extension-link';
 import Image from '@tiptap/extension-image';
@@ -57,8 +59,11 @@ export function WysiwygField({
   value,
   onChange,
   error,
-  disabled,
+  disabled: disabledProp,
 }: FieldProps) {
+  // Spec 076: read-only too when someone else is editing the item (a disabled fieldset does not reach this)
+  const readOnly = useReadOnly();
+  const disabled = disabledProp === true || readOnly;
   const editor = useEditor({
     // Required under Next.js SSR to avoid hydration mismatches
     immediatelyRender: false,
@@ -82,6 +87,10 @@ export function WysiwygField({
       onChange(editor.getHTML());
     },
   });
+  // (`editable` above is read once, when the editor is made)
+  useEffect(() => {
+    if (editor && editor.isEditable === disabled) editor.setEditable(!disabled);
+  }, [editor, disabled]);
 
   if (!editor) {
     return null;

@@ -12,6 +12,10 @@ import { prisma } from '../../../src/shared/database/client.js';
 import { sendEmail } from '../../../src/modules/forms/resend.js';
 import * as auditWriter from '../../../src/shared/audit/writer.js';
 import { submitForm } from '../../../src/modules/forms/forms.service.js';
+import { setHookSource } from '../../../src/shared/hooks/runner.js';
+
+// This test scripts every database answer. Hooks (spec 067) add lookups of their own and have their own tests.
+setHookSource('gates', null);
 
 const env = { resendApiKey: 're_test', from: 'Forms <forms@example.test>', notifyTo: 'info@example.test' };
 const input = { name: 'Ada', email: 'ada@example.com', message: 'A private question' };

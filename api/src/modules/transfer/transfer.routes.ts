@@ -137,7 +137,7 @@ export async function transferRoutes(fastify: FastifyInstance): Promise<void> {
   fastify.post('/export/', { preHandler: writeAccess, schema: { tags: ['Admin Transfer'], summary: 'Export content as a Loomwork package' } },
     async (request, reply) => {
       const body = parse(exportBody, request.body);
-      const pkg = await exportPackage(request.user!.organizationId, { items: body.items, includeMedia: body.include_media, complete: body.complete, level: body.level, password: body.password, hint: body.hint });
+      const pkg = await exportPackage(request.user.organizationId, { items: body.items, includeMedia: body.include_media, complete: body.complete, level: body.level, password: body.password, hint: body.hint });
       request.auditContext = { metadata: { level: body.level ?? 'content', encrypted: !!pkg.manifest?.encryption } };
       reply.header('Content-Disposition', `attachment; filename="${filename(pkg.source.slug, pkg.scope.kind)}"`);
       return pkg;
@@ -148,7 +148,7 @@ export async function transferRoutes(fastify: FastifyInstance): Promise<void> {
       const body = parse(importBody, request.body);
       const pkg = body.package as unknown as LoomworkPackage;
       const source = typeof pkg.source?.name === 'string' ? pkg.source.name.slice(0, 120) : 'an imported package';
-      const report = await restoreWithSafety(request.user!.organizationId, pkg, {
+      const report = await restoreWithSafety(request.user.organizationId, pkg, {
         mode: body.mode,
         dryRun: body.dry_run,
         allowDamaged: body.allow_damaged,
@@ -177,17 +177,17 @@ export async function transferRoutes(fastify: FastifyInstance): Promise<void> {
     async (request) => {
       const body = parse(verifyBody.extend(contentsQuery.shape), request.body);
       request.auditContext = { metadata: { ...(body.kind && { kind: body.kind }) } };
-      return { data: await packageContents(request.user!.organizationId, body.package as unknown as LoomworkPackage, contentsOptions(body)) };
+      return { data: await packageContents(request.user.organizationId, body.package as unknown as LoomworkPackage, contentsOptions(body)) };
     });
 
   fastify.get('/backups/', { preHandler: writeAccess, schema: { tags: ['Admin Transfer'], summary: 'List backups' } },
-    async (request) => ({ data: await listBackups(request.user!.organizationId) }));
+    async (request) => ({ data: await listBackups(request.user.organizationId) }));
 
   fastify.post('/backups/', { preHandler: writeAccess, schema: { tags: ['Admin Transfer'], summary: 'Create a backup' } },
     async (request, reply) => {
       const body = parse(backupBody, request.body);
       reply.status(201);
-      const backup = await createBackup(request.user!.organizationId, { label: body.label, includeMedia: body.include_media, level: body.level, password: body.password, hint: body.hint });
+      const backup = await createBackup(request.user.organizationId, { label: body.label, includeMedia: body.include_media, level: body.level, password: body.password, hint: body.hint });
       request.auditContext = { metadata: { level: body.level ?? 'content', encrypted: backup?.encrypted === true } };
       return { data: backup };
     });
@@ -195,7 +195,7 @@ export async function transferRoutes(fastify: FastifyInstance): Promise<void> {
   // Spec 058 §5: nightly backups in the private bucket (registered before /backups/:id/)
   fastify.get('/backups/nightly/', { preHandler: writeAccess, schema: { tags: ['Admin Transfer'], summary: 'List nightly backups' } },
     async (request) => {
-      const { configured, items, backup_key } = await listNightlyBackups(request.user!.organizationId);
+      const { configured, items, backup_key } = await listNightlyBackups(request.user.organizationId);
       return { configured, data: items, backup_key };
     });
 
@@ -204,20 +204,20 @@ export async function transferRoutes(fastify: FastifyInstance): Promise<void> {
       const { date } = request.params;
       if (!isValidNightlyDate(date)) throw ApiError.validationError({ date: ['Expected a date as YYYY-MM-DD'] });
       const body = parse(importOptions, request.body);
-      const report = await restoreNightlyBackup(request.user!.organizationId, date, { mode: body.mode, dryRun: body.dry_run, allowDamaged: body.allow_damaged, safetyBackup: body.safety_backup, password: body.password, items: body.items, optIn: body.opt_in, apiBase: publicBase(request) });
+      const report = await restoreNightlyBackup(request.user.organizationId, date, { mode: body.mode, dryRun: body.dry_run, allowDamaged: body.allow_damaged, safetyBackup: body.safety_backup, password: body.password, items: body.items, optIn: body.opt_in, apiBase: publicBase(request) });
       request.auditContext = { metadata: { ...reportCounts(report), ...restoreMeta(report), ...damageMeta(report.verification, body.allow_damaged) } };
       return { data: report };
     });
 
   fastify.get<{ Params: { date: string } }>('/backups/nightly/:date/contents/', { preHandler: writeAccess, schema: { tags: ['Admin Transfer'], summary: 'Browse a nightly backup', description: 'As `GET /backups/{id}/contents/`.' } },
-    async (request) => ({ data: await packageContents(request.user!.organizationId, await getNightlyPackage(request.user!.organizationId, request.params.date), contentsOptions(parse(contentsQuery, request.query))) }));
+    async (request) => ({ data: await packageContents(request.user.organizationId, await getNightlyPackage(request.user.organizationId, request.params.date), contentsOptions(parse(contentsQuery, request.query))) }));
 
   fastify.get<{ Params: { date: string } }>('/backups/nightly/:date/verify/', { preHandler: writeAccess, schema: { tags: ['Admin Transfer'], summary: 'Verify a nightly backup', description: 'Reads the nightly backup and checks it against its manifest (spec 064). Changes nothing.' } },
-    async (request) => ({ data: verifyPackage(await getNightlyPackage(request.user!.organizationId, request.params.date)) }));
+    async (request) => ({ data: verifyPackage(await getNightlyPackage(request.user.organizationId, request.params.date)) }));
 
   fastify.get<{ Params: { id: string } }>('/backups/:id/', { preHandler: writeAccess, schema: { tags: ['Admin Transfer'], summary: 'Download a backup package' } },
     async (request, reply) => {
-      const pkg = await getBackupPackage(request.user!.organizationId, request.params.id);
+      const pkg = await getBackupPackage(request.user.organizationId, request.params.id);
       reply.header('Content-Disposition', `attachment; filename="${filename(pkg.source.slug, 'backup')}"`);
       return pkg;
     });
@@ -225,20 +225,20 @@ export async function transferRoutes(fastify: FastifyInstance): Promise<void> {
   fastify.post<{ Params: { id: string } }>('/backups/:id/restore/', { preHandler: writeAccess, schema: { tags: ['Admin Transfer'], summary: 'Restore a backup' } },
     async (request) => {
       const body = parse(importOptions, request.body);
-      const report = await restoreBackup(request.user!.organizationId, request.params.id, { mode: body.mode, dryRun: body.dry_run, allowDamaged: body.allow_damaged, safetyBackup: body.safety_backup, password: body.password, items: body.items, optIn: body.opt_in, apiBase: publicBase(request) });
+      const report = await restoreBackup(request.user.organizationId, request.params.id, { mode: body.mode, dryRun: body.dry_run, allowDamaged: body.allow_damaged, safetyBackup: body.safety_backup, password: body.password, items: body.items, optIn: body.opt_in, apiBase: publicBase(request) });
       request.auditContext = { metadata: { ...reportCounts(report), ...restoreMeta(report), ...damageMeta(report.verification, body.allow_damaged) } };
       return { data: report };
     });
 
   fastify.get<{ Params: { id: string } }>('/backups/:id/contents/', { preHandler: writeAccess, schema: { tags: ['Admin Transfer'], summary: 'Browse a backup', description: 'Lists the items of a backup for granular restore: `kind` (pages, posts, collection_items, media, forms), `q` (search), `state` (`missing`, `different`, `same` compared with the environment now), `offset` and `limit` (up to 200), or `selectors_only=true` for every matching selector. Send the selectors as `items` to the restore route to restore only those. Changes nothing.' } },
-    async (request) => ({ data: await packageContents(request.user!.organizationId, await getBackupPackage(request.user!.organizationId, request.params.id), contentsOptions(parse(contentsQuery, request.query))) }));
+    async (request) => ({ data: await packageContents(request.user.organizationId, await getBackupPackage(request.user.organizationId, request.params.id), contentsOptions(parse(contentsQuery, request.query))) }));
 
   fastify.get<{ Params: { id: string } }>('/backups/:id/verify/', { preHandler: writeAccess, schema: { tags: ['Admin Transfer'], summary: 'Verify a backup', description: 'Reads the stored backup and checks it against its manifest (spec 064). Changes nothing.' } },
-    async (request) => ({ data: await verifyBackup(request.user!.organizationId, request.params.id) }));
+    async (request) => ({ data: await verifyBackup(request.user.organizationId, request.params.id) }));
 
   fastify.delete<{ Params: { id: string } }>('/backups/:id/', { preHandler: writeAccess, schema: { tags: ['Admin Transfer'], summary: 'Delete a backup' } },
     async (request, reply) => {
-      await deleteBackup(request.user!.organizationId, request.params.id);
+      await deleteBackup(request.user.organizationId, request.params.id);
       reply.status(204);
     });
 }

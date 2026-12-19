@@ -39,6 +39,8 @@ x-api-env: &api-env
   API_PORT: "3800"
   DATABASE_URL: *content-db-url
   REDIS_URL: redis://:${VALKEY_PASSWORD:?set VALKEY_PASSWORD in .env}@valkey:6379
+  # Generated share cards (spec 070): unset = drawn by the worker; off = none
+  SHARE_CARDS: ${SHARE_CARDS:-}
   JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
   PROVISIONING_SECRET: ${PROVISIONING_SECRET:?set PROVISIONING_SECRET in .env}
   CORS_ORIGINS: ${CORS_ORIGINS:-https://${ADMIN_DOMAIN}}
@@ -56,6 +58,11 @@ x-api-env: &api-env
   # (webhooks, media from URL). Leave empty when every destination is a public address.
   OUTBOUND_ALLOWED_HOSTS: ${OUTBOUND_ALLOWED_HOSTS:-}
   WEBHOOK_ALLOWED_HOSTS: ${WEBHOOK_ALLOWED_HOSTS:-}
+  # Code hooks: mount a folder into the API and worker containers and set HOOKS_DIR to it, then name the files
+  # to load in HOOKS_ENABLED. A named file that cannot be loaded stops the API and the worker.
+  HOOKS_DIR: ${HOOKS_DIR:-}
+  HOOKS_ENABLED: ${HOOKS_ENABLED:-}
+  HOOKS_TIMEOUT_MS: ${HOOKS_TIMEOUT_MS:-}
   VISITOR_IP_TRUSTED_PROXIES: ${VISITOR_IP_TRUSTED_PROXIES:-}
   MEDIA_INLINE_PDF: ${MEDIA_INLINE_PDF:-}
   # Commerce (spec 057): seals payment provider credentials; never change it after first use
@@ -90,6 +97,10 @@ x-admin-env: &admin-env
   KEY_ENCRYPTION_SECRET: ${KEY_ENCRYPTION_SECRET:?set KEY_ENCRYPTION_SECRET in .env}
   # invite (default): a new account needs an invitation. open: anyone who can reach the Admin UI can register.
   ADMIN_SIGNUP: ${ADMIN_SIGNUP:-invite}
+  # Captcha on sign-in, sign-in links, forgot password and register (optional; all three, or none)
+  AUTH_CAPTCHA_PROVIDER: ${AUTH_CAPTCHA_PROVIDER:-}
+  AUTH_CAPTCHA_SITE_KEY: ${AUTH_CAPTCHA_SITE_KEY:-}
+  AUTH_CAPTCHA_SECRET_KEY: ${AUTH_CAPTCHA_SECRET_KEY:-}
   EMAIL_PROVIDER: ${EMAIL_PROVIDER:-console}
   RESEND_API_KEY: ${RESEND_API_KEY:-}
   EMAIL_FROM: ${EMAIL_FROM:-}

@@ -1,3 +1,4 @@
+import { visibleRelated } from '../visitor-access/access.js';
 import { prisma } from '../../shared/database/client.js';
 import { ApiError } from '../../shared/errors/api-error.js';
 import type {
@@ -24,6 +25,8 @@ export class AuthorsService {
             where: {
               status: 'PUBLISHED',
               deletedAt: null,
+              // Spec 073: recent posts are what this reader may read
+              ...visibleRelated(),
             },
             orderBy: { publishedAt: 'desc' },
             take: 5,
@@ -60,6 +63,8 @@ export class AuthorsService {
             where: {
               status: 'PUBLISHED',
               deletedAt: null,
+              // Spec 073: recent posts are what this reader may read
+              ...visibleRelated(),
             },
             orderBy: { publishedAt: 'desc' },
             take: 5,
@@ -150,6 +155,8 @@ export class CategoriesService {
               post: {
                 status: 'PUBLISHED',
                 deletedAt: null,
+                // Spec 073: recent posts are what this reader may read
+                ...visibleRelated(),
               },
             },
             take: 5,
@@ -191,6 +198,8 @@ export class CategoriesService {
               post: {
                 status: 'PUBLISHED',
                 deletedAt: null,
+                // Spec 073: recent posts are what this reader may read
+                ...visibleRelated(),
               },
             },
             take: 5,
@@ -267,6 +276,8 @@ export class TagsService {
               post: {
                 status: 'PUBLISHED',
                 deletedAt: null,
+                // Spec 073: recent posts are what this reader may read
+                ...visibleRelated(),
               },
             },
             take: 5,
@@ -308,6 +319,8 @@ export class TagsService {
               post: {
                 status: 'PUBLISHED',
                 deletedAt: null,
+                // Spec 073: recent posts are what this reader may read
+                ...visibleRelated(),
               },
             },
             take: 5,

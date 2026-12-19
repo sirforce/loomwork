@@ -72,4 +72,6 @@ export interface PermissionCheck {
   allowed: boolean;
   role: TenantRole | null;
   reason?: string;
+  /** Allowed because the person is a super admin (they act as Owner everywhere) */
+  superAdmin?: boolean;
 }

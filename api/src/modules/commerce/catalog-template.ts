@@ -123,7 +123,7 @@ export function mergeTemplateSchema(existing: unknown, template: TemplateCollect
       fields.push(optional);
       changed = true;
     } else if (t.type === 'repeater' && fields[i]!.type === 'repeater') {
-      const sub = Array.isArray(fields[i]!.fields) ? [...fields[i]!.fields!] : [];
+      const sub = Array.isArray(fields[i]!.fields) ? [...fields[i]!.fields] : [];
       const missing = (t.fields ?? []).filter((tf) => !sub.some((f) => f?.key === tf.key));
       if (missing.length) {
         fields[i] = { ...fields[i]!, fields: [...sub, ...missing] };

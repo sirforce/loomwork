@@ -317,6 +317,7 @@ export class WebhooksService {
       data: {
         webhookId,
         event,
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- the compiler needs it; the rule misjudges this expression
         payload: payload as object,
         statusCode,
         response: error,

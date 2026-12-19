@@ -32,6 +32,9 @@ const ending = endingFor(form, answers, hidden);     // { id, title, message, re
 | `score`, `endingFor` | Scoring and the matching ending |
 | `calculate`, `parseFormula` | Safe arithmetic for calculation fields (no `eval`) |
 | `renderTemplate` | Merge tags for emails and endings |
+| `resolveText`, `resolveUrl`, `resolveUrlPath`, `resolveJson`, `resolveHeader`, `resolveEmails` | Variables (`{answers.x}`, `{steps.id.output.name}`, `{review.id.decision}`, …) filled for one destination each; the escape follows the destination |
+| `validateTemplate`, `validateUrlPathTemplate`, `validateJsonTemplate`, `validateCapturePath` | The checks made when a pipeline is saved |
+| `captureOutputs`, `readPath` | Values taken from a JSON response by path (`data.items[0].id`) |
 | `validateDefinition`, `validateCondition` | Structural checks for the builder and the API |
 
 MIT licensed.

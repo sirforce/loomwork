@@ -3,7 +3,7 @@ import { loadEnv } from '../../config/env.js';
 import { redisOptionsFromUrl } from './options.js';
 
 declare global {
-  // eslint-disable-next-line no-var
+   
   var __redis: Redis | undefined;
 }
 

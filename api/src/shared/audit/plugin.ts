@@ -121,12 +121,13 @@ export function buildRequestAuditEvent(request: FastifyRequest, reply: FastifyRe
     resourceId: ctx?.resourceId ?? resource.resourceId ?? (outcome === 'success' ? info?.id : undefined) ?? null,
     resourceName: ctx?.resourceName ?? null,
     method: request.method,
-    // A draft's resume token is a credential: such a path is never recorded as it is
-    path: spec.sensitivePath && routeUrl ? routeUrl : hasPathToken(path) ? redactUrl(path) : path,
+    // A preview link's token is its credential, and so is a draft's resume token: such a path is never
+    // recorded as it is, whatever the method or outcome (denials of the public GETs included)
+    path: (spec.sensitivePath || hasPathToken(path)) ? (routeUrl ?? redactUrl(path)) : path,
     status,
     requestId: request.id,
     ip: request.ip,
-    userAgent: (request.headers['user-agent'] as string | undefined) ?? null,
+    userAgent: (request.headers['user-agent']) ?? null,
     metadata,
   };
 }

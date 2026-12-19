@@ -109,7 +109,7 @@ export function sniffMediaType(buf: Buffer): string | null {
     if (/avif|avis|mif1|miaf/.test(brands)) return 'image/avif';
     // M4A audio (major brand or compatible brand)
     if (brand === 'M4A ' || /\bM4A /.test(brands) || brands.includes('M4A ')) return 'audio/mp4';
-    if (/qt  /.test(brands)) return 'video/quicktime';
+    if (/qt {2}/.test(brands)) return 'video/quicktime';
     return 'video/mp4';
   }
   // OLE Compound File (legacy .doc)

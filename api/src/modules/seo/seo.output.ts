@@ -107,7 +107,7 @@ function blocks(nodes: HtmlNode[]): string[] {
     flush();
     const tag = n.tag;
     if (/^h[1-6]$/.test(tag)) {
-      const t = finishInline(inline(n.children)).replace(/  \n/g, ' ');
+      const t = finishInline(inline(n.children)).replace(/ {2}\n/g, ' ');
       if (t) out.push(`${'#'.repeat(Number(tag[1]))} ${t}`);
     } else if (tag === 'p' || tag === 'figcaption' || tag === 'dt' || tag === 'dd') {
       const t = finishInline(inline(n.children));

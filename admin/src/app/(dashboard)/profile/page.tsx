@@ -12,6 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { authClient } from '@/lib/auth-client';
+import { TwoFactorCard } from '@/components/auth/two-factor-card';
 
 interface UserProfile {
   id: string;
@@ -397,6 +398,7 @@ export default function ProfilePage() {
               </Button>
             </CardContent>
           </Card>
+          <TwoFactorCard />
         </TabsContent>
 
         <TabsContent value="appearance">

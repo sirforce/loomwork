@@ -7,15 +7,17 @@ import { resolveSeo } from './resolve-seo.js';
 import { typeSeoFromSchema, type SeoContext } from './site.service.js';
 import type { ResolvedSeo, SeoAuthor, SeoFields, SeoItem, TypeSeoConfig } from './seo.types.js';
 
-const asSeo = (v: unknown): SeoFields | null => (v && typeof v === 'object' && !Array.isArray(v) ? (v as SeoFields) : null);
+const asSeo = (v: unknown): SeoFields | null => (v && typeof v === 'object' && !Array.isArray(v) ? (v) : null);
 const iso = (d: Date | null | undefined): string | null => (d instanceof Date ? d.toISOString() : null);
 const asFields = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 
 export interface PageLike {
+  id?: string;
+  accessMode?: 'PUBLIC' | 'RESTRICTED';
   slug: string;
   publishedAt: Date | null;
   updatedAt: Date;
-  pageType?: { slug: string; schema: Prisma.JsonValue } | null;
+  pageType?: { slug: string; name?: string; schema: Prisma.JsonValue } | null;
 }
 export interface PageVersionLike { title: string; locale?: string; fields: Prisma.JsonValue; seo?: Prisma.JsonValue | null }
 
@@ -30,6 +32,8 @@ export interface PostVersionLike {
   seo?: Prisma.JsonValue | null;
 }
 export interface PostLike {
+  id?: string;
+  accessMode?: 'PUBLIC' | 'RESTRICTED';
   slug: string;
   publishedAt: Date | null;
   updatedAt: Date;
@@ -40,14 +44,18 @@ export interface PostLike {
 }
 
 export interface ItemLike {
+  id?: string;
+  accessMode?: 'PUBLIC' | 'RESTRICTED';
   numericId: number;
   publishedAt: Date | null;
   updatedAt: Date;
-  collection?: { key: string; schema: Prisma.JsonValue } | null;
+  collection?: { key: string; name?: string; schema: Prisma.JsonValue } | null;
 }
 export interface ItemVersionLike { fields: Prisma.JsonValue; seo?: Prisma.JsonValue | null }
 
 export interface SeoSubject {
+  /** The record behind the item, when known: finds its generated share card (spec 070). */
+  ref?: { kind: SeoItem['kind']; id: string };
   item: SeoItem;
   seo: SeoFields | null;
   type: TypeSeoConfig | null;
@@ -60,13 +68,16 @@ export function pageSubject(page: PageLike, version: PageVersionLike): SeoSubjec
       kind: 'page',
       slug: page.slug,
       type: page.pageType?.slug ?? null,
+      type_name: page.pageType?.name ?? null,
       title: (typeof fields.title === 'string' && fields.title) || version.title || page.slug,
       fields,
       published: iso(page.publishedAt),
+      restricted: page.accessMode === 'RESTRICTED',
       updated: iso(page.updatedAt),
     },
     seo: asSeo(version.seo),
     type: typeSeoFromSchema(page.pageType?.schema),
+    ...(page.id && { ref: { kind: 'page' as const, id: page.id } }),
   };
 }
 
@@ -103,6 +114,7 @@ export function postSubject(post: PostLike, version: PostVersionLike): SeoSubjec
       featured_image: version.featuredImage,
       featured_image_alt: version.featuredImageAlt,
       published: iso(post.publishedAt),
+      restricted: post.accessMode === 'RESTRICTED',
       updated: iso(post.updatedAt),
       author: authorFor(post.author),
       section: post.categories?.[0]?.category.name ?? null,
@@ -110,6 +122,7 @@ export function postSubject(post: PostLike, version: PostVersionLike): SeoSubjec
     },
     seo: postSeoFields(version),
     type: null,
+    ...(post.id && { ref: { kind: 'post' as const, id: post.id } }),
   };
 }
 
@@ -122,18 +135,22 @@ export function itemSubject(item: ItemLike, version: ItemVersionLike): SeoSubjec
       slug: typeof fields.slug === 'string' ? fields.slug : null,
       id: item.numericId,
       type: item.collection?.key ?? null,
+      type_name: item.collection?.name ?? null,
       title: title ?? `${item.collection?.key ?? 'item'} #${item.numericId}`,
       fields,
       published: iso(item.publishedAt),
+      restricted: item.accessMode === 'RESTRICTED',
       updated: iso(item.updatedAt),
     },
     seo: asSeo(version.seo),
     type: typeSeoFromSchema(item.collection?.schema),
+    ...(item.id && { ref: { kind: 'collection_item' as const, id: item.id } }),
   };
 }
 
 export function resolveSubject(ctx: SeoContext, subject: SeoSubject, locale: string, locales: string[]): ResolvedSeo {
-  return resolveSeo(ctx.site, subject.type, subject.item, subject.seo, locale, locales, ctx.media);
+  const card = subject.ref ? (ctx.cards?.get(`${subject.ref.kind}:${subject.ref.id}:${locale}`) ?? null) : null;
+  return resolveSeo(ctx.site, subject.type, subject.item, subject.seo, locale, locales, ctx.media, card, ctx.pageNumber);
 }
 
 type Kind = 'page' | 'post' | 'collection_item';

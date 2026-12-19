@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { authClient } from '@/lib/auth-client';
+import { Captcha, captchaHeaders, useAuthConfig } from '@/components/auth/captcha';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -13,6 +14,9 @@ export default function ForgotPasswordPage() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const config = useAuthConfig();
+  const [captcha, setCaptcha] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -21,10 +25,8 @@ export default function ForgotPasswordPage() {
 
     try {
       // BetterAuth's endpoint is /request-password-reset (there is no /forget-password)
-      const result = await authClient.requestPasswordReset({
-        email,
-        redirectTo: '/reset-password',
-      });
+      const result = await authClient.requestPasswordReset({ email, redirectTo: '/reset-password' }, { headers: captchaHeaders(captcha) });
+      setAttempt((n) => n + 1);
 
       if (result.error) {
         setError(result.error.message || 'Failed to send reset email');
@@ -89,7 +91,8 @@ export default function ForgotPasswordPage() {
               disabled={isLoading}
             />
           </div>
-          <Button type="submit" className="w-full" disabled={isLoading}>
+          <Captcha config={config?.captcha ?? null} onToken={setCaptcha} attempt={attempt} />
+          <Button type="submit" className="w-full" disabled={isLoading || (!!config?.captcha && !captcha)}>
             {isLoading ? 'Sending...' : 'Send reset link'}
           </Button>
         </form>

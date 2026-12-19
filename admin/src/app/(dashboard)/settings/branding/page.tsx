@@ -46,7 +46,7 @@ export default function BrandingSettingsPage() {
         setBranding(data.branding);
         setContextBranding(data.branding);
       }
-    } catch (err) {
+    } catch {
       setError('Failed to load branding settings');
     } finally {
       setLoading(false);

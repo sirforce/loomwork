@@ -1,0 +1,11 @@
+# Added to the root compose file by test stacks (scripts/e2e-stack.sh, the fresh-install proofs): a mail catcher
+# on the stack's own network. The API hands its email to it instead of to Resend; nothing leaves the machine.
+services:
+  mail:
+    image: node:22-alpine
+    restart: unless-stopped
+    command: ["node", "/mail/server.mjs"]
+    volumes:
+      - ./e2e/mail-catcher:/mail:ro
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${MAIL_PORT:-3968}:8025"

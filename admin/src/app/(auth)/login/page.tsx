@@ -11,6 +11,8 @@ function demoVisitorNotice(): string | null {
   return `This is a read-only demo. Sign in as ${email} (password is in the showcase setup for this deployment). Changes are not saved.`;
 }
 
-export default function LoginPage() {
-  return <LoginForm demoNotice={demoVisitorNotice()} />;
+export default async function LoginPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  // Spec 069: a sign-in link that has expired or was used comes back here with `link=invalid` (and the library's `error`)
+  const params = await searchParams;
+  return <LoginForm demoNotice={demoVisitorNotice()} linkInvalid={params.link === 'invalid' || params.error !== undefined} />;
 }

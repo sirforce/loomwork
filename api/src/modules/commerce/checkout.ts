@@ -114,7 +114,7 @@ export async function checkout(organizationId: string, body: unknown, ctx: Check
     cancelUrl: input.cancel_url,
   }, SHOPPER);
 
-  const site = await getStoredSite(organizationId).catch(() => ({}) as { name?: string | null });
+  const site: { name?: string | null } = await getStoredSite(organizationId).catch(() => ({}));
   const providerInput: CheckoutInput = {
     orderId: order.id,
     currency: q.currency,
@@ -124,7 +124,7 @@ export async function checkout(organizationId: string, body: unknown, ctx: Check
     cancelUrl: fillUrl(input.cancel_url, order.id, token),
     email: input.email,
     locale: input.locale,
-    storeName: (site as { name?: string | null }).name ?? undefined,
+    storeName: site.name ?? undefined,
   };
 
   const base = { order_id: order.id, token, provider: input.provider };

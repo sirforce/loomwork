@@ -31,7 +31,7 @@ const query = z.object({
 
 function parseFilters(request: FastifyRequest): z.infer<typeof query> & { filters: AuditFilters } {
   const parsed = query.safeParse(request.query ?? {});
-  if (!parsed.success) throw ApiError.validationError(parsed.error.flatten().fieldErrors as Record<string, string[]>);
+  if (!parsed.success) throw ApiError.validationError(parsed.error.flatten().fieldErrors);
   const q = parsed.data;
   return {
     ...q,
@@ -54,13 +54,13 @@ const access = adminAuth(['OWNER', 'ADMIN']);
 export async function auditRoutes(fastify: FastifyInstance): Promise<void> {
   fastify.get('/', { preHandler: access, schema: { tags: ['Admin Audit'], summary: 'Audit events, newest first' } }, async (request) => {
     const { filters, limit, cursor } = parseFilters(request);
-    const page = await listAuditEvents(request.user!.organizationId, filters, { limit, cursor });
+    const page = await listAuditEvents(request.user.organizationId, filters, { limit, cursor });
     return { data: page.data.map(serializeAuditEvent), meta: { count: page.data.length, next_cursor: page.nextCursor } };
   });
 
   fastify.get('/export.csv', { preHandler: access, schema: { tags: ['Admin Audit'], summary: 'Audit events as CSV' } }, async (request, reply) => {
     const { filters } = parseFilters(request);
-    const events = await exportAuditEvents(request.user!.organizationId, filters);
+    const events = await exportAuditEvents(request.user.organizationId, filters);
     request.auditContext = { metadata: { count: events.length, filters: Object.keys(filters).filter((k) => filters[k as keyof AuditFilters] !== undefined) } };
     reply.header('Content-Type', 'text/csv; charset=utf-8');
     reply.header('Content-Disposition', `attachment; filename="loomwork-audit-${new Date().toISOString().slice(0, 10)}.csv"`);

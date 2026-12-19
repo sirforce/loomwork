@@ -284,6 +284,7 @@ stores; the Admin UI shows them as one timeline per tenant (**Settings → Audit
 ### Password Requirements (Modern Practices)
 - Minimum 12 characters
 - Planned, not implemented: check against a breached password database (HaveIBeenPwned API)
+- Two-factor sign-in, sign-in links and a sign-in captcha: spec 069 (see its section below)
 - No arbitrary complexity rules
 - Hashed by BetterAuth (its built-in password hasher); not a separate bcrypt cost-12 path in this repo
 
@@ -584,8 +585,294 @@ Added links for:
 - Content scheduling UI
 - Version history UI
 - Preview URLs management
-- Workflow, bulk and preview-link management API routes need identities from the Admin UI (spec 051); they are not usable yet (those routes are unregistered until then)
+- Admin UI screens for workflow, bulk operations and preview links (their API routes work and are authenticated: spec 051)
 - The breached-password check (see above)
+
+## Identities and access (spec 051)
+
+- **One `Actor`** for anything that records or checks who did something: `api/src/shared/actor/`
+  (`{ type: 'admin_user' | 'api_key' | 'system' | 'visitor', id, email?, role? }`). Store it with `storedActor()`
+  (never the role). Don't add foreign keys to the API's `User` table: people live in the Admin database.
+- **A person reaches the API only through the Admin UI's proxy**, which signs their email, user id, effective role
+  in that environment and the environment id (`identityHeaders()` in `admin/src/lib/actor-headers.ts`;
+  `namedIdentity()` in `api/src/shared/audit/actor-signature.ts`). `requireActor()` refuses (403) a request that
+  names a person it cannot verify; a write key with no person is an `api_key` actor with Admin rights in its
+  environment. Use `actorWith(request, 'EDITOR', …)` for a minimum role.
+- **Route inventory**: `api/tests/db/route-inventory.db.test.ts` fails when a route has no marked authentication
+  hook (`markAuth`) and is not in `api/src/shared/http/public-routes.ts` with a reason. Guard a whole plugin with
+  `guardRoutes()`, not `addHook('preHandler', …)`, so the inventory sees it.
+- **Authorization matrix**: `createAccessFixture()` (`api/tests/db/access-fixture.ts`) and
+  `admin/tests/fixtures/access.ts` hold tenants A and B, three environments, keys and eight people. New routes get
+  a table-driven test like `api/tests/db/access-051.db.test.ts` and `admin/tests/unit/api/cms-proxy-051.test.ts`.
+- Content named by id is found with `requireContent(organizationId, …)` and changed through
+  `api/src/modules/content/by-id.ts`, which uses the same services and events as the single-item routes.
+- Does a person hold a role? `holdsRole(userId, tenantId, environmentId, role)` in `admin/src/lib/permissions.ts`.
+
+## Editing together (spec 076)
+
+- **Stale-draft protection** is `api/src/modules/versions/stale.ts`. Every update site in `PagesService`,
+  `PostsService` and `CollectionsService` calls `assertFresh(kind, id, locale, input.base_version, newest)` right
+  after it reads the newest version, and takes the next version number **from that same row**
+  (`(existing?.versionNumber ?? 0) + 1`, never a second query). The unique index on (item, locale, version
+  number) then makes compare-and-write atomic: a racing save collides, `guarded()` runs it again, and it finds
+  the newer version and answers `409 STALE_DRAFT`. Keep both halves when you add a writer of versions.
+- `base_version` is optional (requiring it would break existing callers). The Admin UI always sends it.
+  A hook cannot change it: `update()` puts the caller's value back after `beforeContentWrite`.
+- Versions carry `savedBy` (`savedByNow()` from the request's actor). The 409 and the stream hold names of
+  fields and people, never field values.
+- **Presence** is `api/src/modules/presence/`: `presence.store.ts` (Valkey and in-memory, one contract;
+  `PRESENCE_STORE`), `presence.service.ts`, `presence.routes.ts` (the SSE stream hijacks the reply only after
+  every refusal has been answered as JSON). Keys are `presence:<organizationId>:<TYPE>:<itemId>`; the item is
+  looked up in the caller's organization first, on every route.
+- The lock is **soft**: no save is refused for not holding it. Do not turn it into an authorization check.
+- In `updateNow` of the three content services the item's own row is changed by `applyRow()`, **after** the
+  versions are written (and "supersede the previous version" comes after the insert). A refused save must leave
+  nothing behind: do not move a write above the version insert.
+- `pnpm --filter api test:db` needs the development Valkey too (`docker/docker-compose.yml`, port 6380): the
+  Valkey presence store is tested on its database 15 (`TEST_REDIS_URL` to point elsewhere).
+- Heartbeats and leaves are mapped in `AUDIT_ROUTES` with `skip`; only the take-over is recorded.
+- Admin UI: `useEditorGuard` (`admin/src/hooks/use-editor-guard.ts`) is what an editor uses: `guard.loaded(version)`
+  after a read, `guard.save((base_version) => cmsApi.update…({ …, base_version }))` for every save,
+  `enabled: !guard.blocked` on autosave, `<EditorGuards guard={guard} />` and a `<fieldset disabled={guard.readOnly}>`
+  around the fields. A handler that shows an error for a failed save must return first when `staleFrom(err)`.
+- The content proxy relays `text/event-stream` responses with `relayEventStream` and re-checks membership.
+
+## Versioned documentation (spec 075)
+
+Workspaces → versions → a tree of doc pages. `api/src/modules/docs/`; Admin UI **Content → Docs**
+(`admin/src/app/(dashboard)/content/docs/page.tsx`, `admin/src/lib/docs.ts`).
+
+- A **doc page is a `Page`** with `docVersionId`, `docSlug`, `docParentId`, `docOrder` and no page type. Its
+  `slug` is generated (`generatedPageSlug`: `doc-<version id tail>-<doc slug>`) and nobody types it. Fields are
+  `title`, `body`, `summary`. Everything keyed by page id or page slug (history, schedules, workflow, notes, share
+  cards, the page editor) works unchanged.
+- **Doc pages are in no ordinary page route**: `PagesService.list` and `search` always filter
+  `docVersionId: null`, and `get` does unless it is a preview read (the editor). Keep that filter in any new
+  page listing. The page routes refuse to rename one.
+- **Exactly one latest per workspace**: `makeLatest` and `updateVersion` take `SELECT … FOR UPDATE` on the
+  workspace row inside a transaction, and the partial unique index `DocVersion_one_latest_per_workspace` backs
+  it. The latest version cannot be archived, unpublished or deleted.
+- **A new version copies** the source's pages directly with Prisma in one transaction (not through the page
+  service: the copy must be all or nothing), as drafts, then sends `page` created events.
+- `places.ts` (pure): `placePages` builds the tree and paths; a page whose parent is not among the rows is left
+  out with everything under it. `doc-places.ts`: `docPlaces(organizationId)` gives every doc page's site address,
+  `noindex`, canonical and whether anyone can reach it. `collectEntries` (sitemap, llms.txt, SEO audit) and the
+  page editor's read use it. **A page under a restricted or draft page is not `delivered`.**
+- Delivery `/v2/docs/…` goes through `visibleTo` and `hideRestrictedReferencesIn`; its routes are in the leak
+  sweep (`api/tests/db/visitor-access-leaks.db.test.ts`).
+- Roles: `maintains(actor, workspace)` in `docs.service.ts`. Maintainers are emails checked with `membersOf`
+  when they are set (503 when the Admin UI cannot be asked).
+- Packages: `docs` (workspaces and versions) and `doc` on each page; imported before pages, parents set after.
+
+## Import from a blog export file (spec 074)
+
+An Admin uploads the XML export of a blog (RSS 2.0 with export namespaces), reads a report, then starts a job
+that brings in posts, pages, authors, categories, tags, media and redirects. `api/src/modules/blog-import/`.
+
+- **Never name the platform.** UI and docs say "blog export file". The namespace URIs in `parse.ts` (and in the
+  fixtures under `api/tests/fixtures/blog-export/`) are the format's own and are the only place it appears.
+- `parse.ts`: streaming (`saxes`), **no DTD**: a `<!DOCTYPE>` ends the read, so no entity expansion and no
+  external entities. Do not swap in a parser that reads DTDs, and do not add entities.
+- `guard.ts` sees every piece of the file **before** the parser: it bounds one tag (attributes included),
+  comments, runs of text and depth. The parser builds a whole tag before it reports anything, so limits applied
+  to what it hands over come too late (a tag with megabytes of attributes costs gigabytes).
+- `html.ts` must stay linear in its input: no pattern of the form "anything up to a closing marker" over
+  imported text (the caption conversion walks with `indexOf`). `html-plan.test.ts` has time budgets.
+- `html.ts`: imported HTML goes through `sanitizeImportedHtml` (allow-list); titles and names through
+  `plainText`. Nothing from an export is stored without one of the two.
+- `imports.service.ts`: upload turns the stream into `ContentImportItem` rows and a report (**the file is never
+  stored**: media storage is public). `run()` writes content through `PostsService` / `PagesService` inside
+  `runWithHookActor`, so validation and hooks apply. One run at a time per import (`runnerId`, `heartbeatAt`).
+  Cancel is the conditional update after each item. Payloads are cleared when an import completes.
+- Re-runs: `importRef` (`blog:<host>:<id>`) on `Post`, `Page`, `Media` (carried in packages as `import_ref`).
+  An update to something published goes in as a draft over it and leaves author and terms; unchanged items are
+  not written. Rows are claimed (`working`) before they are worked; a row a dead run left is a `retry` and
+  takes up what that run made.
+- Redirects: created only where nothing is (`addressesInUse`), never with `recordMove`.
+- Media: `fetchSourceFile` only from the source host, redirects re-checked, through `outboundRequest`.
+- Routes `/v2/admin/imports/` (Admin). The upload is the raw request body (`application/xml`), not multipart.
+- Job `content-import` (`api/src/jobs/content-import/`), with a daily purge of old imports.
+- Admin UI: `settings/import/page.tsx`. The upload path is the one path left out of the Admin middleware's
+  matcher (a body that passes the middleware is held in memory and cut at 10 MB); the content proxy runs the
+  middleware's checks for it (`isImportUpload`) and streams the body on. Keep the two in step.
+- Docs: `website/src/content/docs/import-from-a-blog.md`.
+
+## Members-only content (spec 073)
+
+A page, post or collection item can be restricted to site visitors who hold an access tag (`accessMode`,
+`accessTags` on the item; `access: { mode, tags }` in the API). A site signs a short-lived token for each visitor
+(`X-Loomwork-Visitor-Claims`, HS256, the environment's signing secret) and sends it beside its key.
+
+- **One place builds the condition:** `api/src/modules/visitor-access/access.ts` (`visibleTo`, `restrictTo`,
+  `visibleRelated`, `visibleSql`, `mayRead`, `PUBLIC_ONLY`, `countableBy`). The visitor's tags come from the
+  request (`request.visitor`, set by `applyVisitorClaims` in the key check); outside a request there are none, so
+  a query that uses the helpers and forgets nothing else shows public items only. `preview` (a write key with
+  `preview=1`) sees everything.
+- **Every delivery read of pages, posts or collection items must use it**, in the query (so counts agree), and
+  must pass fields through `hideRestrictedReferences` (`content/hide-references.ts`) before returning them:
+  references to restricted items are taken out, expanded or not.
+  `api/tests/db/visitor-access-leaks.db.test.ts` asks every `GET` route a read key may call and fails on a route
+  it has no request for. **Add your route to its `REQUESTS` when you add one.**
+- Feeds, sitemaps, `llms.txt` and share cards use `PUBLIC_ONLY`: never a restricted item, whoever asks.
+- Claims that are sent must be good: a bad token is `401 VISITOR_CLAIMS_INVALID`, never ignored. The algorithm
+  is fixed in `claims.ts`; do not add a JWT library or a second algorithm.
+- A response to a request with claims is `private, no-store` (`visitor-access/plugin.ts`). Nothing that depends
+  on a visitor may enter an in-process cache keyed by environment (the feed cache holds public output only).
+- The secret is sealed in `Organization.visitorAccess` (`secrets.ts`), shown once, rotated with a grace period,
+  never exported. Routes: `/v2/admin/visitor-access/` (Admin).
+- **A save of `access` alone must not reach the version logic** (`accessOnly()`; the update services would
+  publish a waiting draft). Search, `fields.*` filters and sorts work on fields after `hideRestrictedReferences`,
+  never on stored values. A content hook cannot change `access` (`PROTECTED` in `content/hooks.ts`).
+- Access is in force when saved, for every locale; it is not versioned and not part of a draft. The Admin UI
+  saves it with its own button (`components/content/access-card.tsx`). A restricted item that is renamed gets no
+  automatic redirect.
+- Hook `content:access:before_read`: once per request with claims; it can only take tags away, and never fails
+  open (`strict` in the hook runner: a broken transform refuses).
+- Clients: `signVisitorClaims` and `withVisitor` (`packages/client/src/visitor.ts`), `VisitorClaims.Sign` and
+  `WithVisitor` (.NET). A client with claims fetches with `cache: 'no-store'`. The Next.js starter's example is
+  `src/lib/members.ts`, `members-content.ts`, `/members` and the rewrite in `src/proxy.ts`.
+- Media stays public. Docs: `website/src/content/docs/members-only-content.md`.
+
+## SEO variables (spec 072)
+
+- The table and the resolver are in the MIT forms package (`packages/forms/src/seo-variables.ts`,
+  `resolveTextWith` in `variables.ts`), used by the API (`resolve-seo.ts`) and by the Admin UI's previews. One
+  implementation: do not resolve variables anywhere else.
+- A value is inserted as text and never scanned again. Text without variables is returned byte for byte, which
+  is what keeps existing sites unchanged (`api/tests/unit/seo/variables.test.ts` checks every sample package).
+- Templates are stored as written; `seo` in responses is resolved, `seo_fields` is not.
+- **Stored content must not change.** An item's text is filled only for the fields listed in `seo.variables`,
+  which `seoData()` (`seo-write.ts`) keeps at each save; never fill a stored value that is not on it. A type's
+  `title_template` resolves through `fromTitleTemplate` (old names first, inserted raw).
+- Unknown variables are refused when that text is saved: item values at parse (`template(...)` in
+  `seo.schemas.ts`), type and site templates only when changed (`changedTemplateProblems` in the routes). The
+  schemas for types and site settings take any text, because imports use them. A new SEO text field that reaches
+  visitors must use `template(...)`, be in `SEO_TEMPLATE_FIELDS`, and be read with `filled(...)`.
+- Tidying after an empty variable works on the template only; values are slotted in afterwards and never altered.
+
+## Review notes on content (spec 071)
+
+- `api/src/modules/notes/`: routes under `/v2/content/:contentType/:contentId/notes/` and
+  `/v2/admin/content-notes/`. Write key only; **no delivery route may ever return notes**.
+- Roles are checked in the API from the signed identity: Viewer reads, adds, replies; the author edits; Editor
+  resolves and reopens; Admin deletes. The Admin proxy lets Viewers through for these paths
+  (`cms-proxy-rules.ts`) and reads them with the write key (`proxy-path.ts`).
+- Mentions are an explicit list of addresses, each checked against the environment's members, which the API gets
+  from the Admin UI over a signed question (`modules/notes/members.ts` → `admin/src/app/api/internal/members`).
+  No answer, no mentions (`503`). Never parse addresses out of note text.
+- Webhooks carry who acted, never note text or mentions; hooks and mention mail carry the text.
+- An anchor that no longer exists is worked out on read (`lostAnchors`) and never stored. Reads write nothing.
+- Notes name their item by type and id without a foreign key: `hardDeleteById` deletes them, and complete backups
+  carry their text by natural key in their own `notes` section (`transfer/complete.ts`). **People are never in
+  that section**: authors and mentions go in the encrypted `personal` section (`sensitive.ts`, `note_people`).
+  A Replace import deletes the notes of the kinds it replaces (`import.service.ts`, `deleteKinds`).
+- `/open/<environment>/…` keeps `?note=<id>`, and accepts `*` as a whole path segment.
+
+## Generated share cards (spec 070)
+
+- `api/src/modules/share-cards/`: `plan.ts` (what a card shows and its hash; pure), `scripts.ts` (which characters
+  the bundled fonts cover, read from their character maps, never from a table of Unicode blocks), `colors.ts` (theme colours with a 4.5:1 floor), `fonts.ts` + `woff.ts` (unpack the
+  `@fontsource` WOFF files to a private temp folder and point `FONTCONFIG_FILE` at it **before** `sharp` loads),
+  `draw.ts` (the 1200×630 PNG), `reconcile.ts` (draw missing and changed cards, remove unwanted ones),
+  `request.ts` (ask for a reconcile; never throws), `lookup.ts` (`withCards` for the read path), routes under
+  `/v2/admin/seo/share-cards/`.
+- **Nothing is drawn during a read.** `resolveSeo` takes the card URL as a parameter; `withCards` loads ready rows.
+- A trigger only calls `requestShareCards(organizationId)`. It is already called from `emitContentEvent`, the
+  content worker, scheduled publishing, site settings, page type and collection changes, and imports. **A new way
+  to change published content must call it** (or emit a content event).
+- `sharp` is imported only inside `draw.ts`, lazily. Importing it anywhere else in the API before the fonts are
+  prepared makes Linux draw empty boxes.
+- Fonts cover Latin, Greek, Cyrillic, Arabic, Hebrew and emoji. No CJK (Brent, 19 December 2026): such titles get
+  a `skipped` row. Adding a font package is a new licence exception: ask first.
+- `SHARE_CARDS` = `queue` | `inline` | `off`; off in tests unless set. macOS draws with system fonts as fallback,
+  so it hides a missing glyph: after changing fonts or drawing, run the fresh-install proof
+  (`e2e/fresh-install/070-share-cards.mjs` with `SAVE_CARDS=<folder>`) and look at the cards it saves.
+- One card that fails to draw is recorded (`skipped`, `draw_failed`) and the run goes on; only storage errors
+  fail a job. A file is deleted only when no row points at it.
+
+## Two-factor sign-in, sign-in links, captcha (spec 069)
+
+Admin UI only. The auth library's `twoFactor`, `magicLink` and `captcha` plugins, configured in
+`admin/src/lib/two-factor/plugins.ts`; what the library does not do is in `security.ts` (called from the auth hooks).
+
+- **The rule** is one function, `twoFactorStanding` (`standing.ts`): a person with two-factor owes the code on
+  every session (`Session.twoFactorVerifiedAt`); a person without it must enrol when they are a super admin or
+  the request carries a tenant with `Tenant.requireTwoFactor`. The demo visitor is exempt.
+- **Enforced in the middleware** (`gate.ts` `gateRequest`, Node runtime, one session query per request): pages
+  redirect to `/two-factor` or `/two-factor/setup`, API calls get 403 `TWO_FACTOR_REQUIRED`. Checked again where
+  a tenant is entered without its id in the address (`tenantEntryResponse` in the tenant switch and the three
+  API proxies). The same look-up signs out a cookie whose session row is gone (401 `SESSION_ENDED`): the
+  library's five-minute cookie cache would otherwise keep a deleted session alive. **A new route that enters a tenant some other way must call it.** `standingExempt` lists the
+  paths that stay open: keep it short.
+- **Added around the library**: backup codes are stored as HMACs (`codes.ts`; the typed code is hashed before the
+  library compares), an accepted authenticator code cannot be used again (`TwoFactorUsedCode`), a session from
+  Google or a sign-in link gets the same lock after ten wrong codes, per-IP and per-account rate limits
+  (`AUTH_LIMITS`, in memory), and the library's own turn-off, emailed codes and trusted devices are closed
+  (`CLOSED_PATHS`). Turning off is `POST /api/two-factor/disable` and needs a current code.
+- **Sign-in links** never create an account (`disableSignUp`), and the email is sent in the background so that
+  the answer takes the same time for an unknown address.
+- **Local switches**, each honoured only with `ALLOW_INSECURE_DEFAULT_SECRETS=true`:
+  `REQUIRE_SUPER_ADMIN_TWO_FACTOR=false` (root compose sets it) and `AUTH_RATE_LIMITS=off` (the e2e stack).
+- **Tests** run the real library on an in-memory database: `admin/tests/helpers/test-auth.ts`,
+  `tests/unit/two-factor/sign-in.test.ts`. A library upgrade that changes how backup codes are compared or how a
+  hook changes the body shows up there.
+
+## Form reviews (spec 068)
+
+A pipeline's `review` step has outcomes (approve, reject, the step's own, request changes), a `mode` (`any`,
+`all`, `{ quorum }`) and per-reviewer email links.
+
+- **Rules** (what a step offers, how decisions add up): `packages/forms/src/review.ts`, shared by the API and
+  the designer. Tokens and round ids: `api/src/modules/forms/review.ts`.
+- **Who may decide**: `api/src/modules/forms/review.service.ts` (`authorize`). A named reviewer of the round
+  **and** Editor or above in that environment, from the signed identity (`requestActor`), never from the body.
+  Super admins yes (recorded). A bare write key yes (recorded as the key). The forms proxy sends
+  `identityHeaders` for this. **A link token carries intent, never authority.**
+- **No way round for Editors**: `assertEnvironmentAdmin` (403 `ADMIN_REQUIRED`) guards a rerun while a review
+  waits or from part way past one (`rerunSubmission`), and changing the steps of a pipeline that has or had a
+  review step (`updateForm`). A round keeps the step's settings it started with (`review.config`). Someone who
+  was not asked (super admin, key) does not vote: their decision is an override that ends the step.
+- **One writer at a time** for `FormSubmission.pipeline`: `api/src/modules/forms/lock.ts` (`withPipelineLock`,
+  `tryPipelineLock`), a ten-minute lease in the row, not a database lock. Decisions, reminders, step retries,
+  reruns, resumed delays and resubmissions take it and re-read the state. **Take it in any new code that reads
+  the pipeline state, does something slow and writes it back.** `runPipelineNow` itself does not take it.
+- **Request changes** reuses save-and-continue drafts (`changes.ts`, `public.service.ts` `waitingForChanges`): the
+  same response gets the new answers and returns to the same step. State: `waiting: 'changes'`, `rounds`.
+  A draft whose `submissionId` is a response that is **not** `partial` is such a link: it never creates or
+  overwrites anything else (409 `CHANGES_NOT_WAITING`), and saving it never touches the response.
+- **Members**: the API does not know who is a member. It asks the Admin UI (`POST /api/internal/reviewers`,
+  signed with `PROVISIONING_SECRET`, `ADMIN_INTERNAL_URL`; the answer is signed too, bound to the question);
+  the designer asks `POST /api/reviewers`.
+- `/open/<environment>/…` and the middleware keep `decide` and `t` of an action link, and nothing else. **GET
+  decides nothing**; the response page asks for a confirmation.
+- Test stacks catch mail with `e2e/mail-catcher` (`RESEND_API_URL`).
+
+## Process hooks (spec 067)
+
+Hooks run around an action: `announce` (after), `transform` (before, changes the input), `gate` (before, can
+refuse; nothing is written). Contract version 1; `website/src/content/docs/hooks.md` is the public description.
+
+- **Events** `<area>:<resource>:<stage>_<action>`: `api/src/shared/hooks/events.ts` (`HOOK_EVENTS`, 35) and the
+  same list in `packages/client/src/hooks.ts`; a test keeps them equal. **Adding or renaming an event is a
+  contract change.**
+- **Runner** `api/src/shared/hooks/runner.ts`: `runBefore` (transforms by priority then name, then gates;
+  throws `HookRefusedError`, 422 `HOOK_REFUSED`), `runAfter` (never throws). Every gate decision is audited
+  (`hooks.gate.allowed|refused|failed`), never with the payload.
+- **Where they fire**: the three content services' `create`/`update`/`delete` wrap `createNow`/`updateNow`/
+  `deleteNow` (`api/src/modules/content/hooks.ts`), so routes, bulk operations, workflow approval and duplicates
+  are covered; scheduled publishing calls the gate itself. Forms: `api/src/modules/forms/hooks.ts`. **A new way
+  of writing content must go through the service methods, not Prisma, or it skips the hooks.** Imports and
+  restores deliberately do.
+- **A changed input** is parsed strictly by the route's own schema (`*.schemas.ts`) and may not change `slug`,
+  `page_type`, `key`, `locale`, `status`, `author` (`checkedInput`). A bad result is dropped, not fatal.
+- **Code modules** (`HOOKS_DIR`, `HOOKS_ENABLED`, `HOOKS_TIMEOUT_MS`): each file runs in its own worker thread
+  with an empty environment (`module-host.ts`); a timeout ends the thread. A listed module that cannot load
+  stops the API and the worker. Not a sandbox against hostile code.
+- **HTTP gates** (`HookGate`, `api/src/modules/hooks/`): per environment, Admin role, `/v2/admin/hooks/…`; secret
+  shown once; `fail_mode` `closed` by default; no retry, no redirects, no cache of gates.
+- **Forms** have a `hook` pipeline step (calls a gate by id or a code hook by name; gives `allow`, `message`
+  and captures).
+- Admin UI: Settings → Hooks. Examples: `samples/hooks/`.
 
 ## Security hardening (December 2026)
 
@@ -604,6 +891,14 @@ New settings (names and defaults fixed across API, Admin UI, compose and deploy 
 | `LOOMWORK_TRUSTED_PROXY_HOPS` | site servers | `1` | how many proxy hops to skip when deriving `X-Loomwork-Visitor-IP` |
 | `LOOMWORK_TRUST_CF_CONNECTING_IP` | site servers | false | use `CF-Connecting-IP` only when true |
 | `BIND_ADDRESS` | compose | `127.0.0.1` | host side of every published port |
+| `AUTH_CAPTCHA_PROVIDER`, `AUTH_CAPTCHA_SITE_KEY`, `AUTH_CAPTCHA_SECRET_KEY` | Admin | unset | captcha on the sign-in pages (`turnstile`, `recaptcha`, `hcaptcha`); off unless all three are set |
+| `REQUIRE_SUPER_ADMIN_TWO_FACTOR` | Admin | required | `false` lifts two-factor for super admins, only with `ALLOW_INSECURE_DEFAULT_SECRETS=true` (root compose) |
+| `AUTH_RATE_LIMITS` | Admin | on | `off` only with `ALLOW_INSECURE_DEFAULT_SECRETS=true` (the e2e stack) |
+| `HOOKS_DIR`, `HOOKS_ENABLED` | API, worker | unset | folder of code hooks, and the files in it to load (spec 067); a listed file that cannot load stops startup |
+| `HOOKS_TIMEOUT_MS` | API, worker | `2000` | default timeout of a code hook; at most `10000` |
+| `ADMIN_INTERNAL_URL` | API, worker | `ADMIN_PUBLIC_URL` | where the API asks the Admin UI which form reviewers can decide (spec 068) |
+| `FORMS_TOKEN_SECRET` | API, worker | `JWT_SECRET` | signs form tokens and review action links |
+| `RESEND_API_URL` | API, worker | Resend | a service that speaks the Resend API (a relay, or a test stack's mail catcher) |
 
 Security contact: `info@loomwork.link` (see `SECURITY.md`).
 

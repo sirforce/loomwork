@@ -18,7 +18,8 @@ import { isSafeProxyPath, proxyResponseHeaders, upstreamUrl } from '@/lib/proxy-
 import { requiredRole } from '@/lib/forms/proxy-rules';
 import { isFormsExportPath, redactSecrets } from '@/lib/forms/redact-secrets';
 import { hasMinimumRole } from '@/lib/permissions';
-import { actorHeaders } from '@/lib/actor-headers';
+import { identityHeaders } from '@/lib/actor-headers';
+import { sessionToken, tenantEntryResponse } from '@/lib/two-factor/gate';
 
 const CMS_API_URL = process.env.CMS_API_URL || 'http://localhost:3800';
 
@@ -49,6 +50,9 @@ async function proxy(request: NextRequest, ctx: Params, method: string) {
     // The page names the environment it shows; another tab may have switched the session since (409, recorded)
     const refused = await checkProxyEnvironment(request, method, 'forms', path, env);
     if (refused) return refused;
+    // Spec 069: a tenant that requires two-factor sign-in is not entered without it, through a proxy either
+    const twoFactor = await tenantEntryResponse(sessionToken(session), env.tenantId);
+    if (twoFactor) return twoFactor;
 
     const role = requiredRole(method, path);
     const permission = await checkPermission(session.user.id, env.tenantId, env.environmentId, role);
@@ -69,7 +73,9 @@ async function proxy(request: NextRequest, ctx: Params, method: string) {
       'Content-Type': request.headers.get('content-type') || 'application/json',
       'X-Tenant-Id': env.tenantId,
       'X-Environment-Id': env.environmentId,
-      ...actorHeaders(session.user.email),
+      // Who is acting, and the role they hold in this environment, signed for it (spec 051). Deciding a form
+      // review is allowed by that identity, not by the key (spec 068).
+      ...identityHeaders({ email: session.user.email, id: session.user.id, role: permission.role ?? 'VIEWER', superAdmin: permission.superAdmin === true, environmentId: env.environmentId }),
       ...maskHeaders(visitor),
     };
 

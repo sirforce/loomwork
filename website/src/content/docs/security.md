@@ -1,7 +1,7 @@
 ---
 title: Security hardening
 description: Secrets to set, routes to keep private, how keys and passwords are stored, what the audit log records and keeps, and how to report a vulnerability.
-updated: 2026-12-17
+updated: 2026-12-19
 ---
 
 ## Report a vulnerability
@@ -16,9 +16,10 @@ Loomwork is pre-1.0. Security fixes go into the latest release only.
 - **Protect `KEY_ENCRYPTION_SECRET`.** It encrypts the stored copies of API keys in the admin database. Changing it makes existing stored keys unreadable to the Admin UI, so plan a key re-issue if you ever rotate it.
 - **Keep `/v2/internal/*` private.** These provisioning routes are for the Admin UI only. Even though they require the shared secret, make them reachable only from the Admin UI, on a private network.
 - **Don't publish infrastructure ports.** PostgreSQL, Valkey and storage emulators should not be reachable from the internet. The root `docker compose up` file binds published ports to `127.0.0.1` by default.
+- **Sign-in.** Super admins set up two-factor sign-in at their first sign-in; require it for your tenants under **Settings → Team**. Put a captcha on the sign-in pages with `AUTH_CAPTCHA_PROVIDER`, `AUTH_CAPTCHA_SITE_KEY` and `AUTH_CAPTCHA_SECRET_KEY`. Never set `REQUIRE_SUPER_ADMIN_TWO_FACTOR=false` or `AUTH_RATE_LIMITS=off` outside a local install (both are ignored unless `ALLOW_INSECURE_DEFAULT_SECRETS=true`).
 - **Restrict `/metrics`.** Set `METRICS_TOKEN` on the API so `/metrics` requires `Authorization: Bearer <token>`. In production with no token set, `/metrics` returns 404.
 - **Set `CORS_ORIGINS`** to the origins that genuinely call the API from a browser.
-- **Outbound fetches.** Media-from-URL, webhooks and form pipeline webhooks go through one guard that refuses private addresses in production. Set `OUTBOUND_ALLOWED_HOSTS` (comma-separated hostnames, `.suffix` patterns or CIDRs) when the API must call private hosts (for example site containers on a compose network).
+- **Outbound fetches.** Media-from-URL, webhooks, HTTP gates and form pipeline webhooks go through one guard that refuses private addresses in production. Set `OUTBOUND_ALLOWED_HOSTS` (comma-separated hostnames, `.suffix` patterns or CIDRs) when the API must call private hosts (for example site containers on a compose network).
 
 ## Settings introduced for hardening
 
@@ -30,6 +31,8 @@ Loomwork is pre-1.0. Security fixes go into the latest release only.
 | `METRICS_TOKEN` | API | unset | When set, `/metrics` needs Bearer auth. Production with no token: 404. |
 | `OUTBOUND_ALLOWED_HOSTS` | API | empty | Exempt hosts / suffixes / CIDRs from the private-address refusal on outbound HTTP. |
 | `WEBHOOK_ALLOWED_HOSTS` | API | empty | When set, the only hosts webhooks may call (host names and `.suffix` patterns). Webhook URLs must be https in production. |
+| `HOOKS_DIR`, `HOOKS_ENABLED` | API, worker | unset | Folder of [code hooks](/docs/hooks/#code-hooks) and the files in it to load. A listed file that cannot be loaded stops startup. Hooks run with no environment variables, in their own threads; install only code you trust. |
+| `HOOKS_TIMEOUT_MS` | API, worker | `2000` | Default timeout of a code hook, at most `10000`. |
 | `VISITOR_IP_TRUSTED_PROXIES` | API | empty | Callers allowed to send `X-Loomwork-Visitor-IP`: addresses, CIDRs or `private`. Empty means any caller with a key. |
 | `RATE_LIMIT_STORE` | API | `redis` in production | `redis` shares rate-limit counts between API replicas; `memory` keeps them per process. |
 | `MEDIA_INLINE_PDF` | API | off | PDFs are downloads by default, like every file that is not an image, video or audio. `true` lets browsers show them (menus, brochures); use it only when the media host shares nothing with the Admin UI. |
@@ -46,11 +49,14 @@ Nightly backups go to a private object-storage bucket when configured; they are 
 | API keys (in the API) | SHA-256 hash only |
 | API keys (in the Admin UI) | AES-256-GCM encrypted, with tamper detection |
 | User passwords | Hashed by the authentication library; 12 characters minimum |
+| Two-factor secrets | Encrypted with the auth secret |
+| Backup codes, used authenticator codes | Keyed hashes only (HMAC-SHA-256 with the auth secret); never readable back |
+| Sign-in link tokens | SHA-256 hash only (32 random characters, valid 15 minutes, once) |
 | Webhook payloads | Signed with HMAC-SHA256 and a timestamp (see [Webhooks](/docs/webhooks/)) |
 
 ## People and roles
 
-Give people the lowest role that lets them work, and use per-environment roles to keep Production read-only for most of the team. Form responses and orders are personal data, readable by every role in an environment. Passwords need at least 12 characters; two-factor sign-in is not available yet. A shared read-only demo login is safe only with the **demo visitor** flag. See [Team, roles and the demo visitor](/docs/team-roles/).
+Give people the lowest role that lets them work, and use per-environment roles to keep Production read-only for most of the team. Form responses and orders are personal data, readable by every role in an environment. Passwords need at least 12 characters. Two-factor sign-in (an authenticator app and backup codes) can be turned on by anyone, required for a tenant by its owner, and is always required for super admins. A shared read-only demo login is safe only with the **demo visitor** flag. See [Team, roles and the demo visitor](/docs/team-roles/).
 
 ## Keys in your sites
 
@@ -60,7 +66,7 @@ Give people the lowest role that lets them work, and use per-environment roles t
 
 ## Media is public
 
-Media containers and buckets are publicly readable by design, so sites can use media URLs directly. Don't put private documents in the media library. Backups are stored in the database, not in the media bucket.
+Media containers and buckets are publicly readable by design, so sites can use media URLs directly. Don't put private documents in the media library. This holds for [members-only content](/docs/members-only-content/) too: restricting a page does not restrict its images or files. Backups are stored in the database, not in the media bucket.
 
 ## Rate limits and headers
 

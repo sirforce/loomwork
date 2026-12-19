@@ -13,7 +13,13 @@
  *  - A restore never shortens a retention period: that would delete data at the next prune.
  */
 import type { Prisma, ContentType, ScheduleStatus, ScheduleType, VersionStatus, WebhookEvent } from '@prisma/client';
+import { stageFromInput, stageToApi } from '../workflow/workflow.service.js';
+import { createWorkflowSchema, type WorkflowStage } from '../workflow/workflow.types.js';
 import { prisma } from '../../shared/database/client.js';
+import { ANCHOR_FIELD, NOTE_TYPES as NOTE_TYPE_LIST } from '../notes/notes.types.js';
+import { randomBytes } from 'node:crypto';
+import { GATE_EVENTS } from '../hooks/gates.types.js';
+import { DEFAULT_HOOK_TIMEOUT_MS, MAX_HOOK_TIMEOUT_MS } from '../../shared/hooks/module-host.js';
 import { canOpenSealed, restorePersonal, type PersonalSection, type SecretsSection } from './sensitive.js';
 import { addressesInUse, copyOrdersMarked, copyProviderKeys, copySubmissions, normalizeAddress, webhookOptionId, type OptIn } from './cross-environment.js';
 import type {
@@ -24,18 +30,23 @@ import type {
   PackageHistory,
   PackageHistoryVersion,
   PackageIntegrations,
+  PackageNote,
   PackageSchedule,
   PackageSettings,
   SectionOutcome,
 } from './package.types.js';
 
 type Tx = Prisma.TransactionClient;
+/** As many as an environment may have (gates.service) */
+const MAX_RESTORED_GATES = 50;
+const newGateSecret = () => `lwh_${randomBytes(32).toString('base64url')}`;
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
 const iso = (d: Date | null) => d?.toISOString() ?? null;
 const date = (s: string | null | undefined) => (s ? new Date(s) : null);
 const json = (v: unknown) => (v ?? {}) as Prisma.InputJsonValue;
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const NOTE_TYPES = new Set<string>(NOTE_TYPE_LIST);
 
 const VERSION_STATUSES = new Set(['DRAFT', 'PUBLISHED', 'RESTORED', 'SUPERSEDED']);
 const SCHEDULE_TYPES = new Set(['ONE_TIME', 'RECURRING', 'EMBARGO']);
@@ -61,6 +72,7 @@ const inOrder = <V extends { locale: string; versionNumber: number }>(versions: 
 export interface CompleteSections {
   history: PackageHistory;
   schedules: PackageSchedule[];
+  notes: PackageNote[];
   settings: PackageSettings;
   integrations: PackageIntegrations;
 }
@@ -68,7 +80,8 @@ export interface CompleteSections {
 /** The sections of a complete package. Never a secret: no signing secret, no provider key, no hint of one. */
 export async function exportCompleteSections(organizationId: string): Promise<CompleteSections> {
   const live = { organizationId, deletedAt: null };
-  const [org, pages, posts, items, schedules, webhooks, providers] = await Promise.all([
+  const workflows = await prisma.workflowDefinition.findMany({ where: { organizationId }, orderBy: { name: 'asc' } });
+  const [org, pages, posts, items, schedules, webhooks, providers, gates] = await Promise.all([
     prisma.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { settings: true, auditRetention: true } }),
     prisma.page.findMany({ where: live, include: { pageType: { select: { slug: true } }, versions: true }, orderBy: { slug: 'asc' } }),
     prisma.post.findMany({ where: live, include: { versions: true }, orderBy: { slug: 'asc' } }),
@@ -76,6 +89,7 @@ export async function exportCompleteSections(organizationId: string): Promise<Co
     prisma.contentSchedule.findMany({ where: { organizationId }, orderBy: { createdAt: 'asc' } }),
     prisma.webhook.findMany({ where: { organizationId }, orderBy: [{ name: 'asc' }, { url: 'asc' }] }),
     prisma.commerceCredential.findMany({ where: { organizationId }, orderBy: { provider: 'asc' }, select: { provider: true, enabled: true, mode: true } }),
+    prisma.hookGate.findMany({ where: { organizationId }, orderBy: { name: 'asc' } }),
   ]);
 
   const history: PackageHistory = {
@@ -101,20 +115,49 @@ export async function exportCompleteSections(organizationId: string): Promise<Co
   const pageById = new Map(pages.map((p) => [p.id, p]));
   const postById = new Map(posts.map((p) => [p.id, p]));
   const itemById = new Map(items.map((i) => [i.id, i]));
+  /** How a package names an item: by what stays the same when ids change */
+  const keyOf = (contentType: string, contentId: string): Pick<PackageSchedule, 'content_type' | 'page_type' | 'slug' | 'collection' | 'ref'> | null => {
+    if (contentType === 'PAGE') {
+      const p = pageById.get(contentId);
+      return p ? { content_type: 'page', page_type: p.pageType?.slug ?? null, slug: p.slug } : null;
+    }
+    if (contentType === 'POST') {
+      const p = postById.get(contentId);
+      return p ? { content_type: 'post', slug: p.slug } : null;
+    }
+    const i = itemById.get(contentId);
+    return i ? { content_type: 'collection_item', collection: i.collection.key, ref: i.numericId } : null;
+  };
+
+  // Spec 071: review notes, with their replies
+  const noteRows = await prisma.contentNote.findMany({ where: { organizationId }, include: { replies: { orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] } }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] });
+  const notes: PackageNote[] = [];
+  for (const n of noteRows) {
+    const key = keyOf(n.contentType, n.contentId);
+    // A note whose item is gone (or in the trash, which a package does not hold) has nothing to be restored onto
+    if (!key) continue;
+    const { ref: refItem, ...where } = key;
+    notes.push({
+      ref: n.id,
+      ...where,
+      ...(refItem !== undefined && { ref_item: refItem }),
+      type: n.type,
+      body: n.body,
+      status: n.status,
+      locale: n.locale,
+      version: n.versionNumber,
+      anchor: n.anchorField ? { field: n.anchorField, ...(n.anchorBlock !== null && { block: n.anchorBlock }) } : null,
+      resolved_at: iso(n.resolvedAt),
+      edited_at: iso(n.editedAt),
+      created_at: n.createdAt.toISOString(),
+      replies: n.replies.map((r) => ({ ref: r.id, body: r.body, edited_at: iso(r.editedAt), created_at: r.createdAt.toISOString() })),
+    });
+  }
+
   const packed: PackageSchedule[] = [];
   for (const s of schedules) {
     // A schedule whose content is gone has nothing to be restored onto
-    let key: Pick<PackageSchedule, 'content_type' | 'page_type' | 'slug' | 'collection' | 'ref'> | null = null;
-    if (s.contentType === 'PAGE') {
-      const p = pageById.get(s.contentId);
-      if (p) key = { content_type: 'page', page_type: p.pageType?.slug ?? null, slug: p.slug };
-    } else if (s.contentType === 'POST') {
-      const p = postById.get(s.contentId);
-      if (p) key = { content_type: 'post', slug: p.slug };
-    } else {
-      const i = itemById.get(s.contentId);
-      if (i) key = { content_type: 'collection_item', collection: i.collection.key, ref: i.numericId };
-    }
+    const key = keyOf(s.contentType, s.contentId);
     if (!key) continue;
     packed.push({
       ...key,
@@ -136,12 +179,24 @@ export async function exportCompleteSections(organizationId: string): Promise<Co
   return {
     history,
     schedules: packed,
-    settings: { organization, audit_retention: org.auditRetention },
+    notes,
+    settings: {
+      organization,
+      audit_retention: org.auditRetention,
+      workflows: workflows.map((w) => ({
+        name: w.name, description: w.description, content_types: [...w.contentTypes], is_default: w.isDefault, is_active: w.isActive,
+        stages: Array.isArray(w.stages) ? (w.stages as unknown[]) : [],
+      })),
+    },
     integrations: {
       webhooks: webhooks.map((w) => ({
         name: w.name, url: w.url, events: [...w.events], is_active: w.isActive, include_answers: w.includeAnswers, has_secret: !!w.secret,
       })),
       payment_providers: providers.map((p) => ({ provider: p.provider, enabled: p.enabled, mode: p.mode })),
+      // Spec 067: never the signing secret
+      ...(gates.length && {
+        hook_gates: gates.map((g) => ({ id: g.id, name: g.name, events: [...g.events], url: g.url, timeout_ms: g.timeoutMs, fail_mode: g.failMode, priority: g.priority, include_answers: g.includeAnswers, is_active: g.isActive })),
+      }),
     },
   };
 }
@@ -153,6 +208,7 @@ export function holdsOf(pkg: LoomworkPackage): string[] {
     ...(pkg.media?.some((m) => typeof m.data === 'string') ? ['media'] : []),
     ...(pkg.history ? ['history'] : []),
     ...(pkg.schedules ? ['schedules'] : []),
+    ...(pkg.notes ? ['notes'] : []),
     ...(pkg.settings ? ['settings'] : []),
     ...(pkg.integrations ? ['integrations'] : []),
     ...Object.keys(pkg.encrypted ?? {}),
@@ -182,17 +238,180 @@ export interface RestoreContext {
 const versionStatus = (v: PackageHistoryVersion): VersionStatus =>
   (VERSION_STATUSES.has(v.status) ? v.status : v.is_draft ? 'DRAFT' : 'PUBLISHED') as VersionStatus;
 
+/**
+ * Review workflows (spec 051), matched by name. A restore adds and updates definitions and never deletes one:
+ * deleting a workflow deletes the review history of everything that went through it. Items in review are not in
+ * a package, so a definition whose stages would leave such an item at a stage that no longer exists keeps the
+ * stages it has. People named at a stage are Admin UI users of the installation the package came from.
+ */
+async function restoreWorkflows(tx: Tx, organizationId: string, packed: PackageSettings['workflows'], ctx: RestoreContext, toFinish: string[]): Promise<number> {
+  if (!Array.isArray(packed) || packed.length === 0) return 0;
+  const here = ctx.same || ctx.sibling === true;
+  let restored = 0;
+  let people = 0;
+  const kept: string[] = [];
+
+  const invalid: string[] = [];
+  const FROM_DB: Record<string, 'page' | 'post' | 'collection_item'> = { PAGE: 'page', POST: 'post', COLLECTION_ITEM: 'collection_item' };
+
+  for (const w of packed.slice(0, 100)) {
+    if (!isObj(w) || typeof w.name !== 'string' || !w.name.trim() || !Array.isArray(w.stages)) continue;
+    const name = w.name.trim().slice(0, 100);
+    // A package is a file: its stages go through the same checks as a workflow made through the API, and are
+    // stored in the shape those checks produce. Anything else would be read later by code that trusts it.
+    const checked = createWorkflowSchema.safeParse({
+      name,
+      content_types: (Array.isArray(w.content_types) ? w.content_types : []).map((t) => FROM_DB[String(t)]).filter(Boolean),
+      stages: w.stages.filter(isObj).map((stage) => {
+        const api: Record<string, unknown> = stageToApi(stage as unknown as WorkflowStage);
+        const named = Array.isArray(api.specific_assignees) ? api.specific_assignees.length : 0;
+        if (!here && named) {
+          people += named;
+          delete api.specific_assignees;
+        }
+        // Drop what is absent, so "not set" stays not set
+        return Object.fromEntries(Object.entries(api).filter(([, v]) => v !== undefined && v !== null));
+      }),
+    });
+    if (!checked.success) {
+      invalid.push(name);
+      continue;
+    }
+    const contentTypes = checked.data.content_types.map((t) => t.toUpperCase() as ContentType);
+    const stages = checked.data.stages.map(stageFromInput) as unknown as Obj[];
+
+    const data = {
+      description: typeof w.description === 'string' ? w.description.slice(0, 500) : null,
+      contentTypes,
+      isActive: w.is_active !== false,
+      isDefault: w.is_default === true,
+      stages: stages as Prisma.InputJsonValue,
+    };
+    if (data.isDefault) {
+      await tx.workflowDefinition.updateMany({ where: { organizationId, name: { not: name }, isDefault: true, contentTypes: { hasSome: contentTypes } }, data: { isDefault: false } });
+    }
+    const existing = await tx.workflowDefinition.findFirst({ where: { organizationId, name }, select: { id: true } });
+    if (!existing) {
+      await tx.workflowDefinition.create({ data: { organizationId, name, ...data } });
+    } else {
+      const ids = new Set(stages.map((stage) => stage.id));
+      const waiting = await tx.workflowInstance.findMany({ where: { workflowId: existing.id, status: 'IN_PROGRESS' }, select: { currentStageId: true }, distinct: ['currentStageId'] });
+      const stranded = waiting.some((i) => !ids.has(i.currentStageId));
+      if (stranded) kept.push(name);
+      const { stages: packedStages, ...rest } = data;
+      await tx.workflowDefinition.update({ where: { id: existing.id }, data: stranded ? rest : { ...rest, stages: packedStages } });
+    }
+    restored++;
+  }
+
+  if (invalid.length) {
+    toFinish.push(`${invalid.map((n) => `"${n}"`).join(', ')}: the package's version of this review workflow is not a valid workflow, so it was not restored.`);
+  }
+  if (kept.length) {
+    toFinish.push(`${kept.map((n) => `"${n}"`).join(', ')}: items are in review at a stage the package's version of the workflow does not have, so its stages were left as they are. Finish or cancel those reviews, then restore again or edit the workflow.`);
+  }
+  if (people) {
+    toFinish.push(`Review workflows named ${plural(people, 'person', 'people')} at their stages. People belong to the installation the package came from, so the stages were restored without them: assign people under each workflow.`);
+  }
+  return restored;
+}
+
 /** Apply the sections only a complete package has, inside the restore's transaction. */
+/**
+ * Spec 067: HTTP gates travel like webhooks. Back into the same environment they are set back to the package: a
+ * gate that still exists keeps its secret, a gate that was deleted comes back with its secret if the package
+ * holds it (level `everything`) and otherwise switched off with a new one, and gates added since are removed.
+ * Another environment keeps its own gates; the package's arrive switched off, each with a new secret.
+ */
+async function restoreHookGates(tx: Tx, organizationId: string, packed: NonNullable<LoomworkPackage['integrations']>['hook_gates'], ctx: RestoreContext, secrets: SecretsSection | null, toFinish: string[]): Promise<{ parts: string[]; secrets: number }> {
+  // What a package says about a gate is checked like what a person types: a clean name, used once, and an
+  // http(s) address without credentials
+  const names = new Set<string>();
+  const usable = (g: { name?: unknown; url?: unknown } | null | undefined): boolean => {
+    if (typeof g?.name !== 'string' || typeof g.url !== 'string' || g.url.length > 2048) return false;
+    if (!g.name.trim() || g.name.length > 100 || g.name !== g.name.trim() || /[\u0000-\u001f\u007f]/.test(g.name) || names.has(g.name)) return false;
+    try {
+      const url = new URL(g.url);
+      if ((url.protocol !== 'https:' && url.protocol !== 'http:') || url.username || url.password) return false;
+    } catch {
+      return false;
+    }
+    names.add(g.name);
+    return true;
+  };
+  const wanted = (Array.isArray(packed) ? packed : []).filter(usable).slice(0, MAX_RESTORED_GATES);
+  const existing = await tx.hookGate.findMany({ where: { organizationId } });
+  if (wanted.length === 0 && !(ctx.same && existing.length)) return { parts: [], secrets: 0 };
+  const known = new Map((ctx.same && Array.isArray(secrets?.hook_gates) ? secrets.hook_gates : []).filter((g) => typeof g?.name === 'string' && typeof g?.secret === 'string' && g.secret.length > 0).map((g) => [g.name, g.secret]));
+  const byName = new Map(existing.map((g) => [g.name, g]));
+  const seen = new Set<string>();
+  const within = (value: unknown, min: number, max: number, fallback: number) => (typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max ? value : fallback);
+  let added = 0;
+  let setBack = 0;
+  let restoredSecrets = 0;
+  const off: string[] = [];
+  for (const g of wanted) {
+    const data = {
+      events: (Array.isArray(g.events) ? g.events : []).filter((e): e is string => typeof e === 'string' && (GATE_EVENTS as readonly string[]).includes(e)),
+      url: g.url,
+      timeoutMs: within(g.timeout_ms, 100, MAX_HOOK_TIMEOUT_MS, DEFAULT_HOOK_TIMEOUT_MS),
+      failMode: g.fail_mode === 'open' ? 'open' : 'closed',
+      priority: within(g.priority, -100_000, 100_000, 100),
+      includeAnswers: g.include_answers === true,
+    };
+    const match = byName.get(g.name);
+    const secret = known.get(g.name);
+    if (ctx.same) {
+      if (match) {
+        seen.add(match.id);
+        await tx.hookGate.update({ where: { id: match.id }, data: { ...data, isActive: g.is_active !== false, ...(secret && { secret }) } });
+        setBack++;
+        if (secret) restoredSecrets++;
+      } else {
+        // Its id is kept when it is free, so form pipelines' hook steps that named it still find it
+        const idFree = typeof g.id === 'string' && /^[a-z0-9]{20,32}$/.test(g.id) && !(await tx.hookGate.findUnique({ where: { id: g.id }, select: { id: true } }));
+        const row = await tx.hookGate.create({ data: { ...(idFree && { id: g.id }), organizationId, name: g.name, ...data, secret: secret ?? newGateSecret(), isActive: secret ? g.is_active !== false : false } });
+        seen.add(row.id);
+        added++;
+        if (secret) restoredSecrets++;
+        else off.push(g.name);
+      }
+    } else if (!match) {
+      // Another environment: the address and the secret are the source's. It does not ask anyone until someone
+      // here has checked the address and given the receiver the new secret.
+      await tx.hookGate.create({ data: { organizationId, name: g.name, ...data, secret: newGateSecret(), isActive: false } });
+      added++;
+      off.push(g.name);
+    }
+  }
+  let removed = 0;
+  if (ctx.same) {
+    const gone = existing.filter((g) => !seen.has(g.id)).map((g) => g.id);
+    if (gone.length) removed = (await tx.hookGate.deleteMany({ where: { id: { in: gone }, organizationId } })).count;
+  }
+  if (off.length) {
+    toFinish.push(
+      ctx.same
+        ? `${plural(off.length, 'HTTP gate was', 'HTTP gates were')} recreated switched off with a new signing secret (${off.join(', ')}): a backup of this level holds no secrets. Rotate the secret under Settings → Hooks, give it to the receiver, then switch the gate on. Until then nothing is asked, and a form pipeline's hook step that names one counts as refused.`
+        : `${plural(off.length, 'HTTP gate is', 'HTTP gates are')} switched off (${off.join(', ')}): the address and secret belonged to the environment the package came from. Check each address, rotate the secret under Settings → Hooks and switch it on. Form pipelines' hook steps that named a gate must be pointed at the copy.`
+    );
+  }
+  return {
+    parts: [added ? `${plural(added, 'HTTP gate')} added${off.length ? ' (switched off)' : ''}` : '', setBack ? `${plural(setBack, 'HTTP gate')} set back` : '', removed ? `${plural(removed, 'HTTP gate')} removed` : ''].filter(Boolean),
+    secrets: restoredSecrets,
+  };
+}
+
 export async function restoreCompleteSections(tx: Tx, organizationId: string, pkg: LoomworkPackage, ctx: RestoreContext, report: ImportReport): Promise<void> {
   const sections: SectionOutcome[] = (report.sections ??= []);
   const toFinish: string[] = (report.to_finish ??= []);
-  const has = { history: pkg.history, schedules: pkg.schedules, settings: pkg.settings, integrations: pkg.integrations };
+  const has = { history: pkg.history, schedules: pkg.schedules, notes: pkg.notes, settings: pkg.settings, integrations: pkg.integrations };
   const sealed = ctx.encrypted ?? [];
-  if (!has.history && !has.schedules && !has.settings && !has.integrations && !sealed.length) return;
+  if (!has.history && !has.schedules && !has.notes && !has.settings && !has.integrations && !sealed.length) return;
 
   if (ctx.mode !== 'replace') {
     const why = 'Only a Replace restore changes it: this import added and updated content and left the rest as it is.';
-    for (const name of ['history', 'schedules', 'settings', 'integrations'] as const) if (has[name]) sections.push({ name, outcome: 'skipped', detail: why });
+    for (const name of ['history', 'schedules', 'notes', 'settings', 'integrations'] as const) if (has[name]) sections.push({ name, outcome: 'skipped', detail: why });
     for (const name of ['personal', 'secrets'] as const) if (sealed.includes(name)) sections.push({ name, outcome: 'skipped', detail: why });
     return;
   }
@@ -273,7 +492,7 @@ export async function restoreCompleteSections(tx: Tx, organizationId: string, pk
     const kindOf = { page: 'pages', post: 'posts', collection_item: 'collection_items' } as const;
     const typeOf = { page: 'PAGE', post: 'POST', collection_item: 'COLLECTION_ITEM' } as const;
     const replaced = (Object.keys(kindOf) as Array<keyof typeof kindOf>).filter((k) => ctx.replacing.has(kindOf[k]));
-    await tx.contentSchedule.deleteMany({ where: { organizationId, contentType: { in: replaced.map((k) => typeOf[k]) as ContentType[] } } });
+    await tx.contentSchedule.deleteMany({ where: { organizationId, contentType: { in: replaced.map((k) => typeOf[k]) } } });
     let restored = 0;
     let lost = 0;
     for (const s of pkg.schedules) {
@@ -287,7 +506,7 @@ export async function restoreCompleteSections(tx: Tx, organizationId: string, pk
         data: {
           organizationId, contentType: typeOf[s.content_type], contentId: row.id, scheduleType: s.schedule_type as ScheduleType,
           publishAt: date(s.publish_at), unpublishAt: date(s.unpublish_at),
-          ...(s.recurring_rule !== null && s.recurring_rule !== undefined && { recurringRule: s.recurring_rule as Prisma.InputJsonValue }),
+          ...(s.recurring_rule !== null && s.recurring_rule !== undefined && { recurringRule: s.recurring_rule }),
           windowStart: s.window_start ?? null, windowEnd: s.window_end ?? null, timezone: s.timezone || 'UTC',
           status: (SCHEDULE_STATUSES.has(s.status) ? s.status : 'PENDING') as ScheduleStatus,
           lastExecutedAt: date(s.last_executed_at), nextExecutionAt: date(s.next_execution_at), executionCount: s.execution_count ?? 0,
@@ -298,6 +517,65 @@ export async function restoreCompleteSections(tx: Tx, organizationId: string, pk
     sections.push({
       name: 'schedules', outcome: 'restored',
       detail: `${plural(restored, 'schedule')}.${lost ? ` ${plural(lost, 'schedule')} left out: the content is not in the package.` : ''}`,
+    });
+  }
+
+  // --- Review notes (spec 071): they belong to the content, so they follow it ----
+  // (The notes of replaced content were deleted with it, whether or not the package has this section.)
+  if (pkg.notes) {
+    const kindOf = { page: 'pages', post: 'posts', collection_item: 'collection_items' } as const;
+    const typeOf = { page: 'PAGE', post: 'POST', collection_item: 'COLLECTION_ITEM' } as const;
+    const replaced = (Object.keys(kindOf) as Array<keyof typeof kindOf>).filter((k) => ctx.replacing.has(kindOf[k]));
+    const text = (v: unknown, max: number): string => (typeof v === 'string' ? v.slice(0, max) : '');
+    const ID = /^[a-z0-9]{20,32}$/;
+    // Who wrote a note is not in this section (see PackageNote): until the personal section says, it was "a backup"
+    const unknownAuthor = { type: 'system', id: 'restored' };
+    const taken = new Set<string>();
+    /** The id the note or reply had, when it is free here (it always is in the environment it came from) */
+    const idFor = async (ref: unknown, exists: (id: string) => Promise<number>): Promise<string | undefined> => {
+      if (typeof ref !== 'string' || !ID.test(ref) || taken.has(ref) || (await exists(ref)) > 0) return undefined;
+      taken.add(ref);
+      return ref;
+    };
+    let restored = 0;
+    let lost = 0;
+    for (const n of Array.isArray(pkg.notes) ? pkg.notes.slice(0, 100_000) : []) {
+      if (!isObj(n) || !replaced.includes(n.content_type) || !NOTE_TYPES.has(n.type) || !text(n.body, 5000)) continue;
+      const row = n.content_type === 'page' ? await findPage(n.slug, n.page_type) : n.content_type === 'post' ? await findPost(n.slug) : await findItem(n.collection, n.ref_item);
+      if (!row) {
+        lost++;
+        continue;
+      }
+      const anchor = isObj(n.anchor) && typeof n.anchor.field === 'string' && n.anchor.field.length <= 600 && ANCHOR_FIELD.test(n.anchor.field) ? n.anchor : null;
+      const resolved = n.status === 'resolved';
+      const noteId = await idFor(n.ref, (id) => tx.contentNote.count({ where: { id } }));
+      const replies = [];
+      for (const r of Array.isArray(n.replies) ? n.replies.slice(0, 200) : []) {
+        if (!isObj(r) || !text(r.body, 5000)) continue;
+        const replyId = await idFor(r.ref, (id) => tx.contentNoteReply.count({ where: { id } }));
+        replies.push({ ...(replyId && { id: replyId }), body: text(r.body, 5000), author: unknownAuthor, editedAt: date(r.edited_at), ...(date(r.created_at) && { createdAt: date(r.created_at)! }) });
+      }
+      await tx.contentNote.create({
+        data: {
+          ...(noteId && { id: noteId }),
+          organizationId, contentType: typeOf[n.content_type], contentId: row.id,
+          type: n.type, body: text(n.body, 5000), status: resolved ? 'resolved' : 'open',
+          locale: typeof n.locale === 'string' ? n.locale.slice(0, 35) : null,
+          versionNumber: Number.isInteger(n.version) && (n.version as number) >= 1 && (n.version as number) <= 2_147_483_647 ? n.version : null,
+          anchorField: anchor ? anchor.field : null,
+          anchorBlock: anchor && typeof anchor.block === 'string' && /^(0|[1-9]\d{0,3})$/.test(anchor.block) ? anchor.block : null,
+          author: unknownAuthor,
+          ...(resolved && { resolvedBy: unknownAuthor, resolvedAt: date(n.resolved_at) ?? new Date() }),
+          editedAt: date(n.edited_at),
+          ...(date(n.created_at) && { createdAt: date(n.created_at)! }),
+          replies: { create: replies },
+        },
+      });
+      restored++;
+    }
+    sections.push({
+      name: 'notes', outcome: 'restored',
+      detail: `${plural(restored, 'review note')}.${lost ? ` ${plural(lost, 'review note')} left out: the content is not in the package.` : ''} Who wrote them is personal data: it comes back only with an encrypted backup, restored into the environment it was made in.`,
     });
   }
 
@@ -316,8 +594,8 @@ export async function restoreCompleteSections(tx: Tx, organizationId: string, pk
     const kept: string[] = [];
     if (wanted) {
       for (const key of RETENTION_KEYS) {
-        const now = typeof was[key] === 'number' ? (was[key] as number) : null;
-        const then = typeof wanted[key] === 'number' ? (wanted[key] as number) : null;
+        const now = typeof was[key] === 'number' ? (was[key]) : null;
+        const then = typeof wanted[key] === 'number' ? (wanted[key]) : null;
         if (then !== null && (now === null || now > then)) {
           wanted[key] = now;
           kept.push(key);
@@ -332,9 +610,10 @@ export async function restoreCompleteSections(tx: Tx, organizationId: string, pk
     if (pkg.settings.audit_retention && pkg.settings.audit_retention !== org.auditRetention) {
       toFinish.push(`Audit log retention was "${pkg.settings.audit_retention}" in the package and is "${org.auditRetention}" here. It is set for the whole tenant under Settings → Audit Log, so a restore does not change it.`);
     }
+    const workflows = await restoreWorkflows(tx, organizationId, pkg.settings.workflows, ctx, toFinish);
     sections.push({
       name: 'settings', outcome: 'restored',
-      detail: `Languages, form and retention settings.${ctx.same ? '' : ' The site address stays this environment\'s own.'}`,
+      detail: `Languages, form and retention settings${workflows ? `, ${plural(workflows, 'review workflow')}` : ''}.${ctx.same ? '' : ' The site address stays this environment\'s own.'}`,
     });
   }
 
@@ -342,10 +621,10 @@ export async function restoreCompleteSections(tx: Tx, organizationId: string, pk
   // Choices count only between sibling environments
   const optIn: OptIn = ctx.sibling ? (ctx.optIn ?? {}) : {};
   const opted: string[] = [];
-  const available = isObj(ctx.sensitive?.secrets) ? (ctx.sensitive!.secrets as unknown as SecretsSection) : null;
+  const available = isObj(ctx.sensitive?.secrets) ? (ctx.sensitive.secrets as unknown as SecretsSection) : null;
   const secrets = ctx.same || ctx.sibling ? available : null;
-  const webhookSecret = new Map((Array.isArray(secrets?.webhooks) ? secrets!.webhooks : []).filter((w) => typeof w?.secret === 'string').map((w) => [`${w.url}\n${w.name}`, w.secret]));
-  const providerSecret = new Map((Array.isArray(secrets?.payment_providers) ? secrets!.payment_providers : []).filter((p) => typeof p?.provider === 'string').map((p) => [p.provider, p]));
+  const webhookSecret = new Map((Array.isArray(secrets?.webhooks) ? secrets.webhooks : []).filter((w) => typeof w?.secret === 'string').map((w) => [`${w.url}\n${w.name}`, w.secret]));
+  const providerSecret = new Map((Array.isArray(secrets?.payment_providers) ? secrets.payment_providers : []).filter((p) => typeof p?.provider === 'string').map((p) => [p.provider, p]));
   let secretsRestored = 0;
 
   // --- Integrations --------------------------------------------------------------
@@ -435,7 +714,7 @@ export async function restoreCompleteSections(tx: Tx, organizationId: string, pk
     let providersSet = 0;
     for (const p of providers) {
       if (typeof p?.provider !== 'string') continue;
-      let mine = have.get(p.provider);
+      const mine = have.get(p.provider);
       const stored = ctx.same ? providerSecret.get(p.provider) : undefined;
       if (stored) {
         // The keys as this installation sealed them: written back only if it can still open them
@@ -462,7 +741,10 @@ export async function restoreCompleteSections(tx: Tx, organizationId: string, pk
       }
       // Another environment that has the provider set up keeps its own configuration, untouched
     }
+    const gateParts = await restoreHookGates(tx, organizationId, pkg.integrations.hook_gates, ctx, secrets, toFinish);
+    secretsRestored += gateParts.secrets;
     const parts = [
+      ...gateParts.parts,
       created ? `${plural(created, 'webhook')} added${off ? ' (switched off)' : ''}` : '',
       updated ? `${plural(updated, 'webhook')} set back` : '',
       removed ? `${plural(removed, 'webhook')} removed` : '',
@@ -470,7 +752,7 @@ export async function restoreCompleteSections(tx: Tx, organizationId: string, pk
     ].filter(Boolean);
     sections.push({
       name: 'integrations', outcome: 'restored',
-      detail: `${parts.length ? `${parts.join(', ')}.` : 'Nothing to change.'}${ctx.same ? '' : ' This environment\'s own webhooks and payment providers were not touched.'}`,
+      detail: `${parts.length ? `${parts.join(', ')}.` : 'Nothing to change.'}${ctx.same ? '' : ' This environment\'s own webhooks, HTTP gates and payment providers were not touched.'}`,
     });
   }
   // --- Personal data and secrets (spec 064 §5, §7.2 to 7.4) -------------------------
@@ -478,7 +760,7 @@ export async function restoreCompleteSections(tx: Tx, organizationId: string, pk
   const elsewhere = ctx.sibling
     ? 'It belongs to the environment it came from and was not copied here. It can be chosen, one item at a time.'
     : 'It belongs to the environment it came from, which is in another tenant or installation, and cannot be copied here.';
-  const personal = isObj(ctx.sensitive?.personal) ? (ctx.sensitive!.personal as unknown as PersonalSection) : null;
+  const personal = isObj(ctx.sensitive?.personal) ? (ctx.sensitive.personal as unknown as PersonalSection) : null;
   if (sealed.includes('personal')) {
     if (ctx.same) {
       if (!ctx.sensitive) sections.push({ name: 'personal', outcome: 'skipped', detail: locked });

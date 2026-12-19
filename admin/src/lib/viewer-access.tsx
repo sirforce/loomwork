@@ -63,3 +63,15 @@ export function canChangeSiteSettings(access: ViewerAccess): boolean {
 export function canDeleteForms(access: ViewerAccess): boolean {
   return adminOrUnknown(access);
 }
+
+/** Redrawing every share card (spec 070): the API needs Admin. */
+export function canRedrawAllShareCards(access: ViewerAccess): boolean {
+  return adminOrUnknown(access);
+}
+
+/** Regenerating one item's share card (spec 070): Editor or better; shown while the role loads. */
+export function canRegenerateShareCard(access: ViewerAccess): boolean {
+  if (access.isDemoVisitor) return false;
+  if (access.isSuperAdmin) return true;
+  return access.role !== 'VIEWER';
+}

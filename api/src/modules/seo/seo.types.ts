@@ -27,12 +27,16 @@ export interface SeoFields {
   } | null;
   schema_type?: string | null;
   json_ld_extra?: Record<string, unknown> | Array<Record<string, unknown>> | null;
+  /** Set by the API when the values are saved: which of the text fields hold variables to fill (spec 072). */
+  variables?: string[] | null;
 }
 
 /** Per page type / collection: `schema.seo`. Posts use a built-in config. */
 export interface TypeSeoConfig {
   url_pattern?: string | null;
   title_template?: string | null;
+  /** Spec 072 */
+  description_template?: string | null;
   schema_type?: string | null;
   json_ld_map?: Record<string, string> | null;
   og_type?: string | null;
@@ -163,6 +167,8 @@ export interface SiteSettings {
   locales?: string[] | null;
   title_separator?: string | null;
   default_og_image?: string | null;
+  /** Spec 072: templates for every kind whose type sets none */
+  seo_defaults?: { title_template?: string | null; description_template?: string | null } | null;
   twitter_site?: string | null;
   organization?: SiteOrganization | null;
   /** The whole environment is kept out of search engines. */
@@ -202,6 +208,8 @@ export interface SeoItem {
   slug: string | null;
   /** Page type slug or collection key. */
   type?: string | null;
+  /** The page type's or collection's name, for `{type.name}` (spec 072). */
+  type_name?: string | null;
   /** Collection item numeric id. */
   id?: number | null;
   title: string;
@@ -218,6 +226,12 @@ export interface SeoItem {
   section?: string | null;
   /** Posts: tag names (article:tag). */
   tags?: string[] | null;
+  /** Spec 073: only some visitors may read it. Always `noindex`, never a share card. */
+  restricted?: boolean;
+  /** Spec 075: not for search engines, whatever its own SEO values say (a doc page of an older version) */
+  noindex?: boolean;
+  /** Spec 075: the site path that is canonical for it, when that is not its own (unless it has a canonical URL of its own) */
+  canonical_path?: string | null;
 }
 
 export interface MetaTag {

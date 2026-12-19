@@ -1,3 +1,5 @@
+import { accessColumns, accessOnly, restrictTo, visibleRelated, visibleSql } from '../visitor-access/access.js';
+import { afterContent, beforeContentAction, beforeContentWrite, existingContent, statusActions } from '../content/hooks.js';
 import { Prisma, VersionStatus } from '@prisma/client';
 import { prisma } from '../../shared/database/client.js';
 import { ApiError } from '../../shared/errors/api-error.js';
@@ -20,10 +22,12 @@ import {
 import type { PostWithRelations } from './posts.types.js';
 import { loadSeoContext, type SeoContext } from '../seo/site.service.js';
 import { withMedia } from '../seo/seo-media.js';
+import { withCards } from '../share-cards/lookup.js';
 import { localesById, postSubject, resolveSubject, type SeoSubject } from '../seo/seo-items.js';
 import { entryMarkdown } from '../seo/seo.service.js';
 import { parseSeoInput, redirectSlugChange, seoData } from '../seo/seo-write.js';
 import { sameAsLatest } from '../versions/same-as-latest.js';
+import { assertFresh, guarded, savedByNow, versionView } from '../versions/stale.js';
 
 export class PostsService {
   /** The SEO inputs behind each response that carries seo, for Markdown output. */
@@ -59,6 +63,8 @@ export class PostsService {
     if (!preview) {
       where.status = 'PUBLISHED';
     }
+    // Spec 073: and only what this reader may see (in the query, so that counts and pages agree)
+    restrictTo(where, !!preview);
 
     if (authorSlug) {
       where.author = { slug: authorSlug };
@@ -84,7 +90,7 @@ export class PostsService {
             where: preview
               ? { locale: { in: localesToFetch } }
               : { locale: { in: localesToFetch }, isDraft: false },
-            orderBy: { createdAt: 'desc' },
+            orderBy: { versionNumber: 'desc' },
           },
           categories: {
             include: { category: true },
@@ -100,13 +106,15 @@ export class PostsService {
       prisma.post.count({ where }),
     ]);
 
-    const seoCtx = options.seo ? await withMedia(await loadSeoContext(organizationId), organizationId, posts.map((p) => p.versions)) : null;
+    const seoCtx = options.seo
+      ? await withCards(await withMedia(await loadSeoContext(organizationId), organizationId, posts.map((p) => p.versions)), organizationId, 'post', posts.map((p) => p.id), preview)
+      : null;
     const seoLocales = seoCtx ? await localesById(seoCtx, 'post', posts.map((p) => p.id), preview) : null;
 
     const data = posts
       .map((post) => {
-        const item = formatPostListItem(post as never, locale, excludeBody, defaultLocale);
-        if (item && seoCtx) this.attachSeo(item, seoCtx, post as never, seoLocales!.get(post.id) ?? [item.locale ?? locale]);
+        const item = formatPostListItem(post, locale, excludeBody, defaultLocale);
+        if (item && seoCtx) this.attachSeo(item, seoCtx, post, seoLocales!.get(post.id) ?? [item.locale ?? locale]);
         return item;
       })
       .filter((item): item is PostListItem => item !== null);
@@ -130,7 +138,7 @@ export class PostsService {
     organizationId: string,
     slug: string,
     locale: string,
-    options: { seo?: boolean | undefined; preview?: boolean | undefined } = {}
+    options: { seo?: boolean | undefined; preview?: boolean | undefined; pageNumber?: number | undefined } = {}
   ): Promise<PostWithNavigation> {
     // Preview (write keys only, checked by the route) reads drafts and the latest unpublished edits
     const preview = options.preview === true;
@@ -149,12 +157,14 @@ export class PostsService {
         // The post's own status decides, not only whether some version of its text was once published: a post
         // set back to draft keeps its published version, and must not be served by its address
         ...(!preview && { status: 'PUBLISHED' as const }),
+        // Spec 073: a restricted post this reader may not see is not found either
+        ...visibleRelated(preview),
       },
       include: {
         author: true,
         versions: {
           where: preview ? { locale: { in: localesToFetch } } : { locale: { in: localesToFetch }, isDraft: false },
-          orderBy: { createdAt: 'desc' },
+          orderBy: { versionNumber: 'desc' },
         },
         categories: {
           include: { category: true },
@@ -169,7 +179,7 @@ export class PostsService {
       throw ApiError.notFound('Post not found');
     }
 
-    const data = formatPostDetail(post as never, locale, defaultLocale);
+    const data = formatPostDetail(post, locale, defaultLocale);
     if (!data) {
       throw ApiError.notFound('Post not found');
     }
@@ -178,12 +188,14 @@ export class PostsService {
     if (preview) {
       const shown = post.versions.find((v) => v.locale === (data.locale ?? locale));
       data.has_unpublished_changes = post.status === 'PUBLISHED' && shown?.isDraft === true;
+      // Spec 076: what a save names as its base
+      Object.assign(data, versionView(shown));
     }
 
     if (options.seo) {
-      const seoCtx = await withMedia(await loadSeoContext(organizationId), organizationId, post.versions);
+      const seoCtx = { ...(await withCards(await withMedia(await loadSeoContext(organizationId), organizationId, post.versions), organizationId, 'post', [post.id], preview)), pageNumber: options.pageNumber ?? null };
       const locales = await localesById(seoCtx, 'post', [post.id], preview);
-      this.attachSeo(data, seoCtx, post as never, locales.get(post.id) ?? [data.locale ?? locale]);
+      this.attachSeo(data, seoCtx, post, locales.get(post.id) ?? [data.locale ?? locale]);
     }
 
     // Get next and previous posts
@@ -193,13 +205,15 @@ export class PostsService {
           organizationId,
           status: 'PUBLISHED',
           deletedAt: null,
+          // The neighbours are what a visitor would be offered next: never a post they may not read
+          ...visibleRelated(),
           ...(post.publishedAt && { publishedAt: { gt: post.publishedAt } }),
         },
         orderBy: { publishedAt: 'asc' },
         include: {
           versions: {
             where: { locale: { in: localesToFetch }, isDraft: false },
-            orderBy: { createdAt: 'desc' },
+            orderBy: { versionNumber: 'desc' },
           },
         },
       }),
@@ -208,13 +222,14 @@ export class PostsService {
           organizationId,
           status: 'PUBLISHED',
           deletedAt: null,
+          ...visibleRelated(),
           ...(post.publishedAt && { publishedAt: { lt: post.publishedAt } }),
         },
         orderBy: { publishedAt: 'desc' },
         include: {
           versions: {
             where: { locale: { in: localesToFetch }, isDraft: false },
-            orderBy: { createdAt: 'desc' },
+            orderBy: { versionNumber: 'desc' },
           },
         },
       }),
@@ -297,6 +312,7 @@ export class PostsService {
       WHERE p."organizationId" = ${organizationId}
         AND p."deletedAt" IS NULL
         AND p.status = 'PUBLISHED'
+        ${visibleSql('p', false)}
         AND pv.locale = ${locale}
         AND pv."isDraft" = false
         AND (
@@ -339,7 +355,7 @@ export class PostsService {
   /**
    * Create a new post
    */
-  async create(organizationId: string, input: CreatePostInput): Promise<void> {
+  private async createNow(organizationId: string, input: CreatePostInput): Promise<void> {
     const {
       title,
       slug,
@@ -417,6 +433,7 @@ export class PostsService {
           publishedAt: status === 'published' ? new Date() : null,
           authorId: authorRecord.id,
           organizationId,
+          ...accessColumns(input.access),
         },
       })
     );
@@ -439,6 +456,7 @@ export class PostsService {
         postId: post.id,
         locale,
         versionNumber: 1,
+        ...savedByNow(),
         status: versionStatus,
         title,
         ...(body !== undefined && { body }),
@@ -478,7 +496,7 @@ export class PostsService {
   /**
    * Update an existing post
    */
-  async update(organizationId: string, slug: string, input: UpdatePostInput): Promise<void> {
+  private async updateNow(organizationId: string, slug: string, input: UpdatePostInput): Promise<void> {
     const {
       title,
       body,
@@ -505,7 +523,7 @@ export class PostsService {
       include: {
         versions: {
           where: { locale },
-          orderBy: { createdAt: 'desc' },
+          orderBy: { versionNumber: 'desc' },
           take: 1,
         },
       },
@@ -515,7 +533,15 @@ export class PostsService {
       throw ApiError.notFound('Post not found');
     }
 
+    // Spec 073: access saved on its own touches the row and nothing else (no version, no publish of a draft)
+    if (accessOnly(input as Record<string, unknown>)) {
+      await prisma.post.update({ where: { id: post.id }, data: accessColumns(input.access) });
+      return;
+    }
+
     const currentVersion = post.versions[0];
+    // Spec 076: a save from an older version than the newest is refused, before anything is changed
+    await assertFresh('post', post.id, locale, input.base_version, currentVersion);
 
     // Handle author change
     let authorId = post.authorId;
@@ -557,6 +583,10 @@ export class PostsService {
       updateData.author = { connect: { id: authorId } };
     }
 
+    // Spec 073: in force from this save, for every locale
+    Object.assign(updateData, accessColumns(input.access));
+    const restricted = (updateData.accessMode ?? post.accessMode) === 'RESTRICTED';
+
     const newSlug = input.slug && input.slug !== post.slug ? input.slug : null;
     if (newSlug) {
       const taken = await prisma.post.findFirst({ where: { organizationId, slug: newSlug, deletedAt: null } });
@@ -565,22 +595,27 @@ export class PostsService {
       updateData.slug = newSlug;
     }
 
-    await conflictOnDuplicateSlug('Post', newSlug ?? post.slug, () =>
-      prisma.post.update({
-        where: { id: post.id },
-        data: updateData,
-      })
-    );
+    // Spec 076: the row (status, address, access) is changed after the versions are written, never before: a
+    // save that is refused as stale, or that loses the race for its version number, has changed nothing
+    const applyRow = async (): Promise<void> => {
+      await conflictOnDuplicateSlug('Post', newSlug ?? post.slug, () =>
+        prisma.post.update({
+          where: { id: post.id },
+          data: updateData,
+        })
+      );
 
-    // A published post that moves keeps its old URLs working (spec 039)
-    if (newSlug && post.status === 'PUBLISHED') {
-      const versionLocales = await prisma.postVersion.findMany({
-        where: { postId: post.id },
-        select: { locale: true },
-        distinct: ['locale'],
-      });
-      await redirectSlugChange(organizationId, 'post', null, post.slug, newSlug, versionLocales.map((v) => v.locale));
-    }
+      // A published post that moves keeps its old URLs working (spec 039). Not a restricted one: redirects are
+      // listed to every reader, and would name it
+      if (newSlug && post.status === 'PUBLISHED' && !restricted) {
+        const versionLocales = await prisma.postVersion.findMany({
+          where: { postId: post.id },
+          select: { locale: true },
+          distinct: ['locale'],
+        });
+        await redirectSlugChange(organizationId, 'post', null, post.slug, newSlug, versionLocales.map((v) => v.locale));
+      }
+    };
 
     // Build old and new data for change detection
     const oldData: Record<string, unknown> = {
@@ -614,19 +649,7 @@ export class PostsService {
     const recordVersion = !sameAsLatest(currentVersion, changedFields, seo, versionStatus, newStatus !== 'published');
     if (recordVersion) {
     // Get next version number
-    const nextVersionNumber = await versionsService.getNextVersionNumber(
-      'post',
-      post.id,
-      locale
-    );
-
-    // Mark previous published version as superseded if publishing
-    if (versionStatus === 'PUBLISHED' && currentVersion?.status === 'PUBLISHED') {
-      await prisma.postVersion.update({
-        where: { id: currentVersion.id },
-        data: { status: 'SUPERSEDED' },
-      });
-    }
+    const nextVersionNumber = (currentVersion?.versionNumber ?? 0) + 1;
 
     // Create a new version with merged fields
     const mergedSummary = summary ?? currentVersion?.summary;
@@ -651,9 +674,21 @@ export class PostsService {
         changeSummary,
         changedFields,
         isDraft: newStatus !== 'published',
+        ...savedByNow(),
       },
     });
+
+    // The version that was live until now is superseded (after the new one is in: a save that loses the
+    // race for its version number must leave nothing behind)
+    if (versionStatus === 'PUBLISHED' && currentVersion?.status === 'PUBLISHED') {
+      await prisma.postVersion.update({
+        where: { id: currentVersion.id },
+        data: { status: 'SUPERSEDED' },
+      });
     }
+    }
+
+    await applyRow();
 
     // Handle categories update
     if (categories !== undefined) {
@@ -729,7 +764,7 @@ export class PostsService {
   /**
    * Soft delete a post
    */
-  async delete(organizationId: string, slug: string): Promise<void> {
+  private async deleteNow(organizationId: string, slug: string): Promise<void> {
     const post = await prisma.post.findFirst({
       where: {
         organizationId,
@@ -746,5 +781,37 @@ export class PostsService {
       where: { id: post.id },
       data: { deletedAt: new Date() },
     });
+  }
+
+  // --- Spec 067: every write goes through the hooks (transforms may change the input, gates may refuse) ---------
+
+  async create(organizationId: string, input: CreatePostInput): Promise<void> {
+    const target = { type: 'post' as const, slug: input.slug };
+    const checked = await beforeContentWrite('post', 'create', organizationId, target, input);
+    const also = statusActions('post', undefined, checked);
+    for (const action of also) await beforeContentAction('post', action, organizationId, target, checked);
+    await this.createNow(organizationId, checked);
+    afterContent('post', ['create', ...also], organizationId, target, checked);
+  }
+
+  async update(organizationId: string, slug: string, input: UpdatePostInput): Promise<void> {
+    const existing = await existingContent(organizationId, 'post', { slug });
+    // Nothing there: the write itself answers 404
+    if (!existing) return guarded(() => this.updateNow(organizationId, slug, input));
+    const target = { type: 'post' as const, id: existing.id, slug };
+    const checked = await beforeContentWrite('post', 'update', organizationId, target, input);
+    const also = statusActions('post', existing.status, checked);
+    for (const action of also) await beforeContentAction('post', action, organizationId, target, checked);
+    await guarded(() => this.updateNow(organizationId, slug, { ...checked, base_version: input.base_version }));
+    afterContent('post', ['update', ...also], organizationId, target, checked);
+  }
+
+  async delete(organizationId: string, slug: string): Promise<void> {
+    const existing = await existingContent(organizationId, 'post', { slug });
+    if (!existing) return this.deleteNow(organizationId, slug);
+    const target = { type: 'post' as const, id: existing.id, slug };
+    await beforeContentAction('post', 'delete', organizationId, target);
+    await this.deleteNow(organizationId, slug);
+    afterContent('post', ['delete'], organizationId, target);
   }
 }

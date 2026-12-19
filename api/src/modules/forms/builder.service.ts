@@ -3,6 +3,8 @@
  * templates.
  */
 import type { Form, Prisma } from '@prisma/client';
+import { checkHookSteps } from './hooks.js';
+import { keepHiddenSecrets } from './kept-secrets.js';
 import { validateDefinition, type FormDefinition } from '@loomwork-cms/forms';
 import { z } from 'zod';
 import { prisma } from '../../shared/database/client.js';
@@ -13,6 +15,7 @@ import { validatePipeline, type PipelineStep } from './pipeline.js';
 import { FORM_TEMPLATES, templateByKey } from './templates.js';
 import { emitFormWebhook } from './form-events.js';
 import { stableJson } from './definition.js';
+import { assertEnvironmentAdmin, type Decider } from './review.service.js';
 
 export const FORM_EXPORT_FORMAT = 'loomwork-form';
 
@@ -42,9 +45,12 @@ function zodErrors(error: z.ZodError): Record<string, string[]> {
 }
 
 /** Settings checks on save: shape, and the pipeline (against the draft definition). */
-function checkSettings(raw: unknown, def: FormDefinition): FormSettings {
+function checkSettings(raw: unknown, def: FormDefinition, stored?: unknown): FormSettings {
   const parsed = parseSettings(raw);
   if (!parsed.success) throw ApiError.validationError(Object.fromEntries(Object.entries(parsed.errors).map(([k, v]) => [`settings.${k}`, v])));
+  // Placeholders for secrets the person could not see mean "keep what is stored" (spec 066)
+  const kept = keepHiddenSecrets(parsed.data, stored);
+  if (kept.errors.length) throw ApiError.validationError({ pipeline: kept.errors });
   const steps = (parsed.data.pipeline?.steps ?? []) as unknown as PipelineStep[];
   const errors = validatePipeline(steps, def);
   if (errors.length) throw ApiError.validationError({ pipeline: errors });
@@ -102,6 +108,7 @@ export async function createForm(organizationId: string, body: unknown) {
   const input = parsed.data;
   const def = (input.definition ?? EMPTY_DEFINITION) as unknown as FormDefinition;
   const settings = checkSettings(input.settings ?? {}, def);
+  await checkHookSteps(organizationId, (settings.pipeline?.steps ?? []) as unknown as PipelineStep[]);
   await assertKeyFree(organizationId, input.key);
   const form = await prisma.form.create({
     data: {
@@ -116,13 +123,26 @@ export async function createForm(organizationId: string, body: unknown) {
   return formatForm(form);
 }
 
-export async function updateForm(organizationId: string, id: string, body: unknown) {
+/** A pipeline's steps as plain text, to see whether a save changes them */
+const sorted = (v: unknown): unknown =>
+  Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([k, x]) => [k, sorted(x)])) : v;
+const stepsText = (settings: unknown) => JSON.stringify(sorted(((settings ?? {}) as { pipeline?: { steps?: unknown } }).pipeline?.steps ?? []));
+const hasReviewStep = (settings: unknown) => (((settings ?? {}) as { pipeline?: { steps?: Array<{ type?: unknown }> } }).pipeline?.steps ?? []).some((x) => x?.type === 'review');
+
+export async function updateForm(organizationId: string, id: string, body: unknown, decider?: Decider) {
   const form = await getFormOrThrow(organizationId, id);
   const parsed = formPatch.safeParse(body ?? {});
   if (!parsed.success) throw ApiError.validationError(zodErrors(parsed.error));
   const input = parsed.data;
   const def = (input.definition ?? defOf(form)) as unknown as FormDefinition;
-  const settings = input.settings !== undefined ? checkSettings(input.settings, def) : undefined;
+  const settings = input.settings !== undefined ? checkSettings(input.settings, def, form.settings) : undefined;
+  // Spec 068: who reviews, what they may choose and where a review leads are the step's settings, and the
+  // pipeline around it decides whether a response reaches it at all. Changing a pipeline that has a review
+  // step (or had one) is for the environment's Admins, or an Editor could name themselves or route round it.
+  if (decider && settings && stepsText(settings) !== stepsText(form.settings) && (hasReviewStep(settings) || hasReviewStep(form.settings))) {
+    assertEnvironmentAdmin(decider, 'Changing a pipeline that has a review step');
+  }
+  if (settings) await checkHookSteps(organizationId, (settings.pipeline?.steps ?? []) as unknown as PipelineStep[]);
   if (input.key && input.key !== form.key) await assertKeyFree(organizationId, input.key, id);
   const updated = await prisma.form.update({
     where: { id },

@@ -131,6 +131,8 @@ public record ReadOptions
     public string? Locale { get; init; }
     public bool? Preview { get; init; }
     public int? Levels { get; init; }
+    /// <summary>Visitor claims for this request (members-only content). See <see cref="Loomwork.Client.VisitorClaims.Sign"/>.</summary>
+    public string? VisitorClaims { get; init; }
 }
 
 public record ListOptions : ReadOptions
@@ -208,6 +210,45 @@ public sealed record MediaListOptions
     public string? Search { get; init; }
 }
 
+
+// --- Versioned documentation (spec 075) -------------------------------------------------------------
+
+public sealed record DocVersionInfo(string Label, string Status, bool IsLatest, bool Indexable, DateTimeOffset? PublishedAt, DateTimeOffset CreatedAt);
+
+public sealed record DocLocales(IReadOnlyList<string> Locales, string DefaultLocale);
+
+public sealed record DocWorkspace(string Key, string Name, string UrlPattern, DocLocales? Locales, string? Latest, IReadOnlyList<DocVersionInfo> Versions);
+
+public sealed record DocWorkspaceRef(string Key, string Name);
+
+public sealed record DocTreeNode(string Slug, string Path, string Title, string? Summary, IReadOnlyList<DocTreeNode> Children);
+
+public sealed record DocTree(DocWorkspaceRef Workspace, DocVersionInfo Version, string Locale, IReadOnlyList<DocTreeNode> Pages);
+
+public sealed record DocPageLink(string Title, string Path);
+
+/// <summary>The latest version, and this page's path there when it has one.</summary>
+public sealed record DocLatest(string Label, string? Path);
+
+public sealed record DocPage
+{
+    public required string Slug { get; init; }
+    public required string Path { get; init; }
+    public required string Title { get; init; }
+    public required string Status { get; init; }
+    public DateTimeOffset? Published { get; init; }
+    public DateTimeOffset Updated { get; init; }
+    public required string Locale { get; init; }
+    /// <summary><c>title</c>, <c>body</c> (HTML) and <c>summary</c>.</summary>
+    public JsonElement Fields { get; init; }
+    public IReadOnlyList<DocPageLink?> Breadcrumbs { get; init; } = [];
+    public DocPageLink? Previous { get; init; }
+    public DocPageLink? Next { get; init; }
+    public required DocWorkspaceRef Workspace { get; init; }
+    public required DocVersionInfo Version { get; init; }
+    public DocLatest? Latest { get; init; }
+    public SeoBlock? Seo { get; init; }
+}
 
 // --- Commerce (spec 057). Money is always integer minor units. -----------------------------------
 

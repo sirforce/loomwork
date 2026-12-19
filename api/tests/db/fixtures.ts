@@ -116,3 +116,6 @@ export async function seedRichContent(organizationId: string, storage: ReturnTyp
   }
   return { media, heroUrl };
 }
+
+/** The shared authorization matrix (spec 065 §3.2): tenants A and B, three environments, keys and people. */
+export * from './access-fixture.js';

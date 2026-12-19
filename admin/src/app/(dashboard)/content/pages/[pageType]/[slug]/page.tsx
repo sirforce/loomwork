@@ -1,6 +1,8 @@
 'use client';
 
 import { ExportItemButton } from '@/components/transfer/export-item-button';
+import { ReviewPanel } from '@/components/content/review-panel';
+import { noteFields } from '@/lib/content-notes';
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { ArrowLeft, Save, ExternalLink, Loader2 } from 'lucide-react';
@@ -11,8 +13,13 @@ import { Label } from '@/components/ui/label';
 import { cmsApi, type Page, type PageType } from '@/lib/cms-api';
 import { renderField } from '@/components/content/fields';
 import { useAutoSave } from '@/hooks/use-auto-save';
+import { EditorGuards } from '@/components/content/editor-guards';
+import { ReadOnly } from '@/components/content/read-only';
+import { useEditorGuard } from '@/hooks/use-editor-guard';
+import { staleFrom } from '@/lib/stale-draft';
 import { EditorTabs } from '@/components/seo/editor-tabs';
 import { SeoPanel } from '@/components/seo/seo-panel';
+import { AccessCard } from '@/components/content/access-card';
 import { cleanSeo, type SeoFields } from '@/lib/seo';
 
 export default function PageEditorPage() {
@@ -25,11 +32,24 @@ export default function PageEditorPage() {
   const [pageTypeSchema, setPageTypeSchema] = useState<PageType | null>(null);
   const [fields, setFields] = useState<Record<string, unknown>>({});
   const [seo, setSeo] = useState<SeoFields>({});
+  // As read: only what changed since is sent (see cleanSeo)
+  const [loadedSeo, setLoadedSeo] = useState<SeoFields>({});
   const [status, setStatus] = useState<'draft' | 'published'>('draft');
   const [hasUnpublishedChanges, setHasUnpublishedChanges] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Spec 076: the version each save started from, the refusal of a stale one, and who else is here
+  const guard = useEditorGuard({
+    item: loading ? null : { type: 'page', pageType, slug },
+    what: 'page',
+    labels: () => (pageTypeSchema?.fields ?? []).map((f) => ({ key: f.key, label: f.name ?? f.key })),
+    mine: () => fields,
+    theirs: async () => (await cmsApi.getPage(pageType, slug)).fields ?? {},
+    saveMine: () => handleSave({ fields, seo }),
+    reload: fetchPage,
+  });
 
   useEffect(() => {
     fetchPage();
@@ -46,9 +66,11 @@ export default function PageEditorPage() {
       setPage(data);
       setFields(data.fields || {});
       setSeo(data.seo_fields ?? {});
+      setLoadedSeo(data.seo_fields ?? {});
       setStatus(data.status || (data.published ? 'published' : 'draft'));
       // A draft saved earlier is still waiting: say so after a reload too
       setHasUnpublishedChanges(data.has_unpublished_changes === true);
+      guard.loaded(data.version);
     } catch (err) {
       console.error('Failed to fetch page:', err);
       setError('Failed to load page.');
@@ -72,11 +94,14 @@ export default function PageEditorPage() {
   async function handleSave(dataToSave: { fields: Record<string, unknown>; seo: SeoFields }) {
     try {
       // Always a draft version: Publish is the only action that changes what is live
-      await cmsApi.updatePage(pageType, slug, {
-        status: 'draft',
-        fields: dataToSave.fields,
-        seo: cleanSeo(dataToSave.seo),
-      });
+      await guard.save((base_version) =>
+        cmsApi.updatePage(pageType, slug, {
+          status: 'draft',
+          fields: dataToSave.fields,
+          seo: cleanSeo(dataToSave.seo, loadedSeo),
+          base_version,
+        })
+      );
       if (status === 'published') setHasUnpublishedChanges(true);
     } catch (err) {
       console.error('Failed to save:', err);
@@ -86,21 +111,26 @@ export default function PageEditorPage() {
 
   const autoSave = useAutoSave({ fields, seo }, handleSave, {
     debounceMs: 3000,
-    enabled: !loading,
+    enabled: !loading && !guard.blocked,
   });
 
   async function handlePublish() {
     setSaving(true);
     try {
-      await cmsApi.updatePage(pageType, slug, {
-        status: 'published',
-        fields,
-        seo: cleanSeo(seo),
-      });
+      await guard.save((base_version) =>
+        cmsApi.updatePage(pageType, slug, {
+          status: 'published',
+          fields,
+          seo: cleanSeo(seo, loadedSeo),
+          base_version,
+        })
+      );
       setStatus('published');
       setHasUnpublishedChanges(false);
       await fetchPage();
     } catch (err) {
+      // A newer version was saved meanwhile: the dialog is open, and nothing was published
+      if (staleFrom(err)) return;
       console.error('Failed to publish:', err);
       setError('Failed to publish page.');
     } finally {
@@ -111,12 +141,11 @@ export default function PageEditorPage() {
   async function handleUnpublish() {
     setSaving(true);
     try {
-      await cmsApi.updatePage(pageType, slug, {
-        status: 'draft',
-      });
+      await guard.save((base_version) => cmsApi.updatePage(pageType, slug, { status: 'draft', base_version }));
       setStatus('draft');
       await fetchPage();
     } catch (err) {
+      if (staleFrom(err)) return;
       console.error('Failed to unpublish:', err);
       setError('Failed to unpublish page.');
     } finally {
@@ -168,11 +197,20 @@ export default function PageEditorPage() {
     );
   }
 
-  // Default fields if no page type schema
-  const schemaFields = pageTypeSchema?.fields || [
-    { key: 'title', name: 'Title', type: 'short_text' as const, required: true },
-    { key: 'content', name: 'Content', type: 'wysiwyg' as const },
-  ];
+  // Default fields if no page type schema. A doc page (spec 075) has its own three.
+  const schemaFields =
+    pageTypeSchema?.fields ||
+    (page.doc
+      ? [
+          { key: 'title', name: 'Title', type: 'short_text' as const, required: true },
+          { key: 'summary', name: 'Summary', type: 'long_text' as const },
+          { key: 'body', name: 'Body', type: 'wysiwyg' as const },
+        ]
+      : [
+          { key: 'title', name: 'Title', type: 'short_text' as const, required: true },
+          { key: 'content', name: 'Content', type: 'wysiwyg' as const },
+        ]);
+  const backTo = page.doc ? '/content/docs' : '/content/pages';
 
   return (
     <div className="container mx-auto py-8">
@@ -180,18 +218,18 @@ export default function PageEditorPage() {
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => router.push('/content/pages')}
+          onClick={() => router.push(backTo)}
           className="mb-4"
         >
           <ArrowLeft className="h-4 w-4 mr-2" />
-          Back to Pages
+          {page.doc ? 'Back to Docs' : 'Back to Pages'}
         </Button>
 
         <div className="flex items-start justify-between">
           <div>
-            <h1 className="text-2xl font-bold">{page.name || slug}</h1>
+            <h1 className="text-2xl font-bold">{(page.doc && typeof fields.title === 'string' && fields.title) || page.name || slug}</h1>
             <div className="flex items-center gap-2 mt-1 text-sm text-muted-foreground">
-              <span>{pageType === '*' ? 'Single Page' : pageType}</span>
+              <span>{page.doc ? `Docs: ${page.doc.workspace} ${page.doc.version} / ${page.doc.path}` : pageType === '*' ? 'Single Page' : pageType}</span>
               <span>·</span>
               {autoSave.status === 'saving' && (
                 <span className="flex items-center gap-1">
@@ -208,11 +246,12 @@ export default function PageEditorPage() {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <ReviewPanel item={{ type: 'page', pageType, slug }} fields={noteFields(schemaFields)} />
             <ExportItemButton selector={`page:${pageType}/${slug}`} />
             <Button
               variant="outline"
               onClick={() => autoSave.saveNow()}
-              disabled={saving || autoSave.status === 'saving'}
+              disabled={saving || autoSave.status === 'saving' || guard.blocked}
             >
               <Save className="h-4 w-4 mr-2" />
               Save
@@ -223,12 +262,12 @@ export default function PageEditorPage() {
               </span>
             )}
             {(status === 'draft' || hasUnpublishedChanges) && (
-              <Button onClick={handlePublish} disabled={saving || autoSave.status === 'saving'}>
+              <Button onClick={handlePublish} disabled={saving || autoSave.status === 'saving' || guard.blocked}>
                 {status === 'draft' ? 'Publish' : 'Publish changes'}
               </Button>
             )}
             {status === 'published' && (
-              <Button variant="outline" onClick={handleUnpublish} disabled={saving}>
+              <Button variant="outline" onClick={handleUnpublish} disabled={saving || guard.blocked}>
                 Unpublish
               </Button>
             )}
@@ -236,8 +275,11 @@ export default function PageEditorPage() {
         </div>
       </div>
 
+      <EditorGuards guard={guard} />
+      {/* Someone else is editing: the fields of both tabs can be read and not changed (the tabs themselves still open) */}
       <EditorTabs
         seo={
+          <ReadOnly when={guard.readOnly}>
           <SeoPanel
             value={seo}
             onChange={setSeo}
@@ -249,10 +291,15 @@ export default function PageEditorPage() {
               image: null,
               imageAlt: null,
               resolved: page.seo,
+              saved: loadedSeo,
+              shareCard: { type: 'page', pageType, slug },
+              variables: { item: { title: String(fields.title || slug), slug, fields }, site: { name: page.seo?.open_graph.site_name ?? null }, type: { name: pageTypeSchema?.name ?? null } },
             }}
           />
+          </ReadOnly>
         }
       >
+        <ReadOnly when={guard.readOnly} testId="editor-fields">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Main Content */}
           <div className="lg:col-span-2 space-y-6">
@@ -280,6 +327,13 @@ export default function PageEditorPage() {
 
           {/* Sidebar */}
           <div className="space-y-6">
+            <AccessCard
+              value={page.access}
+              onSave={async (access) => {
+                await cmsApi.updatePage(pageType, slug, { access });
+                setPage({ ...page, access });
+              }}
+            />
             <Card>
               <CardHeader>
                 <CardTitle>Status</CardTitle>
@@ -337,25 +391,28 @@ export default function PageEditorPage() {
 
                 <div>
                   <Label className="text-sm text-muted-foreground">Page Type</Label>
-                  <p className="text-sm">{pageType === '*' ? 'Single Page' : pageType}</p>
+                  <p className="text-sm">{page.doc ? `Docs: ${page.doc.workspace} ${page.doc.version} / ${page.doc.path}` : pageType === '*' ? 'Single Page' : pageType}</p>
                 </div>
 
-                {status === 'published' && (
-                  <Button variant="outline" className="w-full" asChild>
-                    <a
-                      href={`/preview/${pageType}/${slug}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <ExternalLink className="h-4 w-4 mr-2" />
-                      View Live
-                    </a>
-                  </Button>
-                )}
+                {/* The page on the site itself: its address there, from the site settings and the type's URL pattern */}
+                {status === 'published' &&
+                  (/^https?:\/\//i.test(page.seo?.url ?? '') ? (
+                    <Button variant="outline" className="w-full" asChild>
+                      <a href={page.seo!.url!} target="_blank" rel="noopener noreferrer">
+                        <ExternalLink className="h-4 w-4 mr-2" />
+                        View Live
+                      </a>
+                    </Button>
+                  ) : (
+                    <p className="text-sm text-muted-foreground" data-testid="no-live-address">
+                      To link to this page on your site, set the site address under Settings → SEO.
+                    </p>
+                  ))}
               </CardContent>
             </Card>
           </div>
         </div>
+        </ReadOnly>
       </EditorTabs>
     </div>
   );

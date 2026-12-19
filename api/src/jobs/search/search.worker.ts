@@ -20,9 +20,9 @@ async function processSearchJob(job: Job<SearchJobData>): Promise<SearchJobResul
 
   try {
     if ('action' in data) {
-      return await processIndexJob(data as SearchIndexJob);
+      return await processIndexJob(data);
     } else {
-      return await processBulkReindexJob(data as SearchBulkReindexJob);
+      return await processBulkReindexJob(data);
     }
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : 'Unknown error';

@@ -214,9 +214,8 @@ describe('audit capture hook (spec 056)', () => {
     });
 
     it('has no stale mappings for routes that no longer exist', () => {
-      // JWT-only admin routes register only when LEGACY_ADMIN_AUTH=true; workflow/bulk/preview
-      // stay unregistered until spec 051. Their map entries remain so denials and a future
-      // re-enable stay audited.
+      // JWT-only admin routes register only when LEGACY_ADMIN_AUTH=true. Their map entries remain so
+      // denials and a re-enable stay audited.
       const gated = new Set([
         'POST /v2/admin/auth/login',
         'POST /v2/admin/auth/logout',

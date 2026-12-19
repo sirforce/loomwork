@@ -9,7 +9,8 @@ async function process(job: Job<FormsJobData>): Promise<unknown> {
   // Imported lazily so the worker module stays light to load
   const runner = await import('../../modules/forms/runner.js');
   const d = job.data;
-  if (d.kind === 'run') return runner.runPipelineNow(d.submissionId, d.from !== undefined ? { from: d.from } : {});
+  // A job with `from` continues a delay: only when the response still waits there (it may have been rerun since)
+  if (d.kind === 'run') return d.from !== undefined ? runner.resumeDelayNow(d.submissionId, d.from) : runner.runPipelineNow(d.submissionId);
   if (d.kind === 'retry-step') return runner.retryStepNow(d.submissionId, d.step, d.attempt);
   return runner.sweepPipelines(new Date());
 }

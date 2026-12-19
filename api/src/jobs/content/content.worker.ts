@@ -1,4 +1,5 @@
 import { Worker, Job } from 'bullmq';
+import { requestShareCards } from '../../modules/share-cards/request.js';
 import { getRedisConnection, QUEUE_NAMES } from '../queue.config.js';
 import { prisma } from '../../shared/database/client.js';
 import { getWebhookQueue } from '../webhooks/webhook.queue.js';
@@ -26,11 +27,11 @@ async function processContentJob(job: Job<ContentJobData>): Promise<ContentJobRe
   try {
     switch (action) {
       case 'create':
-        return await processCreate(job.data as ContentCreateJob);
+        return await processCreate(job.data);
       case 'update':
-        return await processUpdate(job.data as ContentUpdateJob);
+        return await processUpdate(job.data);
       case 'delete':
-        return await processDelete(job.data as ContentDeleteJob);
+        return await processDelete(job.data);
       default:
         throw new Error(`Unknown action: ${action}`);
     }
@@ -515,6 +516,8 @@ async function queueWebhook(
   event: WebhookEventString,
   data: Record<string, unknown>
 ): Promise<void> {
+  // Spec 070: the write is done; the item's share card may need drawing
+  void requestShareCards(organizationId);
   try {
     const queue = getWebhookQueue();
     // Note: The webhook service handles finding matching webhooks

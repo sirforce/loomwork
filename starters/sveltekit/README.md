@@ -346,6 +346,29 @@ raw body and rejects timestamps older than five minutes. Then it drops the conte
 The cache is per server instance: with several instances, each refreshes within 60 s; send the
 webhook to each instance for instant updates.
 
+## Members-only content
+
+Loomwork can restrict pages, posts and collection items to visitors who hold an access tag
+([guide](https://www.loomwork.link/docs/members-only-content/)). This starter renders public content and does not
+sign visitors in. To add a members' area:
+
+1. Sign visitors in your own way, and keep each visitor's id and access tags in a server-side session or a signed,
+   HTTP-only cookie.
+2. Put the environment's visitor signing secret (Admin UI → Settings → Visitor access) and its environment id in
+   server-only settings (`$env/static/private` or `$env/dynamic/private`, never `PUBLIC_`).
+3. In a `+page.server.ts` `load` (`export const prerender = false`), sign a token per request and read with it:
+
+   ```ts
+   import { signVisitorClaims } from '@loomwork-cms/client';
+   const claims = await signVisitorClaims({ secret, audience, subject: user.id, tags: user.tags });
+   const page = await cms.withVisitor(claims).pages.getOrNull('guide', params.slug);
+   setHeaders({ 'cache-control': 'private, no-store' });
+   ```
+4. Never prerender or cache what was read with a visitor's token, and send `Cache-Control: private, no-store` on
+   those pages. Public pages can stay cached: they never hold restricted content.
+
+Images and files stay public. Restricting a page does not restrict its media.
+
 ## Tests
 
 ```bash

@@ -289,3 +289,43 @@ describe('Open Graph: pages', () => {
     ]);
   });
 });
+
+describe('Open Graph: generated share cards (spec 070)', () => {
+  const page: SeoItem = { kind: 'page', slug: 'about', type: 'page', title: 'About us', fields: { title: 'About us' }, published: null, updated: null };
+  const type: TypeSeoConfig = { url_pattern: '/{slug}' };
+  const card = 'https://media.example/org/share-cards/abc.png';
+  const image = (seo: Parameters<typeof resolveSeo>[3], s: SiteSettings = site, item: SeoItem = page, t: TypeSeoConfig = type, c: string | null = card) =>
+    resolveSeo(s, t, item, seo, 'en', ['en'], null, c);
+
+  it('uses the card before the site default, with the title as its alt text', () => {
+    const r = image({});
+    expect(r.open_graph).toMatchObject({ image: card, image_alt: r.title });
+    expect(r.twitter).toMatchObject({ image: card, card: 'summary_large_image' });
+    expect(tags(r.meta_tags)).toContain(`og:image=${card}`);
+    expect(tags(r.meta_tags)).toContain(`twitter:image=${card}`);
+  });
+
+  it('keeps an explicit alt text', () => {
+    expect(image({ og_image_alt: 'Our team' }).open_graph.image_alt).toBe('Our team');
+  });
+
+  it('falls back to the site default without a card', () => {
+    expect(image({}, site, page, type, null).open_graph.image).toBe(site.default_og_image);
+    expect(image({}, site, page, type, '').open_graph.image).toBe(site.default_og_image);
+    expect(resolveSeo(site, type, page, {}, 'en', ['en']).open_graph.image).toBe(site.default_og_image);
+  });
+
+  it.each([
+    ['a share image', { og_image: 'https://cdn.example/own.jpg' }, page, type, 'https://cdn.example/own.jpg'],
+    ['a featured image', {}, { ...page, featured_image: 'https://cdn.example/featured.jpg' }, type, 'https://cdn.example/featured.jpg'],
+    ['an image field', {}, { ...page, fields: { title: 'About us', photo: 'https://cdn.example/photo.jpg' } }, { ...type, image_field: 'fields.photo' }, 'https://cdn.example/photo.jpg'],
+  ] as const)('the item\'s own image wins: %s', (_name, seo, item, t, expected) => {
+    expect(image(seo, site, item as SeoItem, t).open_graph.image).toBe(expected);
+  });
+
+  it('never serves a card for a noindex item or site', () => {
+    expect(image({ noindex: true }).open_graph.image).toBe(site.default_og_image);
+    expect(image({}, { ...site, noindex: true }).open_graph.image).toBe(site.default_og_image);
+    expect(image({ noindex: true }, { ...site, default_og_image: null }).open_graph.image).toBeNull();
+  });
+});

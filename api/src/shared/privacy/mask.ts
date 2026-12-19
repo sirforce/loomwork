@@ -153,7 +153,7 @@ export function maskLegacySubmission<T extends Obj>(s: T): T {
 export function maskSubmissionEvent<T extends Obj>(e: T): T {
   const data = isObj(e.data)
     ? Object.fromEntries(
-        Object.entries(e.data).map(([k, v]) => [k, k === 'answers' ? maskUnknown(v) : ['body', 'comment', 'text', 'message', 'note', 'notes'].includes(k) && typeof v === 'string' && !EMAIL.test(v) ? HIDDEN : maskEmailsDeep(v, k)])
+        Object.entries(e.data).map(([k, v]) => [k, k === 'answers' ? maskUnknown(v) : k === 'dropped' && Array.isArray(v) ? v.map((d) => (typeof d === 'string' && EMAIL.test(d) ? maskEmail(d) : HIDDEN)) : ['body', 'comment', 'text', 'message', 'note', 'notes'].includes(k) && typeof v === 'string' && !EMAIL.test(v) ? HIDDEN : maskEmailsDeep(v, k)])
       )
     : e.data;
   return { ...e, ...(typeof e.actor === 'string' && { actor: maskEmailsIn(e.actor) }), data };
@@ -186,4 +186,45 @@ export function maskOrder<T extends Obj>(o: T): T {
 /** An API audit event (serializeAuditEvent): emails and IPs masked. */
 export function maskAuditEvent<T extends Obj>(a: T): T {
   return maskEmailsDeep(a) as T;
+}
+
+/**
+ * Review notes and who can be mentioned (spec 071): authors, mentions, names, and any address typed into a
+ * note's text.
+ */
+export function maskNotes<T>(value: T): T {
+  return maskNoteValue(value) as T;
+}
+
+function maskNoteValue(value: unknown): unknown {
+  if (Array.isArray(value)) return (value as unknown[]).map((v) => maskNoteValue(v));
+  if (value === null || typeof value !== 'object') return value;
+  const out: Record<string, unknown> = {};
+  for (const [key, v] of Object.entries(value as Record<string, unknown>)) {
+    if (key === 'email' && typeof v === 'string') out[key] = maskEmail(v);
+    else if (key === 'name' && typeof v === 'string') out[key] = maskName(v);
+    else if (key === 'mentions' && Array.isArray(v)) out[key] = (v as unknown[]).map((e) => (typeof e === 'string' ? maskEmail(e) : e));
+    else if (key === 'body' && typeof v === 'string') out[key] = maskEmailsIn(v);
+    else out[key] = maskNoteValue(v);
+  }
+  return out;
+}
+
+const PEOPLE_EMAIL_KEYS = new Set(['email', 'viewer_email']);
+
+/**
+ * Workflow, bulk operation and preview link responses (spec 051): every address of a person, wherever it sits
+ * (who started or acted, who an item is assigned to, who may open a link, who viewed it), and what reviewers wrote.
+ */
+export function maskPeople<T>(value: T): T {
+  if (Array.isArray(value)) return value.map((v) => maskPeople(v)) as T;
+  if (value === null || typeof value !== 'object') return value;
+  const out: Record<string, unknown> = {};
+  for (const [key, v] of Object.entries(value as Record<string, unknown>)) {
+    if (PEOPLE_EMAIL_KEYS.has(key) && typeof v === 'string') out[key] = maskEmail(v);
+    else if (key === 'allowed_emails' && Array.isArray(v)) out[key] = v.map((e) => (typeof e === 'string' ? maskEmail(e) : e));
+    else if ((key === 'feedback_comment' || key === 'comment') && typeof v === 'string' && v) out[key] = HIDDEN;
+    else out[key] = maskPeople(v);
+  }
+  return out as T;
 }

@@ -11,6 +11,12 @@ declare module 'fastify' {
     // Note: no middleware currently assigns this, so it is always undefined.
     writeToken?: string;
 
+    /**
+     * Spec 073: the site's visitor, from verified `X-Loomwork-Visitor-Claims`. Absent without claims. `tags` are
+     * what the visitor may read; a hook may have narrowed them.
+     */
+    visitor?: { sub: string; tags: string[] };
+
     // Request context
     requestId?: string;
   }

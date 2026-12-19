@@ -204,7 +204,7 @@ function guardedLookup(exempt: boolean, policy: OutboundPolicy, resolver: Resolv
           return;
         }
         if (!exempt && addresses.some((a) => addressRefused(a.address, policy))) {
-          callback(new OutboundRequestError('BLOCKED', BLOCKED_MESSAGE) as NodeJS.ErrnoException, '', 0);
+          callback(new OutboundRequestError('BLOCKED', BLOCKED_MESSAGE), '', 0);
           return;
         }
         if (options.all) callback(null, addresses);

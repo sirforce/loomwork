@@ -19,6 +19,8 @@ import {
   maskAuditEvent,
   maskLegacySubmission,
   maskOrder,
+  maskPeople,
+  maskNotes,
   maskReport,
   maskSubmission,
   maskSubmissionEvent,
@@ -97,7 +99,33 @@ export const MASKERS: Record<string, Masker> = {
   'GET /v2/admin/commerce/orders/:id/': (_r, p) => onData(p, maskOrder),
   'PATCH /v2/admin/commerce/orders/:id/': (_r, p) => onData(p, maskOrder),
   'GET /v2/admin/audit/': (_r, p) => onData(p, maskAuditEvent),
+  // Spec 051: people in workflow, bulk operation and preview link responses
+  'GET /v2/workflows/my-assignments/': (_r, p) => maskPeople(p),
+  'GET /v2/content/:contentType/:contentId/workflow/': (_r, p) => maskPeople(p),
+  'POST /v2/content/:contentType/:contentId/workflow/start/': (_r, p) => maskPeople(p),
+  'POST /v2/content/:contentType/:contentId/workflow/reassign/': (_r, p) => maskPeople(p),
+  'GET /v2/bulk/': (_r, p) => maskPeople(p),
+  'GET /v2/bulk/:bulkId/': (_r, p) => maskPeople(p),
+  'POST /v2/bulk/': (_r, p) => maskPeople(p),
+  'GET /v2/content/:contentType/:contentId/preview/': (_r, p) => maskPeople(p),
+  'POST /v2/content/:contentType/:contentId/preview/': (_r, p) => maskPeople(p),
+  'GET /v2/preview/:previewId/': (_r, p) => maskPeople(p),
+  // Spec 071: review notes and who can be mentioned
+  'GET /v2/content/:contentType/:contentId/notes/': (_r, p) => maskNotes(p),
+  'POST /v2/content/:contentType/:contentId/notes/': (_r, p) => maskNotes(p),
+  'GET /v2/content/:contentType/:contentId/notes/:noteId/': (_r, p) => maskNotes(p),
+  'PATCH /v2/content/:contentType/:contentId/notes/:noteId/': (_r, p) => maskNotes(p),
+  'POST /v2/content/:contentType/:contentId/notes/:noteId/resolve/': (_r, p) => maskNotes(p),
+  'POST /v2/content/:contentType/:contentId/notes/:noteId/reopen/': (_r, p) => maskNotes(p),
+  'POST /v2/content/:contentType/:contentId/notes/:noteId/replies/': (_r, p) => maskNotes(p),
+  'PATCH /v2/content/:contentType/:contentId/notes/:noteId/replies/:replyId/': (_r, p) => maskNotes(p),
+  'GET /v2/admin/content-notes/mentionable/': (_r, p) => maskNotes(p),
 };
+
+/** The masker for a route, with or without its trailing slash (a `/` route under a prefix answers at both). */
+export function maskerFor(method: string, pattern: string): Masker | undefined {
+  return MASKERS[`${method} ${pattern}`] ?? MASKERS[`${method} ${pattern.endsWith('/') ? pattern.slice(0, -1) : `${pattern}/`}`];
+}
 
 const refuseMaskedExport: preHandlerHookHandler = async (request) => {
   if (wantsMasking(request)) throw ApiError.forbidden('Exports are not available with masked personal data');
@@ -114,7 +142,7 @@ export const privacyPlugin = fp(async (fastify: FastifyInstance) => {
 
   fastify.addHook('preSerialization', async (request: FastifyRequest, _reply, payload: unknown) => {
     if (!isObj(payload) || !wantsMasking(request)) return payload;
-    const masker = MASKERS[`${request.method} ${routePattern(request) ?? ''}`];
+    const masker = maskerFor(request.method, routePattern(request) ?? '');
     return masker ? masker(request, payload) : payload;
   });
 });

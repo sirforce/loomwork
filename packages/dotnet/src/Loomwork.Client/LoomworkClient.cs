@@ -11,6 +11,13 @@ public sealed class LoomworkOptions
     public string Token { get; set; } = "";
     public string? Locale { get; set; }
     public bool Preview { get; set; }
+    /// <summary>
+    /// Visitor claims (see <see cref="Loomwork.Client.VisitorClaims.Sign"/>) sent with every request, for
+    /// members-only content. A client that holds claims belongs to one visitor: make it per request with
+    /// <see cref="LoomworkClient.WithVisitor"/>, never register it as a singleton, and do not cache its answers
+    /// for other visitors.
+    /// </summary>
+    public string? VisitorClaims { get; set; }
 }
 
 /// <summary>An error response from the Loomwork API.</summary>
@@ -28,6 +35,7 @@ public sealed class LoomworkClient
     private readonly HttpClient _http;
     private readonly LoomworkOptions _options;
     private readonly string _base;
+    private const string ClaimsKey = "\u0000visitor-claims";
 
     public LoomworkClient(HttpClient http, LoomworkOptions options)
     {
@@ -47,7 +55,15 @@ public sealed class LoomworkClient
         Media = new MediaApi(this);
         Forms = new FormsApi(this);
         Commerce = new CommerceApi(this);
+        Docs = new DocsApi(this);
     }
+
+    /// <summary>
+    /// The same client for one visitor: every request carries their claims. Make one per request. Null or empty
+    /// gives a client without claims (a visitor who is not signed in). Do not cache what it returns for others.
+    /// </summary>
+    public LoomworkClient WithVisitor(string? visitorClaims) =>
+        new(_http, new LoomworkOptions { BaseUrl = _options.BaseUrl, Token = _options.Token, Locale = _options.Locale, Preview = _options.Preview, VisitorClaims = string.IsNullOrEmpty(visitorClaims) ? null : visitorClaims });
 
     public PagesApi Pages { get; }
     public PostsApi Posts { get; }
@@ -64,6 +80,9 @@ public sealed class LoomworkClient
     /// <summary>Commerce (spec 057): catalog, quotes, hosted checkout and order status. Money is integer minor units.</summary>
     public CommerceApi Commerce { get; }
 
+    /// <summary>Versioned documentation (spec 075): workspaces, a version's tree of pages, and pages by path.</summary>
+    public DocsApi Docs { get; }
+
     internal Dictionary<string, string?> Read(ReadOptions? o)
     {
         var preview = o?.Preview ?? _options.Preview;
@@ -72,6 +91,8 @@ public sealed class LoomworkClient
             ["locale"] = o?.Locale ?? _options.Locale,
             ["preview"] = preview ? "1" : null,
             ["levels"] = o?.Levels?.ToString(),
+            // Not a query parameter: SendAsync sends it as a header (a token never goes in a URL)
+            [ClaimsKey] = o?.VisitorClaims,
         };
     }
 
@@ -85,12 +106,15 @@ public sealed class LoomworkClient
 
     internal async Task<HttpResponseMessage> SendAsync(string path, IDictionary<string, string?>? query, CancellationToken ct, HttpMethod? method = null, HttpContent? content = null, IDictionary<string, string>? headers = null)
     {
-        var parts = query?.Where(kv => kv.Value is not null).Select(kv => $"{kv.Key}={Uri.EscapeDataString(kv.Value!)}").ToList() ?? [];
+        var claims = _options.VisitorClaims;
+        if (query is not null && query.TryGetValue(ClaimsKey, out var own) && !string.IsNullOrEmpty(own)) claims = own;
+        var parts = query?.Where(kv => kv.Value is not null && kv.Key != ClaimsKey).Select(kv => $"{kv.Key}={Uri.EscapeDataString(kv.Value!)}").ToList() ?? [];
         var url = parts.Count > 0 ? $"{_base}/v2{path}?{string.Join('&', parts)}" : $"{_base}/v2{path}";
         // The key goes in the Authorization header, so it never appears in URLs or logs
         using var request = new HttpRequestMessage(method ?? HttpMethod.Get, url) { Content = content };
         if (headers is not null)
             foreach (var (name, value) in headers) request.Headers.TryAddWithoutValidation(name, value);
+        if (!string.IsNullOrEmpty(claims)) request.Headers.TryAddWithoutValidation(Loomwork.Client.VisitorClaims.Header, claims);
         request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", _options.Token);
         var res = await _http.SendAsync(request, ct).ConfigureAwait(false);
         if (!res.IsSuccessStatusCode)
@@ -286,6 +310,29 @@ public sealed class FormsApi(LoomworkClient c)
         await using var stream = await res.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
         return (await JsonSerializer.DeserializeAsync<LoomworkClient.DataEnvelope<FormReceipt>>(stream, LoomworkJson.Options, ct).ConfigureAwait(false))!.Data;
     }
+}
+
+/// <summary>Versioned documentation (spec 075). A version is a label or <c>latest</c>; a page is asked for by its path (<c>guides/install/linux</c>).</summary>
+public sealed class DocsApi(LoomworkClient c)
+{
+    public Task<IReadOnlyList<DocWorkspace>> WorkspacesAsync(ReadOptions? o = null, CancellationToken ct = default) =>
+        c.GetDataAsync<IReadOnlyList<DocWorkspace>>("/docs/", c.Read(o), ct);
+
+    public Task<DocWorkspace> WorkspaceAsync(string workspace, ReadOptions? o = null, CancellationToken ct = default) =>
+        c.GetDataAsync<DocWorkspace>($"/docs/{LoomworkClient.Seg(workspace)}/", c.Read(o), ct);
+
+    /// <summary>The tree of a version's pages, in order.</summary>
+    public Task<DocTree> TreeAsync(string workspace, string version = "latest", ReadOptions? o = null, CancellationToken ct = default) =>
+        c.GetDataAsync<DocTree>($"/docs/{LoomworkClient.Seg(workspace)}/{LoomworkClient.Seg(version)}/", c.Read(o), ct);
+
+    public Task<DocPage> PageAsync(string workspace, string version, string path, ReadOptions? o = null, CancellationToken ct = default) =>
+        c.GetDataAsync<DocPage>($"/docs/{LoomworkClient.Seg(workspace)}/{LoomworkClient.Seg(version)}/{Path(path)}/", c.Read(o), ct);
+
+    public Task<DocPage?> PageOrNullAsync(string workspace, string version, string path, ReadOptions? o = null, CancellationToken ct = default) =>
+        LoomworkClient.OrNull(() => PageAsync(workspace, version, path, o, ct));
+
+    private static string Path(string path) =>
+        string.Join('/', path.Split('/', StringSplitOptions.RemoveEmptyEntries).Select(LoomworkClient.Seg));
 }
 
 public sealed class CommerceApi(LoomworkClient c)

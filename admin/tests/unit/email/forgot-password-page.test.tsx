@@ -15,7 +15,7 @@ describe('forgot password page', () => {
     render(<ForgotPasswordPage />);
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ada@example.com' } });
     fireEvent.click(screen.getByRole('button', { name: /send reset link/i }));
-    await waitFor(() => expect(requestPasswordReset).toHaveBeenCalledWith({ email: 'ada@example.com', redirectTo: '/reset-password' }));
+    await waitFor(() => expect(requestPasswordReset).toHaveBeenCalledWith({ email: 'ada@example.com', redirectTo: '/reset-password' }, { headers: {} }));
     expect(await screen.findByText(/check your email/i)).toBeTruthy();
     // Doesn't claim the account exists
     expect(screen.getByText(/if an account exists for ada@example.com/i)).toBeTruthy();

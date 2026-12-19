@@ -63,15 +63,40 @@ export async function proxy(request: NextRequest) {
   }
 
   const first = pathname.split('/')[1] ?? '';
+  // The member's tree is reached only by the rewrite below, never by its own address
+  if (isMemberView(pathname, locales)) return new NextResponse('Not found', { status: 404 });
   if (first === defaultLocale) {
     const rest = pathname.slice(defaultLocale.length + 1) || '/';
     return NextResponse.redirect(new URL(`${rest}${search}`, request.url), 308);
   }
+  const locale = locales.includes(first) ? first : defaultLocale;
+  const rest = locales.includes(first) ? pathname.slice(first.length + 1) : pathname === '/' ? '' : pathname;
+
+  // Members-only content: a request with a member's cookie is rendered for that visitor (uncached) in place of
+  // the shared, cached page. The cookie is only looked for here; the route checks it.
+  if (memberArea() && request.cookies.has(MEMBER_COOKIE) && !OWN_ROUTES.test(rest)) {
+    const url = request.nextUrl.clone();
+    url.pathname = `/${locale}/${MEMBER_VIEW}${rest}`;
+    const response = NextResponse.rewrite(url);
+    response.headers.set('Cache-Control', 'private, no-store');
+    return response;
+  }
+
   if (locales.includes(first)) return NextResponse.next();
 
   const url = request.nextUrl.clone();
   url.pathname = `/${defaultLocale}${pathname === '/' ? '' : pathname}`;
   return NextResponse.rewrite(url);
+}
+
+const MEMBER_COOKIE = 'lw_member';
+const MEMBER_VIEW = 'members-view';
+/** Routes that are not CMS content and render the same for everyone */
+const OWN_ROUTES = /^\/(members|contact|forms|privacy|demo|shop)(\/|$)/;
+const memberArea = () => !!process.env.LOOMWORK_VISITOR_SECRET && !!process.env.LOOMWORK_VISITOR_AUDIENCE;
+function isMemberView(pathname: string, locales: string[]): boolean {
+  const [, a, b] = pathname.split('/');
+  return a === MEMBER_VIEW || (locales.includes(a ?? '') && b === MEMBER_VIEW);
 }
 
 export const config = {

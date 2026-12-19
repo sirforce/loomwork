@@ -18,6 +18,8 @@ import { FORM_KEY, parseSubmission } from './forms.schemas.js';
 import { verifyTurnstile } from './turnstile.js';
 import { listSubmissions, submitForm } from './forms.service.js';
 import { actorOf } from './actor.js';
+import { requestActor } from '../../shared/actor/index.js';
+import { checkReviewLink, type Decider } from './review.service.js';
 import { MAX_UPLOAD_BYTES, storeUpload } from './uploads.js';
 import { publicDefinition } from './definition.js';
 import {
@@ -58,6 +60,7 @@ import {
   reviewSubmission,
   rerunSubmission,
   testPipeline,
+  formPipelineVariables,
   updateSubmission,
 } from './inbox.service.js';
 import {
@@ -284,6 +287,9 @@ export async function adminFormsRoutes(fastify: FastifyInstance): Promise<void> 
   });
 
   // --- Forms ----------------------------------------------------------------------------
+  /** Who is deciding: the verified person the Admin UI named (403 when the name does not verify), else the key */
+  const deciderOf = (request: FastifyRequest): Decider => ({ label: actorOf(request), actor: requestActor(request), writeKey: request.tokenType === 'WRITE' });
+
   fastify.get('/', { preHandler: write, schema: s('List forms', 'Filters: `status` (draft, published, closed), `q` (name or key).') }, async (request) => {
     const q = request.query as { status?: string; q?: string };
     return listForms(org(request), { status: q.status, q: q.q });
@@ -310,8 +316,8 @@ export async function adminFormsRoutes(fastify: FastifyInstance): Promise<void> 
     data: formatForm(await getFormOrThrow(org(request), request.params.id)),
   }));
 
-  fastify.patch<Id>('/:id/', { preHandler: write, schema: s('Update a form', 'Any of `key`, `name`, `description`, `definition` (the draft), `settings`.') }, async (request) => ({
-    data: await updateForm(org(request), request.params.id, request.body),
+  fastify.patch<Id>('/:id/', { preHandler: write, schema: s('Update a form', 'Any of `key`, `name`, `description`, `definition` (the draft), `settings`. Changing the steps of a pipeline that has, or had, a review step needs the Admin role or above, or the write key on its own (403 `ADMIN_REQUIRED`).') }, async (request) => ({
+    data: await updateForm(org(request), request.params.id, request.body, deciderOf(request)),
   }));
 
   fastify.delete<Id>('/:id/', { preHandler: write, schema: s('Delete a form and its responses') }, async (request, reply) => {
@@ -336,9 +342,15 @@ export async function adminFormsRoutes(fastify: FastifyInstance): Promise<void> 
 
   fastify.get<Id>('/:id/export-form/', { preHandler: write, schema: s('Export a form (definition and settings) as JSON') }, async (request) => exportForm(org(request), request.params.id));
 
+  fastify.get<Id>(
+    '/:id/pipeline/variables/',
+    { preHandler: write, schema: s('Variables each pipeline step may use', 'For every step of the saved pipeline: the variables valid at that step (`variable` as written in a template, `condition` as written in a condition, `label`, `group`). A step is offered the form\'s fields, the response, values captured by webhook steps that can have run before it, and decisions of reviews that can have run before it. To get the same for steps that are not saved yet, send them to the dry run, which returns `variables` too.') },
+    async (request) => ({ data: await formPipelineVariables(org(request), request.params.id) })
+  );
+
   fastify.post<Id>(
     '/:id/pipeline/test/',
-    { preHandler: write, schema: s('Dry-run the pipeline', 'Body `{ answers, hidden?, meta?, steps?, decision? }`. Runs the saved pipeline (or `steps`) for a sample entry: no email or webhook is sent and nothing is saved. Returns validation errors, the path taken, the timeline events and the resulting workflow fields.') },
+    { preHandler: write, schema: s('Dry-run the pipeline', 'Body `{ answers, hidden?, meta?, steps?, decision?, sample_outputs? }` (`sample_outputs`: what steps that capture values "received", by step id and name). Returns `resolved` (what every field of each step resolved to; credential headers hidden) and `variables` (what each step may use). Runs the saved pipeline (or `steps`) for a sample entry: no email or webhook is sent and nothing is saved. Returns validation errors, the path taken, the timeline events and the resulting workflow fields.') },
     async (request) => ({ data: await testPipeline(org(request), request.params.id, request.body) })
   );
 
@@ -395,12 +407,29 @@ export async function adminFormsRoutes(fastify: FastifyInstance): Promise<void> 
 
   fastify.get<Sid>('/submissions/:sid/events/', { preHandler: write, schema: s('Get a submission\'s timeline') }, async (request) => listEvents(org(request), request.params.sid));
 
-  fastify.post<Sid>('/submissions/:sid/review/', { preHandler: write, schema: s('Approve or reject a submission', 'Body `{ decision: "approve" | "reject", comment? }` for a submission waiting at a review step (409 otherwise); the pipeline continues at on_approve or on_reject. Fires `form.submission.approved` or `form.submission.rejected`.') }, async (request) => ({
-    data: await reviewSubmission(org(request), request.params.sid, request.body, actorOf(request)),
+  fastify.post<Sid>('/submissions/:sid/review/', {
+    preHandler: write,
+    schema: s(
+      'Decide a review',
+      'Body `{ decision, comment?, token? }` for a submission waiting at a review step (409 `ALREADY_DECIDED` otherwise). `decision` is an outcome id: `approve`, `reject`, `request_changes` (when the step allows it) or one of the step\'s own; `GET` the submission for the outcomes offered now (`review.outcomes`). A person must be one of the step\'s reviewers **and** hold Editor or above here (403 `NOT_A_REVIEWER` otherwise); a write key on its own may decide and is recorded as the key. In a chain (`mode` `all` or a quorum) the step ends when the decisions add up; every decision is on the timeline. `token` is the token of an email action link: it must fit this person, round and outcome (409 `LINK_NOT_VALID`), and it authorizes nothing. Fires `form.submission.decided` (and `approved` or `rejected`) when the step ends.'
+    ),
+  }, async (request) => ({
+    data: await reviewSubmission(org(request), request.params.sid, request.body, deciderOf(request)),
   }));
 
-  fastify.post<Sid>('/submissions/:sid/rerun/', { preHandler: write, schema: s('Run the pipeline again', 'Body `{ from_step? }` (default: the first step). A pending review or delay is dropped.') }, async (request) => ({
-    data: await rerunSubmission(org(request), request.params.sid, request.body, actorOf(request)),
+  fastify.post<Sid>('/submissions/:sid/review/link/', {
+    preHandler: write,
+    config: { rateLimit: { max: 60, timeWindow: 60_000 } },
+    schema: s(
+      'Check an email action link without deciding',
+      'Body `{ decision, token }`. Answers `state`: `ok` (with the outcome to confirm), `wrong_person` (with a masked `for`), `expired`, `invalid`, `decided` (with who decided what) or `cannot_decide` (with the reason). Changes nothing: this is what the page behind a link asks before it shows a confirmation.'
+    ),
+  }, async (request) => ({
+    data: await checkReviewLink(org(request), request.params.sid, request.body, deciderOf(request)),
+  }));
+
+  fastify.post<Sid>('/submissions/:sid/rerun/', { preHandler: write, schema: s('Run the pipeline again', 'Body `{ from_step? }` (default: the first step). A pending review or delay is dropped. While a review waits, or from part way through a pipeline that has a review step, this needs the Admin role or above, or the write key on its own (403 `ADMIN_REQUIRED`). 409 `BUSY` when the response is being processed: send it again.') }, async (request) => ({
+    data: await rerunSubmission(org(request), request.params.sid, request.body, actorOf(request), deciderOf(request)),
   }));
 
   fastify.post<Sid>('/submissions/:sid/resend/', { preHandler: write, schema: s('Send the notifications again', 'Runs the pipeline\'s notify steps only (their conditions still apply).') }, async (request) => ({

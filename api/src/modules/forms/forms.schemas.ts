@@ -30,6 +30,6 @@ export type ParsedSubmission =
 
 export function parseSubmission(body: unknown): ParsedSubmission {
   const r = submissionSchema.safeParse(body ?? {});
-  if (!r.success) return { success: false, errors: r.error.flatten().fieldErrors as Record<string, string[]> };
+  if (!r.success) return { success: false, errors: r.error.flatten().fieldErrors };
   return { success: true, data: r.data, honeypot: Boolean(r.data.website && r.data.website.trim()) };
 }

@@ -93,7 +93,7 @@
     "demo:down": "scripts/demo-stack.sh down",
     "starter:aspnetcore": "dotnet run --project starters/aspnetcore/src/Loomwork.Starter -f net11.0 --urls http://localhost:4300",
     "starter:aspnetcore:test": "dotnet test starters/aspnetcore/Loomwork.Starter.slnx",
-    "starters:test": "pnpm --filter './starters/*' test",
+    "starters:test": "pnpm --filter './starters/*' --workspace-concurrency=1 test",
     "starters:nextjs": "pnpm --filter @loomwork-cms/starter-nextjs dev",
     "starters:astro": "pnpm --filter @loomwork-cms/starter-astro dev",
     "starters:build": "pnpm --filter \"./starters/*\" build",

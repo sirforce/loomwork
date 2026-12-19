@@ -21,6 +21,7 @@ import {
   Signpost,
   ClipboardCheck,
   ClipboardList,
+  BookMarked,
   ShoppingBag,
   Package,
   CreditCard,
@@ -28,6 +29,9 @@ import {
   Palette,
   Megaphone,
   Share2,
+  ShieldCheck,
+  UserLock,
+  FileInput,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { sourceUrl } from '@/lib/source';
@@ -64,6 +68,7 @@ export const navGroups: NavGroup[] = [
       { title: 'Blog Posts', href: '/content/posts', icon: BookOpen },
       { title: 'Collections', href: '/content/collections', icon: Database },
       { title: 'Media', href: '/content/media', icon: Image },
+      { title: 'Docs', href: '/content/docs', icon: BookMarked },
       { title: 'Forms', href: '/content/forms', icon: ClipboardList },
     ],
   },
@@ -81,6 +86,9 @@ export const navGroups: NavGroup[] = [
       { title: 'Team', href: '/settings/team', icon: Users, roles: ['ADMIN', 'OWNER'] },
       { title: 'API Keys', href: '/settings/api-keys', icon: Key, roles: ['ADMIN', 'OWNER'] },
       { title: 'Webhooks', href: '/settings/webhooks', icon: Webhook, roles: ['ADMIN', 'OWNER'] },
+      { title: 'Hooks', href: '/settings/hooks', icon: ShieldCheck, roles: ['ADMIN', 'OWNER'] },
+      { title: 'Visitor Access', href: '/settings/visitor-access', icon: UserLock, roles: ['ADMIN', 'OWNER'] },
+      { title: 'Import', href: '/settings/import', icon: FileInput, roles: ['ADMIN', 'OWNER'] },
       { title: 'Commerce', href: '/settings/commerce', icon: CreditCard, roles: ['ADMIN', 'OWNER'] },
       { title: 'Theme', href: '/settings/theme', icon: Palette },
       { title: 'Banners', href: '/settings/banners', icon: Megaphone },

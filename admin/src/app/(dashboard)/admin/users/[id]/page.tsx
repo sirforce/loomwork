@@ -23,6 +23,7 @@ import { AddToTenantDialog } from '@/components/admin/add-to-tenant-dialog';
 import { EditMembershipDialog } from '@/components/admin/edit-membership-dialog';
 import { EnvironmentBadge } from '@/components/layout/environment-badge';
 import type { TenantRole, EnvironmentType } from '@/types';
+import { ResetTwoFactor } from '@/components/auth/reset-two-factor';
 
 interface EnvironmentAccess {
   id: string;
@@ -251,12 +252,15 @@ export default function UserDetailPage() {
             </div>
           </div>
 
-          <Button
-            variant={user.isSuperAdmin ? 'outline' : 'default'}
-            onClick={handleToggleSuperAdmin}
-          >
-            {user.isSuperAdmin ? 'Revoke Super Admin' : 'Grant Super Admin'}
-          </Button>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <ResetTwoFactor userId={userId} email={user.email} />
+            <Button
+              variant={user.isSuperAdmin ? 'outline' : 'default'}
+              onClick={handleToggleSuperAdmin}
+            >
+              {user.isSuperAdmin ? 'Revoke Super Admin' : 'Grant Super Admin'}
+            </Button>
+          </div>
         </div>
       </div>
 

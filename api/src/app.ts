@@ -1,3 +1,4 @@
+import { runWithHookRequest } from './shared/hooks/context.js';
 import { BlockList, isIP } from 'node:net';
 import { requestSerializer } from './shared/logging/redact.js';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
@@ -25,6 +26,8 @@ import { setupErrorHandler } from './shared/errors/index.js';
 import { requestContextPlugin } from './shared/middleware/index.js';
 import { auditPlugin } from './shared/audit/plugin.js';
 import { privacyPlugin } from './shared/privacy/plugin.js';
+import { visitorAccessPlugin } from './modules/visitor-access/plugin.js';
+import { routeInventoryPlugin } from './shared/http/route-inventory.js';
 import { registerModules } from './modules/index.js';
 import { monitoringRoutes, metricsPlugin } from './modules/monitoring/index.js';
 import swaggerPlugin from './shared/plugins/swagger.js';
@@ -114,7 +117,8 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   const parseJson = fastify.getDefaultJsonParser('error', 'error');
   fastify.addContentTypeParser('application/json', { parseAs: 'string' }, (request, body, done) => {
     if (body === '') return done(null, undefined);
-    parseJson(request, body as string, done);
+    // The default parser reports through `done`; nothing to await
+    void parseJson(request, body as string, done);
   });
 
   // Set up error handling
@@ -123,11 +127,16 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   // Register request context
   await fastify.register(requestContextPlugin);
 
+  // Every route and its hooks, for the route inventory test (spec 051); registered before any route
+  await fastify.register(routeInventoryPlugin);
+
   // Audit events for mutations, exports and denials (spec 056); registered before any route
   await fastify.register(auditPlugin);
 
   // Masked responses for the showcase's read-only visitor (spec 058); registered before any route
   await fastify.register(privacyPlugin);
+  // Spec 073: responses that depended on a visitor's claims are never cached
+  visitorAccessPlugin(fastify);
 
   // Register plugins
   await registerPlugins(fastify, config);
@@ -147,6 +156,9 @@ async function registerPlugins(
     origin: config.cors.origins,
     credentials: true,
   });
+
+  // Spec 067: hooks that run inside a service can ask who is acting on this request
+  fastify.addHook('onRequest', (request, _reply, done) => runWithHookRequest(request, done));
 
   // Security headers
   await fastify.register(helmet, {

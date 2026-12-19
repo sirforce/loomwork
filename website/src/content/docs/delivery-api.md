@@ -1,7 +1,7 @@
 ---
 title: Delivery API
 description: Read pages, posts, collections and media over REST with curl, the TypeScript client or the .NET client, including auth, pagination, levels, preview and locales.
-updated: 2026-12-16
+updated: 2026-12-19
 ---
 
 The delivery API is plain REST and JSON under `/v2/`. Every path ends with a trailing slash.
@@ -49,6 +49,10 @@ The [API reference](/docs/api-reference/) built into every API server lists ever
 | `preview` | off | `preview=1` returns drafts; requires a write key (see [Preview mode](/docs/preview/)). Responses then also say whether a published item has a newer draft: `has_unpublished_changes` on a page or post, `meta.status` and `meta.has_unpublished_changes` on collection items |
 | `order` | | Sort, for example `-published` or `fields.date` (pages and collections) |
 | `fields.<key>` | | Filter pages by a field value, for example `fields.industry=Retail` |
+
+## Members-only content
+
+A page, post or collection item can be restricted to site visitors who hold an access tag. Reads return `access` (`{ "mode": "public" | "restricted", "tags": [] }`; `meta.access` on collection items), and a restricted item is simply absent, from its address, lists, counts and references, unless the request carries a signed token for a visitor who holds one of its tags (`X-Loomwork-Visitor-Claims`). See [Members-only content](/docs/members-only-content/).
 
 ## Pagination
 

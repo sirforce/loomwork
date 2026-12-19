@@ -45,7 +45,7 @@ export async function adminLocalesRoutes(fastify: FastifyInstance): Promise<void
       },
     },
   }, async (request: FastifyRequest, _reply: FastifyReply) => {
-    const organizationId = request.user!.organizationId;
+    const organizationId = request.user.organizationId;
     const locales = await localizationService.getLocales(organizationId);
     return { data: locales };
   });
@@ -91,7 +91,7 @@ export async function adminLocalesRoutes(fastify: FastifyInstance): Promise<void
       },
     },
   }, async (request: FastifyRequest, reply: FastifyReply) => {
-    const organizationId = request.user!.organizationId;
+    const organizationId = request.user.organizationId;
 
     const validation = addLocaleSchema.safeParse(request.body);
     if (!validation.success) {
@@ -146,7 +146,7 @@ export async function adminLocalesRoutes(fastify: FastifyInstance): Promise<void
       },
     },
   }, async (request: FastifyRequest, _reply: FastifyReply) => {
-    const organizationId = request.user!.organizationId;
+    const organizationId = request.user.organizationId;
 
     const validation = setDefaultLocaleSchema.safeParse(request.body);
     if (!validation.success) {
@@ -203,7 +203,7 @@ export async function adminLocalesRoutes(fastify: FastifyInstance): Promise<void
       },
     },
   }, async (request, _reply) => {
-    const organizationId = request.user!.organizationId;
+    const organizationId = request.user.organizationId;
     const { slug } = request.params as { slug: string };
 
     const page = await prisma.page.findFirst({
@@ -267,7 +267,7 @@ export async function adminLocalesRoutes(fastify: FastifyInstance): Promise<void
       },
     },
   }, async (request, _reply) => {
-    const organizationId = request.user!.organizationId;
+    const organizationId = request.user.organizationId;
     const { slug } = request.params as { slug: string };
 
     const post = await prisma.post.findFirst({
@@ -333,7 +333,7 @@ export async function adminLocalesRoutes(fastify: FastifyInstance): Promise<void
       },
     },
   }, async (request, _reply) => {
-    const organizationId = request.user!.organizationId;
+    const organizationId = request.user.organizationId;
     const { collectionKey, id } = request.params as { collectionKey: string; id: string };
 
     // Find collection

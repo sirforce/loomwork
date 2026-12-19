@@ -17,7 +17,9 @@ export function getBulkQueue(): Queue<BulkOperationJobData, BulkOperationJobResu
     {
       connection: getRedisConnection(),
       defaultJobOptions: {
-        attempts: 1, // Bulk operations handle their own retry logic
+        // A retry carries on with the items still pending (BulkService.run)
+        attempts: 3,
+        backoff: { type: 'exponential', delay: 5000 },
         removeOnComplete: { count: 100 },
         removeOnFail: { count: 50 },
       },
@@ -42,6 +44,7 @@ export async function closeBulkQueue(): Promise<void> {
  */
 export async function queueBulkOperation(bulkOperationId: string): Promise<string> {
   const queue = getBulkQueue();
-  const job = await queue.add('process-bulk', { bulkOperationId });
+  // One job per operation, however often it is queued
+  const job = await queue.add('process-bulk', { bulkOperationId }, { jobId: `bulk-${bulkOperationId}` });
   return job.id || '';
 }

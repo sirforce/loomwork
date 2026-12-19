@@ -5,7 +5,6 @@ import { ApiError } from '../../shared/errors/api-error.js';
 import { MediaService } from './media.service.js';
 import { mediaCreditsSchema } from './media-credits.js';
 import {
-  type MediaType,
   MAX_FILE_SIZES,
 } from './media.types.js';
 import { isValidFolder } from './content-type.js';
@@ -88,7 +87,7 @@ export async function mediaRoutes(fastify: FastifyInstance): Promise<void> {
     return mediaService.list(organizationId, {
       page,
       pageSize: page_size,
-      type: type as MediaType | undefined,
+      type: type,
       search,
     });
   });

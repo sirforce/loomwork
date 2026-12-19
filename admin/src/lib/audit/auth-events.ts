@@ -33,7 +33,7 @@ export interface AuthHookInput {
   session?: { user?: AuthUser } | null | undefined;
 }
 
-type Spec = { success: string; failure?: string; actor: 'new' | 'session' | 'returned' | 'body' };
+type Spec = { success: string; failure?: string; actor: 'new' | 'session' | 'returned' | 'body' | 'either' };
 
 const ENDPOINTS: Record<string, Spec> = {
   '/sign-in/email': { success: 'auth.sign_in', failure: 'auth.sign_in.failed', actor: 'new' },
@@ -52,6 +52,13 @@ const ENDPOINTS: Record<string, Spec> = {
   '/revoke-session': { success: 'auth.session.revoked', actor: 'session' },
   '/revoke-sessions': { success: 'auth.session.revoked_all', actor: 'session' },
   '/revoke-other-sessions': { success: 'auth.session.revoked_others', actor: 'session' },
+  // Spec 069. The entries never carry a code, a secret or a link: only who, and what happened.
+  '/two-factor/enable': { success: 'auth.two_factor.setup_started', failure: 'auth.two_factor.setup_failed', actor: 'session' },
+  '/two-factor/verify-totp': { success: 'auth.two_factor.verified', failure: 'auth.two_factor.failed', actor: 'either' },
+  '/two-factor/verify-backup-code': { success: 'auth.two_factor.backup_code_used', failure: 'auth.two_factor.failed', actor: 'either' },
+  '/two-factor/generate-backup-codes': { success: 'auth.two_factor.backup_codes_regenerated', failure: 'auth.two_factor.backup_codes_failed', actor: 'session' },
+  '/sign-in/magic-link': { success: 'auth.magic_link.requested', failure: 'auth.magic_link.request_failed', actor: 'body' },
+  '/magic-link/verify': { success: 'auth.magic_link.used', failure: 'auth.sign_in.failed', actor: 'new' },
   '/delete-user': { success: 'auth.account.deleted', failure: 'auth.account.delete_failed', actor: 'session' },
 };
 
@@ -87,13 +94,15 @@ export function authAuditEvent(input: AuthHookInput): AuthAuditEntry | null {
       ? input.newSession?.user
       : spec.actor === 'session'
         ? input.session?.user
-        : spec.actor === 'returned'
-          ? (input.returned as { user?: AuthUser } | undefined)?.user
-          : undefined;
+        : spec.actor === 'either'
+          ? (input.newSession?.user ?? input.session?.user)
+          : spec.actor === 'returned'
+            ? (input.returned as { user?: AuthUser } | undefined)?.user
+            : undefined;
 
   const provider = input.path === '/callback/:id' ? input.params?.id : undefined;
   const metadata: Record<string, unknown> = {
-    ...(input.path.startsWith('/sign-in/') || input.path.startsWith('/sign-up/') ? { method: 'email' } : {}),
+    ...(input.path === '/sign-in/magic-link' || input.path === '/magic-link/verify' ? { method: 'magic_link' } : input.path.startsWith('/sign-in/') || input.path.startsWith('/sign-up/') ? { method: 'email' } : {}),
     ...(provider && { method: provider }),
     ...(input.path === '/unlink-account' && { provider: (input.body as { providerId?: string } | undefined)?.providerId }),
   };

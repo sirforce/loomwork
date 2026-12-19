@@ -5,7 +5,6 @@
 
 import { prisma } from '../../shared/database/client.js';
 import { ApiError } from '../../shared/errors/api-error.js';
-import type { Prisma } from '@prisma/client';
 import type { LocaleSettings, TranslationStatus, LocaleInfo } from './localization.types.js';
 
 // Valid locale code pattern: ISO 639-1 (2 letter) optionally with ISO 3166-1 region
@@ -83,7 +82,7 @@ export class LocalizationService {
         settings: {
           ...settings,
           locales: newLocales,
-        } as Prisma.InputJsonValue,
+        },
       },
     });
 
@@ -119,7 +118,7 @@ export class LocalizationService {
         settings: {
           ...settings,
           default_locale: locale,
-        } as Prisma.InputJsonValue,
+        },
       },
     });
 

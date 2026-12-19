@@ -25,15 +25,22 @@ function mediaHosts() {
   return [...hosts];
 }
 
+// Spec 069: the sign-in captcha's script and frame come from its provider. Which provider is chosen at run time
+// (AUTH_CAPTCHA_PROVIDER) and this policy is fixed when the app is built, so all three are allowed.
+const CAPTCHA_HOSTS = ['https://challenges.cloudflare.com', 'https://www.google.com', 'https://www.gstatic.com', 'https://www.recaptcha.net', 'https://js.hcaptcha.com', 'https://newassets.hcaptcha.com', 'https://api.hcaptcha.com'];
+
 const imgHosts = mediaHosts();
 // Images may come from any https host: media storage or a CDN, tenant logos, profile pictures, sample previews.
 // (The sites' own policy does the same.) Plain http only for the known hosts, which covers local development.
-const imgSrc = ["'self'", 'data:', 'blob:', 'https:', ...imgHosts.map((h) => `http://${h}`)].join(' ');
+// On any port of those hosts: a host without a port in a policy means port 80 only, and local media storage is
+// on another one (Azurite on 10000), so its images, generated share cards among them, were refused.
+const imgSrc = ["'self'", 'data:', 'blob:', 'https:', ...imgHosts.flatMap((h) => [`http://${h}`, `http://${h}:*`])].join(' ');
 const connectSrc = [
   "'self'",
   ...imgHosts.map((h) => `https://${h}`),
   ...imgHosts.map((h) => `http://${h}`),
   'https://accounts.google.com',
+  ...CAPTCHA_HOSTS,
   ...(process.env.NEXT_PUBLIC_POSTHOG_HOST
     ? [process.env.NEXT_PUBLIC_POSTHOG_HOST.replace(/\/$/, ''), 'https://*.posthog.com']
     : []),
@@ -47,8 +54,8 @@ const csp = [
   "form-action 'self'",
   "object-src 'none'",
   "frame-ancestors 'none'",
-  "frame-src 'self' https://accounts.google.com",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://accounts.google.com",
+  `frame-src 'self' https://accounts.google.com ${CAPTCHA_HOSTS.join(' ')}`,
+  `script-src 'self' 'unsafe-inline' 'unsafe-eval' https://accounts.google.com ${CAPTCHA_HOSTS.join(' ')}`,
   "style-src 'self' 'unsafe-inline'",
   `img-src ${imgSrc}`,
   "font-src 'self' data:",

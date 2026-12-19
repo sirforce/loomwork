@@ -139,7 +139,7 @@ export interface StripeEventResult {
 /** The order change a Stripe event means (null outcome: nothing to do). */
 export function interpretStripeEvent(event: Record<string, unknown>): StripeEventResult {
   const type = String(event.type ?? '');
-  const obj = ((event.data as { object?: Record<string, unknown> } | undefined)?.object ?? {}) as Record<string, unknown>;
+  const obj: Record<string, unknown> = (event.data as { object?: Record<string, unknown> } | undefined)?.object ?? {};
   const meta = (obj.metadata ?? {}) as Record<string, unknown>;
   const base: StripeEventResult = {
     eventId: String(event.id ?? ''),
@@ -149,7 +149,9 @@ export function interpretStripeEvent(event: Record<string, unknown>): StripeEven
     paymentIntent: typeof obj.payment_intent === 'string' ? obj.payment_intent : null,
     outcome: null,
   };
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- the compiler needs it; the rule misjudges this expression
   const details = (obj.customer_details ?? null) as { email?: string; name?: string; address?: unknown } | null;
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- the compiler needs it; the rule misjudges this expression
   const shipping = (obj.shipping_details ?? (obj.collected_information as { shipping_details?: unknown } | undefined)?.shipping_details ?? null) as { address?: unknown; name?: string } | null;
   const customer = { email: details?.email ?? null, name: shipping?.name ?? details?.name ?? null, address: shipping?.address ?? null };
   switch (type) {

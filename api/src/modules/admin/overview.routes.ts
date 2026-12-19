@@ -10,6 +10,6 @@ export async function overviewRoutes(fastify: FastifyInstance): Promise<void> {
       preHandler: adminAuth(),
       schema: { tags: ['Admin'], summary: 'Environment overview: content counts and recent changes' },
     },
-    async (request) => ({ data: await getOverview(request.user!.organizationId) })
+    async (request) => ({ data: await getOverview(request.user.organizationId) })
   );
 }

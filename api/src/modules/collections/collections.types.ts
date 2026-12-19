@@ -1,3 +1,4 @@
+import type { AccessInput, ContentAccess } from '../visitor-access/access.js';
 import type { Collection, CollectionItem, CollectionItemVersion } from '@prisma/client';
 import type { ResolvedSeo, SeoFields } from '../seo/seo.types.js';
 import type { SeoFieldsInput } from '../seo/seo.schemas.js';
@@ -29,6 +30,8 @@ export interface ListCollectionOptions {
  * Input for creating a collection item
  */
 export interface CreateCollectionItemInput {
+  /** Who among the site's visitors may read it (spec 073). Public when left out. */
+  access?: AccessInput | undefined;
   key: string;
   status: 'draft' | 'published';
   fields: Record<string, unknown>;
@@ -40,6 +43,10 @@ export interface CreateCollectionItemInput {
  * Input for updating a collection item
  */
 export interface UpdateCollectionItemInput {
+  /** Spec 076: the version this save started from (a number, or one per locale). A newer one: 409 STALE_DRAFT. */
+  base_version?: number | Record<string, number> | undefined;
+  /** Who among the site's visitors may read it (spec 073). Left out: unchanged. */
+  access?: AccessInput | undefined;
   status?: 'draft' | 'published' | undefined;
   fields?: Record<string, unknown> | undefined;
   locale?: string | undefined;
@@ -64,6 +71,8 @@ export interface CollectionPaginatedResult {
 export interface CollectionItemResponse {
   meta: {
     id: number;
+    /** Who among the site's visitors may read it (spec 073) */
+    access?: ContentAccess;
     locale?: string;
     locale_fallback?: boolean;
     requested_locale?: string;
@@ -71,6 +80,10 @@ export interface CollectionItemResponse {
     status?: 'published' | 'draft';
     /** Preview only: the item is published and its newest version is a draft that is not live yet */
     has_unpublished_changes?: boolean;
+    /** Preview only (spec 076) */
+    version?: number;
+    version_saved_at?: string | null;
+    version_saved_by?: { type: string; name: string } | null;
     /** In meta so it can't collide with a collection field named "seo" (spec 039). */
     seo?: ResolvedSeo;
     seo_fields?: SeoFields | null;

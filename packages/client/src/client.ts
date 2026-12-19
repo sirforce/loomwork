@@ -1,3 +1,4 @@
+import { VISITOR_CLAIMS_HEADER } from './visitor.js';
 import type {
   Author,
   CollectionSchema,
@@ -23,6 +24,9 @@ import type {
   OrderStatusResult,
   Product,
   ProductDetail,
+  DocPage,
+  DocTree,
+  DocWorkspace,
   Quote,
   VisitorOptions,
 } from './types.js';
@@ -40,6 +44,12 @@ export interface ClientOptions {
   fetch?: typeof fetch;
   /** Extra RequestInit passed to every fetch (e.g. Next.js `{ next: { revalidate: 60 } }`). */
   requestInit?: RequestInit & Record<string, unknown>;
+  /**
+   * Visitor claims (see `signVisitorClaims`) sent with every request of this client, for members-only content.
+   * A client that holds claims belongs to one visitor: make it per request with `withVisitor`, and never share
+   * it. Its responses are fetched with `cache: 'no-store'`.
+   */
+  visitorClaims?: string;
 }
 
 /** An error response from the API. */
@@ -57,7 +67,9 @@ export class LoomworkError extends Error {
 
 type Query = Record<string, string | number | boolean | undefined>;
 
-export function createClient(options: ClientOptions) {
+const CLAIMS_KEY = '\u0000visitor-claims';
+
+function build(options: ClientOptions) {
   if (!options.baseUrl) throw new Error('createClient: baseUrl is required');
   if (!options.token) throw new Error('createClient: token is required');
   const base = options.baseUrl.replace(/\/+$/, '');
@@ -70,6 +82,8 @@ export function createClient(options: ClientOptions) {
       ...(locale !== undefined && { locale }),
       ...(preview && { preview: 1 }),
       ...(o?.levels !== undefined && { levels: o.levels }),
+      // Not a query parameter: `request` sends it as a header (a token never goes in a URL)
+      ...(o?.visitorClaims && { [CLAIMS_KEY]: o.visitorClaims }),
     };
   }
 
@@ -83,15 +97,25 @@ export function createClient(options: ClientOptions) {
 
   async function request(path: string, query: Query = {}, init: RequestInit = {}): Promise<Response> {
     const url = new URL(`${base}/v2${path}`);
+    let claims = options.visitorClaims;
     for (const [k, v] of Object.entries(query)) {
-      if (v !== undefined) url.searchParams.set(k, String(v));
+      if (k === CLAIMS_KEY) claims = v === undefined ? claims : String(v);
+      else if (v !== undefined) url.searchParams.set(k, String(v));
     }
     // The key goes in the Authorization header, so it never appears in URLs or logs
     const headers = new Headers(options.requestInit?.headers);
     new Headers(init.headers).forEach((v, k) => headers.set(k, v));
     headers.set('Authorization', `Bearer ${options.token}`);
     if (init.body !== undefined) headers.set('Content-Type', 'application/json');
-    const res = await doFetch(url.toString(), { ...options.requestInit, ...init, headers });
+    let shared: (RequestInit & Record<string, unknown>) | undefined = options.requestInit;
+    if (claims) {
+      headers.set(VISITOR_CLAIMS_HEADER, claims);
+      // What one visitor may read must not land in a cache that serves everyone: drop any shared caching
+      // (`next: { revalidate }`, `cache: 'force-cache'`) for this request
+      const { next: _next, cache: _cache, ...rest } = (options.requestInit ?? {}) as Record<string, unknown>;
+      shared = { ...rest, cache: 'no-store' };
+    }
+    const res = await doFetch(url.toString(), { ...shared, ...init, headers });
     if (!res.ok) {
       const body: { message?: string; code?: string } = await res.json().catch(() => ({}));
       throw new LoomworkError(res.status, body.code, body.message ?? `Request failed (${res.status})`, body);
@@ -234,6 +258,22 @@ export function createClient(options: ClientOptions) {
     orderStatus: (orderId: string, token: string) => getData<OrderStatusResult>(`/commerce/orders/${seg(orderId)}/status/`, { token }),
   };
 
+  /**
+   * Versioned documentation (spec 075). `version` is a label or `latest`; a page is asked for by its path
+   * (`guides/install/linux`, or its segments).
+   */
+  const docPath = (path: string | string[]) => (Array.isArray(path) ? path : path.split('/')).filter(Boolean).map(seg).join('/');
+  const docQuery = (o?: Omit<ReadOptions, 'levels'>) => readQuery(o);
+  const docs = {
+    workspaces: (o?: Pick<ReadOptions, 'preview'>) => getData<DocWorkspace[]>('/docs/', docQuery(o)),
+    workspace: (workspace: string, o?: Pick<ReadOptions, 'preview'>) => getData<DocWorkspace>(`/docs/${seg(workspace)}/`, docQuery(o)),
+    /** The tree of a version's pages, in order */
+    tree: (workspace: string, version = 'latest', o?: Omit<ReadOptions, 'levels'>) => getData<DocTree>(`/docs/${seg(workspace)}/${seg(version)}/`, docQuery(o)),
+    page: (workspace: string, version: string, path: string | string[], o?: Omit<ReadOptions, 'levels'>) =>
+      getData<DocPage>(`/docs/${seg(workspace)}/${seg(version)}/${docPath(path)}/`, docQuery(o)),
+    pageOrNull: (workspace: string, version: string, path: string | string[], o?: Omit<ReadOptions, 'levels'>) => orNull(docs.page(workspace, version, path, o)),
+  };
+
   const seo = {
     /** Site settings. Banners are those active now; in preview (write key) every banner (spec 061). */
     site: (o?: Pick<ReadOptions, 'preview'>) =>
@@ -257,8 +297,25 @@ export function createClient(options: ClientOptions) {
     media,
     forms,
     commerce,
+    docs,
     feeds: { rss: () => text('/feeds/rss/'), atom: () => text('/feeds/atom/') },
   };
 }
 
-export type LoomworkClient = ReturnType<typeof createClient>;
+export type LoomworkClient = ReturnType<typeof build> & {
+  /**
+   * The same client for one visitor: every request carries their claims (see `signVisitorClaims`) and skips
+   * shared caches. Make one per request. `null`, `undefined` or an empty string gives a client without claims
+   * (a visitor who is not signed in).
+   */
+  withVisitor: (visitorClaims: string | null | undefined) => LoomworkClient;
+};
+
+export function createClient(options: ClientOptions): LoomworkClient {
+  const { visitorClaims: _own, ...plain } = options;
+  return {
+    ...build(options),
+    withVisitor: (visitorClaims) => createClient(visitorClaims ? { ...plain, visitorClaims } : plain),
+  };
+}
+

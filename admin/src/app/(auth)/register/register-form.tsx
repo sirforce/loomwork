@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Captcha, captchaHeaders, useAuthConfig } from '@/components/auth/captcha';
 
 export function RegisterForm({ inviteOnly }: { inviteOnly: boolean }) {
   const router = useRouter();
@@ -17,6 +18,9 @@ export function RegisterForm({ inviteOnly }: { inviteOnly: boolean }) {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const config = useAuthConfig();
+  const [captcha, setCaptcha] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -39,7 +43,8 @@ export function RegisterForm({ inviteOnly }: { inviteOnly: boolean }) {
         email,
         password,
         name,
-      });
+      }, { headers: captchaHeaders(captcha) });
+      setAttempt((n) => n + 1);
 
       if (result.error) {
         setError(result.error.message || 'Registration failed');
@@ -120,7 +125,8 @@ export function RegisterForm({ inviteOnly }: { inviteOnly: boolean }) {
               disabled={isLoading}
             />
           </div>
-          <Button type="submit" className="w-full" disabled={isLoading}>
+          <Captcha config={config?.captcha ?? null} onToken={setCaptcha} attempt={attempt} />
+          <Button type="submit" className="w-full" disabled={isLoading || (!!config?.captcha && !captcha)}>
             {isLoading ? 'Creating account...' : 'Create account'}
           </Button>
         </form>

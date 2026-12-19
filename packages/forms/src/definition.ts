@@ -1,6 +1,6 @@
 /** Structural checks for a form definition (spec 053). Returns every problem, as readable messages. */
 import { formulaRefs, parseFormula, FORMULA_MAX } from './formula.js';
-import { isSafeAuthorPattern } from './engine.js';
+import { isSafeAuthorPattern, PIPELINE_VARIABLE } from './engine.js';
 import { DISPLAY_TYPES, INPUT_TYPES, OPERATORS, type Condition, type FormDefinition } from './types.js';
 
 const TYPES = new Set<string>([...INPUT_TYPES, ...DISPLAY_TYPES]);
@@ -10,7 +10,7 @@ const KEY = /^[a-z][a-z0-9_]{0,39}$/;
 const ID = /^[a-z0-9][a-z0-9_-]{0,39}$/i;
 export const LIMITS = { fields: 200, steps: 50, endings: 20, options: 200, depth: 4, formula: FORMULA_MAX };
 /** Check one condition against the given field keys (used for pipeline conditions too). */
-export function validateCondition(c: Condition, keys: Set<string>, where = 'condition'): string[] {
+export function validateCondition(c: Condition, keys: Set<string>, where = 'condition', options: { pipeline?: boolean } = {}): string[] {
   const errors: string[] = [];
   const walk = (x: Condition, depth: number) => {
     if (depth > LIMITS.depth) return void errors.push(`${where}: conditions nested deeper than ${LIMITS.depth}`);
@@ -20,7 +20,7 @@ export function validateCondition(c: Condition, keys: Set<string>, where = 'cond
       return items.forEach((y) => walk(y, depth + 1));
     }
     const leaf = x as { field?: string; op?: string };
-    if (!leaf?.field || !(keys.has(leaf.field) || leaf.field === '$score' || /^\$(hidden|meta)\.[a-z0-9_]+$/i.test(leaf.field))) {
+    if (!leaf?.field || !(keys.has(leaf.field) || leaf.field === '$score' || /^\$(hidden|meta)\.[a-z0-9_]+$/i.test(leaf.field) || (options.pipeline && PIPELINE_VARIABLE.test(leaf.field)))) {
       errors.push(`${where}: unknown field "${String(leaf?.field)}" in a condition`);
     }
     if (!OPS.has(String(leaf?.op))) errors.push(`${where}: unknown operator "${String(leaf?.op)}"`);

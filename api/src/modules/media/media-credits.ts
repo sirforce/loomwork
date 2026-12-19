@@ -78,7 +78,7 @@ export function creditsFromPackage(entry: Record<string, unknown>): MediaCreditC
   for (const key of MEDIA_CREDIT_KEYS) {
     const v = entry[key];
     const ok = typeof v === 'string' && v.trim() !== '' && v.length <= 500 && (!URL_KEYS.has(key) || isHttpUrl(v.trim()));
-    out[COLUMNS[key]] = ok ? (v as string).trim() : null;
+    out[COLUMNS[key]] = ok ? (v).trim() : null;
   }
   return out as MediaCreditColumns;
 }

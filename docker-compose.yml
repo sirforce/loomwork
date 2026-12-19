@@ -52,6 +52,8 @@ x-api-env: &api-env
   DATABASE_URL: *content-db-url
   ADMIN_DATABASE_URL: *admin-db-url
   REDIS_URL: redis://redis:6379
+  # Generated share cards (spec 070): queue (default with Redis), inline (drawn in the API process) or off
+  SHARE_CARDS: ${SHARE_CARDS:-}
   JWT_SECRET: ${JWT_SECRET:-loomwork-local-insecure-jwt-secret-change-me}
   PROVISIONING_SECRET: ${PROVISIONING_SECRET:-loomwork-local-insecure-provisioning-secret}
   # Commerce (spec 057): encrypts payment provider credentials; COMMERCE_TEST_ONLY=true refuses live payments
@@ -65,6 +67,20 @@ x-api-env: &api-env
   OUTBOUND_ALLOWED_HOSTS: ${OUTBOUND_ALLOWED_HOSTS:-}
   WEBHOOK_ALLOWED_HOSTS: ${WEBHOOK_ALLOWED_HOSTS:-}
   VISITOR_IP_TRUSTED_PROXIES: ${VISITOR_IP_TRUSTED_PROXIES:-}
+  # Email from the API: form notifications, auto-replies, review requests and their action links. Without
+  # RESEND_API_KEY and FORMS_FROM (a sender on a domain verified in Resend) nothing is sent.
+  RESEND_API_KEY: ${RESEND_API_KEY:-}
+  FORMS_FROM: ${FORMS_FROM:-}
+  RESEND_API_URL: ${RESEND_API_URL:-}
+  FORMS_TOKEN_SECRET: ${FORMS_TOKEN_SECRET:-}
+  # Where links in those emails lead, and where the API asks the Admin UI which reviewers can decide (spec 068)
+  ADMIN_PUBLIC_URL: ${ADMIN_PUBLIC_URL:-http://localhost:${ADMIN_PORT:-3801}}
+  ADMIN_INTERNAL_URL: ${ADMIN_INTERNAL_URL:-http://admin:3801}
+  # Code hooks (spec 067): files in the folder mounted at /hooks, loaded only when named here, for example
+  # HOOKS_ENABLED=legal-line.mjs. A file that is named and cannot be loaded stops the API and the worker.
+  HOOKS_DIR: /hooks
+  HOOKS_ENABLED: ${HOOKS_ENABLED:-}
+  HOOKS_TIMEOUT_MS: ${HOOKS_TIMEOUT_MS:-}
   MEDIA_INLINE_PDF: ${MEDIA_INLINE_PDF:-}
   # /metrics answers 404 in production mode unless a token is set; then it needs Authorization: Bearer <token>
   METRICS_TOKEN: ${METRICS_TOKEN:-}
@@ -83,6 +99,16 @@ x-admin-env: &admin-env
   ALLOW_INSECURE_DEFAULT_SECRETS: ${ALLOW_INSECURE_DEFAULT_SECRETS:-true}
   # invite (default): a new account needs an invitation. open: anyone who can reach the Admin UI can register.
   ADMIN_SIGNUP: ${ADMIN_SIGNUP:-invite}
+  # Super admins must use two-factor sign-in. On this local stack the rule is lifted so that the first sign-in
+  # works out of the box; it counts only together with ALLOW_INSECURE_DEFAULT_SECRETS=true. A tenant that
+  # requires two-factor, and anyone who turns it on, are not affected.
+  REQUIRE_SUPER_ADMIN_TWO_FACTOR: ${REQUIRE_SUPER_ADMIN_TWO_FACTOR:-false}
+  # off: no sign-in rate limits (test stacks that sign in over and over; needs ALLOW_INSECURE_DEFAULT_SECRETS=true)
+  AUTH_RATE_LIMITS: ${AUTH_RATE_LIMITS:-}
+  # Captcha on sign-in, sign-in links, forgot password and register: turnstile, recaptcha or hcaptcha, with its keys
+  AUTH_CAPTCHA_PROVIDER: ${AUTH_CAPTCHA_PROVIDER:-}
+  AUTH_CAPTCHA_SITE_KEY: ${AUTH_CAPTCHA_SITE_KEY:-}
+  AUTH_CAPTCHA_SECRET_KEY: ${AUTH_CAPTCHA_SECRET_KEY:-}
   DATABASE_URL: *admin-db-url
   CMS_API_URL: http://api:3800
   NEXT_PUBLIC_APP_URL: ${ADMIN_PUBLIC_URL:-http://localhost:${ADMIN_PORT:-3801}}
@@ -94,6 +120,8 @@ x-admin-env: &admin-env
   # RESEND_API_KEY and EMAIL_FROM (a sender on a domain verified in Resend) in .env
   RESEND_API_KEY: ${RESEND_API_KEY:-}
   EMAIL_FROM: ${EMAIL_FROM:-}
+  # A Resend-compatible service to send through instead (test stacks point this at their mail catcher)
+  RESEND_API_URL: ${RESEND_API_URL:-}
   ENABLE_GOOGLE_AUTH: "false"
 
 x-api-build: &api-build
@@ -244,6 +272,8 @@ services:
       - "${BIND_ADDRESS:-127.0.0.1}:${API_PORT:-3800}:3800"
     environment:
       <<: *api-env
+    volumes:
+      - ${HOOKS_PATH:-./samples/hooks}:/hooks:ro
     depends_on:
       migrate-content:
         condition: service_completed_successfully
@@ -259,6 +289,8 @@ services:
     command: ["node", "dist/jobs/worker.js"]
     environment:
       <<: *api-env
+    volumes:
+      - ${HOOKS_PATH:-./samples/hooks}:/hooks:ro
     healthcheck:
       disable: true
     depends_on:

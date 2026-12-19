@@ -56,7 +56,7 @@ export function visitorMayCall(path: string): boolean {
   return VISITOR_ALLOWED.has(path);
 }
 /** Endpoints addressed by email that the visitor's address may not use. */
-export const VISITOR_EMAIL_BLOCKED = new Set(['/request-password-reset', '/forget-password', '/send-verification-email']);
+export const VISITOR_EMAIL_BLOCKED = new Set(['/request-password-reset', '/forget-password', '/send-verification-email', '/sign-in/magic-link']);
 
 type UserFlag = { id: string; isDemoVisitor: boolean } | null;
 
@@ -88,7 +88,7 @@ export async function visitorAuthGuard(input: VisitorAuthInput, deps: VisitorAut
     const user = await deps.findUserByEmail(email);
     if (!user?.isDemoVisitor) return null;
     if (VISITOR_EMAIL_BLOCKED.has(input.path)) {
-      return { status: 'FORBIDDEN', message: 'The demo account can not reset its password.' };
+      return { status: 'FORBIDDEN', message: input.path === '/sign-in/magic-link' ? 'The demo account signs in with its password.' : 'The demo account can not reset its password.' };
     }
     if (!deps.limiter.hit(`visitor-sign-in:${clientIp(input.headers)}`)) {
       return { status: 'TOO_MANY_REQUESTS', message: 'Too many demo sign-ins from this address. Try again in a few minutes.' };

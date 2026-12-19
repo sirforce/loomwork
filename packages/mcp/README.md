@@ -74,6 +74,10 @@ above. Clients that speak Streamable HTTP: URL `https://<your-api>/mcp` with the
 | `list_forms` | read (listing needs a write key) | Forms with key, name and status | `GET /v2/admin/forms/` |
 | `get_form` | read | A published form definition and its public settings | `GET /v2/forms/:key/` |
 | `seo_audit` | write | The SEO audit for the environment | `GET /v2/admin/seo/audit/` |
+| `content_notes` | write | Review notes on one item, with replies | `GET /v2/content/:type/:id/notes/` |
+| `add_content_note` | write | Leave a review note on an item (mentions nobody, sends no email) | `POST /v2/content/:type/:id/notes/` |
+| `share_cards_list` | write | Generated share images and their state | `GET /v2/admin/seo/share-cards/` |
+| `share_cards_redraw` | write | Redraw one item's share card, or all of them, in the background | `POST /v2/admin/seo/share-cards/redraw/` |
 | `create_page_type` | write | Create a page type, validated first | `POST /v2/admin/page-types/` |
 | `update_page_type` | write | Rename, replace fields or SEO; removing fields needs `confirm: true` | `PATCH /v2/admin/page-types/:id` |
 | `create_collection` | write | Create a collection, validated first | `POST /v2/admin/collections/` |

@@ -258,7 +258,7 @@ class DryRunRollback extends Error {}
 
 /** Content webhooks for what changed, so sites revalidate (failures are logged by emitContentEvent, never thrown). */
 async function notifySites(organizationId: string, touched: { pages: Set<string>; posts: Set<string>; items: Set<string> }) {
-  const status = (s: string) => (s === 'PUBLISHED' ? 'published' : 'draft') as 'published' | 'draft';
+  const status = (s: string) => (s === 'PUBLISHED' ? 'published' : 'draft');
   for (const p of await prisma.page.findMany({ where: { id: { in: [...touched.pages] } }, select: { slug: true, status: true, pageType: { select: { slug: true } } } })) {
     await emitContentEvent(organizationId, 'page', { action: 'updated', status: status(p.status) }, { slug: p.slug, page_type: p.pageType?.slug ?? null });
   }

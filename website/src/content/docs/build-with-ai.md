@@ -74,6 +74,8 @@ With a **write key** as well (use one for a development environment):
 | `publish` | Publish a draft, only after you confirm |
 | `upload_media` | Add media from a URL or a small file |
 | `seo_audit` | The site SEO audit |
+| `content_notes`, `add_content_note` | Review notes on an item: read them, leave one |
+| `share_cards_list`, `share_cards_redraw` | Generated share images: what was drawn, and asking for a redraw |
 | `form_submissions`, `form_report` | Submissions and reports (personal data) |
 | `export_content` | A Loomwork package, for backups or moving content between environments |
 

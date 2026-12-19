@@ -150,8 +150,8 @@ async function keysInUse(db: Db, organizationId: string): Promise<Map<string, st
 export async function crossEnvironmentOptions(db: Db, organizationId: string, pkg: LoomworkPackage, sensitive: Record<string, unknown> | null, encrypted: string[]): Promise<CrossEnvironmentOptions> {
   const addresses = await addressesInUse(db, organizationId);
   const keys = await keysInUse(db, organizationId);
-  const secrets = isObj(sensitive?.secrets) ? (sensitive!.secrets as unknown as SecretsSection) : null;
-  const personal = isObj(sensitive?.personal) ? (sensitive!.personal as unknown as PersonalSection) : null;
+  const secrets = isObj(sensitive?.secrets) ? (sensitive.secrets as unknown as SecretsSection) : null;
+  const personal = isObj(sensitive?.personal) ? (sensitive.personal as unknown as PersonalSection) : null;
   const haveSecret = new Set((secrets?.webhooks ?? []).map((w) => webhookOptionId(w)));
   const webhooks = (pkg.integrations?.webhooks ?? [])
     .filter((w) => typeof w?.url === 'string' && typeof w?.name === 'string')
@@ -167,7 +167,7 @@ export async function crossEnvironmentOptions(db: Db, organizationId: string, pk
       provider: p.provider,
       mode: live ? 'live' : 'test',
       live,
-      fields: all.filter((f) => !isProviderWebhookField(f)).map((field) => ({ field, hint: typeof hints[field] === 'string' ? (hints[field] as string) : '', in_use_by: keys.get(`${p.provider}:${field}:${values![field]}`) ?? [] })),
+      fields: all.filter((f) => !isProviderWebhookField(f)).map((field) => ({ field, hint: typeof hints[field] === 'string' ? (hints[field]) : '', in_use_by: keys.get(`${p.provider}:${field}:${values![field]}`) ?? [] })),
       never: all.filter(isProviderWebhookField),
       blocked: !values
         ? 'These keys cannot be read by this installation.'
@@ -209,7 +209,7 @@ export async function copyProviderKeys(tx: Tx, organizationId: string, optIn: Op
 
     const mine = await tx.commerceCredential.findUnique({ where: { organizationId_provider: { organizationId, provider } } });
     const merged = { ...(mine ? (openValues(mine.sealed) ?? {}) : {}) };
-    const hints = { ...((isObj(mine?.hints) ? mine!.hints : {}) as Record<string, unknown>) };
+    const hints = { ...((isObj(mine?.hints) ? mine.hints : {}) as Record<string, unknown>) };
     const from = isObj(stored.hints) ? stored.hints : {};
     for (const f of fields) {
       merged[f] = values[f]!;
@@ -304,7 +304,7 @@ export async function copySubmissions(tx: Tx, organizationId: string, personal: 
         // Already handled where it came from: a copy sends no notification
         notifiedAt: date(s.notifiedAt) ?? new Date(),
         ...(typeof s.version === 'number' && { version: int(s.version) }), answers: json(s.answers), ...(typeof s.score === 'number' && { score: s.score }),
-        hidden: json(s.hidden), meta: { ...(isObj(s.meta) ? s.meta : {}), imported_from: { id: s.id as string, environment: sourceSlug } } as Prisma.InputJsonValue,
+        hidden: json(s.hidden), meta: { ...(isObj(s.meta) ? s.meta : {}), imported_from: { id: s.id as string, environment: sourceSlug } },
         ending: str(s.ending), status: str(s.status) ?? 'new', disposition: str(s.disposition), assignee: str(s.assignee),
         tags: Array.isArray(s.tags) ? s.tags.filter((t): t is string => typeof t === 'string') : [], dueAt: date(s.dueAt), spam: s.spam === true, spamReason: str(s.spamReason),
         starred: s.starred === true, read: s.read === true, partial: s.partial === true, pipeline: json(s.pipeline),

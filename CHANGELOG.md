@@ -67,7 +67,7 @@ When implementing specifications:
 - [x] **041** - Storage Adapters
 - [x] **049** - Environment Provisioning and Content Isolation
 - [x] **050** - Content Export, Backup and Restore
-- [ ] **051** - Identities for Workflow, Bulk and Preview Routes
+- [x] **051** - Identities for Workflow, Bulk and Preview Routes
 - [ ] **052** - Launch, Live Demos and a Dogfooded Website
 - [x] **053** - Form Builder, Submissions Workflow and Reporting
 - [ ] **054** - AI Agents and MCP for Implementors
@@ -81,9 +81,36 @@ When implementing specifications:
 - [x] **062** - Social Links and Sharing
 - [x] **063** - Media Metadata and Discovery
 
+**Workflow, security and content (065 handoff: 066-077)**
+- [x] **066** - Form Variables and Step Outputs
+- [x] **067** - Process Hooks: Code Modules and HTTP Gates
+- [x] **068** - Form Dispositions: Email Action Links, Outcomes and Approval Chains
+- [x] **069** - Two-Factor Sign-In, Magic Links and Sign-In Captcha
+- [x] **070** - Generated Share Cards
+- [x] **071** - Review Notes on Drafts
+- [x] **072** - SEO Variables
+- [x] **073** - Members-only Content
+- [x] **074** - Blog Export Importer
+- [x] **075** - Versioned Documentation Workspaces
+- [x] **076** - Stale-Draft Protection, Editing Presence and Edit Locks
+
 ---
 
 ## [Unreleased]
+
+### Fixed
+
+- **Reference fields in the page editor.** The picker could not list what a field points at, showed a list of
+  references as one nameless entry ("pages /"), and its X cleared the whole list. It now reads the schema
+  (`reference_type`, `page_type`, `collection_key`, `multiple`), lists the pages or collection items without
+  typing, shows each selected one by its title, removes one at a time, and saves references as the content API
+  stores them (a page's path, an item's id).
+- **View Live** on a published page opened a path on the Admin UI's own domain. It now opens the page's address
+  on the site (from the site address and the type's URL pattern), and says where to set the site address when
+  there is none.
+- A page type made through `POST /v2/admin/page-types/` lost its fields' names (the route dropped `name`), so
+  the editor showed inputs with no labels. The route keeps `name`, `description` and `placeholder`, and the
+  editor names a field after its key when a schema has none. Text inputs are tied to their labels.
 
 ### Security
 
@@ -94,6 +121,636 @@ When implementing specifications:
 
 
 
+
+#### Spec 066 - Form variables and step outputs
+
+Item 1 of the 065 handoff.
+
+**Added**
+- **Variables everywhere a pipeline step takes text**: `{answers.<field>}`, `{submission.id}`, `{form.key}`,
+  `{steps.<step id>.output.<name>}`, `{review.<step id>.decision|comment|by}`, beside the existing `{field}`,
+  `{all_fields}`, `{score}` and `{form_name}`. In `notify` `to` and `cc`, `review` reviewers and instructions,
+  `assign` `to`, `update` status, disposition and tags, and a webhook step's address, headers and body. Conditions
+  can test `$steps.<id>.output.<name>`, `$review.<id>.decision` and `$submission.status`.
+- **One resolver in `@loomwork-cms/forms`** (MIT), with a function per destination (`resolveText`, `resolveUrl`,
+  `resolveUrlPath`, `resolveJson`, `resolveHeader`, `resolveEmails`). The escape is chosen by where a value goes,
+  never by the author; there is no namespace for settings, keys or the environment.
+- **Webhook steps can design their request**: variables after the host, up to 20 headers, a JSON body filled value
+  by value (a string that is only a variable keeps its type).
+- **Step outputs**: `capture: { name: "data.items[0].id" }` keeps up to 10 values from a receiver's JSON answer
+  (64 KB read, 2 KB per value) for later steps. Review decisions are kept the same way.
+- **The designer**: the Tags button lists only what is valid at each step; webhook steps gain headers, a JSON body
+  editor and captures; the test run shows what every field resolves to and takes sample captured values.
+- **The dry run** (`POST /v2/admin/forms/{id}/pipeline/test/`) returns `resolved` per step and accepts
+  `sample_outputs`.
+- `GET /v2/admin/forms/{id}/pipeline/variables/`: the variables each step may use, the same list the designer
+  shows (the dry run returns it for unsaved steps). The rules are in `@loomwork-cms/forms` (`variablesAt`).
+- Timeline events `recipients_dropped` and `capture_failed`.
+
+**Changed**
+- Saving a form checks every variable. An unknown name, a step that cannot have run before this one, a variable in
+  a webhook's host, a body that is not a JSON object, a reserved header or an invalid capture path is refused with
+  the step and the reason. A bare `{word}` that is no field stays text in subjects and bodies. Every sample form
+  pack and built-in template still saves, and renders the same with every field answered (regression test over
+  all 23).
+- A notify step whose recipients were given but were not addresses fails, and the timeline says what was dropped.
+  With no `to`, or only variables that have no value, it goes to the form's default recipients as before.
+- A review step with no valid reviewer waits, marked unassigned, for someone to decide it in the inbox.
+- Text from variables has control characters removed, and a variable with no value leaves no gap (so a line with
+  an unanswered field can differ by a space from before).
+- The address of a pipeline webhook call is written to the timeline with credential parameters hidden.
+
+**Fixed**
+- **A person below Admin who saved a form overwrote its webhook signing secret with the text `[redacted]`.** The
+  Admin UI hides step credentials from Editors, and the placeholder came back on save. Placeholders now mean "keep
+  what is stored", for the signing secret and for credential headers, body values and query parameters; a
+  placeholder with nothing stored behind it is refused. Variables in a step's address are no longer
+  percent-encoded by an Editor's save.
+
+**Security**
+- Injection is tested in every destination: text that tries to break out of JSON, line breaks in headers and
+  addresses, `javascript:` and host changes in URLs, lists and header-looking text in recipient fields, hostile
+  and oversized receiver responses, and prototype names in capture paths and variable names.
+- Step credentials are hidden from people below Admin in every response, in dry runs and on the timeline, by one
+  list of names. A hidden credential is kept on save only while the step's address is unchanged, so it cannot be
+  redirected to another server by someone who cannot read it. (Found by the independent review before commit.)
+- A review cannot be skipped by leaving its reviewer field empty; `..` in an answer cannot change a webhook's path.
+
+#### Spec 076 - Stale-draft protection, editing presence and edit locks
+
+Item 11 of the 065 handoff.
+
+##### Added
+- **Stale-draft protection.** `PATCH` and `PUT` on pages, posts, collection items and doc pages take
+  `base_version`, the version the save started from. When the item has a newer version in that locale nothing is
+  written and the answer is `409 STALE_DRAFT` with who saved, when, and the names of the fields that changed. Of
+  several saves from one version at once, exactly one is written (version numbers are unique per item and
+  locale). A save answers with the new `version`.
+- Preview reads carry `version`, `version_saved_at` and `version_saved_by`. Versions record who saved them
+  (`savedBy` on the three version tables; additive migration).
+- **Presence.** `POST` / `GET` / `DELETE /v2/content/{type}/{id}/presence/` and a server-sent event stream at
+  `…/presence/stream/`: who has an item open, with `state`, `saved`, `lock` and `closed` events. Entries live in
+  Valkey with a 30 second TTL under a key of environment, kind and item; changes are published so every API
+  instance tells its own streams. A session belongs to who made it. `PRESENCE_STORE` (`redis` or `memory`;
+  Valkey in production, memory elsewhere).
+- **Edit lock.** The first Editor holds a soft lock that expires with their heartbeat. Others read.
+  `POST …/presence/take-over/` (Editor) moves it, tells the previous holder, and is audited
+  (`content.lock.taken_over`). Heartbeats are not audited.
+- Admin UI: the page, post and collection item editors send `base_version` with every save (autosave, Publish
+  and Unpublish included). A refused save opens a dialog with the differences and **Keep mine** / **Use theirs**.
+  A banner shows who else is here, who is editing (read-only editor, **Take over**), and a save by someone else.
+- The Admin proxy relays event streams as they arrive and ends them when the person is no longer a member.
+- Docs: `website/src/content/docs/editing-together.md`.
+
+##### Fixed before commit (independent review: 1 high, 6 medium, low items)
+- A stale save on a page or collection item changed the item's status, address or access before it was refused.
+  The row is now changed after the versions are written; a refused save changes nothing.
+- A save that lost the race no longer leaves the live version marked superseded.
+- Read-only editors: both tabs open, the rich text editor and Delete are off.
+- Doc pages keep `version` for the documentation's version; the text's is `text_version`.
+- The Valkey presence store is tested against a real Valkey, with two instances.
+
+##### Changed
+- Preview reads and the check both take the newest version by number (they took it by time).
+- The database test helper that hands out ports tries the next one when a port is still held (a run straight
+  after another failed at random with `EADDRINUSE`).
+- A save that names no base, racing another, is tried again on top instead of failing with a 500.
+- `base_version` is optional, so existing callers are unaffected.
+
+#### Spec 075 - Versioned documentation workspaces
+
+Item 10 of the 065 handoff. The lean version: workspaces, versions, a page tree, delivery and SEO.
+
+##### Added
+- **Documentation workspaces.** A workspace (`key`, name, maintainers, URL pattern, optional locales) has
+  versions; a version (label, draft / published / archived, `indexable`) has a tree of doc pages. Exactly one
+  published version is the latest: switched in one transaction under a row lock, with a partial unique index
+  behind it. The first version published becomes the latest.
+- **Doc pages are pages.** Title, body and summary, a slug, a parent and an order; drafts, history, scheduling,
+  review, review notes, localization, SEO fields, share cards and visitor access work as for any page. They are
+  in no ordinary page list or search, and not found at a page address by a site.
+- **A new version is a copy.** `POST /v2/admin/docs/{workspace}/versions/` copies another version's pages (tree,
+  newest text per locale, access, SEO fields) as drafts, all or nothing.
+- **Delivery.** `GET /v2/docs/`, `/v2/docs/{workspace}/`, `/v2/docs/{workspace}/{version}/` (the tree) and
+  `/v2/docs/{workspace}/{version}/{path}/` (a page with breadcrumbs, previous and next, and where it is in the
+  latest version). `latest` in place of a label is the latest version.
+- **Search engines.** The latest version is canonical and indexed; an older version's pages are `noindex` and
+  point at the same path in the latest (a version marked `indexable` is indexed and is its own canonical). The sitemap and `llms.txt`
+  list doc pages at their docs addresses, and only those anyone can reach.
+- **Roles.** Viewers read; Editors write pages; a workspace's maintainers (Editors named on it) and Admins manage
+  versions; Admins manage workspaces. Maintainers are checked against the environment's members when set.
+- **Two-stage review.** `POST /v2/admin/docs/review-workflow/` installs "Documentation review" (content, then
+  technical) as a definition of the existing workflow engine. Installing it twice changes nothing.
+- Routes under `/v2/admin/docs/` for all of it, each audited (`docs.workspace.*`, `docs.version.*`,
+  `docs.page.*`, `docs.review_workflow.installed`).
+- Packages and backups carry workspaces and versions (`docs`) and each page's place (`doc`). Maintainers stay
+  behind. A doc page keeps its slug as a page on import when it is free, so history, schedules and notes in a
+  backup still find it.
+- Admin UI: **Content → Docs** (workspaces, versions and their actions, the page tree with move, re-parent, add
+  and delete). The page editor shows a doc page's three fields and where it is.
+- Clients: `docs.workspaces`, `docs.workspace`, `docs.tree`, `docs.page`, `docs.pageOrNull` in
+  `@loomwork-cms/client`; `Docs.WorkspacesAsync`, `WorkspaceAsync`, `TreeAsync`, `PageAsync`, `PageOrNullAsync`
+  in `Loomwork.Client`.
+- Docs: `website/src/content/docs/versioned-docs.md`.
+
+##### Changed
+- The page routes refuse to rename a doc page (its slug as a page is made from its version and its name there);
+  deleting one through any route moves the pages under it up.
+- `SeoItem` takes `noindex` and `canonical_path`, so something other than a content type can place an item.
+
+##### Fixed before commit (independent review: 2 high, 8 medium, low items)
+- The Admin UI's proxy let only Admins reach the docs routes; Editors and Viewers now can, per the roles table.
+- Delivery reads no longer load page histories: titles and summaries for the tree, one page's text for a page.
+- Pages are written in the documentation's default locale, not `en` by habit; a locale it does not have is refused.
+- Imports check the tree (loops, depth, page types, a latest among published versions); a restore rebuilds
+  workspaces and versions and keeps maintainers.
+- Moves and version deletes run under the workspace lock; a doc page is a doc page from the write that makes it.
+- A reference field cannot embed a doc page.
+- The Docs screen publishes pages one at a time or all at once, and says how many are waiting.
+
+##### Security
+- A public doc page under a members-only (or draft) page is left out of the tree, the sitemap and `llms.txt`,
+  and is not found by its path: its address has its parent's name in it. Found by the restricted-content route
+  sweep, which now asks the docs routes too.
+
+#### Spec 074 - Importer for a blog export file
+
+Item 9 of the 065 handoff.
+
+##### Added
+- **Import a site from a blog export file** (the XML a blog's own export tool writes). Upload, read a report of
+  what would happen, then start: posts, pages (hierarchy as slugs), categories, tags, authors (matched or added),
+  media (fetched from the source site only) and a redirect from every old address. Comments, menus and trashed
+  items are skipped and counted.
+- Routes under `/v2/admin/imports/` (Admin): upload (`POST …/blog/`, the file as the body, up to 100 MB), list,
+  report and progress, per-item results, start, cancel, delete. Admin UI: **Settings → Import**.
+- Content arrives as drafts by default; `status: "keep"` publishes what was published, with its original dates.
+- Runs as a background job (`content-import` queue) with progress and cancel; a cancelled import carries on when
+  started again. Importing the same site again updates what is there (`importRef` on posts, pages and media).
+- A streaming parser that reads no DTD: a document type declaration ends the read, so there is no entity
+  expansion and no external entity. Imported HTML goes through an allow-list sanitizer.
+- Hooks and webhooks fire for each imported item; a gate's refusal is reported for that item.
+- Redirects are never made over a redirect that is there, or from an address other content here has; the
+  report lists the redirects before any is made.
+- Importing again writes nothing for what has not changed, and never changes what is live: a change to a
+  published item waits as a draft, and its author, categories and tags are left alone.
+- Packages carry `import_ref` for pages and posts, so a copy of an environment still updates on re-import.
+- Admin UI: the upload is streamed through to the API (it is not held in the Admin's memory).
+- Docs: `website/src/content/docs/import-from-a-blog.md`.
+
+##### Dependencies
+- `saxes` 6.0.0 (ISC) in the API: the streaming XML parser.
+
+#### Spec 073 - Members-only content for site visitors
+
+Item 8 of the 065 handoff.
+
+##### Added
+- **Content access.** Pages, posts and collection items take `access: { mode: "public" | "restricted", tags }`.
+  A restricted item is visible to a site visitor who holds any of its tags. In force as soon as it is saved, for
+  every locale. Returned on reads (`access`, `meta.access` on collection items) and by
+  `GET /v2/admin/content-items/` (with an `access` filter).
+- **Visitor claims.** A site signs a short-lived token for a visitor (`X-Loomwork-Visitor-Claims`: HS256, `sub`,
+  `access`, `aud`, `iat`, `exp`, at most 15 minutes) and sends it beside its read or write key. Claims count only
+  for the environment of that key. A token that is sent and is not good answers `401 VISITOR_CLAIMS_INVALID`
+  with a reason.
+- **The visitor signing secret**, per environment: `/v2/admin/visitor-access/` (status, make, rotate with a grace
+  period, revoke the replaced one, remove). Shown once, stored encrypted, never exported. Admin UI: **Settings →
+  Visitor access**.
+- **Not found means not found.** Without a matching claim a restricted item answers the same 404 as a missing
+  one, and is left out of lists, `meta.count`, search, `recent_posts`, next and previous posts, the product
+  catalog, quotes and checkout, and the counts a read key gets from the content model. References to it from
+  public content are removed at every depth and at `levels=1`.
+- Feeds, sitemaps, `llms.txt` and `llms-full.txt` never hold a restricted item. Restricted items are `noindex`
+  and get no share card.
+- **Caching.** A response to a request with claims has `Cache-Control: private, no-store`; every response to a
+  request with a key has `Vary: X-Loomwork-Visitor-Claims`.
+- Hook `content:access:before_read` (gate and transform): once per request with claims; it can take access tags
+  away, never add them, and a hook that fails leaves the visitor with none. Part of contract version 1 (38
+  events). Content write hooks cannot change `access`.
+- `@loomwork-cms/client`: `signVisitorClaims`, `client.withVisitor(claims)`, `visitorClaims` on read options;
+  such requests are fetched with `cache: 'no-store'`. `Loomwork.Client`: `VisitorClaims.Sign`, `WithVisitor`,
+  `ReadOptions.VisitorClaims`.
+- Next.js starter: a working members example (`/members`, a demo sign-in, a signed session cookie, per-request
+  rendering for signed-in visitors while everyone else keeps the cached pages). The other starters document it.
+- Admin UI: a **Visitor access** card in the page, post and collection item editors, and a **Members only** mark
+  in the content lists.
+- MCP: `set_visitor_access` (asks first), `access` on `create_draft`.
+- Packages carry each item's access. A package made before this leaves an existing item's access as it is, in
+  every import mode.
+- Saving `access` alone makes no version and publishes nothing.
+- Docs: `website/src/content/docs/members-only-content.md`.
+
+##### Changed
+- A read key's `item_count` and `page_count` (content model routes) now count what that key could list. They
+  used to include drafts and trashed items. A write key's counts are unchanged.
+- A restricted page or post that is renamed gets no automatic redirect.
+- The API's feed cache is cleared when a post changes (it used to hold a feed for five minutes regardless).
+- The Admin UI's reference picker lists drafts and members-only items too.
+
+##### Security
+- Media files stay public: restricting an item does not restrict its images or downloads.
+
+#### Spec 072 - SEO variables
+
+Item 7 of the 065 handoff.
+
+**Added**
+- **Variables in SEO text**: `{item.title}`, `{item.slug}`, `{item.summary}`, `{item.<field>}`, `{site.name}`,
+  `{type.name}`, `{locale}` and `{page_number}`, in an item's `title`, `description`, `og_title`,
+  `og_description` and `og_image_alt`, in a type's templates and in the site's defaults. Resolved by the resolver
+  of spec 066 with its own table, shared by the API and the Admin UI's previews.
+- A type's `description_template`, and site-wide defaults `seo_defaults.title_template` and
+  `seo_defaults.description_template` (Settings → SEO), used where a type sets none.
+- `?page_number=` on single page and post reads, for `{page_number}`.
+- A description from a template is text only and at most 500 characters.
+- `GET /v2/admin/seo/variables/` lists the variables.
+- Admin UI: the search and share previews and the length bars show the resolved text; a variable that does not
+  exist is flagged before saving.
+
+**Changed**
+- **An empty variable is removed with what it leaves hanging in the template**: a doubled or trailing separator,
+  a comma or colon before it, empty brackets. A type's title template whose site name or field is empty no
+  longer ends in `" |"`. Values are inserted as they are.
+- **A name that is not a variable is refused when that text is saved** (an item's values when sent; a type's and
+  the site's templates when changed), and named. Braces around other text are still text.
+- **Nothing already stored changes.** An item's SEO text is filled only where a save noted variables in it
+  (`seo_fields.variables`, kept by the API); text from before is shown as written. A type's `title_template`
+  keeps every name it took, with the same meaning. The sample sites render exactly as before (tested for all
+  eight packages).
+- The Admin UI sends only the SEO values that changed.
+- Share cards (spec 070) draw the resolved share title.
+
+**Security**
+- A value is inserted as text and never read for variables again, and only own properties of an item's fields
+  are read. There is no variable for settings, keys or the environment.
+- JSON-LD and meta tags are built as data from the resolved text; nothing is spliced into JSON.
+
+#### Spec 071 - Review notes on drafts
+
+Item 6 of the 065 handoff.
+
+**Added**
+- **Review notes** on pages, posts and collection items: a type (Bug, Information, Suggestion, Question, Task,
+  Other), plain text up to 5,000 characters, an optional locale and version, replies, and open or resolved. A
+  note is about the whole item, a field, or a position in a list field; when that field or position goes away
+  the note stays on the whole item and says where it was.
+- **Who may do what**, checked in the API: Viewers read, add and reply; authors edit their own; Editors resolve
+  and reopen; Admins delete. A read key sees nothing, and no delivery route returns notes.
+- **Mentions** of the environment's members, each mailed once with the note and a link that opens it. Mentioning
+  anyone who is not a member of that environment is refused, with the same answer whether the address exists
+  elsewhere or not. The API learns who the members are from the Admin UI over a signed question
+  (`POST /api/internal/members`). At most 100 mention mails per environment per hour, and 10 to one person.
+- **API** (write key): `GET`, `POST /v2/content/:type/:id/notes/`; `GET`, `PATCH`, `DELETE …/notes/:noteId/`;
+  `POST …/resolve/`, `…/reopen/`, `…/replies/`; `PATCH`, `DELETE …/replies/:replyId/`;
+  `GET /v2/admin/content-notes/summary/` and `/mentionable/`.
+- **Admin UI:** a **Review** button in the three content editors, with the open count and open Bugs, opening a
+  panel with filters, replies, resolve, a member picker for mentions, and delete after a confirmation. Content
+  lists show open Bugs per item. A mail link opens the panel on its note.
+- Webhooks `note.created`, `note.resolved`, `note.all` (who acted; never the text or who was mentioned). Hooks `notes:note:after_create`
+  and `notes:note:after_resolve` (with the text).
+- MCP: `content_notes` and `add_content_note`.
+- Complete backups carry notes in a new `notes` section, named by the item's natural key, without people; a
+  Replace restore puts them back on the restored items. Who wrote a note and who was mentioned travel in the
+  encrypted `personal` section and come back only in the environment the backup was made in. Content export
+  packages do not carry notes. A Replace restore deletes the notes of the content it replaces and says so.
+- `GET /v2/admin/content-items/?page_type=*` finds pages without a type.
+
+**Changed**
+- The hook contract's event list has 37 events: the two `notes:` events joined contract version 1 before it
+  shipped (it exists only on this branch).
+- `/open/<environment>/…` links keep a `note` parameter (through sign-in too), open pages without a type
+  (`/content/pages/*/<slug>`), and accept any slug up to 255 characters, encoded again in the address they open.
+- Migration `20270102000000_content_notes`: two new tables, three webhook event values.
+
+**Security**
+- Notes are read with the write key only; ids of another environment or tenant answer exactly as unknown ids.
+- A default backup holds no note author or mention. From an encrypted one, an author is rebuilt field by field
+  (type, id, address), whatever else the file says.
+- Note writes are limited per person, not per address.
+- The demo visitor sees authors, mentions and addresses typed into notes masked.
+
+#### Spec 070 - Generated share cards
+
+Item 5 of the 065 handoff.
+
+**Added**
+- **Share cards.** A published, indexable page, post or collection item with no image of its own gets a 1200×630
+  PNG drawn from its title, description, the site name, host and logo, in the site theme's colours and fonts. One
+  card per locale. Its URL is the item's `open_graph.image` and `twitter.image`, after the item's own image and
+  before the site's default.
+- **Drawn in the background, never during a read.** A new `share-cards` queue and worker; a read does one indexed
+  query for cards that are ready. Without a queue the API process draws after the response (`SHARE_CARDS=inline`);
+  `SHARE_CARDS=off` switches cards off.
+- **They follow the content.** Saving an item, publishing (also by schedule, in bulk and by the write worker),
+  restoring a version, changing site settings, a page type or a collection, and finishing an import each ask for
+  the cards to be brought up to date. A card whose inputs did not change is left alone (a hash of the inputs names the file), a
+  changed one is redrawn and its old file removed, and one that should no longer exist (unpublished, deleted,
+  `noindex`, got an image) is removed. A storm of saves is one run per environment per ten seconds.
+- **Scripts:** Latin with extensions, Greek, Cyrillic, Arabic and Hebrew (shaped and laid out right-to-left, the
+  card mirrored), and emoji in one colour. A title with a character the fonts do not have (Chinese, Japanese,
+  Korean and others, and a few symbols such as arrows and stars) gets no card: the row says `skipped`,
+  `unsupported_characters`. What the fonts have is read from the fonts themselves.
+- **Readable whatever the theme:** text that would fall below 4.5:1 against the background is drawn black or
+  white. Long titles step down in size, then end in an ellipsis; a missing or unusable logo is left off.
+- **API** (write key): `GET /v2/admin/seo/share-cards/`, `GET /v2/admin/seo/share-cards/:type/:id/` (per locale:
+  `ready`, `pending`, `skipped`, or `none` with the reason) and `POST /v2/admin/seo/share-cards/redraw/` (one
+  item, or `{ "all": true }`; answers 202). In the Admin UI, Editors may regenerate an item's card; redrawing all
+  needs Admin.
+- **Admin UI:** the card and **Regenerate** on an item's SEO tab; counts, the newest card and **Redraw all** in
+  Settings → SEO.
+- **MCP:** `share_cards_list` and `share_cards_redraw`.
+- The SEO audit no longer reports "no sharing image" for an item with a card, and a product's `seo` block in
+  the catalog carries its card.
+- Audit: `seo.share_cards.redraw_requested`, and one `seo.share_cards.reconciled` system event per run that drew
+  or removed something, with counts only.
+
+**Changed**
+- The API now depends on `sharp` and on `@fontsource` font packages: the sixteen theme families, and three new
+  ones for fallback, Noto Sans Arabic, Noto Sans Hebrew and Noto Emoji (OFL-1.1; three new entries in
+  `scripts/license-exceptions.json`, approved by Brent on 19 December 2026; no CJK fonts). The fonts are unpacked
+  to the temporary folder on first use.
+- New table `ShareCard` (migration `20270101000000_share_cards`). Cards are derived data: not in exports or
+  backups, drawn again after an import or restore.
+
+**Fixed**
+- Admin UI: images from local media storage on a port other than 80 (Azurite in the Docker setup) were refused
+  by the page's content security policy. Plain http images are still limited to the known media hosts.
+- API tests: on macOS a test's request could be answered by another program listening on the same port, failing
+  a different test each run. Test servers now get ports nobody is listening on (`api/tests/loopback-listen.ts`).
+
+**Security**
+- A job re-checks that its item belongs to the organization in its payload and is refused for good otherwise.
+- SVG logos are never rendered: a logo's first bytes must say PNG, JPEG, WebP, AVIF or GIF before any decoder
+  sees it. A logo is fetched through the outbound guard unless it is one of the environment's own media files;
+  2 MB and 16 megapixels at most.
+- One card that cannot be drawn is recorded and skipped; it cannot stop an environment's other cards. (Found by
+  the independent review before commit, with a title of one invisible character.)
+- Titles are escaped for the text engine's markup and stripped of control characters.
+
+#### Spec 069 - Two-factor sign-in, magic links and sign-in captcha
+
+**Added**
+- **Two-factor sign-in** for Admin UI accounts: an authenticator app (TOTP) with ten single-use backup codes,
+  shown once and stored as keyed hashes. Turn it on under **Profile → Security**; nothing is on until a code
+  from the app was accepted. Turning it off needs a current code and signs out the person's other sessions.
+- **Policy**: an owner can require two-factor sign-in for a tenant (**Settings → Team**,
+  `PUT /api/tenants/{id}/two-factor`); it is always required for super admins. A member without it is sent to
+  set it up before they see anything of that tenant, however they signed in: the tenant switch, a direct
+  address, the tenant's own routes and the CMS, forms and commerce proxies all refuse (403
+  `TWO_FACTOR_REQUIRED`). They can switch to a tenant that does not require it.
+- A session that came from **Google or a sign-in link** is asked for the code like a password sign-in.
+- **Recovery**: backup codes; a super admin can reset someone's two-factor (**Admin → Users**,
+  `POST /api/admin/users/{id}/two-factor/reset`): every session of that person ends, they are emailed, and it
+  is in the audit log.
+- **Sign-in links**: "Email me a sign-in link" on the sign-in page. Valid 15 minutes, once, stored hashed; the
+  same answer and timing whether or not the address has an account; never creates an account.
+- **Captcha** on sign-in, sign-in links, forgot password and register: `AUTH_CAPTCHA_PROVIDER` (`turnstile`,
+  `recaptcha`, `hcaptcha`), `AUTH_CAPTCHA_SITE_KEY`, `AUTH_CAPTCHA_SECRET_KEY`. Off unless all three are set.
+- **Rate limits** per IP address and per account on every sign-in step (429).
+- `GET /api/two-factor` (one's own status), `POST /api/two-factor/disable`, `GET /api/auth-config`.
+- Audit: `auth.two_factor.*`, `auth.magic_link.*`, `auth.sign_in.rate_limited`,
+  `tenant.two_factor.required_changed`. No code, secret or link is recorded.
+- Admin database: `User.twoFactorEnabled`, `Session.twoFactorVerifiedAt`, `Tenant.requireTwoFactor`, tables
+  `TwoFactor` and `TwoFactorUsedCode` (migration `20261231000000_two_factor`, additive).
+
+**Changed**
+- **Super admins must set up two-factor sign-in at their next sign-in.** Until they do, every page sends them
+  to the set-up page. On a local install only, `REQUIRE_SUPER_ADMIN_TWO_FACTOR=false` lifts this; it counts
+  only together with `ALLOW_INSECURE_DEFAULT_SECRETS=true`, and the root compose file sets it.
+- The Admin UI's middleware now runs on the Node runtime and reads the session from the database on every
+  request (one query), so that requiring or resetting two-factor takes effect at once.
+- The content security policy allows the three captcha providers' hosts (it is fixed at build time).
+- The root compose file passes `RESEND_API_URL` to the Admin UI; the e2e stack sends the Admin UI's email to
+  its mail catcher.
+
+**Security**
+- **A deleted session stops working at once.** The auth library accepted a cached copy of a session from its
+  cookie for up to five minutes after the session row was gone (after a password reset, "sign out everywhere",
+  a revoked session). The middleware now checks the row on every request.
+- A session that owes its second factor can do nothing else with the account (no new backup codes, no list of
+  sessions, no changes).
+- `callbackUrl` values containing control characters or backslashes no longer leave the site after sign-in.
+- A sign-in link is not sent to an account whose address was never confirmed.
+- An authenticator code that was accepted cannot be used again inside its window.
+- Ten wrong codes in a row lock the second factor for 15 minutes, also for a session that came without a
+  password (the library counts only password sign-ins).
+- The library's own "turn off" (password only), emailed codes and "trust this device" are closed.
+
+#### Spec 068 - Form dispositions: email action links, outcomes and approval chains
+
+**Added**
+- **Outcomes**: a review step can have up to six outcomes of its own beside Approve and Reject, each with where
+  it leads and whether it takes a comment. `{review.<step>.decision}` is the outcome id.
+- **Approval chains**: `mode` `any` (default), `all` or `{ quorum: n }`. Each reviewer decides once and every
+  decision is on the timeline.
+- **Request changes**: sends a response back to its respondent with the reviewer's comment and a link that
+  reopens the form with their answers; the resubmission updates the same response and returns to the same step.
+  A limit on rounds (3 by default) with a path after it.
+- **Email action links**: each reviewer gets their own email with a link per outcome. A link opens the response
+  with the outcome preselected and asks for a confirmation; opening it decides nothing. Tokens are signed for
+  the response, step, round, reviewer, outcome and expiry (7 days by default).
+- `GET /v2/admin/forms/submissions/{id}/` returns `review`: the outcomes offered now, who was asked and who has
+  decided. `POST …/review/link/` checks an email link without deciding.
+- **Reviewers who cannot decide**: the designer warns on save; at run time a step that nobody asked can decide
+  is held and the environment's Admins are emailed. The API asks the Admin UI who is a member
+  (`POST /api/internal/reviewers`, signed; `ADMIN_INTERNAL_URL`).
+- Webhook events `form.submission.decided` (any outcome) and `form.submission.changes_requested`.
+- `RESEND_API_URL` (a Resend-compatible service), `FORMS_TOKEN_SECRET` in compose; a mail catcher for test
+  stacks (`e2e/mail-catcher`), used by `scripts/e2e-stack.sh`.
+
+**Changed**
+- **Who can decide a review.** Only the reviewers the step names, who must hold Editor or above in that
+  environment. Before, anyone with Editor access could. A review with no reviewer can still be decided by any
+  Editor. A write key that names a person by email only (`X-Loomwork-Actor` without the signed id and role) is
+  now refused on the review route; a write key on its own still decides, recorded as the key.
+- **What an Editor can do around a review.** Running a response's pipeline again while a review waits, or from
+  part way through a pipeline that has a review step, and changing the steps of a pipeline that has (or had) a
+  review step, now need the Admin role or above (403 `ADMIN_REQUIRED`). The write key on its own can still do
+  both. Editors keep everything else, including running a decided response again from the top.
+- A decision by someone the round did not ask (a super admin, the write key) is an override: it ends the step
+  with that outcome whatever the mode. Only the round's reviewers count in `all` and a quorum, each once.
+- A round is decided by the settings the step had when it started; changes apply from the next round.
+- The forms routes now get the signed identity of whoever is acting from the Admin UI, so process hooks on
+  forms events see a person (`admin_user`) where they saw the key before.
+- A resume token that belongs to a submitted response is no longer accepted as an ordinary draft: it answers
+  only a request for changes (409 `CHANGES_NOT_WAITING`, 410 `LINK_EXPIRED` otherwise).
+- "A review is held" is emailed to the Admins at most once per form and hour; every hold is on the timeline.
+- Timeline: `review_decided` is not written for a request for changes that could not be sent (the route now
+  answers 409 `CHANGES_NOT_SENT`); a step that ends at the limit of rounds fires `form.submission.decided`.
+- Reviewers are emailed one by one (each person's links are theirs), and reminders go only to those who have
+  not decided.
+- The root compose file passes `RESEND_API_KEY`, `FORMS_FROM` and `ADMIN_PUBLIC_URL` to the API and worker.
+  Without them the compose stack could not send form email or build review links.
+
+**Security**
+- One writer at a time for a response's pipeline state: decisions, reminders, step retries, reruns, resumed
+  delays and resubmissions take a lease on the response (`FormSubmission.pipelineLock`, `pipelineLockUntil`;
+  migration `20261230010000_form_pipeline_lock`) and read the state again. Two people deciding at once give one
+  outcome, and a reminder or a retry can no longer write over a decision. A delayed job continues a response
+  only where it still waits at that delay (before, a response that was run again could be carried on twice).
+- The respondent's link for changes never replaces a response that is not waiting for it, never creates one,
+  is used once, and does not last longer for being saved along the way.
+- The Admin UI signs its answer about who can decide, bound to the question; anything else on that address is
+  not believed. A read key is refused inside the service too, not only at the route.
+- A link's token carries intent, never authority; `/open/` and the sign-in redirect keep only its two
+  parameters.
+
+#### Spec 067 - Process hooks: code modules and HTTP gates
+
+Hooks run around an action and can change it or refuse it. Hook contract version 1 (public API from here on).
+
+**Added**
+- **35 events** named `<area>:<resource>:<stage>_<action>` (`content:page:before_publish`,
+  `forms:submission:before_create`, `forms:review:before_decide`, …), typed in the API and in
+  `@loomwork-cms/client` (`HOOK_EVENTS`).
+- **Three kinds**: `announce` (after; told), `transform` (before; returns a changed input, checked by the same
+  schema as the request and unable to change slug, type, language or status) and `gate` (before; allows or
+  refuses with a message, and nothing is written). Transforms run first, then gates, each by priority then name.
+- **A refusal** answers `422 HOOK_REFUSED` with the gate's message. In the background it fails the bulk item,
+  cancels the scheduled publish with the reason, or reports `publish_error` on a review's approval.
+- **HTTP gates** per environment (Admin role): `GET /v2/admin/hooks/`, `POST|GET|PATCH|DELETE
+  /v2/admin/hooks/gates/…`, `…/rotate-secret/`, `…/test/`. Signed like webhooks, with a timestamp; `https` in
+  production behind the outbound guard; timeout 2 s by default (10 s at most); **fail closed** by default, fail
+  open per gate; the secret is shown once. A publish gate is told the item's current content.
+- **Code hooks**: files in `HOOKS_DIR`, loaded only when named in `HOOKS_ENABLED`, each in its own worker thread
+  with no environment variables. A call that passes its timeout ends the thread. A listed module that cannot be
+  loaded stops the API and the worker from starting. Examples in `samples/hooks/`.
+- **Forms**: `forms:submission:before_create` (a gate can refuse a response; a transform can change answers,
+  which are validated again), `forms:review:before_decide`, and a new pipeline step `hook` that asks a gate or
+  a code hook and gives `allow`, `message` and captured values to later steps.
+- **Audit**: every gate decision (`hooks.gate.allowed`, `.refused`, `.failed`) and every change to a gate, never
+  with the payload or the secret.
+- **Admin UI**: Settings → Hooks (gates with Test, code hooks read-only); the pipeline designer's "Ask a hook"
+  step.
+- `verifyHookSignature` in `@loomwork-cms/client`: checks a gate request (or a webhook delivery) and refuses a
+  timestamp more than five minutes old.
+- Backups: gates travel in complete packages like webhooks, without their secrets.
+- `HOOKS_DIR`, `HOOKS_ENABLED`, `HOOKS_TIMEOUT_MS`; the root compose mounts `./samples/hooks` at `/hooks`.
+
+**Fixed before release (independent review)**
+- The publish gate is asked for everything that goes live, including an edit of a live item, a draft saved over
+  it and then published, another language, and bulk `update_fields` with `publish`. It had been asked only when
+  the status first changed to published. `before_unpublish` is asked only for a real unpublish.
+- On a form response, every gate and later transform sees the answers as the transforms before it left them.
+- A pipeline `hook` step no longer sends answers to a gate that is not set to receive them.
+- Bulk changes of a post's tags, categories and author, the plain contact form route and a version restored as
+  published ask the gates. Bulk operations and a review's approval act as the person who started them.
+
+**Changed**
+- The page, post and collection item request schemas moved to `*.schemas.ts` (no change in what is accepted).
+- Every content write goes through `create`/`update`/`delete` of the content services, which now run the hooks
+  around `createNow`/`updateNow`/`deleteNow`. Imports and restores do not run hooks.
+
+#### Spec 051 follow-up - API coverage for workflow, bulk operations and preview links
+
+Everything spec 051 delivers can now be done with a write key alone (`e2e/fresh-install/051-api-only.mjs`).
+
+**Added**
+- `GET /v2/admin/content-items/`: lists the items of one type with their ids (filters: `slug`, `page_type`,
+  `collection`, `item`, `status`, `trashed`). Until now no route gave the id that version history, scheduling,
+  workflow, preview links and bulk operations take, and the trash could not be listed. Write key, any role.
+- Bulk operations `update_fields` (saves drafts; `publish: true` publishes), `duplicate`, `move_locale` (copies a
+  language as a draft and keeps the source), `export` (Admin; `GET /v2/bulk/{id}/download/` returns the package)
+  and `hard_delete` (Admin; `confirm: true`; only items already in the trash). Each goes through the content
+  services: validation, versions, events and audit as for one item.
+- Review mail: the author is emailed when changes are requested, and so is a person an Admin reassigns an item
+  to; `POST /v2/content/{type}/{id}/workflow/notify/` (Editor) emails chosen addresses, one mail each. Through the
+  Admin UI only members of the tenant who hold Editor or higher in the environment can be named. An environment
+  sends at most 100 review mails an hour.
+- The API reference describes the request and reply of all 27 workflow, bulk, preview and lookup operations
+  (`api/src/shared/http/route-docs.ts`, `*.docs.ts`). Documentation only: validation and the order of errors are
+  unchanged. The authorization matrix checks each real reply against its documented shape.
+
+**Changed**
+- A bulk operation refuses a parameter it does not take (400).
+
+**Fixed**
+- `pnpm starters:test` runs the starters one at a time. Two of them rebuild the client and forms packages before
+  testing, which removed files the others were importing mid-run and failed them at random.
+
+**Fixed before release (independent review)**
+- `duplicate` copied each language's oldest version instead of its latest; a copy lost its search settings.
+- `update_fields` on posts now applies the post routes' limits to values.
+- `hard_delete` checks the trash and deletes in one statement.
+
+#### Spec 051 - Identities for workflow, bulk operations and preview links
+
+Item 0 of the 065 handoff. Three groups of API routes that were written early and never switched on are now
+registered, authenticated and tested. No Admin UI screens yet: the routes work through the Admin UI's proxy and
+with write keys.
+
+**Added**
+- **Approval workflows work**: `/v2/workflows/…` (definitions, `my-assignments`) and
+  `/v2/content/{type}/{id}/workflow/…` (start, status with history, action, reassign, cancel). Approving the last
+  stage publishes the item through the content service (a published version and the usual events). Requesting
+  changes returns the item to its author until they submit it again. An action names its stage (`stage_id`,
+  required for a person) and is refused (`409`) when someone else has already moved the item on, or when the item
+  was edited after it reached the stage (`CONTENT_CHANGED`, unless `acknowledge_changes`). One review in progress
+  per item.
+- **Bulk operations work**: `POST /v2/bulk/` runs `publish`, `unpublish`, `delete`, `add_tags`, `remove_tags`,
+  `add_categories`, `change_author` or `workflow_submit` on up to 100 items in the background, with a result per
+  item; list, read and cancel. The job worker now runs them (it was never started), a retried job carries on with
+  the items still pending, and a cancel stops before the next item.
+- **Preview links work**: make, list, read and delete links for an item; reviewers open `/preview/{token}` with no
+  account, verify an address with a code where the link asks for it, and leave feedback.
+- **Webhook events**: `workflow.started`, `workflow.stage_changed`, `workflow.approved`, `workflow.rejected`,
+  `workflow.cancelled`, `workflow.all` (new; offered under Settings → Webhooks).
+- **One `Actor`** (`api/src/shared/actor/`) for who did something: an Admin UI person, an API key, the system or a
+  site visitor. The Admin UI's proxy now signs the person's user id and the role they hold in the environment
+  (`X-Loomwork-Actor-Id`, `X-Loomwork-Actor-Role`, a `v2` part of `X-Loomwork-Actor-Signature` that also covers the
+  environment). `holdsRole(userId, tenantId, environmentId, role)` in the Admin UI.
+- **Route inventory test**: fails when a route has no authentication and is not on a public list with a reason
+  (`api/src/shared/http/public-routes.ts`, 22 routes today).
+- **Shared authorization fixture** for the API and the Admin UI (tenants A and B, three environments, keys, eight
+  people) and table-driven tests over it: 20 routes × every refusal and allowance in the API (172 tests), and
+  20 routes × 8 people × 3 environments in the Admin UI proxy (480 tests).
+- Complete backups carry review workflow definitions (in `settings`).
+
+**Changed**
+- Who started, acted, made or viewed something is stored as `{ type, id, email }` JSON (migration
+  `actor_identities`), not as a foreign key to the API's own user table. Existing values are copied into the new
+  columns before the old ones are dropped. These tables were never written by a running installation.
+- Workflow, bulk and preview-link reads need a write key (review state and preview links are unpublished
+  information); the Admin UI proxy sends one for these areas and applies the roles: Viewers read, Editors act,
+  Admins set up workflows, reassign, bulk delete and cancel other people's work.
+- A Replace restore cancels reviews in progress on the content it replaces (history kept, with a note), removes
+  its preview links and stops queued bulk operations, and says so in `to_finish`. Items in review, preview links
+  and bulk operations are listed under `not_included` in every package.
+- The read-only demo visitor sees no email addresses or reviewer comments in these responses, and no preview links.
+- Bulk `hard_delete`, `update_fields`, `export`, `duplicate` and `move_locale` were refused by name in this first
+  version (they wrote rows around validation, versions and events, or were never written); see the follow-up above.
+
+**Fixed**
+- **Audit log:** a create sent to the documented address with its trailing slash (`POST /v2/pages/`, `/v2/posts/`,
+  `/v2/media/`, `/v2/admin/forms/` and others) was recorded under the generic action `api.post` since the move to
+  Fastify 5. The event itself was recorded (who, path, status); only its action name was wrong. Entries written
+  before this fix keep the generic name.
+- An item that had been through review once could never be reviewed again (a unique index covered finished
+  reviews too).
+
+- **`pnpm lint` works again** in the API and the Admin UI (it had not run since the moves to ESLint 9 and
+  Next.js 16): flat configurations, `typescript-eslint` 8 in the API, the scripts call `eslint` directly. Automatic
+  fixes applied and a handful of real findings fixed (two unawaited promises, unused imports). The backlog in
+  existing code is warnings (API 142, Admin 130), capped with `--max-warnings` so it can only shrink.
+
+**Security** (all in code that was not reachable before this change)
+- Starting a workflow, making a preview link and reading a preview looked content up by id alone; a workflow
+  approval and the bulk operations changed rows by id alone. Everything is now found inside the caller's
+  organization, and another environment's or tenant's id answers `404` exactly like a missing one.
+- Email-gated preview links did not gate: once any address had been verified, a viewer was believed on saying
+  they were that address. Codes came from a non-cryptographic generator, were written to the log and stored in
+  clear, with unlimited attempts. Now: codes from the system's secure generator, stored as a keyed hash, five
+  attempts, three codes per ten minutes, single use, never logged; and only the signed pass returned by
+  verification opens the link.
+- Link passwords were stored and compared in clear; they are hashed. Link tokens were 6 random bytes; they are 32.
+  Viewer IP addresses are no longer stored.
+- Preview link tokens never reach the request log or the audit log. Ten wrong passwords in a row lock a link for
+  fifteen minutes; an address is stopped for a day after fifteen wrong codes. Found by the independent review of
+  this change, before it was committed.
+- A request that names a person the API cannot verify (a bad or old signature, another environment's, a raised
+  role) is refused with `403` on these routes instead of being treated as the bare write key.
+- Two people approving at once could both be recorded; transitions take a row lock.
 
 #### Launch follow-ups
 - Pre-publish checks for the first npm release, and what they found:

@@ -1,3 +1,4 @@
+import { PUBLIC_ONLY } from '../visitor-access/access.js';
 import { XMLBuilder } from 'fast-xml-parser';
 import { prisma } from '../../shared/database/client.js';
 import { localizationService } from '../localization/localization.service.js';
@@ -180,6 +181,8 @@ export class FeedsService {
       organizationId,
       status: 'PUBLISHED',
       deletedAt: null,
+      // Spec 073: feeds are written for anyone and cached; a restricted post is never in one, whoever asks
+      ...PUBLIC_ONLY,
     };
 
     if (options.categorySlug) {

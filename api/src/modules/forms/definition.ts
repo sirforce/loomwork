@@ -43,6 +43,6 @@ export function answerText(answers: Answers): string {
 /** JSON with sorted object keys, for comparing definitions (PostgreSQL jsonb does not keep key order). */
 export function stableJson(value: unknown): string {
   const walk = (v: unknown): unknown =>
-    Array.isArray(v) ? v.map(walk) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v as object).sort().map((k) => [k, walk((v as Record<string, unknown>)[k])])) : v;
+    Array.isArray(v) ? v.map(walk) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, walk((v as Record<string, unknown>)[k])])) : v;
   return JSON.stringify(walk(value));
 }

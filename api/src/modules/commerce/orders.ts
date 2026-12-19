@@ -189,11 +189,11 @@ export async function transitionOrder(orderId: string, to: OrderStatus, actor: s
         ...(extra.amounts ?? {}),
       },
     });
-    await tx.orderEvent.create({ data: { orderId, type: 'status_changed', actor, data: { from: locked.status, to, ...data } as Prisma.InputJsonValue } });
+    await tx.orderEvent.create({ data: { orderId, type: 'status_changed', actor, data: { from: locked.status, to, ...data } } });
     if (to === 'paid') await decrementStock(tx, order);
     return order;
   });
-  if (updated && STATUS_EVENTS[to]) await emitOrderWebhook(updated, STATUS_EVENTS[to]!);
+  if (updated && STATUS_EVENTS[to]) await emitOrderWebhook(updated, STATUS_EVENTS[to]);
   return updated;
 }
 
@@ -244,10 +244,10 @@ export async function decrementStock(tx: Tx, order: Order): Promise<void> {
         const updated = { ...target, stock: next };
         return r !== target ? { ...r, fields: updated } : updated;
       });
-      if (changed) await tx.collectionItemVersion.update({ where: { id: v.id }, data: { fields: { ...fields, variants } as Prisma.InputJsonValue } });
+      if (changed) await tx.collectionItemVersion.update({ where: { id: v.id }, data: { fields: { ...fields, variants } } });
     }
   }
-  if (changes.length) await tx.orderEvent.create({ data: { orderId: order.id, type: 'stock_decremented', actor: 'system', data: { changes } as Prisma.InputJsonValue } });
+  if (changes.length) await tx.orderEvent.create({ data: { orderId: order.id, type: 'stock_decremented', actor: 'system', data: { changes } } });
 }
 
 // --- Admin -----------------------------------------------------------------------------------------
@@ -268,7 +268,7 @@ export function normalizeAddress(raw: unknown, name?: string | null): Address | 
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const a = raw as Record<string, unknown>;
   const s = (...keys: string[]) => {
-    for (const k of keys) if (typeof a[k] === 'string' && (a[k] as string).trim()) return (a[k] as string).trim();
+    for (const k of keys) if (typeof a[k] === 'string' && (a[k]).trim()) return (a[k]).trim();
     return null;
   };
   const out: Address = {
@@ -294,7 +294,7 @@ const AMAZON_SELLER_CENTRAL: Record<string, string> = { na: 'sellercentral.amazo
 /** A link to the order or payment in the provider's dashboard. */
 export function providerUrl(order: Pick<Order, 'provider' | 'providerRef' | 'providerData' | 'testMode'>, ctx: FormatContext = {}): string | null {
   const data = (order.providerData ?? {}) as Record<string, unknown>;
-  const str = (k: string) => (typeof data[k] === 'string' && data[k] ? (data[k] as string) : null);
+  const str = (k: string) => (typeof data[k] === 'string' && data[k] ? (data[k]) : null);
   switch (order.provider) {
     case 'stripe': {
       const base = `https://dashboard.stripe.com/${order.testMode ? 'test/' : ''}`;

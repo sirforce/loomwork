@@ -24,6 +24,8 @@ model Organization {
   collectionItemCounter Int      @default(0) // Counter for numeric IDs
   auditRetention        String   @default("forever") // Spec 056: 30d, 60d, 90d, 180d, 365d, 730d or forever
   tenantExternalId      String? // Admin UI tenant id (spec 064 §7.3): tells a sibling environment from another tenant's
+  // Spec 073: the secrets a site signs visitor claims with, sealed. { current: { sealed, hint, created_at }, previous?: { sealed, hint, expires_at } }
+  visitorAccess         Json?
   backupKey             Json? // Spec 064 §8: public key, salt and hint of the backup password. Never the password.
   createdAt             DateTime @default(now())
   updatedAt             DateTime @updatedAt
@@ -41,6 +43,7 @@ model Organization {
   tags                Tag[]
   media               Media[]
   webhooks            Webhook[]
+  hookGates           HookGate[]
   contentSchedules    ContentSchedule[]
   contentBackups      ContentBackup[]
   workflowDefinitions WorkflowDefinition[]
@@ -52,9 +55,12 @@ model Organization {
   forms               Form[]
   orders              Order[]
   commerceCredentials CommerceCredential[]
+  shareCards          ShareCard[]
+  contentImports      ContentImport[]
+  docWorkspaces       DocWorkspace[]
+  contentNotes        ContentNote[]
 
   @@index([slug])
-
   @@index([tenantExternalId])
 }
 
@@ -72,12 +78,7 @@ model User {
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
-  organization          Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  workflowAssignments   WorkflowInstance[]
-  workflowActions       WorkflowHistory[]
-  createdPreviewLinks   PreviewLink[]      @relation("CreatedPreviewLinks")
-  previewViews          PreviewView[]      @relation("PreviewViews")
-  createdBulkOperations BulkOperation[]    @relation("CreatedBulkOperations")
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([organizationId])
   @@index([email])
@@ -142,12 +143,25 @@ model Page {
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
   deletedAt      DateTime? // Soft delete
+  // Spec 074: where it came from in an import (`blog:<host>:<id>`), so that a later import updates it
+  importRef      String?
+  // Spec 075: a doc page is a page with a version, a name in it, a parent and a place among its siblings
+  docVersionId   String?
+  docSlug        String?
+  docParentId    String?
+  docOrder       Int           @default(0)
+  // Spec 073: who among a site's visitors may read it. In force when saved, for every locale
+  accessMode     AccessMode    @default(PUBLIC)
+  accessTags     String[]      @default([])
 
   organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   pageType     PageType?     @relation(fields: [pageTypeId], references: [id], onDelete: SetNull)
   versions     PageVersion[]
+  docVersion   DocVersion?   @relation(fields: [docVersionId], references: [id], onDelete: SetNull)
 
+  @@unique([docVersionId, docSlug])
   @@unique([slug, organizationId])
+  @@index([organizationId, importRef])
   @@index([organizationId, pageTypeId])
   @@index([status])
   @@index([deletedAt])
@@ -165,6 +179,7 @@ model PageVersion {
   changeSummary String? // Description of changes
   changedFields String[] // List of fields that changed
   isDraft       Boolean       @default(true)
+  savedBy       Json? // Who saved this version (spec 076): a stored actor; null before then
   createdAt     DateTime      @default(now())
 
   page Page @relation(fields: [pageId], references: [id], onDelete: Cascade)
@@ -172,6 +187,11 @@ model PageVersion {
   @@unique([pageId, locale, versionNumber])
   @@index([pageId, locale, isDraft])
   @@index([pageId, locale, versionNumber])
+}
+
+enum AccessMode {
+  PUBLIC
+  RESTRICTED
 }
 
 enum ContentStatus {
@@ -217,6 +237,9 @@ model CollectionItem {
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
   deletedAt      DateTime?
+  // Spec 073: who among a site's visitors may read it. In force when saved, for every locale
+  accessMode     AccessMode    @default(PUBLIC)
+  accessTags     String[]      @default([])
 
   collection   Collection              @relation(fields: [collectionId], references: [id], onDelete: Cascade)
   organization Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -239,6 +262,7 @@ model CollectionItemVersion {
   changeSummary    String? // Description of changes
   changedFields    String[] // List of fields that changed
   isDraft          Boolean       @default(true)
+  savedBy          Json? // Who saved this version (spec 076): a stored actor; null before then
   createdAt        DateTime      @default(now())
 
   collectionItem CollectionItem @relation(fields: [collectionItemId], references: [id], onDelete: Cascade)
@@ -262,6 +286,11 @@ model Post {
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
   deletedAt      DateTime?
+  // Spec 074: where it came from in an import (`blog:<host>:<id>`), so that a later import updates it
+  importRef      String?
+  // Spec 073: who among a site's visitors may read it. In force when saved, for every locale
+  accessMode     AccessMode    @default(PUBLIC)
+  accessTags     String[]      @default([])
 
   organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   author       Author         @relation(fields: [authorId], references: [id])
@@ -270,6 +299,7 @@ model Post {
   tags         PostTag[]
 
   @@unique([slug, organizationId])
+  @@index([organizationId, importRef])
   @@index([organizationId, status, publishedAt])
   @@index([authorId])
   @@index([deletedAt])
@@ -292,6 +322,7 @@ model PostVersion {
   changeSummary    String? // Description of changes
   changedFields    String[] // List of fields that changed
   isDraft          Boolean       @default(true)
+  savedBy          Json? // Who saved this version (spec 076): a stored actor; null before then
   createdAt        DateTime      @default(now())
 
   post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
@@ -425,12 +456,15 @@ model Media {
   organizationId     String
   createdAt          DateTime  @default(now())
   deletedAt          DateTime?
+  // Spec 074: where it came from in an import (`blog:<host>:<id>`), so that a later import updates it
+  importRef          String?
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([organizationId, createdAt])
   @@index([storageKey])
   @@index([deletedAt])
+  @@index([organizationId, importRef])
 }
 
 // =============================================================================
@@ -453,6 +487,32 @@ model Webhook {
   organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   deliveries   WebhookDelivery[]
 
+  @@index([organizationId, isActive])
+}
+
+/// Spec 067: an HTTP gate, asked before an action and able to refuse it
+model HookGate {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  /// Hook event names (`content:page:before_publish`, ...), validated by the API
+  events         String[]
+  url            String
+  /// Signs requests (HMAC-SHA256). Shown once when created or rotated; never returned afterwards
+  secret         String
+  timeoutMs      Int      @default(2000)
+  /// `closed`: a gate that cannot answer refuses. `open`: it lets the action through
+  failMode       String   @default("closed")
+  priority       Int      @default(100)
+  /// Forms events: send respondents' answers (personal data; off by default)
+  includeAnswers Boolean  @default(false)
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, name])
   @@index([organizationId, isActive])
 }
 
@@ -496,6 +556,7 @@ enum WebhookEvent {
   WORKFLOW_APPROVED
   WORKFLOW_REJECTED
   WORKFLOW_CANCELLED
+  WORKFLOW_ALL
   FORM_SUBMISSION_CREATED
   FORM_SUBMISSION_UPDATED
   FORM_SUBMISSION_STATUS_CHANGED
@@ -504,6 +565,8 @@ enum WebhookEvent {
   FORM_SUBMISSION_REVIEW_REQUESTED
   FORM_SUBMISSION_APPROVED
   FORM_SUBMISSION_REJECTED
+  FORM_SUBMISSION_DECIDED // Spec 068: a review step ended, with any outcome
+  FORM_SUBMISSION_CHANGES_REQUESTED // Spec 068: sent back to the respondent
   FORM_SUBMISSION_NOTE_ADDED
   FORM_PIPELINE_STEP_FAILED
   FORM_PUBLISHED
@@ -516,6 +579,9 @@ enum WebhookEvent {
   ORDER_CANCELED
   ORDER_FULFILLED
   ORDER_ALL
+  NOTE_CREATED
+  NOTE_RESOLVED
+  NOTE_ALL
 }
 
 // =============================================================================
@@ -628,20 +694,27 @@ model WorkflowInstance {
   status         WorkflowStatus
 
   // Assignment
-  assignedToId   String? // Current assignee
+  /// Spec 051: the Admin UI user this is assigned to, `{ id, email? }`. People live in the Admin database.
+  assignedTo     Json?
+  assignedToId   String? // the id inside assignedTo, kept as a column so assignments can be listed by index
   assignedToRole UserRole? // Or role-based assignment
 
   // Timestamps
-  startedAt   DateTime  @default(now())
-  completedAt DateTime?
+  /// Spec 051: who started it (stored actor)
+  startedBy        Json      @default("{\"type\":\"system\",\"id\":\"unknown\"}")
+  stageEnteredAt   DateTime  @default(now())
+  /// A reviewer asked for changes: the item is back with the person who started it until they resubmit
+  changesRequested Boolean   @default(false)
+  startedAt        DateTime  @default(now())
+  completedAt      DateTime?
 
   // Relations
   organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   workflow     WorkflowDefinition @relation(fields: [workflowId], references: [id], onDelete: Cascade)
-  assignedTo   User?              @relation(fields: [assignedToId], references: [id])
   history      WorkflowHistory[]
 
-  @@unique([contentType, contentId, organizationId])
+  // One IN_PROGRESS instance per item is enforced by a partial unique index (migration actor_identities)
+  @@index([organizationId, contentType, contentId])
   @@index([organizationId])
   @@index([status])
   @@index([assignedToId])
@@ -657,8 +730,8 @@ model WorkflowHistory {
   toStageId   String
   action      WorkflowAction
 
-  // Actor
-  actorId String
+  /// Spec 051: who acted (stored actor: `{ type, id, email? }`)
+  actor Json
 
   // Optional details
   comment String?
@@ -666,7 +739,6 @@ model WorkflowHistory {
   createdAt DateTime @default(now())
 
   instance WorkflowInstance @relation(fields: [instanceId], references: [id], onDelete: Cascade)
-  actor    User             @relation(fields: [actorId], references: [id])
 
   @@index([instanceId])
   @@index([createdAt])
@@ -704,10 +776,16 @@ model PreviewLink {
   // Version (optional - null means current draft)
   versionNumber Int?
 
+  /// The language shown; null = the item's most recently changed version
+  locale String?
+
   // Access control
-  accessType    PreviewAccessType
-  allowedEmails String[] // For EMAIL_ALLOWLIST type
-  password      String? // Optional password protection (hashed)
+  accessType          PreviewAccessType
+  allowedEmails       String[] // For EMAIL_ALLOWLIST type
+  password            String? // Optional password protection (hashed)
+  /// Wrong passwords in a row; ten lock the link for a quarter of an hour (spec 051)
+  passwordFailures    Int               @default(0)
+  passwordLockedUntil DateTime?
 
   // Link details
   token     String    @unique // Secure random token
@@ -721,14 +799,14 @@ model PreviewLink {
   lastViewedAt DateTime?
 
   // Metadata
-  title       String? // Custom title for the link
-  message     String? // Message shown to viewers
-  createdById String
-  createdAt   DateTime @default(now())
+  title     String? // Custom title for the link
+  message   String? // Message shown to viewers
+  /// Spec 051: who made the link (stored actor)
+  createdBy Json
+  createdAt DateTime @default(now())
 
   // Relations
   organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  createdBy    User          @relation("CreatedPreviewLinks", fields: [createdById], references: [id])
   views        PreviewView[]
 
   @@index([token])
@@ -742,9 +820,9 @@ model PreviewView {
   previewLinkId String
 
   // Viewer info
-  viewerEmail  String? // If gated/authenticated
-  viewerUserId String? // If authenticated user
-  viewerIp     String? // For analytics
+  viewerEmail String? // If gated/authenticated
+  /// Spec 051: the signed-in Admin UI user who viewed it, when there was one (stored actor)
+  viewer      Json?
 
   // Feedback
   feedback        PreviewFeedback?
@@ -753,7 +831,6 @@ model PreviewView {
   viewedAt DateTime @default(now())
 
   previewLink PreviewLink @relation(fields: [previewLinkId], references: [id], onDelete: Cascade)
-  viewerUser  User?       @relation("PreviewViews", fields: [viewerUserId], references: [id])
 
   @@index([previewLinkId])
   @@index([viewerEmail])
@@ -763,7 +840,9 @@ model PreviewVerificationCode {
   id            String    @id @default(cuid())
   previewLinkId String
   email         String
-  code          String // 6-digit code
+  /// Spec 051: HMAC of the code; the code itself is never stored
+  codeHash      String
+  attempts      Int       @default(0)
   expiresAt     DateTime
   usedAt        DateTime?
   createdAt     DateTime  @default(now())
@@ -810,14 +889,14 @@ model BulkOperation {
   errorMessage String? // Overall error if failed
 
   // Timing
-  createdById String
+  /// Spec 051: who started it (stored actor)
+  createdBy   Json
   createdAt   DateTime  @default(now())
   startedAt   DateTime?
   completedAt DateTime?
 
   // Relations
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  createdBy    User         @relation("CreatedBulkOperations", fields: [createdById], references: [id])
 
   @@index([organizationId])
   @@index([status])
@@ -852,10 +931,10 @@ enum BulkOperationStatus {
 // Spec 050: stored content backups (gzipped Loomwork packages). Kept in the
 // database, not object storage, because media containers are publicly readable.
 model ContentBackup {
-  id             String   @id @default(cuid())
+  id             String    @id @default(cuid())
   organizationId String
   label          String?
-  includesMedia  Boolean  @default(false)
+  includesMedia  Boolean   @default(false)
   size           Int // Bytes, uncompressed package
   counts         Json
   data           Bytes // gzip(JSON package)
@@ -866,7 +945,7 @@ model ContentBackup {
   lastVerifiedOk Boolean?
   encrypted      Boolean   @default(false) // Has sections encrypted with a backup password (never stored)
   hint           String? // The hint for that password, as the person wrote it
-  createdAt      DateTime @default(now())
+  createdAt      DateTime  @default(now())
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
@@ -914,39 +993,42 @@ model FormVersion {
 /// Contact and other form submissions from sites (spec 052), with the builder's answers and workflow (spec 053).
 /// The sender's IP is not stored.
 model FormSubmission {
-  id             String    @id @default(cuid())
-  organizationId String
-  form           String
-  name           String?
-  email          String?
-  message        String    @default("")
-  fields         Json      @default("{}")
-  pageUrl        String?
-  userAgent      String?
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @default(now()) @updatedAt
-  notifiedAt     DateTime?
-  notifyError    String?
+  id                String    @id @default(cuid())
+  organizationId    String
+  form              String
+  name              String?
+  email             String?
+  message           String    @default("")
+  fields            Json      @default("{}")
+  pageUrl           String?
+  userAgent         String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @default(now()) @updatedAt
+  notifiedAt        DateTime?
+  notifyError       String?
   // Spec 053: builder forms
-  formId         String?
-  version        Int?
-  answers        Json      @default("{}")
-  score          Float?
-  hidden         Json      @default("{}")
-  meta           Json      @default("{}")
-  ending         String?
+  formId            String?
+  version           Int?
+  answers           Json      @default("{}")
+  score             Float?
+  hidden            Json      @default("{}")
+  meta              Json      @default("{}")
+  ending            String?
   // Spec 053: workflow
-  status         String    @default("new")
-  disposition    String?
-  assignee       String?
-  tags           String[]  @default([])
-  dueAt          DateTime?
-  spam           Boolean   @default(false)
-  spamReason     String?
-  starred        Boolean   @default(false)
-  read           Boolean   @default(false)
-  partial        Boolean   @default(false)
-  pipeline       Json      @default("{}")
+  status            String    @default("new")
+  disposition       String?
+  assignee          String?
+  tags              String[]  @default([])
+  dueAt             DateTime?
+  spam              Boolean   @default(false)
+  spamReason        String?
+  starred           Boolean   @default(false)
+  read              Boolean   @default(false)
+  partial           Boolean   @default(false)
+  pipeline          Json      @default("{}")
+  // Spec 068: who is changing `pipeline` now, and until when (a lease; see forms/lock.ts)
+  pipelineLock      String?
+  pipelineLockUntil DateTime?
 
   organization Organization          @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   formRef      Form?                 @relation(fields: [formId], references: [id], onDelete: Cascade)
@@ -1129,4 +1211,189 @@ model CommerceWebhookEvent {
 
   @@unique([organizationId, provider, eventId])
   @@index([createdAt])
+}
+
+/// Spec 070: a generated share image for one item in one locale. Derived data: never exported, redrawn from the
+/// item, the site settings and the theme.
+model ShareCard {
+  id             String   @id @default(cuid())
+  organizationId String
+  kind           String // page | post | collection_item
+  resourceId     String
+  locale         String
+  status         String // ready | skipped
+  reason         String? // why skipped: unsupported_script
+  inputHash      String // SHA-256 of everything the card shows
+  url            String?
+  storageKey     String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @default(now()) @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, kind, resourceId, locale])
+  @@index([organizationId, status])
+}
+
+/// Spec 071: a review note on one content item. Like schedules and workflow rows it names its item by type and
+/// id, with no foreign key (the three content tables are separate).
+model ContentNote {
+  id             String      @id @default(cuid())
+  organizationId String
+  contentType    ContentType
+  contentId      String
+  locale         String?
+  versionNumber  Int?
+  /// What it is about: null for the whole item, else a field path ("fields.price", "body")
+  anchorField    String?
+  /// A position in the list that field holds
+  anchorBlock    String?
+  type           String // bug | information | suggestion | question | task | other
+  body           String
+  status         String      @default("open") // open | resolved
+  mentions       String[]    @default([])
+  author         Json
+  resolvedBy     Json?
+  resolvedAt     DateTime?
+  editedAt       DateTime?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @default(now()) @updatedAt
+
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  replies      ContentNoteReply[]
+
+  @@index([organizationId, contentType, contentId, createdAt])
+  @@index([organizationId, contentType, status])
+}
+
+model ContentNoteReply {
+  id        String    @id @default(cuid())
+  noteId    String
+  body      String
+  mentions  String[]  @default([])
+  author    Json
+  editedAt  DateTime?
+  createdAt DateTime  @default(now())
+
+  note ContentNote @relation(fields: [noteId], references: [id], onDelete: Cascade)
+
+  @@index([noteId, createdAt])
+}
+
+// Spec 074: an import of a site from elsewhere (a blog export file). The file itself is never kept: what it
+// holds is prepared into ContentImportItem rows, reported on, and written to content only when an Admin starts it.
+model ContentImport {
+  id             String              @id @default(cuid())
+  organizationId String
+  source         String              @default("blog_export")
+  status         ContentImportStatus @default(READY)
+  fileName       String?
+  fileBytes      Int                 @default(0)
+  sourceHost     String
+  sourceTitle    String?
+  // The dry-run report: counts, conflicts, authors to map, what is skipped and why
+  report         Json
+  // Chosen at start: status, author mapping, media, redirects
+  options        Json?
+  totalItems     Int                 @default(0)
+  processedItems Int                 @default(0)
+  createdCount   Int                 @default(0)
+  updatedCount   Int                 @default(0)
+  skippedCount   Int                 @default(0)
+  failedCount    Int                 @default(0)
+  redirectCount  Int                 @default(0)
+  errorMessage   String?
+  // Which run of the job is working on it, and when it last said so: a second delivery of the job waits, and
+  // takes over only when the first has gone quiet
+  runnerId       String?
+  heartbeatAt    DateTime?
+  createdBy      Json
+  startedBy      Json?
+  createdAt      DateTime            @default(now())
+  startedAt      DateTime?
+  completedAt    DateTime?
+
+  organization Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  items        ContentImportItem[]
+
+  @@index([organizationId, createdAt])
+  @@index([status])
+}
+
+enum ContentImportStatus {
+  READY
+  QUEUED
+  RUNNING
+  COMPLETED
+  CANCELLED
+  FAILED
+}
+
+model ContentImportItem {
+  id       String  @id @default(cuid())
+  importId String
+  // The order of work: authors, categories, tags, media, posts, pages (parents first)
+  seq      Int
+  kind     String // author | category | tag | media | post | page
+  sourceId String
+  // For the report after the content is cleared
+  title    String?
+  // What will be written. Cleared when the import ends.
+  payload  Json?
+  status   String  @default("pending") // pending | done | skipped | failed
+  action   String? // created | updated
+  message  String?
+  // What it became: { slug, url, … }
+  result   Json?
+
+  import ContentImport @relation(fields: [importId], references: [id], onDelete: Cascade)
+
+  @@unique([importId, kind, sourceId])
+  @@index([importId, seq])
+  @@index([importId, status])
+}
+
+// Spec 075: documentation with versions. A workspace is one product's docs.
+model DocWorkspace {
+  id             String   @id @default(cuid())
+  organizationId String
+  key            String
+  name           String
+  // Members who look after it: [{ id, email }]
+  maintainers    Json     @default("[]")
+  // Its own locales, when they differ from the environment's: { locales, default_locale }
+  locales        Json?
+  urlPattern     String   @default("/docs/{workspace}/{version}/{path}")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  versions     DocVersion[]
+
+  @@unique([organizationId, key])
+}
+
+model DocVersion {
+  id          String           @id @default(cuid())
+  workspaceId String
+  label       String
+  status      DocVersionStatus @default(DRAFT)
+  // Exactly one per workspace: a partial unique index in the migration holds that
+  isLatest    Boolean          @default(false)
+  // Older versions are noindex unless this says otherwise
+  indexable   Boolean          @default(false)
+  publishedAt DateTime?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  workspace DocWorkspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  pages     Page[]
+
+  @@unique([workspaceId, label])
+}
+
+enum DocVersionStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
 }

@@ -105,6 +105,8 @@ describe('Form builder (database)', () => {
   });
 
   const auth = () => ({ authorization: `Bearer ${write}` });
+  /** Who the Admin UI says is acting: an email, an id and the role they hold here (spec 051). Believed unsigned outside production. */
+  const person = (email: string, role = 'EDITOR') => ({ 'x-loomwork-actor': email, 'x-loomwork-actor-id': `usr_${email.split('@')[0]}`, 'x-loomwork-actor-role': role });
   const admin = {
     get: (path: string) => request(app.server).get(`/v2/admin/forms${path}`).set(auth()),
     post: (path: string, body: object = {}) => request(app.server).post(`/v2/admin/forms${path}`).set(auth()).send(body),
@@ -584,11 +586,13 @@ describe('Form builder (database)', () => {
       expect(row.pipeline).toMatchObject({ status: 'paused', waiting: 'review', current: 'review' });
       expect(emails()[0].to).toEqual(['chef@harbor.test']);
       // The link opens the entry in the Admin UI, in this environment
-      expect(emails()[0].text).toContain(`Approve or reject it here: https://admin.harbor.test/open/env-harbor/content/forms/${form.id}/entries/${row.id}`);
+      // Spec 068: one link per outcome, each with a token that carries the intent
+      expect(emails()[0].text).toContain(`Approve: https://admin.harbor.test/open/env-harbor/content/forms/${form.id}/entries/${row.id}?decide=approve&t=v1.`);
+      expect(emails()[0].text).toContain(`Reject: https://admin.harbor.test/open/env-harbor/content/forms/${form.id}/entries/${row.id}?decide=reject&t=v1.`);
 
       const decided = await request(app.server)
         .post(`/v2/admin/forms/submissions/${row.id}/review/`)
-        .set({ ...auth(), 'x-loomwork-actor': 'chef@harbor.test' })
+        .set({ ...auth(), ...person('chef@harbor.test') })
         .send({ decision: 'approve', comment: 'Yes we can' });
       expect(decided.status).toBe(200);
       expect(decided.body.data).toMatchObject({ disposition: 'qualified', status: 'in_progress', pipeline: { status: 'done' } });
@@ -783,8 +787,10 @@ describe('Form builder (database)', () => {
       expect(queued()[0]!.payload.actor).toMatchObject({ type: 'user', id: 'kim@harbor.test' });
 
       add.mockClear();
-      await request(app.server).post(`/v2/admin/forms/submissions/${row.id}/review/`).set({ ...auth(), 'x-loomwork-actor': 'chef@harbor.test' }).send({ decision: 'reject' });
-      expect(events()).toEqual(['form.submission.rejected', 'form.submission.status_changed', 'form.submission.status_changed', 'form.submission.updated']);
+      await request(app.server).post(`/v2/admin/forms/submissions/${row.id}/review/`).set({ ...auth(), ...person('chef@harbor.test') }).send({ decision: 'reject' });
+      // Spec 068: `decided` beside `rejected`, with the outcome
+      expect(events()).toEqual(['form.submission.rejected', 'form.submission.decided', 'form.submission.status_changed', 'form.submission.status_changed', 'form.submission.updated']);
+      expect(queued()[1]!.payload.change).toEqual({ field: 'decision', from: null, to: 'reject' });
       expect(queued()[0]!.payload.actor).toMatchObject({ type: 'user', id: 'chef@harbor.test' });
       expect(queued().every((q) => q.payload.submission.answers === undefined)).toBe(true);
     });

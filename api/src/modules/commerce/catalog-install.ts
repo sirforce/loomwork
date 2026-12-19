@@ -3,6 +3,7 @@
  * `product-categories` collections, or adds the template's missing fields to existing ones.
  */
 import type { Prisma } from '@prisma/client';
+import { requestShareCards } from '../share-cards/request.js';
 import { prisma } from '../../shared/database/client.js';
 import { CATALOG_COLLECTIONS, FIELD_ALIASES, mergeTemplateSchema, type TemplateField } from './catalog-template.js';
 
@@ -18,7 +19,7 @@ export async function catalogStatus(organizationId: string): Promise<{ installed
       missing.push(t.key);
       continue;
     }
-    const fields = (((row.schema ?? {}) as { fields?: TemplateField[] }).fields ?? []) as TemplateField[];
+    const fields = (((row.schema ?? {}) as { fields?: TemplateField[] }).fields ?? []);
     for (const f of t.schema.fields) {
       if (!hasField(fields, f.key)) missing.push(`${t.key}.${f.key}`);
       else if (f.type === 'repeater') {
@@ -46,5 +47,7 @@ export async function installCatalog(organizationId: string) {
       updated.push(t.key);
     }
   }
+  // Spec 070: a collection's SEO settings decide which items get a share card
+  if (created.length || updated.length) void requestShareCards(organizationId);
   return { created, updated, ...(await catalogStatus(organizationId)) };
 }

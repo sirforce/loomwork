@@ -33,7 +33,7 @@ describe('worker registry (spec 058 §8b)', () => {
 
   it('registers the scheduling and version-cleanup workers alongside the others', () => {
     const names = workerRegistry().map((e) => e.name);
-    expect(names).toEqual(expect.arrayContaining(['content', 'search', 'media', 'webhooks', 'dead-letter', 'forms', 'audit-prune', 'retention-prune', 'backups-nightly', 'scheduling', 'version-cleanup']));
+    expect(names).toEqual(expect.arrayContaining(['content', 'search', 'media', 'webhooks', 'dead-letter', 'forms', 'audit-prune', 'retention-prune', 'backups-nightly', 'scheduling', 'version-cleanup', 'share-cards']));
   });
 
   it('starts every worker and schedules the recurring jobs', async () => {

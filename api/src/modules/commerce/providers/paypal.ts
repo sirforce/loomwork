@@ -194,7 +194,7 @@ export interface PayPalEventResult {
 export function interpretPayPalEvent(event: Record<string, unknown>): PayPalEventResult {
   const type = String(event.event_type ?? '');
   const res = (event.resource ?? {}) as Record<string, unknown>;
-  const related = ((res.supplementary_data as { related_ids?: { order_id?: string } } | undefined)?.related_ids ?? {}) as { order_id?: string };
+  const related = ((res.supplementary_data as { related_ids?: { order_id?: string } } | undefined)?.related_ids ?? {});
   const upCapture = ((res.links as Array<{ rel?: string; href?: string }> | undefined) ?? []).find((l) => l.rel === 'up')?.href;
   const base: PayPalEventResult = {
     eventId: String(event.id ?? ''),

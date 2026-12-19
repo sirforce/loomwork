@@ -22,6 +22,46 @@ export function actorHeaders(
   return { 'X-Loomwork-Actor': actor, 'X-Loomwork-Actor-Signature': `t=${t},v1=${mac}` };
 }
 
+export interface ActingPerson {
+  email: string | null | undefined;
+  /** Admin UI user id */
+  id: string;
+  /** The role they hold in the environment the request is for (per-environment override applied) */
+  role: 'OWNER' | 'ADMIN' | 'EDITOR' | 'VIEWER';
+  superAdmin?: boolean;
+  /** The environment the request is for: a signature made for one says nothing in another */
+  environmentId: string;
+}
+
+/**
+ * As `actorHeaders`, and also who the person is and what they may do here (spec 051): `X-Loomwork-Actor-Id`,
+ * `X-Loomwork-Actor-Role` and, for super admins, `X-Loomwork-Actor-Super`. The signature gains
+ * `v2=<hex HMAC-SHA256 of "actor2:<t>:<email>:<id>:<role>:<0|1>:<environment id>">`; `v1` stays for readers that
+ * only know the email. The API's workflow, bulk and preview-link routes decide by this role, and refuse a person
+ * whose `v2` does not verify. Sent on every proxied request, so the role is always the one checked for it.
+ */
+export function identityHeaders(
+  person: ActingPerson,
+  env: Record<string, string | undefined> = process.env,
+  now: number = Date.now()
+): Record<string, string> {
+  const email = person.email?.trim();
+  if (!email || !person.id || !person.environmentId) return actorHeaders(email, env, now);
+  const superAdmin = person.superAdmin === true;
+  const named = {
+    'X-Loomwork-Actor': email,
+    'X-Loomwork-Actor-Id': person.id,
+    'X-Loomwork-Actor-Role': person.role,
+    ...(superAdmin && { 'X-Loomwork-Actor-Super': '1' }),
+  };
+  const secret = env.PROVISIONING_SECRET;
+  if (!secret) return named;
+  const t = Math.floor(now / 1000);
+  const v1 = createHmac('sha256', secret).update(`actor:${t}:${email}`).digest('hex');
+  const v2 = createHmac('sha256', secret).update(`actor2:${t}:${email}:${person.id}:${person.role}:${superAdmin ? 1 : 0}:${person.environmentId}`).digest('hex');
+  return { ...named, 'X-Loomwork-Actor-Signature': `t=${t},v1=${v1},v2=${v2}` };
+}
+
 /**
  * Headers that tell the CMS API which tenant an environment belongs to (spec 064 §7.3): `X-Loomwork-Tenant` and
  * its signature, an HMAC over the tenant and the environment with `PROVISIONING_SECRET`. The API remembers it,

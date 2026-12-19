@@ -3,6 +3,7 @@ export interface BulkOperationJobData {
 }
 
 export interface BulkOperationJobResult {
+  status: string;
   processedItems: number;
   successCount: number;
   failureCount: number;

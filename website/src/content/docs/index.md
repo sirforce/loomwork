@@ -42,7 +42,7 @@ Loomwork 1.0 ships the content APIs, environments and keys, media storage, webho
 Still planned (API exists or is reserved; Admin UI screens are not ready yet):
 
 - schema modelling UI for page types and collection schemas;
-- workflow, scheduling, version history and preview-link management in the Admin UI (API routes for those stay unregistered until that work lands).
+- Admin UI screens for approval workflows, bulk operations, scheduling, version history and preview links. Their APIs work today: see [Workflow and scheduling](/docs/workflow-scheduling/) and [Preview mode](/docs/preview/).
 
 ## Get help
 

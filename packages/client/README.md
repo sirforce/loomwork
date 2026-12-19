@@ -49,4 +49,25 @@ request, e.g. Next.js caching options).
 
 Errors are thrown as `LoomworkError` with `status`, `code` and the API `message`; `getOrNull` returns `null` for 404s.
 
+## Hooks
+
+Types and a verifier for [hooks](https://loomwork.link/docs/hooks/): code that runs before content is written, a
+form response is stored or a review is decided, and can change or refuse it.
+
+```ts
+import { verifyHookSignature, type HookRequestBody, type HookDefinition } from '@loomwork-cms/client';
+
+// In an HTTP gate: check the request really came from Loomwork (also works for webhook deliveries)
+const raw = await request.text();
+if (!(await verifyHookSignature(raw, request.headers, process.env.LOOMWORK_GATE_SECRET!))) {
+  return new Response('Bad signature', { status: 401 });
+}
+const { event, payload } = JSON.parse(raw) as HookRequestBody;
+return Response.json({ allow: true });
+```
+
+`verifyHookSignature(rawBody, headers, secret, { toleranceSeconds })` refuses a wrong signature and a timestamp
+more than five minutes from now. `HOOK_EVENTS` lists every event; `HookDefinition`, `HookPayload`, `HookContext`
+and `GateResult` type a code hook.
+
 MIT licensed.

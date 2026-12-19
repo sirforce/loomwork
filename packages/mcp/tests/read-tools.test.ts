@@ -3,6 +3,8 @@ import { API, MODEL, READ, WRITE, connect, json, meta, type Recorded } from './h
 
 const READ_TOOLS = ['describe_content_model', 'get_content', 'get_form', 'get_seo', 'list_content', 'list_forms', 'search_content'];
 const WRITE_TOOLS = [
+  'add_content_note',
+  'content_notes',
   'create_collection',
   'create_draft',
   'create_page_type',
@@ -11,6 +13,9 @@ const WRITE_TOOLS = [
   'form_submissions',
   'publish',
   'seo_audit',
+  'set_visitor_access',
+  'share_cards_list',
+  'share_cards_redraw',
   'update_draft',
   'update_page_type',
   'upload_media',

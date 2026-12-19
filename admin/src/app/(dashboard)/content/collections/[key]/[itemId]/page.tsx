@@ -1,6 +1,8 @@
 'use client';
 
 import { ExportItemButton } from '@/components/transfer/export-item-button';
+import { ReviewPanel } from '@/components/content/review-panel';
+import { noteFields } from '@/lib/content-notes';
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { ArrowLeft, Save, Trash2, Loader2 } from 'lucide-react';
@@ -10,9 +12,14 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cmsApi, type Collection, type CollectionItem } from '@/lib/cms-api';
 import { renderField } from '@/components/content/fields';
 import { useAutoSave } from '@/hooks/use-auto-save';
+import { EditorGuards } from '@/components/content/editor-guards';
+import { ReadOnly } from '@/components/content/read-only';
+import { useEditorGuard } from '@/hooks/use-editor-guard';
+import { staleFrom } from '@/lib/stale-draft';
 import { DeleteConfirmDialog } from '@/components/shared/delete-confirm-dialog';
 import { EditorTabs } from '@/components/seo/editor-tabs';
 import { SeoPanel } from '@/components/seo/seo-panel';
+import { AccessCard } from '@/components/content/access-card';
 import { cleanSeo, type SeoFields } from '@/lib/seo';
 
 export default function CollectionItemEditorPage() {
@@ -25,12 +32,28 @@ export default function CollectionItemEditorPage() {
   const [item, setItem] = useState<CollectionItem | null>(null);
   const [fields, setFields] = useState<Record<string, unknown>>({});
   const [seo, setSeo] = useState<SeoFields>({});
+  // As read: only what changed since is sent (see cleanSeo)
+  const [loadedSeo, setLoadedSeo] = useState<SeoFields>({});
   const [status, setStatus] = useState<'draft' | 'published'>('published');
   const [hasUnpublishedChanges, setHasUnpublishedChanges] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
+
+  // Spec 076: the version each save started from, the refusal of a stale one, and who else is here
+  const guard = useEditorGuard({
+    item: loading ? null : { type: 'collection_item', collection: collectionKey, item: Number(itemId) },
+    what: 'item',
+    labels: () => (collection?.fields ?? []).map((f) => ({ key: f.key, label: f.name ?? f.key })),
+    mine: () => fields,
+    theirs: async () => {
+      const { meta: _meta, ...theirs } = await cmsApi.getCollectionItem(collectionKey, itemId);
+      return theirs;
+    },
+    saveMine: () => handleSave({ fields, seo }),
+    reload: fetchItem,
+  });
 
   useEffect(() => {
     fetchCollection();
@@ -56,8 +79,10 @@ export default function CollectionItemEditorPage() {
       const { meta, ...itemFields } = data;
       setFields(itemFields);
       setSeo(meta.seo_fields ?? {});
+      setLoadedSeo(meta.seo_fields ?? {});
       setStatus(meta.status ?? 'published');
       setHasUnpublishedChanges(meta.has_unpublished_changes === true);
+      guard.loaded(meta.version);
     } catch (err) {
       console.error('Failed to fetch item:', err);
       setError('Failed to load item.');
@@ -69,11 +94,14 @@ export default function CollectionItemEditorPage() {
   async function handleSave(dataToSave: { fields: Record<string, unknown>; seo: SeoFields }) {
     try {
       // Always a draft version: Publish is the only action that changes what is live
-      await cmsApi.updateCollectionItem(collectionKey, itemId, {
-        status: 'draft',
-        fields: dataToSave.fields,
-        seo: cleanSeo(dataToSave.seo),
-      });
+      await guard.save((base_version) =>
+        cmsApi.updateCollectionItem(collectionKey, itemId, {
+          status: 'draft',
+          fields: dataToSave.fields,
+          seo: cleanSeo(dataToSave.seo, loadedSeo),
+          base_version,
+        })
+      );
       if (status === 'published') setHasUnpublishedChanges(true);
     } catch (err) {
       console.error('Failed to save:', err);
@@ -83,21 +111,26 @@ export default function CollectionItemEditorPage() {
 
   const autoSave = useAutoSave({ fields, seo }, handleSave, {
     debounceMs: 3000,
-    enabled: !loading,
+    enabled: !loading && !guard.blocked,
   });
 
   async function handlePublish() {
     setSaving(true);
     try {
-      await cmsApi.updateCollectionItem(collectionKey, itemId, {
-        status: 'published',
-        fields,
-        seo: cleanSeo(seo),
-      });
+      await guard.save((base_version) =>
+        cmsApi.updateCollectionItem(collectionKey, itemId, {
+          status: 'published',
+          fields,
+          seo: cleanSeo(seo, loadedSeo),
+          base_version,
+        })
+      );
       setStatus('published');
       setHasUnpublishedChanges(false);
       await fetchItem();
     } catch (err) {
+      // A newer version was saved meanwhile: the dialog is open, and nothing was published
+      if (staleFrom(err)) return;
       console.error('Failed to publish:', err);
       setError('Failed to publish item.');
     } finally {
@@ -108,11 +141,12 @@ export default function CollectionItemEditorPage() {
   async function handleUnpublish() {
     setSaving(true);
     try {
-      await cmsApi.updateCollectionItem(collectionKey, itemId, { status: 'draft' });
+      await guard.save((base_version) => cmsApi.updateCollectionItem(collectionKey, itemId, { status: 'draft', base_version }));
       setStatus('draft');
       setHasUnpublishedChanges(false);
       await fetchItem();
     } catch (err) {
+      if (staleFrom(err)) return;
       console.error('Failed to unpublish:', err);
       setError('Failed to unpublish item.');
     } finally {
@@ -216,11 +250,14 @@ export default function CollectionItemEditorPage() {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            {Number.isInteger(Number(itemId)) && (
+              <ReviewPanel item={{ type: 'collection_item', collection: collectionKey, item: Number(itemId) }} fields={noteFields(collection?.fields)} />
+            )}
             <ExportItemButton selector={`collection_item:${collectionKey}/${itemId}`} />
             <Button
               variant="outline"
               onClick={() => autoSave.saveNow()}
-              disabled={saving || autoSave.status === 'saving'}
+              disabled={saving || autoSave.status === 'saving' || guard.blocked}
             >
               <Save className="h-4 w-4 mr-2" />
               Save
@@ -234,19 +271,19 @@ export default function CollectionItemEditorPage() {
               </span>
             )}
             {(status === 'draft' || hasUnpublishedChanges) && (
-              <Button onClick={handlePublish} disabled={saving || autoSave.status === 'saving'}>
+              <Button onClick={handlePublish} disabled={saving || autoSave.status === 'saving' || guard.blocked}>
                 {status === 'draft' ? 'Publish' : 'Publish changes'}
               </Button>
             )}
             {status === 'published' && (
-              <Button variant="outline" onClick={handleUnpublish} disabled={saving}>
+              <Button variant="outline" onClick={handleUnpublish} disabled={saving || guard.blocked}>
                 Unpublish
               </Button>
             )}
             <Button
               variant="destructive"
               onClick={() => setDeleteOpen(true)}
-              disabled={saving}
+              disabled={saving || guard.readOnly}
             >
               <Trash2 className="h-4 w-4 mr-2" />
               Delete
@@ -255,8 +292,11 @@ export default function CollectionItemEditorPage() {
         </div>
       </div>
 
+      <EditorGuards guard={guard} />
+      {/* Someone else is editing: the fields of both tabs can be read and not changed (the tabs themselves still open) */}
       <EditorTabs
         seo={
+          <ReadOnly when={guard.readOnly}>
           <SeoPanel
             value={seo}
             onChange={setSeo}
@@ -268,10 +308,16 @@ export default function CollectionItemEditorPage() {
               image: null,
               imageAlt: null,
               resolved: item.meta.seo,
+              shareCard: Number.isInteger(Number(itemId)) ? { type: 'collection_item', collection: collectionKey, item: Number(itemId) } : undefined,
+              saved: loadedSeo,
+              // The title as the API picks it for a collection item
+              variables: { item: { title: String(fields.title || fields.name || fields.question || fields.heading || `${collectionKey} #${itemId}`), slug: typeof fields.slug === 'string' ? fields.slug : null, fields }, site: { name: item.meta.seo?.open_graph.site_name ?? null }, type: { name: collection?.name ?? null } },
             }}
           />
+          </ReadOnly>
         }
       >
+        <ReadOnly when={guard.readOnly} testId="editor-fields">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Main Content */}
           <div className="lg:col-span-2">
@@ -300,6 +346,15 @@ export default function CollectionItemEditorPage() {
 
           {/* Sidebar */}
           <div className="space-y-6">
+            {item && (
+              <AccessCard
+                value={item.meta.access}
+                onSave={async (access) => {
+                  await cmsApi.updateCollectionItem(collectionKey, Number(itemId), { access });
+                  setItem({ ...item, meta: { ...item.meta, access } });
+                }}
+              />
+            )}
             <Card>
               <CardHeader>
                 <CardTitle>Item Info</CardTitle>
@@ -317,6 +372,7 @@ export default function CollectionItemEditorPage() {
             </Card>
           </div>
         </div>
+        </ReadOnly>
       </EditorTabs>
 
       <DeleteConfirmDialog

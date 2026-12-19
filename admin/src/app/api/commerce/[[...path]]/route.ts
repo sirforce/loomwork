@@ -20,6 +20,7 @@ import { isDemoVisitor, maskHeaders, visitorBlockReason } from '@/lib/demo-visit
 import { isSafeProxyPath, proxyResponseHeaders, upstreamUrl } from '@/lib/proxy-path';
 import { requiredCommerceRole } from '@/lib/commerce/proxy-rules';
 import { actorHeaders } from '@/lib/actor-headers';
+import { sessionToken, tenantEntryResponse } from '@/lib/two-factor/gate';
 
 const CMS_API_URL = process.env.CMS_API_URL || 'http://localhost:3800';
 
@@ -51,6 +52,9 @@ async function proxy(request: NextRequest, ctx: Params, method: string) {
     // The page names the environment it shows; another tab may have switched the session since (409, recorded)
     const refused = await checkProxyEnvironment(request, method, 'commerce', path, env);
     if (refused) return refused;
+    // Spec 069: a tenant that requires two-factor sign-in is not entered without it, through a proxy either
+    const twoFactor = await tenantEntryResponse(sessionToken(session), env.tenantId);
+    if (twoFactor) return twoFactor;
 
     const role = requiredCommerceRole(method, path);
     const permission = await checkPermission(session.user.id, env.tenantId, env.environmentId, role);

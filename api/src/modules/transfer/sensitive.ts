@@ -13,6 +13,7 @@
  */
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../../shared/database/client.js';
+import { cleanStoredActor } from '../../shared/actor/index.js';
 import { open } from '../commerce/secret-box.js';
 
 type Tx = Prisma.TransactionClient;
@@ -28,17 +29,21 @@ export interface PersonalSection {
   orders: Row[];
   form_submissions: Row[];
   form_stats: Row[];
+  /** Spec 071: who wrote, resolved and was mentioned in review notes, by the note's and reply's `ref` */
+  note_people?: Row[];
 }
 
 export interface SecretsSection {
   webhooks: Array<{ name: string; url: string; secret: string }>;
   payment_providers: Array<{ provider: string; mode: string; enabled: boolean; sealed: string; hints: unknown }>;
+  /** Spec 067: HTTP gates' signing secrets, by gate name */
+  hook_gates?: Array<{ name: string; secret: string }>;
 }
 
 // ---------------------------------------------------------------- export
 
 export async function exportPersonal(organizationId: string): Promise<PersonalSection> {
-  const [orders, submissions, stats] = await Promise.all([
+  const [orders, submissions, stats, notes] = await Promise.all([
     prisma.order.findMany({ where: { organizationId }, include: { events: { orderBy: { createdAt: 'asc' } } }, orderBy: { createdAt: 'asc' } }),
     prisma.formSubmission.findMany({
       where: { organizationId },
@@ -46,25 +51,30 @@ export async function exportPersonal(organizationId: string): Promise<PersonalSe
       orderBy: { createdAt: 'asc' },
     }),
     prisma.formStat.findMany({ where: { form: { organizationId } }, include: { form: { select: { key: true } } }, orderBy: [{ formId: 'asc' }, { day: 'asc' }] }),
+    prisma.contentNote.findMany({ where: { organizationId }, select: { id: true, author: true, resolvedBy: true, mentions: true, replies: { select: { id: true, author: true, mentions: true } } }, orderBy: { createdAt: 'asc' } }),
   ]);
   // Through JSON, so dates are text, as they will be when the package is read back
   return JSON.parse(JSON.stringify({
     orders: orders.map(({ organizationId: _o, events, ...o }) => ({ ...o, events: events.map(({ orderId: _id, ...e }) => e) })),
-    form_submissions: submissions.map(({ organizationId: _o, formId: _f, formRef, events, ...s }) => ({
+    // The lease on a response's pipeline (forms/lock.ts) is the running server's business, not part of the data
+    form_submissions: submissions.map(({ organizationId: _o, formId: _f, pipelineLock: _l, pipelineLockUntil: _u, formRef, events, ...s }) => ({
       ...s, form_key: formRef?.key ?? null, events: events.map(({ submissionId: _id, ...e }) => e),
     })),
     form_stats: stats.map((s) => ({ form_key: s.form.key, day: s.day, views: s.views, starts: s.starts, submissions: s.submissions })),
+    note_people: notes.map((n) => ({ ref: n.id, author: n.author, resolved_by: n.resolvedBy, mentions: n.mentions, replies: n.replies.map((r) => ({ ref: r.id, author: r.author, mentions: r.mentions })) })),
   })) as PersonalSection;
 }
 
 export async function exportSecrets(organizationId: string): Promise<SecretsSection> {
-  const [webhooks, providers] = await Promise.all([
+  const [webhooks, providers, gates] = await Promise.all([
     prisma.webhook.findMany({ where: { organizationId, secret: { not: null } }, orderBy: [{ name: 'asc' }, { url: 'asc' }] }),
     prisma.commerceCredential.findMany({ where: { organizationId, sealed: { not: null } }, orderBy: { provider: 'asc' } }),
+    prisma.hookGate.findMany({ where: { organizationId }, orderBy: { name: 'asc' }, select: { name: true, secret: true } }),
   ]);
   return {
     webhooks: webhooks.filter((w) => w.secret).map((w) => ({ name: w.name, url: w.url, secret: w.secret! })),
     payment_providers: providers.map((p) => ({ provider: p.provider, mode: p.mode, enabled: p.enabled, sealed: p.sealed!, hints: p.hints ?? {} })),
+    ...(gates.length && { hook_gates: gates }),
   };
 }
 
@@ -129,7 +139,24 @@ export async function restorePersonal(tx: Tx, organizationId: string, section: P
   if (stats.length) await tx.formStat.createMany({ data: stats, skipDuplicates: true });
 
   const n = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
-  return `${n(orders.length, 'order')} (${n(orderEvents, 'timeline entry', 'timeline entries')}), ${n(submissions.length, 'form submission')}, form statistics. No email was sent and nothing was charged.`;
+  // Spec 071: the people of the review notes the notes section just restored (matched by the ids it kept)
+  const emails = (v: unknown): string[] => (Array.isArray(v) ? v.filter((e): e is string => typeof e === 'string' && e.length <= 320 && /^[^\s@]+@[^\s@]+$/.test(e)).map((e) => e.toLowerCase()).slice(0, 20) : []);
+  const actor = (v: unknown) => cleanStoredActor(v) as unknown as Prisma.InputJsonValue;
+  let notePeople = 0;
+  for (const p of rows(section?.note_people).slice(0, 100_000)) {
+    const ref = str(p.ref);
+    if (!ref) continue;
+    const { count } = await tx.contentNote.updateMany({ where: { id: ref, organizationId }, data: { author: actor(p.author), mentions: emails(p.mentions) } });
+    if (!count) continue;
+    notePeople++;
+    // Only where the note is resolved: an open note has nobody who resolved it
+    if (p.resolved_by) await tx.contentNote.updateMany({ where: { id: ref, organizationId, status: 'resolved' }, data: { resolvedBy: actor(p.resolved_by) } });
+    for (const r of rows(p.replies).slice(0, 200)) {
+      const replyRef = str(r.ref);
+      if (replyRef) await tx.contentNoteReply.updateMany({ where: { id: replyRef, noteId: ref }, data: { author: actor(r.author), mentions: emails(r.mentions) } });
+    }
+  }
+  return `${n(orders.length, 'order')} (${n(orderEvents, 'timeline entry', 'timeline entries')}), ${n(submissions.length, 'form submission')}, form statistics${notePeople ? `, the people of ${n(notePeople, 'review note')}` : ''}. No email was sent and nothing was charged.`;
 }
 
 /** Whether this installation can open keys it finds in a package. */

@@ -46,7 +46,7 @@ export function stampBanners(incoming: SiteBanner[], stored: SiteBanner[] | null
     if (b.ends_at) b.ends_at = toUtc(b.ends_at)!;
     const old = previous.get(b.id);
     const same = old?.updated_at && fingerprint(old) === fingerprint(b);
-    return { ...b, updated_at: same ? old!.updated_at! : now.toISOString() };
+    return { ...b, updated_at: same ? old.updated_at! : now.toISOString() };
   });
 }
 

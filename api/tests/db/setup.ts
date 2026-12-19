@@ -5,6 +5,7 @@
  * Static `import` statements are hoisted above any code in this file, so the
  * client is loaded with a dynamic import after the environment is set.
  */
+import '../loopback-listen.js';
 import { beforeEach, afterAll } from 'vitest';
 import { TEST_DATABASE_URL } from './url.js';
 

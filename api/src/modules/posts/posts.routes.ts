@@ -1,5 +1,7 @@
+import { savedVersion } from '../versions/stale.js';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
+import { createPostSchema, updatePostSchema } from './posts.schemas.js';
 import { apiAuth } from '../../shared/middleware/api-auth.js';
 import { ApiError } from '../../shared/errors/api-error.js';
 import { PostsService } from './posts.service.js';
@@ -15,6 +17,8 @@ const getQuerySchema = z.object({
   seo: seoFlag,
   format: z.enum(['json', 'md']).default('json'),
   preview: z.coerce.number().optional().transform((val) => val === 1),
+  /** Spec 072: the page of a paged view the site is showing, for `{page_number}` in SEO text */
+  page_number: z.coerce.number().int().min(1).max(100_000).optional(),
 });
 const authorsService = new AuthorsService();
 const categoriesService = new CategoriesService();
@@ -45,39 +49,7 @@ const metadataQuerySchema = z.object({
 });
 
 // Body schemas
-const createPostSchema = z.object({
-  title: z.string().min(1).max(255),
-  slug: z.string().min(1).max(255),
-  body: z.string().max(100_000).optional(),
-  status: z.enum(['draft', 'published']).default('draft'),
-  summary: z.string().optional(),
-  featured_image: z.string().url().optional(),
-  featured_image_alt: z.string().optional(),
-  seo_title: z.string().optional(),
-  meta_description: z.string().optional(),
-  author: z.string().min(1),
-  categories: z.array(z.string()).optional(),
-  tags: z.array(z.string()).optional(),
-  locale: z.string().default('en'),
-  seo: z.record(z.string(), z.unknown()).optional(), // validated in the service (spec 039)
-});
 
-const updatePostSchema = z.object({
-  title: z.string().min(1).max(255).optional(),
-  body: z.string().max(100_000).optional(),
-  status: z.enum(['draft', 'published']).optional(),
-  summary: z.string().optional(),
-  featured_image: z.string().url().optional().nullable(),
-  featured_image_alt: z.string().optional().nullable(),
-  seo_title: z.string().optional().nullable(),
-  meta_description: z.string().optional().nullable(),
-  author: z.string().min(1).optional(),
-  categories: z.array(z.string()).optional(),
-  tags: z.array(z.string()).optional(),
-  locale: z.string().default('en'),
-  seo: z.record(z.string(), z.unknown()).optional(), // validated in the service (spec 039)
-  slug: z.string().min(1).max(255).optional(),
-});
 
 export async function postsRoutes(fastify: FastifyInstance): Promise<void> {
   // ========================================
@@ -195,6 +167,7 @@ export async function postsRoutes(fastify: FastifyInstance): Promise<void> {
         properties: {
           locale: { type: 'string', default: 'en' },
           seo: { type: 'string', enum: ['0', '1', 'true', 'false'], description: 'seo=0 omits seo and seo_fields' },
+          page_number: { type: 'integer', minimum: 1, description: 'The page of a paged view the site is showing: fills {page_number} in SEO text (empty for page 1)' },
           format: { type: 'string', enum: ['json', 'md'], description: 'md returns the post as Markdown' },
           preview: { type: 'integer', enum: [0, 1], description: 'preview=1 returns drafts and unpublished edits (write key)' },
         },
@@ -208,10 +181,10 @@ export async function postsRoutes(fastify: FastifyInstance): Promise<void> {
         errors: validation.error.flatten().fieldErrors,
       });
     }
-    const { locale, seo, format, preview } = validation.data;
+    const { locale, seo, format, preview, page_number: pageNumber } = validation.data;
     const organizationId = request.organization!.id;
 
-    const result = await postsService.get(organizationId, slug, locale, { seo: seo || format === 'md', preview });
+    const result = await postsService.get(organizationId, slug, locale, { seo: seo || format === 'md', preview, pageNumber });
     if (format === 'md') {
       return reply.type('text/markdown; charset=utf-8').send(postsService.markdown(result.data));
     }
@@ -247,6 +220,7 @@ export async function postsRoutes(fastify: FastifyInstance): Promise<void> {
           tags: { type: 'array', items: { type: 'string' } },
           locale: { type: 'string', default: 'en' },
           seo: { type: 'object', description: 'SEO values (spec 039)' },
+          access: { type: 'object', description: 'Who among the site\'s visitors may read it (spec 073). In force as soon as it is saved, for every locale. Left out: unchanged (public on create)', properties: { mode: { type: 'string', enum: ['public', 'restricted'] }, tags: { type: 'array', items: { type: 'string' }, maxItems: 20, description: 'A visitor needs any one. Lower-case letters, digits, - and _' } }, required: ['mode'] },
         },
       },
       response: {
@@ -255,6 +229,7 @@ export async function postsRoutes(fastify: FastifyInstance): Promise<void> {
           properties: {
             status: { type: 'string' },
             message: { type: 'string' },
+            version: { type: 'integer', description: 'After an update: the newest version of the locale written. Send it as `base_version` with the next save (spec 076).' },
           },
         },
       },
@@ -315,6 +290,7 @@ export async function postsRoutes(fastify: FastifyInstance): Promise<void> {
           tags: { type: 'array', items: { type: 'string' } },
           locale: { type: 'string', default: 'en' },
           seo: { type: 'object', description: 'SEO values (spec 039)' },
+          access: { type: 'object', description: 'Who among the site\'s visitors may read it (spec 073). In force as soon as it is saved, for every locale. Left out: unchanged (public on create)', properties: { mode: { type: 'string', enum: ['public', 'restricted'] }, tags: { type: 'array', items: { type: 'string' }, maxItems: 20, description: 'A visitor needs any one. Lower-case letters, digits, - and _' } }, required: ['mode'] },
         },
       },
       response: {
@@ -323,6 +299,7 @@ export async function postsRoutes(fastify: FastifyInstance): Promise<void> {
           properties: {
             status: { type: 'string' },
             message: { type: 'string' },
+            version: { type: 'integer', description: 'After an update: the newest version of the locale written. Send it as `base_version` with the next save (spec 076).' },
           },
         },
       },
@@ -347,6 +324,7 @@ export async function postsRoutes(fastify: FastifyInstance): Promise<void> {
 
     reply.status(202);
     return {
+      ...(await savedVersion(organizationId, 'post', { slug: (validation.data as { slug?: string }).slug ?? slug }, validation.data.locale)),
       status: 'accepted',
       message: 'Post updated; the change is applied before this response returns',
     };

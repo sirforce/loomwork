@@ -30,8 +30,23 @@ export interface PackageAuthor {
 }
 export interface PackageTerm { slug: string; name: string }
 
+/** Spec 075: a documentation workspace and its versions. Maintainers are people, and stay behind. */
+export interface PackageDocWorkspace {
+  key: string;
+  name: string;
+  url_pattern: string;
+  locales: { locales: string[]; default_locale: string } | null;
+  versions: Array<{ label: string; status: 'draft' | 'published' | 'archived'; is_latest: boolean; indexable: boolean }>;
+}
+
 export interface PackagePage {
   slug: string;
+  /** Spec 075: a doc page's place: its workspace, version, name there, parent (by name) and order */
+  doc?: { workspace: string; version: string; slug: string; parent: string | null; order: number };
+  /** Spec 074: where it came from in an import, so that importing that site again still updates it */
+  import_ref?: string | null;
+  /** Spec 073: who among a site's visitors may read it. Left out by packages made before it: an import then leaves an existing item's access as it is, and a new item is public. */
+  access?: { mode: 'public' | 'restricted'; tags: string[] };
   page_type: string | null;
   status: Status;
   published_at: string | null;
@@ -40,6 +55,10 @@ export interface PackagePage {
 
 export interface PackagePost {
   slug: string;
+  /** Spec 074: where it came from in an import */
+  import_ref?: string | null;
+  /** Spec 073: who among a site's visitors may read it. Left out by packages made before it: an import then leaves an existing item's access as it is, and a new item is public. */
+  access?: { mode: 'public' | 'restricted'; tags: string[] };
   status: Status;
   published_at: string | null;
   author: string;
@@ -61,6 +80,8 @@ export interface PackagePost {
 
 export interface PackageCollectionItem {
   collection: string;
+  /** Spec 073: who among a site's visitors may read it. Left out by packages made before it: an import then leaves an existing item's access as it is, and a new item is public. */
+  access?: { mode: 'public' | 'restricted'; tags: string[] };
   ref: number;
   status: Status;
   published_at: string | null;
@@ -149,12 +170,16 @@ export interface LoomworkPackage {
   media: PackageMedia[];
   /** Spec 039: redirects (added in a backward-compatible way; older packages have none) */
   redirects: PackageRedirect[];
+  /** Spec 075: documentation workspaces (older packages have none) */
+  docs?: PackageDocWorkspace[];
   /** Spec 053: forms (added in a backward-compatible way; older packages have none) */
   forms: PackageForm[];
   /** Spec 039: site SEO settings, full exports only; merged on import, never replacing the target's base_url */
   site?: SiteSettings;
   /** Spec 064, complete packages (backups) only: every version of every item, not just the latest */
   history?: PackageHistory;
+  /** Review notes on content (spec 071); complete packages only */
+  notes?: PackageNote[];
   /** Spec 064, complete packages only: content schedules */
   schedules?: PackageSchedule[];
   /** Spec 064, complete packages only: the environment's settings, without `site` (which has its own section) */
@@ -171,7 +196,7 @@ export const ENCRYPTED_SECTIONS = ['personal', 'secrets'] as const;
 export type BackupLevel = 'content' | 'personal' | 'everything';
 
 /** Sections only a complete package (a backup) has. Each has its own checksum in the manifest. */
-export const EXTRA_SECTIONS = ['history', 'schedules', 'settings', 'integrations'] as const;
+export const EXTRA_SECTIONS = ['history', 'schedules', 'notes', 'settings', 'integrations'] as const;
 export type ExtraSection = (typeof EXTRA_SECTIONS)[number];
 
 export interface PackageHistoryVersion {
@@ -202,6 +227,31 @@ export interface PackageHistory {
   collection_items: Array<{ collection: string; ref: number; versions: PackageHistoryVersion[] }>;
 }
 
+/**
+ * Spec 071: a review note, named by its item's natural key (ids change on a Replace restore). **No people**: who
+ * wrote it, who resolved it and who was mentioned are personal data, and travel in the encrypted `personal`
+ * section (`note_people`), matched by `ref`.
+ */
+export interface PackageNote {
+  /** The note's own id: kept on restore, and what `note_people` refers to */
+  ref: string;
+  content_type: 'page' | 'post' | 'collection_item';
+  page_type?: string | null;
+  slug?: string;
+  collection?: string;
+  ref_item?: number;
+  type: string;
+  body: string;
+  status: string;
+  locale: string | null;
+  version: number | null;
+  anchor: { field: string; block?: string } | null;
+  resolved_at: string | null;
+  edited_at: string | null;
+  created_at: string;
+  replies: Array<{ ref: string; body: string; edited_at: string | null; created_at: string }>;
+}
+
 export interface PackageSchedule {
   content_type: 'page' | 'post' | 'collection_item';
   /** Natural key of the content: page_type + slug, slug, or collection + ref */
@@ -226,6 +276,21 @@ export interface PackageSettings {
   /** Organization settings (locales, default locale, form and retention settings), without `site` */
   organization: Record<string, unknown>;
   audit_retention: string;
+  /**
+   * Review workflows (spec 051): the definitions only. Items in review, their history, bulk operations and preview
+   * links are work in flight, and are not in any package.
+   */
+  workflows?: PackageWorkflow[];
+}
+
+export interface PackageWorkflow {
+  name: string;
+  description: string | null;
+  content_types: string[];
+  is_default: boolean;
+  is_active: boolean;
+  /** Stages as stored; `specificAssignees` are Admin UI user ids, which mean something only on this installation */
+  stages: unknown[];
 }
 
 export interface PackageIntegrations {
@@ -233,6 +298,8 @@ export interface PackageIntegrations {
   webhooks: Array<{ name: string; url: string; events: string[]; is_active: boolean; include_answers: boolean; /** Whether it had a signing secret; never the secret */ has_secret: boolean }>;
   /** Never keys, and no hints of them */
   payment_providers: Array<{ provider: string; enabled: boolean; mode: string }>;
+  /** Spec 067: HTTP gates. Never the signing secret. `id` lets a restore into the same environment keep the id that form pipelines' hook steps name. */
+  hook_gates?: Array<{ id: string; name: string; events: string[]; url: string; timeout_ms: number; fail_mode: string; priority: number; include_answers: boolean; is_active: boolean }>;
 }
 
 /** Where a package comes from, seen from the environment it is restored into (spec 064 §7.2 to 7.4). */

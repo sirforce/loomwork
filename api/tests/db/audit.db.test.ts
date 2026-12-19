@@ -45,6 +45,17 @@ describe('API audit store (database)', () => {
     read = await token(orgId, 'READ');
   });
 
+  it('names the action the same with or without the trailing slash on a create (the documented form has one)', async () => {
+    await createPageType(orgId, 'landing');
+    for (const [url, slug] of [['/v2/pages/', 'with-slash'], ['/v2/pages', 'without']] as const) {
+      const res = await request(app.server).post(url).set('Authorization', `Bearer ${write}`).send({ page_type: 'landing', slug, fields: { headline: 'Hi' } });
+      expect(res.status).toBe(202);
+    }
+    await getAuditWriter().flush();
+    const rows = await prisma.auditEvent.findMany({ where: { organizationId: orgId }, orderBy: { timestamp: 'asc' } });
+    expect(rows.map((r) => r.action)).toEqual(['content.page.created', 'content.page.created']);
+  });
+
   it('records a page update made through the Admin proxy, naming the person and never the content', async () => {
     await createPageType(orgId, 'landing');
     const created = await request(app.server)

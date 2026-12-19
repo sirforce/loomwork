@@ -1,883 +1,364 @@
+/**
+ * Bulk operations (spec 017; rebuilt on spec 051).
+ *
+ * - Who started an operation is a stored actor. Only that person, or an Admin, can cancel it.
+ * - Every item is found inside the organization and changed through the same services as the single-item routes
+ *   (content-by-id), so a bulk publish makes versions and fires webhooks like any other publish.
+ * - Running is idempotent: an item's result is saved as soon as it is done, and a job that is retried after a
+ *   crash carries on with the items still pending. Cancelling stops before the next item.
+ */
+import { gateContentChange } from '../content/hooks.js';
+import { runWithHookActor } from '../../shared/hooks/context.js';
+import { Prisma } from '@prisma/client';
+import type { BulkOperation, BulkOperationType, ContentType } from '@prisma/client';
 import { prisma } from '../../shared/database/client.js';
 import { ApiError } from '../../shared/errors/index.js';
-import { Prisma } from '@prisma/client';
-import type { ContentType, BulkOperationType, BulkOperationStatus } from '@prisma/client';
-import type {
-  CreateBulkOperationInput,
-  BulkOperationResponse,
-  BulkResultItem,
-  ListBulkOperationsOptions,
-  CancelBulkOperationResponse,
+import { actorHasRole, actorView, readStoredActor, sameActor, storedActor, type Actor } from '../../shared/actor/index.js';
+import { announcePostChange, checkPostFields, contentTypeName, copyLocaleById, deleteById, duplicateById, hardDeleteById, publishById, requireContent, selectorOf, unpublishById, updateFieldsById } from '../content/by-id.js';
+import { exportPackage } from '../transfer/export.service.js';
+import { workflowService } from '../workflow/workflow.service.js';
+import { recordAuditEvent } from '../../shared/audit/writer.js';
+import {
+  ADMIN_OPERATIONS,
+  BULK_OPERATION_LIMITS,
+  BULK_OPERATIONS,
+  POST_ONLY,
+  type BulkOperationName,
+  type BulkOperationResponse,
+  type BulkResultItem,
+  type CancelBulkOperationResponse,
+  type CreateBulkOperationInput,
+  type ListBulkOperationsOptions,
 } from './bulk.types.js';
 
-// =============================================================================
-// Constants
-// =============================================================================
+type Log = { error: (...args: unknown[]) => void };
 
-const RATE_LIMITS: Record<string, number> = {
-  PUBLISH: 100,
-  UNPUBLISH: 100,
-  DELETE: 50,
-  HARD_DELETE: 25,
-  UPDATE_FIELDS: 100,
-  ADD_TAGS: 100,
-  REMOVE_TAGS: 100,
-  ADD_CATEGORIES: 100,
-  CHANGE_AUTHOR: 100,
-  EXPORT: 500,
-  DUPLICATE: 50,
-  MOVE_LOCALE: 100,
-  WORKFLOW_SUBMIT: 100,
+const ENQUEUE_TIMEOUT_MS = 5000;
+
+const text = (v: unknown): string => (typeof v === 'string' ? v : '');
+
+/** The parameters each operation takes */
+const PARAMETERS: Partial<Record<BulkOperationName, string[]>> = {
+  add_tags: ['tags'],
+  remove_tags: ['tags'],
+  add_categories: ['categories'],
+  change_author: ['author_id'],
+  workflow_submit: ['workflow_id'],
+  update_fields: ['fields', 'locale', 'publish'],
+  move_locale: ['from_locale', 'to_locale'],
+  hard_delete: ['confirm'],
 };
 
-// =============================================================================
-// Helper Functions
-// =============================================================================
+const CONTENT_TO_DB: Record<string, ContentType> = { page: 'PAGE', post: 'POST', collection_item: 'COLLECTION_ITEM' };
+const toDb = (name: BulkOperationName) => name.toUpperCase() as BulkOperationType;
+const fromDb = (op: BulkOperationType) => op.toLowerCase();
 
-function operationToDb(operation: string): BulkOperationType {
-  return operation.toUpperCase() as BulkOperationType;
+/** How a new operation reaches the worker. Replaced in tests, which run operations inline. */
+let enqueue: (bulkId: string) => Promise<unknown> = async (bulkId) => {
+  const { queueBulkOperation } = await import('../../jobs/bulk/bulk.queue.js');
+  return queueBulkOperation(bulkId);
+};
+export function setBulkEnqueue(fn: typeof enqueue): void {
+  enqueue = fn;
 }
-
-function operationFromDb(operation: BulkOperationType): string {
-  return operation.toLowerCase();
-}
-
-function contentTypeToDb(type: string): ContentType {
-  const map: Record<string, ContentType> = {
-    page: 'PAGE',
-    post: 'POST',
-    collection_item: 'COLLECTION_ITEM',
-  };
-  return map[type.toLowerCase()] || 'PAGE';
-}
-
-function contentTypeFromDb(type: ContentType): string {
-  return type.toLowerCase().replace('_', '_');
-}
-
-function statusFromDb(status: BulkOperationStatus): string {
-  return status.toLowerCase();
-}
-
-// =============================================================================
-// Bulk Operations Service
-// =============================================================================
 
 export class BulkService {
-  /**
-   * Create a new bulk operation
-   */
-  async createBulkOperation(
-    organizationId: string,
-    userId: string,
-    input: CreateBulkOperationInput
-  ): Promise<BulkOperationResponse> {
-    const operation = operationToDb(input.operation);
-    const contentType = contentTypeToDb(input.content_type);
-
-    // Validate rate limit
-    const limit = RATE_LIMITS[operation] || 100;
-    if (input.content_ids.length > limit) {
-      throw ApiError.badRequest(
-        `Maximum ${limit} items allowed for ${input.operation} operation`
-      );
+  async createBulkOperation(organizationId: string, actor: Actor, input: CreateBulkOperationInput): Promise<BulkOperationResponse> {
+    if (!(BULK_OPERATIONS as readonly string[]).includes(input.operation)) {
+      throw ApiError.badRequest(`operation must be one of: ${BULK_OPERATIONS.join(', ')}`);
+    }
+    const operation = input.operation as BulkOperationName;
+    if (ADMIN_OPERATIONS.has(operation) && !actorHasRole(actor, 'ADMIN')) {
+      throw ApiError.forbidden(`Admin role or higher is required for a bulk ${operation}`);
+    }
+    if (POST_ONLY.has(operation) && input.content_type !== 'post') {
+      throw ApiError.badRequest(`"${operation}" is only available for posts`);
+    }
+    const parameters = input.parameters ?? {};
+    // A parameter that the operation does not take is a mistake, not something to ignore
+    const stray = Object.keys(parameters).filter((k) => !(PARAMETERS[operation] ?? []).includes(k));
+    if (stray.length) throw ApiError.badRequest(`"${operation}" does not take ${stray.map((k) => `parameters.${k}`).join(', ')}`);
+    if ((operation === 'add_tags' || operation === 'remove_tags') && !parameters.tags) throw ApiError.badRequest('parameters.tags is required');
+    if (operation === 'add_categories' && !parameters.categories) throw ApiError.badRequest('parameters.categories is required');
+    if (operation === 'change_author' && !parameters.author_id) throw ApiError.badRequest('parameters.author_id is required');
+    if (operation === 'update_fields' && !parameters.fields) throw ApiError.badRequest('parameters.fields is required');
+    // A post has a fixed set of fields: a wrong one is refused now, not once per item
+    if (operation === 'update_fields' && input.content_type === 'post') checkPostFields(parameters.fields!);
+    if (operation === 'move_locale' && (!parameters.from_locale || !parameters.to_locale)) throw ApiError.badRequest('parameters.from_locale and parameters.to_locale are required');
+    if (operation === 'hard_delete' && parameters.confirm !== true) {
+      throw ApiError.badRequest('A permanent delete cannot be undone. Send parameters.confirm: true to go ahead. Only items already in the trash are removed.');
     }
 
-    // Validate content IDs are not empty
-    if (input.content_ids.length === 0) {
-      throw ApiError.badRequest('At least one content item required');
-    }
+    const contentIds = [...new Set(input.content_ids)];
+    const limit = BULK_OPERATION_LIMITS[operation];
+    if (contentIds.length > limit) throw ApiError.badRequest(`At most ${limit} items in one "${operation}" operation`);
 
-    // Validate operation-specific parameters
-    this.validateOperationParameters(operation, contentType, input.parameters);
-
-    // Initialize results
-    const results: BulkResultItem[] = input.content_ids.map((id) => ({
-      content_id: id,
-      status: 'pending' as const,
-    }));
-
-    const bulkOp = await prisma.bulkOperation.create({
+    const results: BulkResultItem[] = contentIds.map((id) => ({ content_id: id, status: 'pending' }));
+    const created = await prisma.bulkOperation.create({
       data: {
         organizationId,
-        operation,
-        contentType,
-        contentIds: input.content_ids,
-        parameters: input.parameters ? (input.parameters as Prisma.InputJsonObject) : Prisma.DbNull,
-        totalItems: input.content_ids.length,
+        operation: toDb(operation),
+        contentType: CONTENT_TO_DB[input.content_type]!,
+        contentIds,
+        parameters: Object.keys(parameters).length > 0 ? (parameters as Prisma.InputJsonObject) : Prisma.DbNull,
+        totalItems: contentIds.length,
         results,
-        createdById: userId,
-      },
-      include: {
-        createdBy: true,
+        createdBy: storedActor(actor),
       },
     });
 
-    // Queue the job for processing
-    await this.queueBulkOperation(bulkOp.id);
-
-    return this.formatBulkOperationResponse(bulkOp);
-  }
-
-  /**
-   * Get a bulk operation by ID
-   */
-  async getBulkOperation(
-    organizationId: string,
-    bulkId: string
-  ): Promise<BulkOperationResponse | null> {
-    const bulkOp = await prisma.bulkOperation.findFirst({
-      where: {
-        id: bulkId,
-        organizationId,
-      },
-      include: {
-        createdBy: true,
-      },
-    });
-
-    if (!bulkOp) {
-      return null;
+    try {
+      // A queue that cannot be reached waits rather than fails: give it a few seconds, then say so
+      await Promise.race([
+        enqueue(created.id),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('The queue did not answer')), ENQUEUE_TIMEOUT_MS).unref()),
+      ]);
+    } catch (error) {
+      // Nothing will ever pick it up: say so on the record instead of leaving it pending for ever
+      const failed = await prisma.bulkOperation.update({
+        where: { id: created.id },
+        data: { status: 'FAILED', completedAt: new Date(), errorMessage: 'The operation could not be queued. Nothing was changed.' },
+      });
+      void error;
+      return this.format(failed);
     }
-
-    return this.formatBulkOperationResponse(bulkOp);
+    return this.format(created);
   }
 
-  /**
-   * List bulk operations
-   */
-  async listBulkOperations(
-    organizationId: string,
-    options: ListBulkOperationsOptions = {}
-  ): Promise<{ operations: BulkOperationResponse[]; total: number }> {
-    const page = options.page || 1;
-    const pageSize = options.pageSize || 20;
+  async getBulkOperation(organizationId: string, bulkId: string): Promise<BulkOperationResponse> {
+    const operation = await prisma.bulkOperation.findFirst({ where: { id: bulkId, organizationId } });
+    if (!operation) throw ApiError.notFound('Bulk operation');
+    return this.format(operation);
+  }
 
-    const where: Record<string, unknown> = {
+  async listBulkOperations(organizationId: string, options: ListBulkOperationsOptions = {}): Promise<{ operations: BulkOperationResponse[]; total: number }> {
+    const page = options.page ?? 1;
+    const pageSize = options.pageSize ?? 20;
+    const where: Prisma.BulkOperationWhereInput = {
       organizationId,
+      ...(options.status && { status: options.status }),
+      ...(options.operation && { operation: options.operation }),
+      ...(options.contentType && { contentType: options.contentType }),
     };
-
-    if (options.status) {
-      where.status = options.status;
-    }
-    if (options.operation) {
-      where.operation = options.operation;
-    }
-    if (options.contentType) {
-      where.contentType = options.contentType;
-    }
-
     const [operations, total] = await Promise.all([
-      prisma.bulkOperation.findMany({
-        where,
-        include: {
-          createdBy: true,
-        },
-        orderBy: { createdAt: 'desc' },
-        skip: (page - 1) * pageSize,
-        take: pageSize,
-      }),
+      prisma.bulkOperation.findMany({ where, orderBy: { createdAt: 'desc' }, skip: (page - 1) * pageSize, take: pageSize }),
       prisma.bulkOperation.count({ where }),
     ]);
-
-    return {
-      operations: operations.map((op) => this.formatBulkOperationResponse(op)),
-      total,
-    };
+    // The list leaves per-item results out; fetch one operation for those
+    return { operations: operations.map((op) => this.format(op, false)), total };
   }
 
-  /**
-   * Cancel a bulk operation
-   */
-  async cancelBulkOperation(
-    organizationId: string,
-    bulkId: string
-  ): Promise<CancelBulkOperationResponse> {
-    const bulkOp = await prisma.bulkOperation.findFirst({
-      where: {
-        id: bulkId,
-        organizationId,
-      },
-    });
-
-    if (!bulkOp) {
-      throw ApiError.notFound('Bulk operation not found');
+  /** Stop before the next item. Items already done stay done. The person who started it, or an Admin. */
+  async cancelBulkOperation(organizationId: string, bulkId: string, actor: Actor): Promise<CancelBulkOperationResponse> {
+    const operation = await prisma.bulkOperation.findFirst({ where: { id: bulkId, organizationId } });
+    if (!operation) throw ApiError.notFound('Bulk operation');
+    if (!actorHasRole(actor, 'ADMIN') && !sameActor(storedActor(actor), readStoredActor(operation.createdBy))) {
+      throw ApiError.forbidden('Only the person who started this operation, or an Admin, can cancel it');
     }
-
-    if (!['PENDING', 'IN_PROGRESS'].includes(bulkOp.status)) {
-      throw ApiError.badRequest('Cannot cancel operation in current status');
-    }
-
-    const updated = await prisma.bulkOperation.update({
-      where: { id: bulkId },
-      data: {
-        status: 'CANCELLED',
-        completedAt: new Date(),
-      },
+    const { count } = await prisma.bulkOperation.updateMany({
+      where: { id: bulkId, organizationId, status: { in: ['PENDING', 'IN_PROGRESS'] } },
+      data: { status: 'CANCELLED', completedAt: new Date() },
     });
-
+    if (count === 0) throw ApiError.conflict('This operation has already finished');
+    const after = await prisma.bulkOperation.findUniqueOrThrow({ where: { id: bulkId } });
     return {
-      id: updated.id,
+      id: after.id,
       status: 'cancelled',
-      processed_items: updated.processedItems,
-      message: `Operation cancelled. ${updated.processedItems} items were processed before cancellation.`,
+      processed_items: after.processedItems,
+      message: `Cancelled. ${after.processedItems} of ${after.totalItems} items were already processed and stay as they are.`,
     };
   }
 
   /**
-   * Process a single item in a bulk operation
+   * Run an operation (called by the worker). Safe to call again for the same operation: finished and cancelled
+   * operations are left alone, and one that was interrupted carries on with the items still pending.
    */
+  async run(bulkId: string, log: Log = console): Promise<{ status: string; processedItems: number; successCount: number; failureCount: number }> {
+    await prisma.bulkOperation.updateMany({ where: { id: bulkId, status: 'PENDING' }, data: { status: 'IN_PROGRESS', startedAt: new Date() } });
+    const operation = await prisma.bulkOperation.findUnique({ where: { id: bulkId } });
+    if (!operation || operation.status !== 'IN_PROGRESS') {
+      return { status: operation?.status ?? 'MISSING', processedItems: operation?.processedItems ?? 0, successCount: operation?.successCount ?? 0, failureCount: operation?.failureCount ?? 0 };
+    }
+
+    const saved = Array.isArray(operation.results) ? (operation.results as BulkResultItem[]) : [];
+    const results: BulkResultItem[] = operation.contentIds.map((id) => saved.find((r) => r.content_id === id) ?? { content_id: id, status: 'pending' });
+    const actor = this.actorOf(operation);
+    const count = () => ({
+      processedItems: results.filter((r) => r.status !== 'pending').length,
+      successCount: results.filter((r) => r.status === 'success').length,
+      failureCount: results.filter((r) => r.status === 'failed').length,
+    });
+
+    for (const result of results) {
+      if (result.status !== 'pending') continue;
+      try {
+        // Spec 067: hooks are told who started the operation, not "system"
+        const item = await runWithHookActor(actor, () => this.processItem(operation.organizationId, operation.operation, operation.contentType, result.content_id, operation.parameters as Record<string, unknown> | null, actor, log));
+        result.status = 'success';
+        if (item) result.item = item;
+      } catch (error) {
+        result.status = 'failed';
+        // Our own errors are written for people; anything else is logged, not shown
+        if (error instanceof ApiError) result.error = error.message;
+        else {
+          result.error = 'This item could not be processed';
+          log.error({ err: error, bulkId, contentId: result.content_id }, 'Bulk operation item failed');
+        }
+      }
+      // Saved only while still in progress: a cancel in between wins, and we stop
+      const { count: still } = await prisma.bulkOperation.updateMany({ where: { id: bulkId, status: 'IN_PROGRESS' }, data: { ...count(), results } });
+      if (still === 0) return { status: 'CANCELLED', ...count() };
+    }
+
+    const totals = count();
+    const status = totals.failureCount === 0 ? 'COMPLETED' : totals.successCount === 0 ? 'FAILED' : 'PARTIALLY_COMPLETED';
+    const { count: finished } = await prisma.bulkOperation.updateMany({
+      where: { id: bulkId, status: 'IN_PROGRESS' },
+      data: { ...totals, results, status, completedAt: new Date(), ...(status === 'FAILED' && { errorMessage: 'No item could be processed' }) },
+    });
+    if (finished > 0) {
+      // What a background run changed is in the audit log once, with counts (the items are on the operation)
+      recordAuditEvent({
+        organizationId: operation.organizationId,
+        actorType: 'system',
+        actorLabel: 'bulk',
+        action: `bulk.${status === 'FAILED' ? 'failed' : 'completed'}`,
+        outcome: status === 'FAILED' ? 'failure' : 'success',
+        resourceType: 'bulk_operation',
+        resourceId: operation.id,
+        metadata: { operation: fromDb(operation.operation), content_type: contentTypeName(operation.contentType), succeeded: totals.successCount, failed: totals.failureCount, started_by: readStoredActor(operation.createdBy).id },
+      });
+    }
+    return { status: finished === 0 ? 'CANCELLED' : status, ...totals };
+  }
+
+  /**
+   * The package of an export operation: the items it found, as they are now. Built on request, never stored.
+   * Media are referenced, not embedded (use the export routes for a package with files).
+   */
+  async exportDownload(organizationId: string, bulkId: string) {
+    const operation = await prisma.bulkOperation.findFirst({ where: { id: bulkId, organizationId } });
+    if (!operation || operation.operation !== 'EXPORT') throw ApiError.notFound('Bulk operation');
+    if (['PENDING', 'IN_PROGRESS'].includes(operation.status)) throw ApiError.conflict('This export has not finished yet');
+    const items = (Array.isArray(operation.results) ? (operation.results as BulkResultItem[]) : []).filter((r) => r.status === 'success' && r.item).map((r) => r.item!);
+    if (items.length === 0) throw ApiError.conflict('This export found nothing to package');
+    return exportPackage(organizationId, { items, includeMedia: 'reference' });
+  }
+
+  /** The job gave up (every attempt threw): say so on the operation instead of leaving it in progress. */
+  async abandon(bulkId: string): Promise<void> {
+    await prisma.bulkOperation.updateMany({
+      where: { id: bulkId, status: { in: ['PENDING', 'IN_PROGRESS'] } },
+      data: { status: 'FAILED', completedAt: new Date(), errorMessage: 'The operation stopped before it finished. Items already processed stay as they are; start it again for the rest.' },
+    });
+  }
+
+  /** One item, inside its organization, through the same code as the single-item routes. */
   async processItem(
     organizationId: string,
     operation: BulkOperationType,
     contentType: ContentType,
     contentId: string,
-    parameters: Record<string, unknown> | null
-  ): Promise<void> {
-    // Every operation below addresses content by id; make sure it is ours first
-    await this.assertOwnedContent(organizationId, contentType, contentId);
-
+    parameters: Record<string, unknown> | null,
+    actor: Actor = { type: 'system', id: 'bulk' },
+    log?: Log
+  ): Promise<string | void> {
     switch (operation) {
-      case 'PUBLISH':
-        await this.publishContent(organizationId, contentType, contentId);
-        break;
-      case 'UNPUBLISH':
-        await this.unpublishContent(organizationId, contentType, contentId);
-        break;
-      case 'DELETE':
-        await this.softDeleteContent(organizationId, contentType, contentId);
-        break;
-      case 'HARD_DELETE':
-        await this.hardDeleteContent(organizationId, contentType, contentId);
-        break;
       case 'UPDATE_FIELDS':
-        await this.updateContentFields(
-          organizationId,
-          contentType,
-          contentId,
-          parameters?.fields as Record<string, unknown>
-        );
-        break;
-      case 'ADD_TAGS':
-        await this.addTagsToPost(organizationId, contentId, parameters?.tags as string[]);
-        break;
-      case 'REMOVE_TAGS':
-        await this.removeTagsFromPost(organizationId, contentId, parameters?.tags as string[]);
-        break;
-      case 'ADD_CATEGORIES':
-        await this.addCategoriesToPost(
-          organizationId,
-          contentId,
-          parameters?.categories as string[]
-        );
-        break;
-      case 'CHANGE_AUTHOR':
-        await this.changePostAuthor(organizationId, contentId, parameters?.author_id as string);
-        break;
+        await updateFieldsById(organizationId, contentType, contentId, { fields: (parameters?.fields ?? {}) as Record<string, unknown>, locale: parameters?.locale as string | undefined, publish: parameters?.publish === true }, log);
+        return;
       case 'DUPLICATE':
-        await this.duplicateContent(organizationId, contentType, contentId, parameters || {});
-        break;
+        return duplicateById(organizationId, contentType, contentId, log);
+      case 'MOVE_LOCALE':
+        await copyLocaleById(organizationId, contentType, contentId, text(parameters?.from_locale), text(parameters?.to_locale), log);
+        return;
+      case 'HARD_DELETE':
+        await hardDeleteById(organizationId, contentType, contentId);
+        return;
+      case 'EXPORT':
+        // Checked now, packaged when it is downloaded: nothing is stored
+        return selectorOf(await requireContent(organizationId, contentType, contentId));
+      case 'PUBLISH':
+        await publishById(organizationId, contentType, contentId, log);
+        return;
+      case 'UNPUBLISH':
+        await unpublishById(organizationId, contentType, contentId, log);
+        return;
+      case 'DELETE':
+        await deleteById(organizationId, contentType, contentId, log);
+        return;
       case 'WORKFLOW_SUBMIT':
-        await this.submitForReview(organizationId, contentType, contentId);
-        break;
-      default:
-        throw new Error(`Unknown operation: ${operation}`);
-    }
-  }
-
-  /**
-   * Update bulk operation progress
-   */
-  async updateProgress(
-    bulkId: string,
-    processedItems: number,
-    successCount: number,
-    failureCount: number,
-    results: BulkResultItem[]
-  ): Promise<void> {
-    await prisma.bulkOperation.update({
-      where: { id: bulkId },
-      data: {
-        processedItems,
-        successCount,
-        failureCount,
-        results,
-      },
-    });
-  }
-
-  /**
-   * Complete a bulk operation
-   */
-  async completeBulkOperation(
-    bulkId: string,
-    successCount: number,
-    failureCount: number,
-    results: BulkResultItem[]
-  ): Promise<void> {
-    let status: BulkOperationStatus;
-    if (failureCount === 0) {
-      status = 'COMPLETED';
-    } else if (successCount === 0) {
-      status = 'FAILED';
-    } else {
-      status = 'PARTIALLY_COMPLETED';
-    }
-
-    await prisma.bulkOperation.update({
-      where: { id: bulkId },
-      data: {
-        status,
-        completedAt: new Date(),
-        results,
-      },
-    });
-  }
-
-  /**
-   * Start a bulk operation (mark as in progress)
-   */
-  async startBulkOperation(bulkId: string): Promise<void> {
-    await prisma.bulkOperation.update({
-      where: { id: bulkId },
-      data: {
-        status: 'IN_PROGRESS',
-        startedAt: new Date(),
-      },
-    });
-  }
-
-  /**
-   * Check if operation is cancelled
-   */
-  async isOperationCancelled(bulkId: string): Promise<boolean> {
-    const op = await prisma.bulkOperation.findUnique({
-      where: { id: bulkId },
-      select: { status: true },
-    });
-    return op?.status === 'CANCELLED';
-  }
-
-  // =============================================================================
-  // Private Helper Methods
-  // =============================================================================
-
-  private validateOperationParameters(
-    operation: BulkOperationType,
-    contentType: ContentType,
-    parameters?: Record<string, unknown>
-  ): void {
-    switch (operation) {
-      case 'UPDATE_FIELDS':
-        if (!parameters?.fields || typeof parameters.fields !== 'object') {
-          throw ApiError.badRequest('fields parameter required for update_fields operation');
-        }
-        break;
+        await workflowService.startWorkflow(organizationId, contentType, contentId, actor, { workflow_id: parameters?.workflow_id as string | undefined }, log);
+        return;
       case 'ADD_TAGS':
       case 'REMOVE_TAGS':
-        if (contentType !== 'POST') {
-          throw ApiError.badRequest('Tag operations only available for posts');
-        }
-        if (!parameters?.tags || !Array.isArray(parameters.tags)) {
-          throw ApiError.badRequest('tags parameter required');
-        }
-        break;
       case 'ADD_CATEGORIES':
-        if (contentType !== 'POST') {
-          throw ApiError.badRequest('Category operations only available for posts');
-        }
-        if (!parameters?.categories || !Array.isArray(parameters.categories)) {
-          throw ApiError.badRequest('categories parameter required');
-        }
-        break;
-      case 'CHANGE_AUTHOR':
-        if (contentType !== 'POST') {
-          throw ApiError.badRequest('Change author only available for posts');
-        }
-        if (!parameters?.author_id) {
-          throw ApiError.badRequest('author_id parameter required');
-        }
-        break;
-      case 'EXPORT':
-        if (parameters?.format && !['json', 'csv'].includes(parameters.format as string)) {
-          throw ApiError.badRequest('format must be json or csv');
-        }
-        break;
-      case 'MOVE_LOCALE':
-        if (contentType === 'COLLECTION_ITEM') {
-          throw ApiError.badRequest('Move locale not available for collection items');
-        }
-        if (!parameters?.target_locale) {
-          throw ApiError.badRequest('target_locale parameter required');
-        }
-        break;
-    }
-  }
-
-  /** Throw 404 unless the content exists in this organization. */
-  private async assertOwnedContent(
-    organizationId: string,
-    contentType: ContentType,
-    contentId: string
-  ): Promise<void> {
-    const where = { id: contentId, organizationId };
-    const found =
-      contentType === 'PAGE'
-        ? await prisma.page.findFirst({ where, select: { id: true } })
-        : contentType === 'POST'
-          ? await prisma.post.findFirst({ where, select: { id: true } })
-          : await prisma.collectionItem.findFirst({ where, select: { id: true } });
-    if (!found) {
-      throw ApiError.notFound(contentType.toLowerCase().replace('_', ' '), contentId);
-    }
-  }
-
-  private async queueBulkOperation(bulkId: string): Promise<void> {
-    // In production, this would add a job to BullMQ
-    // For now, we'll process inline for simplicity
-    // The actual worker implementation would be separate
-    console.log(`Queued bulk operation: ${bulkId}`);
-  }
-
-  private async publishContent(
-    _organizationId: string,
-    contentType: ContentType,
-    contentId: string
-  ): Promise<void> {
-    const now = new Date();
-
-    switch (contentType) {
-      case 'PAGE':
-        await prisma.page.update({
-          where: { id: contentId },
-          data: { status: 'PUBLISHED', publishedAt: now },
-        });
-        break;
-      case 'POST':
-        await prisma.post.update({
-          where: { id: contentId },
-          data: { status: 'PUBLISHED', publishedAt: now },
-        });
-        break;
-      case 'COLLECTION_ITEM':
-        await prisma.collectionItem.update({
-          where: { id: contentId },
-          data: { status: 'PUBLISHED', publishedAt: now },
-        });
-        break;
-    }
-  }
-
-  private async unpublishContent(
-    _organizationId: string,
-    contentType: ContentType,
-    contentId: string
-  ): Promise<void> {
-    switch (contentType) {
-      case 'PAGE':
-        await prisma.page.update({
-          where: { id: contentId },
-          data: { status: 'DRAFT' },
-        });
-        break;
-      case 'POST':
-        await prisma.post.update({
-          where: { id: contentId },
-          data: { status: 'DRAFT' },
-        });
-        break;
-      case 'COLLECTION_ITEM':
-        await prisma.collectionItem.update({
-          where: { id: contentId },
-          data: { status: 'DRAFT' },
-        });
-        break;
-    }
-  }
-
-  private async softDeleteContent(
-    _organizationId: string,
-    contentType: ContentType,
-    contentId: string
-  ): Promise<void> {
-    const now = new Date();
-
-    switch (contentType) {
-      case 'PAGE':
-        await prisma.page.update({
-          where: { id: contentId },
-          data: { deletedAt: now },
-        });
-        break;
-      case 'POST':
-        await prisma.post.update({
-          where: { id: contentId },
-          data: { deletedAt: now },
-        });
-        break;
-      case 'COLLECTION_ITEM':
-        await prisma.collectionItem.update({
-          where: { id: contentId },
-          data: { deletedAt: now },
-        });
-        break;
-    }
-  }
-
-  private async hardDeleteContent(
-    _organizationId: string,
-    contentType: ContentType,
-    contentId: string
-  ): Promise<void> {
-    switch (contentType) {
-      case 'PAGE':
-        await prisma.page.delete({ where: { id: contentId } });
-        break;
-      case 'POST':
-        await prisma.post.delete({ where: { id: contentId } });
-        break;
-      case 'COLLECTION_ITEM':
-        await prisma.collectionItem.delete({ where: { id: contentId } });
-        break;
-    }
-  }
-
-  private async updateContentFields(
-    _organizationId: string,
-    contentType: ContentType,
-    contentId: string,
-    fields: Record<string, unknown>
-  ): Promise<void> {
-    switch (contentType) {
-      case 'PAGE': {
-        const latestVersion = await prisma.pageVersion.findFirst({
-          where: { pageId: contentId, isDraft: true },
-          orderBy: { createdAt: 'desc' },
-        });
-        if (latestVersion) {
-          const existingFields = latestVersion.fields as Record<string, unknown>;
-          await prisma.pageVersion.update({
-            where: { id: latestVersion.id },
-            // Cast: merged JSON field maps are JSON-serialisable but typed as unknown values
-            data: { fields: { ...existingFields, ...fields } as Prisma.InputJsonObject },
-          });
-        }
-        break;
+      case 'CHANGE_AUTHOR': {
+        if (contentType !== 'POST') throw ApiError.badRequest('This operation is only available for posts');
+        const post = await requireContent(organizationId, 'POST', contentId);
+        // Spec 067: these change a post without going through its update, so the gates are asked here
+        if (post.kind === 'post') await gateContentChange('post', 'update', organizationId, { type: 'post', id: post.id, slug: post.slug }, operation === 'CHANGE_AUTHOR' ? { author_id: parameters?.author_id } : operation === 'ADD_CATEGORIES' ? { add_categories: parameters?.categories } : { [operation === 'ADD_TAGS' ? 'add_tags' : 'remove_tags']: parameters?.tags });
+        if (operation === 'CHANGE_AUTHOR') await this.changeAuthor(organizationId, post.id, String(parameters?.author_id ?? ''));
+        else if (operation === 'ADD_CATEGORIES') await this.addCategories(organizationId, post.id, (parameters?.categories as string[]) ?? []);
+        else await this.changeTags(organizationId, post.id, (parameters?.tags as string[]) ?? [], operation === 'ADD_TAGS');
+        await announcePostChange(organizationId, post, log);
+        return;
       }
-      case 'POST': {
-        // Update top-level post fields
-        const postFields: Record<string, unknown> = {};
-        if ('author_id' in fields) postFields.authorId = fields.author_id;
-
-        if (Object.keys(postFields).length > 0) {
-          await prisma.post.update({
-            where: { id: contentId },
-            data: postFields,
-          });
-        }
-
-        // Update version fields
-        const latestVersion = await prisma.postVersion.findFirst({
-          where: { postId: contentId, isDraft: true },
-          orderBy: { createdAt: 'desc' },
-        });
-        if (latestVersion) {
-          const versionData: Record<string, unknown> = {};
-          if ('title' in fields) versionData.title = fields.title;
-          if ('body' in fields) versionData.body = fields.body;
-          if ('summary' in fields) versionData.summary = fields.summary;
-          if ('featured_image' in fields) versionData.featuredImage = fields.featured_image;
-          if ('seo_title' in fields) versionData.seoTitle = fields.seo_title;
-          if ('seo_description' in fields) versionData.seoDescription = fields.seo_description;
-
-          if (Object.keys(versionData).length > 0) {
-            await prisma.postVersion.update({
-              where: { id: latestVersion.id },
-              data: versionData,
-            });
-          }
-        }
-        break;
-      }
-      case 'COLLECTION_ITEM': {
-        const latestVersion = await prisma.collectionItemVersion.findFirst({
-          where: { collectionItemId: contentId, isDraft: true },
-          orderBy: { createdAt: 'desc' },
-        });
-        if (latestVersion) {
-          const existingFields = latestVersion.fields as Record<string, unknown>;
-          await prisma.collectionItemVersion.update({
-            where: { id: latestVersion.id },
-            // Cast: merged JSON field maps are JSON-serialisable but typed as unknown values
-            data: { fields: { ...existingFields, ...fields } as Prisma.InputJsonObject },
-          });
-        }
-        break;
-      }
+      default:
+        throw ApiError.badRequest(`The "${fromDb(operation)}" bulk operation is not available`);
     }
   }
 
-  private async addTagsToPost(
-    organizationId: string,
-    postId: string,
-    tagSlugs: string[]
-  ): Promise<void> {
-    for (const slug of tagSlugs) {
-      const tag = await prisma.tag.findFirst({
-        where: { slug, organizationId },
-      });
-
-      if (tag) {
-        await prisma.postTag.upsert({
-          where: { postId_tagId: { postId, tagId: tag.id } },
-          create: { postId, tagId: tag.id },
-          update: {},
-        });
-      }
+  private async changeTags(organizationId: string, postId: string, slugs: string[], add: boolean): Promise<void> {
+    const tags = await prisma.tag.findMany({ where: { organizationId, slug: { in: slugs } }, select: { id: true, slug: true } });
+    const missing = slugs.filter((s) => !tags.some((t) => t.slug === s));
+    if (add && missing.length > 0) throw ApiError.badRequest(`No tag ${missing.map((s) => `"${s}"`).join(', ')}`);
+    if (add) {
+      await prisma.postTag.createMany({ data: tags.map((t) => ({ postId, tagId: t.id })), skipDuplicates: true });
+    } else {
+      await prisma.postTag.deleteMany({ where: { postId, tagId: { in: tags.map((t) => t.id) } } });
     }
   }
 
-  private async removeTagsFromPost(
-    organizationId: string,
-    postId: string,
-    tagSlugs: string[]
-  ): Promise<void> {
-    const tags = await prisma.tag.findMany({
-      where: { slug: { in: tagSlugs }, organizationId },
-    });
-
-    await prisma.postTag.deleteMany({
-      where: {
-        postId,
-        tagId: { in: tags.map((t) => t.id) },
-      },
-    });
+  private async addCategories(organizationId: string, postId: string, slugs: string[]): Promise<void> {
+    const categories = await prisma.category.findMany({ where: { organizationId, slug: { in: slugs } }, select: { id: true, slug: true } });
+    const missing = slugs.filter((s) => !categories.some((c) => c.slug === s));
+    if (missing.length > 0) throw ApiError.badRequest(`No category ${missing.map((s) => `"${s}"`).join(', ')}`);
+    await prisma.postCategory.createMany({ data: categories.map((c) => ({ postId, categoryId: c.id })), skipDuplicates: true });
   }
 
-  private async addCategoriesToPost(
-    organizationId: string,
-    postId: string,
-    categorySlugs: string[]
-  ): Promise<void> {
-    for (const slug of categorySlugs) {
-      const category = await prisma.category.findFirst({
-        where: { slug, organizationId },
-      });
-
-      if (category) {
-        await prisma.postCategory.upsert({
-          where: { postId_categoryId: { postId, categoryId: category.id } },
-          create: { postId, categoryId: category.id },
-          update: {},
-        });
-      }
-    }
+  private async changeAuthor(organizationId: string, postId: string, authorId: string): Promise<void> {
+    const author = await prisma.author.findFirst({ where: { id: authorId, organizationId }, select: { id: true } });
+    if (!author) throw ApiError.badRequest('No such author');
+    await prisma.post.updateMany({ where: { id: postId, organizationId }, data: { authorId: author.id } });
   }
 
-  private async changePostAuthor(
-    organizationId: string,
-    postId: string,
-    authorId: string
-  ): Promise<void> {
-    // Verify author exists
-    const author = await prisma.author.findFirst({
-      where: { id: authorId, organizationId },
-    });
-
-    if (!author) {
-      throw new Error('Author not found');
-    }
-
-    await prisma.post.update({
-      where: { id: postId },
-      data: { authorId },
-    });
+  /** The person or key that started the operation, for actions that record one (sending for review). */
+  private actorOf(operation: BulkOperation): Actor {
+    const by = readStoredActor(operation.createdBy);
+    if (by.type === 'admin_user') return { type: 'admin_user', id: by.id, email: by.email, role: 'EDITOR' };
+    return by;
   }
 
-  private async duplicateContent(
-    organizationId: string,
-    contentType: ContentType,
-    contentId: string,
-    parameters: Record<string, unknown>
-  ): Promise<string> {
-    const suffix = (parameters.suffix as string) || ' (Copy)';
-
-    switch (contentType) {
-      case 'PAGE': {
-        const original = await prisma.page.findUnique({
-          where: { id: contentId },
-          include: { versions: { where: { isDraft: true }, take: 1 } },
-        });
-        if (!original) throw new Error('Page not found');
-
-        const newSlug = `${original.slug}-copy-${Date.now()}`;
-        const newPage = await prisma.page.create({
-          data: {
-            organizationId,
-            slug: newSlug,
-            pageTypeId: original.pageTypeId,
-            status: 'DRAFT',
-          },
-        });
-
-        if (original.versions[0]) {
-          await prisma.pageVersion.create({
-            data: {
-              pageId: newPage.id,
-              locale: original.versions[0].locale,
-              title: original.versions[0].title + suffix,
-              fields: original.versions[0].fields as object,
-              ...(original.versions[0].seo ? { seo: original.versions[0].seo as object } : {}),
-            },
-          });
-        }
-
-        return newPage.id;
-      }
-      case 'POST': {
-        const original = await prisma.post.findUnique({
-          where: { id: contentId },
-          include: { versions: { where: { isDraft: true }, take: 1 } },
-        });
-        if (!original) throw new Error('Post not found');
-
-        const newSlug = `${original.slug}-copy-${Date.now()}`;
-        const newPost = await prisma.post.create({
-          data: {
-            organizationId,
-            slug: newSlug,
-            authorId: original.authorId,
-            status: 'DRAFT',
-          },
-        });
-
-        if (original.versions[0]) {
-          await prisma.postVersion.create({
-            data: {
-              postId: newPost.id,
-              locale: original.versions[0].locale,
-              title: original.versions[0].title + suffix,
-              body: original.versions[0].body,
-              summary: original.versions[0].summary,
-              featuredImage: original.versions[0].featuredImage,
-              featuredImageAlt: original.versions[0].featuredImageAlt,
-              seoTitle: original.versions[0].seoTitle,
-              seoDescription: original.versions[0].seoDescription,
-              ...(original.versions[0].seo ? { seo: original.versions[0].seo as object } : {}),
-            },
-          });
-        }
-
-        return newPost.id;
-      }
-      case 'COLLECTION_ITEM': {
-        const original = await prisma.collectionItem.findUnique({
-          where: { id: contentId },
-          include: { versions: { where: { isDraft: true }, take: 1 } },
-        });
-        if (!original) throw new Error('Collection item not found');
-
-        // Get next numeric ID
-        const org = await prisma.organization.update({
-          where: { id: organizationId },
-          data: { collectionItemCounter: { increment: 1 } },
-        });
-
-        const newItem = await prisma.collectionItem.create({
-          data: {
-            organizationId,
-            collectionId: original.collectionId,
-            numericId: org.collectionItemCounter,
-            status: 'DRAFT',
-          },
-        });
-
-        if (original.versions[0]) {
-          const existingFields = original.versions[0].fields as Record<string, unknown>;
-          const newFields = { ...existingFields };
-          if (newFields.title) {
-            newFields.title = (newFields.title as string) + suffix;
-          } else if (newFields.name) {
-            newFields.name = (newFields.name as string) + suffix;
-          }
-
-          await prisma.collectionItemVersion.create({
-            data: {
-              collectionItemId: newItem.id,
-              locale: original.versions[0].locale,
-              // Cast: copied JSON field map is JSON-serialisable but typed as unknown values
-              fields: newFields as Prisma.InputJsonObject,
-              ...(original.versions[0].seo ? { seo: original.versions[0].seo as object } : {}),
-            },
-          });
-        }
-
-        return newItem.id;
-      }
-    }
-  }
-
-  private async submitForReview(
-    _organizationId: string,
-    contentType: ContentType,
-    contentId: string
-  ): Promise<void> {
-    // This would integrate with the workflow service
-    // For now, just mark as requiring workflow
-    console.log(`Submit for review: ${contentType} ${contentId}`);
-  }
-
-  private formatBulkOperationResponse(bulkOp: {
-    id: string;
-    operation: BulkOperationType;
-    contentType: ContentType;
-    totalItems: number;
-    processedItems: number;
-    successCount: number;
-    failureCount: number;
-    status: BulkOperationStatus;
-    results: unknown;
-    errorMessage: string | null;
-    createdAt: Date;
-    startedAt: Date | null;
-    completedAt: Date | null;
-    createdBy: { id: string; name: string };
-  }): BulkOperationResponse {
-    const progressPercent =
-      bulkOp.totalItems > 0
-        ? Math.round((bulkOp.processedItems / bulkOp.totalItems) * 100)
-        : 0;
-
-    const response: BulkOperationResponse = {
-      id: bulkOp.id,
-      operation: operationFromDb(bulkOp.operation),
-      content_type: contentTypeFromDb(bulkOp.contentType),
-      total_items: bulkOp.totalItems,
-      processed_items: bulkOp.processedItems,
-      success_count: bulkOp.successCount,
-      failure_count: bulkOp.failureCount,
-      status: statusFromDb(bulkOp.status),
-      progress_percent: progressPercent,
-      error_message: bulkOp.errorMessage,
-      created_at: bulkOp.createdAt.toISOString(),
-      started_at: bulkOp.startedAt?.toISOString() || null,
-      completed_at: bulkOp.completedAt?.toISOString() || null,
-      created_by: {
-        id: bulkOp.createdBy.id,
-        name: bulkOp.createdBy.name,
-      },
+  private format(operation: BulkOperation, withResults = true): BulkOperationResponse {
+    const results = Array.isArray(operation.results) ? (operation.results as BulkResultItem[]) : [];
+    return {
+      id: operation.id,
+      operation: fromDb(operation.operation),
+      content_type: contentTypeName(operation.contentType),
+      total_items: operation.totalItems,
+      processed_items: operation.processedItems,
+      success_count: operation.successCount,
+      failure_count: operation.failureCount,
+      status: operation.status.toLowerCase(),
+      progress_percent: operation.totalItems > 0 ? Math.round((operation.processedItems / operation.totalItems) * 100) : 0,
+      ...(withResults && { results }),
+      error_message: operation.errorMessage,
+      created_at: operation.createdAt.toISOString(),
+      started_at: operation.startedAt?.toISOString() ?? null,
+      completed_at: operation.completedAt?.toISOString() ?? null,
+      created_by: actorView(operation.createdBy),
     };
-
-    if (bulkOp.results) {
-      const results = bulkOp.results as BulkResultItem[] | { download_url?: string };
-      if (Array.isArray(results)) {
-        response.results = results;
-      } else if (results.download_url) {
-        response.download_url = results.download_url;
-      }
-    }
-
-    return response;
   }
 }
 

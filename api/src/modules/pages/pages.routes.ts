@@ -1,5 +1,7 @@
+import { savedVersion } from '../versions/stale.js';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
+import { createPageSchema, updatePageSchema } from './pages.schemas.js';
 import { apiAuth } from '../../shared/middleware/api-auth.js';
 import { ApiError } from '../../shared/errors/api-error.js';
 import { PagesService } from './pages.service.js';
@@ -28,6 +30,8 @@ const getQuerySchema = z.object({
   preview: z.coerce.number().optional().transform((val) => val === 1),
   seo: seoFlag,
   format: z.enum(['json', 'md']).default('json'),
+  /** Spec 072: the page of a paged view the site is showing, for `{page_number}` in SEO text */
+  page_number: z.coerce.number().int().min(1).max(100_000).optional(),
 });
 
 const searchQuerySchema = z.object({
@@ -40,22 +44,7 @@ const searchQuerySchema = z.object({
 });
 
 // Body schemas
-const createPageSchema = z.object({
-  page_type: z.string().nullable(),
-  slug: z.string().min(1).max(255).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
-  status: z.enum(['draft', 'published']).default('draft'),
-  fields: z.record(z.string(), z.unknown()),
-  locale: z.string().default('en'),
-  seo: z.record(z.string(), z.unknown()).optional(), // validated in the service (spec 039)
-});
 
-const updatePageSchema = z.object({
-  status: z.enum(['draft', 'published']).optional(),
-  fields: z.record(z.string(), z.unknown()).optional(),
-  locale: z.string().default('en'),
-  seo: z.record(z.string(), z.unknown()).optional(), // validated in the service (spec 039)
-  slug: z.string().min(1).max(255).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).optional(),
-});
 
 export async function pagesRoutes(fastify: FastifyInstance): Promise<void> {
   /**
@@ -184,6 +173,7 @@ export async function pagesRoutes(fastify: FastifyInstance): Promise<void> {
           levels: { type: 'integer', default: 2, minimum: 1, maximum: 5 },
           preview: { type: 'integer', enum: [0, 1] },
           seo: { type: 'string', enum: ['0', '1', 'true', 'false'], description: 'seo=0 omits seo and seo_fields' },
+          page_number: { type: 'integer', minimum: 1, description: 'The page of a paged view the site is showing: fills {page_number} in SEO text (empty for page 1)' },
           format: { type: 'string', enum: ['json', 'md'], description: 'md returns the page as Markdown' },
         },
       },
@@ -199,7 +189,7 @@ export async function pagesRoutes(fastify: FastifyInstance): Promise<void> {
       });
     }
 
-    const { locale, levels, preview, seo, format } = validation.data;
+    const { locale, levels, preview, seo, format, page_number: pageNumber } = validation.data;
     const { pageType, slug } = request.params;
     const organizationId = request.organization!.id;
 
@@ -208,6 +198,7 @@ export async function pagesRoutes(fastify: FastifyInstance): Promise<void> {
       preview: preview ?? false,
       levels: format === 'md' ? 1 : levels,
       seo: seo || format === 'md',
+      pageNumber,
     });
 
     if (!page) {
@@ -242,7 +233,9 @@ export async function pagesRoutes(fastify: FastifyInstance): Promise<void> {
           status: { type: 'string', enum: ['draft', 'published'], default: 'draft' },
           fields: { type: 'object' },
           locale: { type: 'string', default: 'en' },
+          base_version: { description: 'The `version` this save started from (spec 076): a number, or one per locale. When the item has a newer version, nothing is written and the answer is 409 `STALE_DRAFT` with who saved and when. Left out: no check.' },
           seo: { type: 'object', description: 'SEO values (spec 039)' },
+          access: { type: 'object', description: 'Who among the site\'s visitors may read it (spec 073). In force as soon as it is saved, for every locale. Left out: unchanged (public on create)', properties: { mode: { type: 'string', enum: ['public', 'restricted'] }, tags: { type: 'array', items: { type: 'string' }, maxItems: 20, description: 'A visitor needs any one. Lower-case letters, digits, - and _' } }, required: ['mode'] },
         },
       },
       response: {
@@ -251,6 +244,7 @@ export async function pagesRoutes(fastify: FastifyInstance): Promise<void> {
           properties: {
             status: { type: 'string' },
             message: { type: 'string' },
+            version: { type: 'integer', description: 'After an update: the newest version of the locale written. Send it as `base_version` with the next save (spec 076).' },
           },
         },
       },
@@ -304,7 +298,9 @@ export async function pagesRoutes(fastify: FastifyInstance): Promise<void> {
           status: { type: 'string', enum: ['draft', 'published'] },
           fields: { type: 'object' },
           locale: { type: 'string', default: 'en' },
+          base_version: { description: 'The `version` this save started from (spec 076): a number, or one per locale. When the item has a newer version, nothing is written and the answer is 409 `STALE_DRAFT` with who saved and when. Left out: no check.' },
           seo: { type: 'object', description: 'SEO values (spec 039)' },
+          access: { type: 'object', description: 'Who among the site\'s visitors may read it (spec 073). In force as soon as it is saved, for every locale. Left out: unchanged (public on create)', properties: { mode: { type: 'string', enum: ['public', 'restricted'] }, tags: { type: 'array', items: { type: 'string' }, maxItems: 20, description: 'A visitor needs any one. Lower-case letters, digits, - and _' } }, required: ['mode'] },
         },
       },
       response: {
@@ -313,6 +309,7 @@ export async function pagesRoutes(fastify: FastifyInstance): Promise<void> {
           properties: {
             status: { type: 'string' },
             message: { type: 'string' },
+            version: { type: 'integer', description: 'After an update: the newest version of the locale written. Send it as `base_version` with the next save (spec 076).' },
           },
         },
       },
@@ -341,6 +338,7 @@ export async function pagesRoutes(fastify: FastifyInstance): Promise<void> {
 
     reply.status(202);
     return {
+      ...(await savedVersion(organizationId, 'page', { slug: (validation.data as { slug?: string }).slug ?? slug }, validation.data.locale)),
       status: 'accepted',
       message: 'Page updated; the change is applied before this response returns',
     };
@@ -370,7 +368,9 @@ export async function pagesRoutes(fastify: FastifyInstance): Promise<void> {
           status: { type: 'string', enum: ['draft', 'published'] },
           fields: { type: 'object' },
           locale: { type: 'string', default: 'en' },
+          base_version: { description: 'The `version` this save started from (spec 076): a number, or one per locale. When the item has a newer version, nothing is written and the answer is 409 `STALE_DRAFT` with who saved and when. Left out: no check.' },
           seo: { type: 'object', description: 'SEO values (spec 039)' },
+          access: { type: 'object', description: 'Who among the site\'s visitors may read it (spec 073). In force as soon as it is saved, for every locale. Left out: unchanged (public on create)', properties: { mode: { type: 'string', enum: ['public', 'restricted'] }, tags: { type: 'array', items: { type: 'string' }, maxItems: 20, description: 'A visitor needs any one. Lower-case letters, digits, - and _' } }, required: ['mode'] },
         },
       },
       response: {
@@ -379,6 +379,7 @@ export async function pagesRoutes(fastify: FastifyInstance): Promise<void> {
           properties: {
             status: { type: 'string' },
             message: { type: 'string' },
+            version: { type: 'integer', description: 'After an update: the newest version of the locale written. Send it as `base_version` with the next save (spec 076).' },
           },
         },
       },
@@ -407,6 +408,7 @@ export async function pagesRoutes(fastify: FastifyInstance): Promise<void> {
 
     reply.status(202);
     return {
+      ...(await savedVersion(organizationId, 'page', { slug: (validation.data as { slug?: string }).slug ?? slug }, validation.data.locale)),
       status: 'accepted',
       message: 'Page updated; the change is applied before this response returns',
     };

@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { CharCounter } from '@/components/seo/char-counter';
+import { ShareCardsSection } from '@/components/seo/share-cards-section';
 import { AI_CRAWLERS, seoApi, type SiteSettings } from '@/lib/seo';
 import { useTenant } from '@/lib/tenant-context';
 import { canChangeSiteSettings, useViewerAccess } from '@/lib/viewer-access';
@@ -146,6 +147,30 @@ export default function SeoSettingsPage() {
           <div className="space-y-2">
             <Label htmlFor="site-locale">Default locale</Label>
             <Input id="site-locale" value={site.default_locale ?? ''} placeholder="en" maxLength={20} onChange={(e) => set({ default_locale: e.target.value })} />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="site-title-template">Default title template</Label>
+            <Input
+              id="site-title-template"
+              value={site.seo_defaults?.title_template ?? ''}
+              placeholder="{item.title} | {site.name}"
+              maxLength={255}
+              onChange={(e) => set({ seo_defaults: { ...(site.seo_defaults ?? {}), title_template: e.target.value } })}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="site-description-template">Default description template</Label>
+            <Input
+              id="site-description-template"
+              value={site.seo_defaults?.description_template ?? ''}
+              placeholder="{type.name}: {item.title}"
+              maxLength={500}
+              onChange={(e) => set({ seo_defaults: { ...(site.seo_defaults ?? {}), description_template: e.target.value } })}
+            />
+            <p className="text-xs text-muted-foreground">
+              Used where a content type sets no template of its own. Variables: {'{item.title}'}, {'{item.<field>}'}, {'{site.name}'}, {'{type.name}'}, {'{locale}'},{' '}
+              {'{page_number}'}. An empty one is removed together with the separator beside it.
+            </p>
           </div>
           <div className="space-y-2">
             <Label htmlFor="site-og">Default sharing image URL</Label>
@@ -302,6 +327,8 @@ export default function SeoSettingsPage() {
           </CardContent>
         </Card>
       </div>
+
+      <ShareCardsSection environmentName={envName} />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>

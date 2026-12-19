@@ -2,7 +2,7 @@ import { PrismaClient } from '@prisma/client';
 import { getConfig } from '../../config/index.js';
 
 declare global {
-  // eslint-disable-next-line no-var
+   
   var __prisma: PrismaClient | undefined;
 }
 

@@ -8,6 +8,11 @@ import { authAuditEvent, accountLinkedEvent, requestContextFromHeaders, type Aut
 import { authEmailOptions } from './email/auth-emails';
 import { refuseSignup, refuseUserCreate, emailSendingConfigured } from './signup-mode';
 import { normalizeEmail } from './team';
+import { createAuthSecurity } from './two-factor/security';
+import { prismaSecurityStore } from './two-factor/store';
+import { securityAfter, securityBefore } from './two-factor/auth-hooks';
+import { captchaConfig, MAGIC_LINK_EXPIRES_IN_SECONDS, securityPlugins } from './two-factor/plugins';
+import { sendMagicLinkEmail } from './email/auth-emails';
 
 /** Spec 056: write an auth event; never let auditing break sign-in. */
 function recordAuthEvent(entry: AuthAuditEntry | null, headers: Headers | undefined): void {
@@ -29,6 +34,9 @@ const visitorSignIns = createRateLimiter({
   windowMs: 10 * 60 * 1000,
 });
 const flagSelect = { id: true, isDemoVisitor: true } as const;
+
+// Spec 069: rate limits, hashed backup codes, used codes and the session's second-factor mark
+const security = createAuthSecurity(prismaSecurityStore);
 
 export const auth = betterAuth({
   database: prismaAdapter(prisma, {
@@ -84,6 +92,13 @@ export const auth = betterAuth({
       maxAge: 60 * 5, // 5 minutes
     },
   },
+
+  // Spec 069: two-factor sign-in (authenticator app, backup codes), sign-in links, and a captcha when configured
+  plugins: securityPlugins({
+    captcha: captchaConfig(),
+    sendMagicLink: async (link) =>
+      sendMagicLinkEmail(link, (email) => prisma.user.findUnique({ where: { email }, select: { name: true, isActive: true, isDemoVisitor: true, emailVerified: true } }), MAGIC_LINK_EXPIRES_IN_SECONDS / 60),
+  }),
 
   // Additional user fields - must match schema exactly
   user: {
@@ -142,23 +157,52 @@ export const auth = betterAuth({
       }
 
       // Sign-out ends the session, so record it while the session still exists
-      if (ctx.path !== '/sign-out') return;
-      const session = await getSessionFromCtx(ctx).catch(() => null);
-      recordAuthEvent(authAuditEvent({ path: ctx.path, session, returned: {} }), ctx.headers);
+      if (ctx.path === '/sign-out') {
+        const session = await getSessionFromCtx(ctx).catch(() => null);
+        recordAuthEvent(authAuditEvent({ path: ctx.path, session, returned: {} }), ctx.headers);
+        return;
+      }
+
+      // Spec 069: limits per address and account, the closed endpoints, used and hashed codes. A refusal here
+      // is recorded, since the after hook does not run for it.
+      try {
+        return await securityBefore(ctx, security);
+      } catch (error) {
+        if (error instanceof APIError) {
+          const limited = error.statusCode === 429;
+          recordAuthEvent(
+            limited
+              ? { action: 'auth.sign_in.rate_limited', category: 'AUTH', outcome: 'FAILURE', actorType: 'ANONYMOUS', resourceType: 'user', metadata: { step: ctx.path, status: 429 } }
+              : authAuditEvent({ path: ctx.path, body: ctx.body, returned: error, session: await getSessionFromCtx(ctx).catch(() => null) }),
+            ctx.headers
+          );
+        }
+        throw error;
+      }
     }),
     after: createAuthMiddleware(async (ctx) => {
       if (ctx.path === '/sign-out') return;
-      recordAuthEvent(
-        authAuditEvent({
-          path: ctx.path,
-          params: ctx.params as Record<string, string | undefined> | undefined,
-          body: ctx.body,
-          returned: ctx.context.returned,
-          newSession: ctx.context.newSession,
-          session: ctx.context.session,
-        }),
-        ctx.headers
-      );
+      // Spec 069: mark the session that passed its second factor; count wrong codes
+      const outcome = await securityAfter(ctx, security).catch((error) => {
+        console.error('[auth] two-factor bookkeeping failed', error);
+        return { enabled: false as const };
+      });
+      if (outcome.enabled) {
+        const who = ctx.context.newSession?.user;
+        recordAuthEvent({ action: 'auth.two_factor.enabled', category: 'AUTH', outcome: 'SUCCESS', actorType: 'USER', ...(who && { actorId: who.id, actorEmail: who.email, resourceId: who.id }), resourceType: 'user' }, ctx.headers);
+      }
+      const entry = authAuditEvent({
+        path: ctx.path,
+        params: ctx.params as Record<string, string | undefined> | undefined,
+        body: ctx.body,
+        returned: ctx.context.returned,
+        newSession: ctx.context.newSession,
+        session: ctx.context.session,
+      });
+      // Spec 069: for someone with two-factor a correct password is not a sign-in yet (the library takes the
+      // session away again after this hook and asks for the code). The sign-in is `auth.two_factor.verified`.
+      const pending = entry?.action === 'auth.sign_in' && ctx.path === '/sign-in/email' && (ctx.context.newSession?.user as { twoFactorEnabled?: boolean | null } | undefined)?.twoFactorEnabled === true;
+      recordAuthEvent(pending && entry ? { ...entry, action: 'auth.sign_in.second_factor_pending' } : entry, ctx.headers);
     }),
   },
   databaseHooks: {

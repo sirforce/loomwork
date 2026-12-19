@@ -118,6 +118,38 @@ export function passwordResetEmail(input: { url: string; name?: string | null; e
   });
 }
 
+/** Spec 069: a link that signs in once */
+export function magicLinkEmail(input: { url: string; name?: string | null; expiresInMinutes?: number }): RenderedEmail {
+  const expires = duration(input.expiresInMinutes ?? 15);
+  return render('Your Loomwork sign-in link', {
+    title: 'Sign in to Loomwork',
+    preheader: `The link signs you in. It works for ${expires}, once.`,
+    heading: 'Sign in to Loomwork',
+    intro: [greeting(input.name), 'Someone asked for a link to sign in to your Loomwork account. Use the button below on the device you asked from.'],
+    button: { label: 'Sign in', url: input.url },
+    after: [
+      `The link works for ${expires} and only once.`,
+      "If you didn't ask for this, ignore this email: nobody is signed in without the link.",
+    ],
+  });
+}
+
+/** Spec 069: a super admin turned off someone's two-factor sign-in */
+export function twoFactorResetEmail(input: { name?: string | null; by: string; url: string }): RenderedEmail {
+  return render('Two-factor sign-in was reset on your Loomwork account', {
+    title: 'Two-factor sign-in was reset',
+    preheader: 'An administrator turned off two-factor sign-in on your account.',
+    heading: 'Two-factor sign-in was reset',
+    intro: [
+      greeting(input.name),
+      `An administrator (${input.by}) turned off two-factor sign-in on your Loomwork account, and you were signed out everywhere.`,
+      'Sign in with your password and turn two-factor on again under Profile → Security. Your old authenticator entry and backup codes no longer work.',
+    ],
+    button: { label: 'Sign in', url: input.url },
+    after: ["If you didn't ask for this, tell your administrator and change your password."],
+  });
+}
+
 export function verificationEmail(input: { url: string; name?: string | null }): RenderedEmail {
   return render('Verify your email for Loomwork', {
     title: 'Verify your email',

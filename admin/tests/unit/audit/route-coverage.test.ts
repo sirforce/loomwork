@@ -18,6 +18,9 @@ const RECORDED_ELSEWHERE: Record<string, string> = {
     'Forms proxy: the CMS API records every forms mutation (spec 053 routes are in its audit route map), naming the person from X-Loomwork-Actor; refusals for another environment are recorded by lib/proxy-environment (admin.environment_mismatch)',
   'src/app/api/commerce/[[...path]]/route.ts':
     'Commerce proxy: the CMS API records every commerce mutation, naming the person from X-Loomwork-Actor; refusals for another environment are recorded by lib/proxy-environment (admin.environment_mismatch)',
+  'src/app/api/internal/reviewers/route.ts': 'A signed, read-only question from the CMS API (spec 068): which reviewers can decide. It changes nothing.',
+  'src/app/api/internal/members/route.ts': 'A signed, read-only question from the CMS API (spec 071): who the members of an environment are. It changes nothing.',
+  'src/app/api/reviewers/route.ts': 'A read-only question from the pipeline designer (spec 068): which reviewers can decide. POST so that addresses are not in a URL; it changes nothing.',
   'src/app/api/auth/[...all]/route.ts': 'BetterAuth: sign-in, sign-out, passwords and verification are recorded by the hooks in src/lib/auth.ts',
 };
 

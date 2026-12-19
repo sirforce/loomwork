@@ -8,7 +8,6 @@
  * limit, with their events. Live orders are never pruned here.
  */
 import { z } from 'zod';
-import type { Prisma } from '@prisma/client';
 import { prisma } from '../../shared/database/client.js';
 import { getStorageDriver } from '../../shared/storage/index.js';
 import { recordAuditEvent } from '../../shared/audit/writer.js';
@@ -42,7 +41,7 @@ export async function setRetention(organizationId: string, retention: Retention)
     const settings = isObj(org.settings) ? org.settings : {};
     await tx.organization.update({
       where: { id: organizationId },
-      data: { settings: { ...settings, retention } as Prisma.InputJsonValue },
+      data: { settings: { ...settings, retention } },
     });
     return retention;
   });

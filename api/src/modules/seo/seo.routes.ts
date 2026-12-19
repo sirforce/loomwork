@@ -10,11 +10,13 @@ import { z } from 'zod';
 import { apiAuth } from '../../shared/middleware/api-auth.js';
 import { adminAuth } from '../../shared/middleware/admin-auth.js';
 import { ApiError } from '../../shared/errors/api-error.js';
-import { redirectInputSchema, redirectUpdateSchema, siteSettingsSchema } from './seo.schemas.js';
+import { changedTemplateProblems, redirectInputSchema, redirectUpdateSchema, siteSettingsSchema } from './seo.schemas.js';
 import { getStoredSite, loadSeoContext, saveSite } from './site.service.js';
 import { bannersForRead } from './banners.js';
 import { resolveSharing } from './social.js';
 import type { SiteSettings } from './seo.types.js';
+import { SEO_VARIABLES } from '@loomwork-cms/forms';
+import { requestShareCards } from '../share-cards/request.js';
 import { auditSeo, llmsFullTxt, llmsTxt, robotsTxt, sitemapFor, sitemapIndex } from './seo.service.js';
 import {
   activeRedirects,
@@ -124,7 +126,7 @@ export async function adminSeoRoutes(fastify: FastifyInstance): Promise<void> {
   const tags = ['Admin SEO'];
 
   fastify.get('/site/', { preHandler: adminAuth(), schema: { tags, summary: 'Site SEO settings (stored values)' } }, async (request) => ({
-    data: await getStoredSite(request.user!.organizationId),
+    data: await getStoredSite(request.user.organizationId),
   }));
 
   fastify.put(
@@ -133,8 +135,28 @@ export async function adminSeoRoutes(fastify: FastifyInstance): Promise<void> {
     async (request) => {
       const parsed = siteSettingsSchema.safeParse(request.body ?? {});
       if (!parsed.success) throw ApiError.validationError(fieldErrors(parsed.error));
-      return { data: await saveSite(request.user!.organizationId, parsed.data as SiteSettings) };
+      // Spec 072: a template this save sets or changes names only variables that exist
+      const next = parsed.data as SiteSettings;
+      const stored = await getStoredSite(request.user.organizationId);
+      const errors: Record<string, string[]> = {};
+      for (const [k, v] of Object.entries(changedTemplateProblems(next.seo_defaults, stored.seo_defaults))) errors[`seo_defaults.${k}`] = v;
+      for (const [k, v] of Object.entries(changedTemplateProblems(next.posts, stored.posts, { fields: new Set<string>(), oldTitleNames: true }))) errors[`posts.${k}`] = v;
+      if (Object.keys(errors).length) throw ApiError.validationError(errors);
+      const saved = await saveSite(request.user.organizationId, next);
+      // Spec 070: name, base URL, logo and theme are on every share card; the hash decides what is redrawn
+      void requestShareCards(request.user.organizationId);
+      return { data: saved };
     }
+  );
+
+  fastify.get('/variables/', { preHandler: adminAuth(), schema: { tags, summary: 'The variables SEO text may use (spec 072)' } }, (_request, reply) =>
+    reply.send({
+      data: {
+        variables: SEO_VARIABLES.map((v) => ({ name: v.name, written: `{${v.name}}`, description: v.description })),
+        fields: ['title', 'description', 'og_title', 'og_description', 'og_image_alt'],
+        type_templates: ['title_template', 'description_template'],
+      },
+    })
   );
 
   fastify.get(
@@ -149,7 +171,7 @@ export async function adminSeoRoutes(fastify: FastifyInstance): Promise<void> {
     },
     async (request) => {
       const { environment } = request.query as { environment?: string };
-      return { data: await auditSeo(request.user!.organizationId, { production: environment?.toLowerCase() === 'production' }) };
+      return { data: await auditSeo(request.user.organizationId, { production: environment?.toLowerCase() === 'production' }) };
     }
   );
 }
@@ -168,24 +190,24 @@ export async function adminRedirectsRoutes(fastify: FastifyInstance): Promise<vo
   fastify.get('/', { preHandler: adminAuth(), schema: { tags, summary: 'List redirects' } }, async (request) => {
     const parsed = listQuery.safeParse(request.query);
     if (!parsed.success) throw ApiError.validationError(fieldErrors(parsed.error));
-    return listRedirects(request.user!.organizationId, { q: parsed.data.q, page: parsed.data.page, pageSize: parsed.data.page_size });
+    return listRedirects(request.user.organizationId, { q: parsed.data.q, page: parsed.data.page, pageSize: parsed.data.page_size });
   });
 
   fastify.post('/', { preHandler: write, schema: { tags, summary: 'Create a redirect' } }, async (request, reply) => {
     const parsed = redirectInputSchema.safeParse(request.body ?? {});
     if (!parsed.success) throw ApiError.validationError(fieldErrors(parsed.error));
     reply.status(201);
-    return { data: await createRedirect(request.user!.organizationId, parsed.data) };
+    return { data: await createRedirect(request.user.organizationId, parsed.data) };
   });
 
   fastify.patch<{ Params: { id: string } }>('/:id/', { preHandler: write, schema: { tags, summary: 'Update a redirect' } }, async (request) => {
     const parsed = redirectUpdateSchema.safeParse(request.body ?? {});
     if (!parsed.success) throw ApiError.validationError(fieldErrors(parsed.error));
-    return { data: await updateRedirect(request.user!.organizationId, request.params.id, parsed.data) };
+    return { data: await updateRedirect(request.user.organizationId, request.params.id, parsed.data) };
   });
 
   fastify.delete<{ Params: { id: string } }>('/:id/', { preHandler: write, schema: { tags, summary: 'Delete a redirect' } }, async (request, reply) => {
-    await deleteRedirect(request.user!.organizationId, request.params.id);
+    await deleteRedirect(request.user.organizationId, request.params.id);
     reply.status(204).send();
   });
 }

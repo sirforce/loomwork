@@ -23,13 +23,13 @@ async function processMediaJob(job: Job<MediaJobData>): Promise<MediaJobResult> 
   try {
     switch (action) {
       case 'upload':
-        return await processUpload(job.data as MediaUploadJob);
+        return await processUpload(job.data);
       case 'process':
-        return await processMedia(job.data as MediaProcessJob);
+        return await processMedia(job.data);
       case 'delete':
-        return await processDelete(job.data as MediaDeleteJob);
+        return await processDelete(job.data);
       case 'optimize':
-        return await processOptimize(job.data as MediaOptimizeJob);
+        return await processOptimize(job.data);
       default:
         throw new Error(`Unknown media action: ${action}`);
     }

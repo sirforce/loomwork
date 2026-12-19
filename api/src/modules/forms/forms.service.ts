@@ -1,11 +1,12 @@
 /**
  * Form submissions (spec 052): store, then notify by email through Resend.
  */
-import type { Prisma } from '@prisma/client';
 import { prisma } from '../../shared/database/client.js';
 import { sendEmail } from './resend.js';
 import { recordAuditEvent } from '../../shared/audit/writer.js';
 import type { SubmissionInput } from './forms.schemas.js';
+import { beforeSubmissionCreate, refusalForVisitor } from './hooks.js';
+import { HookRefusedError } from '../../shared/hooks/runner.js';
 
 export interface FormsEnv {
   resendApiKey?: string | undefined;
@@ -67,6 +68,14 @@ export async function submitForm(
   const org = await prisma.organization.findUniqueOrThrow({ where: { id: organizationId }, select: { name: true, settings: true } });
   const settings = (org.settings ?? {}) as Settings;
 
+  // Spec 067: the plain contact route is a response too. Gates decide; it has no form definition to validate a
+  // changed answer against, so a transform's change is not accepted here.
+  await beforeSubmissionCreate(organizationId, { id: '', key: form }, { name: input.name ?? '', email: input.email, message: input.message, ...(input.fields ?? {}) }, {}, () => {
+    throw new Error('Answers of a plain contact submission cannot be changed by a hook');
+  }).catch((error: unknown) => {
+    throw error instanceof HookRefusedError ? refusalForVisitor(error) : error;
+  });
+
   const row = await prisma.formSubmission.create({
     data: {
       organizationId,
@@ -74,7 +83,7 @@ export async function submitForm(
       name: input.name || null,
       email: input.email,
       message: input.message,
-      fields: (input.fields ?? {}) as Prisma.InputJsonValue,
+      fields: (input.fields ?? {}),
       pageUrl: input.page_url ?? null,
       userAgent: ctx.userAgent?.slice(0, 500) ?? null,
     },

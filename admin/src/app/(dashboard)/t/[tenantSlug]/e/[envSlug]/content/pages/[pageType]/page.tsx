@@ -56,7 +56,7 @@ export default function PageTypeListPage() {
         <CardHeader>
           <CardTitle>All {pageTypeName}</CardTitle>
           <CardDescription>
-            View and edit pages of type "{pageType}"
+            View and edit pages of type &quot;{pageType}&quot;
           </CardDescription>
         </CardHeader>
         <CardContent>

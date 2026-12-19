@@ -8,7 +8,7 @@
 import { safeMailtoHref } from '@/lib/forms/safe-mailto';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, CheckCircle2, ExternalLink, Loader2, Mail, MailOpen, MessageSquarePlus, Printer, RefreshCw, ShieldAlert, ShieldCheck, Star, XCircle } from 'lucide-react';
+import { ArrowLeft, ExternalLink, Loader2, Mail, MailOpen, MessageSquarePlus, Printer, RefreshCw, ShieldAlert, ShieldCheck, Star } from 'lucide-react';
 import { displayValue, renderTemplate, type Field, type FormDefinition } from '@loomwork-cms/forms';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -21,6 +21,8 @@ import { useFormWorkspace } from '../form-workspace';
 import { FieldRow, ListInput, NativeSelect, StatusBadge, Textarea, formatDate, humanize, relativeTime } from '../ui';
 import { applyPatch, summarize } from './inbox';
 import { cn } from '@/lib/utils';
+import { ReviewPanel } from './review-panel';
+import type { ReviewInfo } from '@/lib/forms/review';
 
 const toLocal = (iso: string | null) => {
   if (!iso) return '';
@@ -96,7 +98,6 @@ export function SubmissionDetail({ sid }: { sid: string }) {
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
-  const [comment, setComment] = useState('');
   const def = useEntryDefinition(form.id, form.definition, s?.version);
   const statuses = form.settings.workflow?.statuses ?? DEFAULT_STATUSES;
   const dispositions = form.settings.workflow?.dispositions ?? DEFAULT_DISPOSITIONS;
@@ -109,7 +110,16 @@ export function SubmissionDetail({ sid }: { sid: string }) {
       .catch(() => setEvents([]));
   }, [sid]);
 
+  const [reviewInfo, setReviewInfo] = useState<ReviewInfo | null>(null);
+  const loadReview = useCallback(() => {
+    formsApi
+      .reviewInfo(sid)
+      .then(setReviewInfo)
+      .catch(() => setReviewInfo(null));
+  }, [sid]);
+
   useEffect(() => {
+    loadReview();
     formsApi
       .submission(sid)
       .then((x) => {
@@ -121,7 +131,7 @@ export function SubmissionDetail({ sid }: { sid: string }) {
       })
       .catch((e) => setError((e as Error).message));
     loadEvents();
-  }, [sid, loadEvents]);
+  }, [sid, loadEvents, loadReview]);
 
   const patch = async (p: SubmissionPatch, message?: string) => {
     if (!s) return;
@@ -144,22 +154,6 @@ export function SubmissionDetail({ sid }: { sid: string }) {
     const waiting = s?.pipeline?.status ? /review|paused|waiting/.test(s.pipeline.status) : s?.status === 'in_review';
     return step?.type === 'review' && waiting ? step : null;
   }, [s, pipelineSteps]);
-
-  async function review(decision: 'approve' | 'reject') {
-    if (!s) return;
-    setBusy(decision);
-    try {
-      await formsApi.review(s.id, decision, comment);
-      toast.success(decision === 'approve' ? 'Approved' : 'Rejected', { description: 'The pipeline continues.' });
-      setComment('');
-      setS(await formsApi.submission(s.id));
-      loadEvents();
-    } catch (e) {
-      toast.error('Could not record the decision', { description: (e as Error).message });
-    } finally {
-      setBusy(null);
-    }
-  }
 
   async function resend() {
     if (!s) return;
@@ -267,25 +261,17 @@ export function SubmissionDetail({ sid }: { sid: string }) {
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-4">
-          {reviewStep && (
-            <section aria-labelledby="review-title" className="rounded-lg border border-amber-500/40 bg-amber-500/5 p-4">
-              <h3 id="review-title" className="font-semibold">
-                Waiting for review: {reviewStep.name || reviewStep.id}
-              </h3>
-              {typeof reviewStep.config.instructions === 'string' && reviewStep.config.instructions && <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{reviewStep.config.instructions}</p>}
-              <FieldRow id="review-comment" label="Comment (optional)" className="mt-3">
-                <Textarea rows={2} value={comment} onChange={(e) => setComment(e.target.value)} />
-              </FieldRow>
-              <div className="mt-3 flex gap-2">
-                <Button type="button" className="h-11" onClick={() => void review('approve')} disabled={!!busy}>
-                  {busy === 'approve' ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <CheckCircle2 className="mr-1.5 h-4 w-4" />} Approve
-                </Button>
-                <Button type="button" variant="outline" className="h-11 text-destructive hover:text-destructive" onClick={() => void review('reject')} disabled={!!busy}>
-                  {busy === 'reject' ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <XCircle className="mr-1.5 h-4 w-4" />} Reject
-                </Button>
-              </div>
-            </section>
-          )}
+          {/* Spec 068: what the response offers now comes from the API, which also decides who may choose */}
+          <ReviewPanel
+            sid={sid}
+            review={reviewInfo}
+            instructions={typeof reviewStep?.config.instructions === 'string' ? reviewStep.config.instructions : undefined}
+            onChanged={() => {
+              void formsApi.submission(sid).then(setS).catch(() => undefined);
+              loadReview();
+              loadEvents();
+            }}
+          />
 
           <section aria-labelledby="answers-title" className="rounded-lg border bg-card">
             <h3 id="answers-title" className="border-b px-4 py-3 font-semibold">

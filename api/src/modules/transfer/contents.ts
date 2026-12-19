@@ -50,7 +50,7 @@ export const MAX_PICK = 5000;
 type Entry = ContentsItem & { compare: string };
 const firstText = (fields: Record<string, unknown> | undefined): string | null => {
   if (!fields) return null;
-  for (const key of ['title', 'name', 'question', 'label', 'heading', 'slug']) if (typeof fields[key] === 'string' && fields[key]) return fields[key] as string;
+  for (const key of ['title', 'name', 'question', 'label', 'heading', 'slug']) if (typeof fields[key] === 'string' && fields[key]) return fields[key];
   const any = Object.values(fields).find((v) => typeof v === 'string' && v.length > 0 && v.length <= 200);
   return (any as string | undefined) ?? null;
 };

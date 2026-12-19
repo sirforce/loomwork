@@ -3,3 +3,5 @@
 marketing/videos/*/*.mp4
 # Private notes that list open issues (security status and the like).
 internal/*
+# The working handoff of the 065 branch: private notes on security issues found and open questions.
+specs/065-handoff-workflow-security-content.md

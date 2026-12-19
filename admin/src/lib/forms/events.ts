@@ -15,6 +15,26 @@ export function describeEvent(e: SubmissionEvent): string {
       return `Email sent${d.to ? ` to ${Array.isArray(d.to) ? d.to.join(', ') : s(d.to)}` : ''}${d.subject ? `: “${s(d.subject)}”` : ''}`;
     case 'email_failed':
       return `Email failed${d.to ? ` to ${Array.isArray(d.to) ? d.to.join(', ') : s(d.to)}` : ''}${d.error ? ` (${s(d.error)})` : ''}`;
+    case 'review_decided':
+      return `${d.actor ? s(d.actor) : 'A reviewer'}${d.super_admin ? ' (super admin)' : ''} chose ${human(d.outcome)}${d.of && Number(d.of) > 1 ? ` (${s(d.decided)} of ${s(d.of)} have decided)` : ''}${d.comment ? `: ${s(d.comment)}` : ''}`;
+    case 'decided':
+      return `Review ended: ${d.label ? s(d.label) : human(d.outcome)}${d.comment ? ` (${s(d.comment)})` : ''}`;
+    case 'changes_requested':
+      return `Sent back to the respondent${d.round ? ` (round ${s(d.round)}${d.of ? ` of ${s(d.of)}` : ''})` : ''}${d.comment ? `: ${s(d.comment)}` : ''}`;
+    case 'changes_not_sent':
+      return `Could not be sent back to the respondent: ${s(d.reason)}`;
+    case 'changes_limit_reached':
+      return `Changes were asked for again, but this step has sent the response back ${s(d.rounds)} times already`;
+    case 'resubmitted':
+      return `The respondent sent the form again${d.round ? ` (round ${s(d.round)})` : ''}`;
+    case 'review_held':
+      return `Review held: ${s(d.reason)}. The environment's Admins were told`;
+    case 'reviewers_unchecked':
+      return 'The reviewers could not be checked against the team (the Admin UI could not be asked)';
+    case 'hook_called':
+      return `${d.hook ? `“${s(d.hook)}”` : 'A hook'} ${d.allow ? 'allowed' : 'refused'}${d.message ? `: ${s(d.message)}` : ''}`;
+    case 'hook_failed':
+      return `${d.hook ? `“${s(d.hook)}”` : 'A hook'} could not answer (${d.reason === 'timeout' ? 'no answer in time' : d.reason === 'missing' ? 'it does not exist here, or is switched off' : 'not a valid answer'}); counted as ${d.allow ? 'allowed' : 'refused'}`;
     case 'webhook_sent':
       return `Webhook sent${d.url ? ` to ${s(d.url)}` : ''}${d.status ? ` (${s(d.status)})` : ''}`;
     case 'status_changed':
@@ -54,8 +74,8 @@ export function describeEvent(e: SubmissionEvent): string {
 export type EventTone = 'default' | 'success' | 'danger' | 'note' | 'system';
 
 export function eventTone(type: string): EventTone {
-  if (['approved', 'step_done', 'email_sent', 'webhook_sent'].includes(type)) return 'success';
-  if (['rejected', 'email_failed', 'step_failed', 'marked_spam'].includes(type)) return 'danger';
+  if (['approved', 'step_done', 'email_sent', 'webhook_sent', 'decided', 'resubmitted'].includes(type)) return 'success';
+  if (['rejected', 'email_failed', 'step_failed', 'marked_spam', 'hook_failed', 'review_held', 'changes_not_sent'].includes(type)) return 'danger';
   if (type === 'note') return 'note';
   if (type.startsWith('step_') || type === 'routed' || type === 'created') return 'system';
   return 'default';

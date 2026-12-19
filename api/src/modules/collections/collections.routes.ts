@@ -1,5 +1,7 @@
+import { savedVersion } from '../versions/stale.js';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
+import { createItemSchema, updateItemSchema } from './collections.schemas.js';
 import { apiAuth } from '../../shared/middleware/api-auth.js';
 import { ApiError } from '../../shared/errors/api-error.js';
 import { CollectionsService } from './collections.service.js';
@@ -22,20 +24,7 @@ const listQuerySchema = z.object({
 });
 
 // Body schemas
-const createItemSchema = z.object({
-  key: z.string().min(1).max(255),
-  status: z.enum(['draft', 'published']).default('draft'),
-  fields: z.record(z.string(), z.unknown()),
-  locale: z.string().default('en'),
-  seo: z.record(z.string(), z.unknown()).optional(), // validated in the service (spec 039)
-});
 
-const updateItemSchema = z.object({
-  status: z.enum(['draft', 'published']).optional(),
-  fields: z.record(z.string(), z.unknown()).optional(),
-  locale: z.string().default('en'),
-  seo: z.record(z.string(), z.unknown()).optional(), // validated in the service (spec 039)
-});
 
 export async function collectionsRoutes(fastify: FastifyInstance): Promise<void> {
   /**
@@ -168,6 +157,7 @@ export async function collectionsRoutes(fastify: FastifyInstance): Promise<void>
           status: { type: 'string', enum: ['draft', 'published'], default: 'draft' },
           fields: { type: 'object' },
           locale: { type: 'string', default: 'en' },
+          access: { type: 'object', description: 'Who among the site\'s visitors may read it (spec 073). In force as soon as it is saved, for every locale. Left out: unchanged (public on create)', properties: { mode: { type: 'string', enum: ['public', 'restricted'] }, tags: { type: 'array', items: { type: 'string' }, maxItems: 20, description: 'A visitor needs any one. Lower-case letters, digits, - and _' } }, required: ['mode'] },
         },
       },
       response: {
@@ -176,6 +166,7 @@ export async function collectionsRoutes(fastify: FastifyInstance): Promise<void>
           properties: {
             status: { type: 'string' },
             message: { type: 'string' },
+            version: { type: 'integer', description: 'After an update: the newest version of the locale written. Send it as `base_version` with the next save (spec 076).' },
           },
         },
       },
@@ -227,6 +218,7 @@ export async function collectionsRoutes(fastify: FastifyInstance): Promise<void>
           status: { type: 'string', enum: ['draft', 'published'] },
           fields: { type: 'object' },
           locale: { type: 'string', default: 'en' },
+          access: { type: 'object', description: 'Who among the site\'s visitors may read it (spec 073). In force as soon as it is saved, for every locale. Left out: unchanged (public on create)', properties: { mode: { type: 'string', enum: ['public', 'restricted'] }, tags: { type: 'array', items: { type: 'string' }, maxItems: 20, description: 'A visitor needs any one. Lower-case letters, digits, - and _' } }, required: ['mode'] },
         },
       },
       response: {
@@ -235,6 +227,7 @@ export async function collectionsRoutes(fastify: FastifyInstance): Promise<void>
           properties: {
             status: { type: 'string' },
             message: { type: 'string' },
+            version: { type: 'integer', description: 'After an update: the newest version of the locale written. Send it as `base_version` with the next save (spec 076).' },
           },
         },
       },
@@ -268,6 +261,7 @@ export async function collectionsRoutes(fastify: FastifyInstance): Promise<void>
 
     reply.status(202);
     return {
+      ...(await savedVersion(organizationId, 'collection_item', { collection: collectionKey, item: parseInt(itemId, 10) }, validation.data.locale)),
       status: 'accepted',
       message: 'Collection item updated; the change is applied before this response returns',
     };
@@ -297,6 +291,7 @@ export async function collectionsRoutes(fastify: FastifyInstance): Promise<void>
           status: { type: 'string', enum: ['draft', 'published'] },
           fields: { type: 'object' },
           locale: { type: 'string', default: 'en' },
+          access: { type: 'object', description: 'Who among the site\'s visitors may read it (spec 073). In force as soon as it is saved, for every locale. Left out: unchanged (public on create)', properties: { mode: { type: 'string', enum: ['public', 'restricted'] }, tags: { type: 'array', items: { type: 'string' }, maxItems: 20, description: 'A visitor needs any one. Lower-case letters, digits, - and _' } }, required: ['mode'] },
         },
       },
       response: {
@@ -305,6 +300,7 @@ export async function collectionsRoutes(fastify: FastifyInstance): Promise<void>
           properties: {
             status: { type: 'string' },
             message: { type: 'string' },
+            version: { type: 'integer', description: 'After an update: the newest version of the locale written. Send it as `base_version` with the next save (spec 076).' },
           },
         },
       },
@@ -338,6 +334,7 @@ export async function collectionsRoutes(fastify: FastifyInstance): Promise<void>
 
     reply.status(202);
     return {
+      ...(await savedVersion(organizationId, 'collection_item', { collection: collectionKey, item: parseInt(itemId, 10) }, validation.data.locale)),
       status: 'accepted',
       message: 'Collection item updated; the change is applied before this response returns',
     };

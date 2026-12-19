@@ -1,3 +1,4 @@
+import { visibleRelated } from '../visitor-access/access.js';
 /**
  * The commerce view of the catalog collections (spec 057 §2): published products with flattened variants,
  * availability and price ranges. Read straight from the `products` and `product-categories` collections.
@@ -8,6 +9,7 @@ import { localizationService } from '../localization/localization.service.js';
 import { loadSeoContext } from '../seo/site.service.js';
 import { itemSubject, resolveSubject } from '../seo/seo-items.js';
 import { mediaDetails, withMedia } from '../seo/seo-media.js';
+import { withCards } from '../share-cards/lookup.js';
 import { CATEGORIES_KEY, PRODUCTS_KEY } from './catalog-template.js';
 import { CURRENCY_RE } from './money.js';
 
@@ -52,7 +54,7 @@ export interface CatalogProduct {
   status: 'active' | 'archived';
   variants: CatalogVariant[];
   /** For SEO resolution of the detail view */
-  source: { numericId: number; publishedAt: Date | null; updatedAt: Date; schema: Prisma.JsonValue; fields: Prisma.JsonValue; seo: Prisma.JsonValue | null; locale: string };
+  source: { id: string; numericId: number; accessMode?: 'PUBLIC' | 'RESTRICTED'; publishedAt: Date | null; updatedAt: Date; schema: Prisma.JsonValue; fields: Prisma.JsonValue; seo: Prisma.JsonValue | null; locale: string };
 }
 
 export interface CatalogCategory {
@@ -142,7 +144,7 @@ const refOf = (v: unknown): number | null => {
 };
 
 export function normalizeProduct(
-  item: { id: string; numericId: number; publishedAt: Date | null; updatedAt: Date },
+  item: { id: string; numericId: number; accessMode?: 'PUBLIC' | 'RESTRICTED'; publishedAt: Date | null; updatedAt: Date },
   version: { fields: Prisma.JsonValue; seo: Prisma.JsonValue | null; locale: string },
   schema: Prisma.JsonValue
 ): CatalogProduct | null {
@@ -165,7 +167,7 @@ export function normalizeProduct(
     relatedRefs: (Array.isArray(fields.related) ? fields.related : []).map(refOf).filter((n): n is number => n !== null),
     status: fields.status === 'archived' ? 'archived' : 'active',
     variants,
-    source: { numericId: item.numericId, publishedAt: item.publishedAt, updatedAt: item.updatedAt, schema, fields: version.fields, seo: version.seo, locale: version.locale },
+    source: { id: item.id, numericId: item.numericId, ...(item.accessMode && { accessMode: item.accessMode }), publishedAt: item.publishedAt, updatedAt: item.updatedAt, schema, fields: version.fields, seo: version.seo, locale: version.locale },
   };
 }
 
@@ -182,7 +184,8 @@ async function publishedItems(organizationId: string, key: string, locale: strin
   const collection = await prisma.collection.findUnique({ where: { key_organizationId: { key, organizationId } } });
   if (!collection) return { collection: null, items: [] };
   const items = await prisma.collectionItem.findMany({
-    where: { organizationId, collectionId: collection.id, status: 'PUBLISHED', deletedAt: null },
+    // Spec 073: a product this reader may not see is not in the catalog: not listed, not related, not for sale
+    where: { organizationId, collectionId: collection.id, status: 'PUBLISHED', deletedAt: null, ...visibleRelated() },
     include: { versions: { where: { isDraft: false, locale: { in: [...new Set([locale, defaultLocale])] } }, orderBy: { versionNumber: 'desc' } } },
     orderBy: { numericId: 'asc' },
   });
@@ -284,10 +287,12 @@ export async function productDetail(organizationId: string, catalog: Catalog, sl
     .map((id) => byId.get(id))
     .filter((r): r is CatalogProduct => !!r && sellable(r) && r.id !== p.id)
     .map((r) => ({ slug: r.slug, title: r.title, images: r.images, price_range: priceRange(r.variants) }));
-  const ctx = await withMedia(await loadSeoContext(organizationId), organizationId, [p.images, p.source.fields, p.source.seo]);
+  // The product's generated share card, when it has no image of its own (spec 070)
+  const ctx = await withCards(await withMedia(await loadSeoContext(organizationId), organizationId, [p.images, p.source.fields, p.source.seo]), organizationId, 'collection_item', [p.source.id]);
   const media = ctx.media ?? (() => null);
   const subject = itemSubject(
-    { numericId: p.source.numericId, publishedAt: p.source.publishedAt, updatedAt: p.source.updatedAt, collection: { key: PRODUCTS_KEY, schema: p.source.schema } },
+    // (accessMode: a restricted product is noindex, spec 073)
+    { id: p.source.id, numericId: p.source.numericId, ...(p.source.accessMode && { accessMode: p.source.accessMode }), publishedAt: p.source.publishedAt, updatedAt: p.source.updatedAt, collection: { key: PRODUCTS_KEY, schema: p.source.schema } },
     { fields: p.source.fields, seo: p.source.seo }
   );
   return {

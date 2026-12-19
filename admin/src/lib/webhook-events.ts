@@ -39,6 +39,17 @@ export const WEBHOOK_EVENT_GROUPS: { label: string; events: WebhookEventOption[]
     events: [{ value: 'media.video_uploaded', label: 'Video uploaded' }],
   },
   {
+    label: 'Review workflow',
+    events: [
+      { value: 'workflow.started', label: 'Sent for review' },
+      { value: 'workflow.stage_changed', label: 'Moved, returned or reassigned' },
+      { value: 'workflow.approved', label: 'Approved and published' },
+      { value: 'workflow.rejected', label: 'Rejected' },
+      { value: 'workflow.cancelled', label: 'Review cancelled' },
+      { value: 'workflow.all', label: 'All review events' },
+    ],
+  },
+  {
     label: 'Forms',
     events: [
       { value: 'form.submission.created', label: 'Submission received' },
@@ -49,6 +60,8 @@ export const WEBHOOK_EVENT_GROUPS: { label: string; events: WebhookEventOption[]
       { value: 'form.submission.review_requested', label: 'Review requested' },
       { value: 'form.submission.approved', label: 'Submission approved' },
       { value: 'form.submission.rejected', label: 'Submission rejected' },
+      { value: 'form.submission.decided', label: 'Review decided (any outcome)' },
+      { value: 'form.submission.changes_requested', label: 'Changes requested from the respondent' },
       { value: 'form.submission.note_added', label: 'Note added' },
       { value: 'form.pipeline.step_failed', label: 'Pipeline step failed' },
       { value: 'form.published', label: 'Form published' },
@@ -66,6 +79,14 @@ export const WEBHOOK_EVENT_GROUPS: { label: string; events: WebhookEventOption[]
       { value: 'order.canceled', label: 'Order canceled' },
       { value: 'order.fulfilled', label: 'Order fulfilled' },
       { value: 'order.all', label: 'All order events' },
+    ],
+  },
+  {
+    label: 'Review notes',
+    events: [
+      { value: 'note.created', label: 'Note added' },
+      { value: 'note.resolved', label: 'Note resolved' },
+      { value: 'note.all', label: 'All note events' },
     ],
   },
 ];

@@ -42,7 +42,9 @@ export function allowMutatingApiRequest(
     NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
     BETTER_AUTH_URL: process.env.BETTER_AUTH_URL,
     ADMIN_PUBLIC_URL: process.env.ADMIN_PUBLIC_URL,
-  }
+  },
+  /** For the one route whose body is not JSON (a file sent as it is): the type it takes instead */
+  bodyType: RegExp = /^(application\/json|multipart\/form-data)\b/i
 ): { ok: true } | { ok: false; status: number; error: string } {
   const method = request.method.toUpperCase();
   if (!MUTATING.has(method)) return { ok: true };
@@ -70,7 +72,7 @@ export function allowMutatingApiRequest(
 
   const contentType = request.headers.get('content-type') ?? '';
   // DELETE and some POSTs (super-admin toggles) may have no body; when a type is sent it must be JSON
-  if (contentType && !/^application\/json\b/i.test(contentType) && !/^multipart\/form-data\b/i.test(contentType)) {
+  if (contentType && !bodyType.test(contentType)) {
     return { ok: false, status: 415, error: 'Content-Type must be application/json' };
   }
 

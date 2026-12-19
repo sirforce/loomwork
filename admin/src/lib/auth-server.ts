@@ -73,8 +73,11 @@ export async function getSessionContext(): Promise<SessionContext | null> {
   }
 
   // Get session's active tenant and environment
+  // This session's own selection, not that of the person's newest session: two-factor sign-in (spec 069) is
+  // judged for the tenant this session is in, and the page must show that one
+  const sessionId = (session as { session?: { id?: string } }).session?.id;
   const sessionRecord = await prisma.session.findFirst({
-    where: { userId: session.user.id },
+    where: sessionId ? { id: sessionId, userId: session.user.id } : { userId: session.user.id },
     orderBy: { createdAt: 'desc' },
     include: {
       tenant: true,

@@ -43,6 +43,11 @@ vi.mock('../../../src/shared/database/client.js', () => ({
 }));
 
 import { prisma } from '../../../src/shared/database/client.js';
+import { setHookSource } from '../../../src/shared/hooks/runner.js';
+
+// These tests script every database answer. Hooks (spec 067) add lookups of their own, and have their own tests:
+// with no source registered, a write goes straight to the service as before.
+setHookSource('gates', null);
 
 describe('Pages API Routes', () => {
   let app: FastifyInstance;

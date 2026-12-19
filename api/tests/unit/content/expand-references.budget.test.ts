@@ -4,6 +4,8 @@ vi.mock('../../../src/shared/database/client.js', () => ({
   prisma: {
     page: { findFirst: vi.fn() },
     collectionItem: { findFirst: vi.fn() },
+    // Spec 073: the expander asks once whether the environment has anything restricted (here: no)
+    $queryRaw: vi.fn(async () => [{ any: false }]),
   },
 }));
 

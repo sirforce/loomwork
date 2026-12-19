@@ -47,7 +47,7 @@ export const OPERATORS = [
 export type Operator = (typeof OPERATORS)[number];
 
 export interface ConditionLeaf {
-  /** A field key, `$score`, `$hidden.<key>` or (pipeline conditions) `$meta.<key>`. */
+  /** A field key, `$score`, `$hidden.<key>` or (pipeline conditions) `$meta.<key>`, `$steps.<id>.output.<name>`, `$review.<id>.decision`, `$submission.status`. */
   field: string;
   op: Operator;
   value?: unknown;
@@ -149,6 +149,11 @@ export interface EvalContext {
   score?: number;
   /** Submission metadata for pipeline conditions: utm_source, referrer, page_url, ... */
   meta?: Record<string, string>;
+  /**
+   * Pipeline conditions (spec 066): looks up `steps.<id>.output.<name>`, `review.<id>.decision|comment|by` and
+   * `submission.status`, written in a condition as `$steps.…`, `$review.…`, `$submission.status`.
+   */
+  vars?: (name: string) => unknown;
 }
 
 export type StepResult = { type: 'step'; id: string } | { type: 'end'; ending?: string };

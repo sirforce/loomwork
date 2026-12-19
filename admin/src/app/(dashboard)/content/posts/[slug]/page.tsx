@@ -2,6 +2,7 @@
 
 import { NONE, toSelectValue, fromSelectValue } from '@/lib/select-value';
 import { ExportItemButton } from '@/components/transfer/export-item-button';
+import { ReviewPanel } from '@/components/content/review-panel';
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { ArrowLeft, Save, ExternalLink, Loader2, Trash2 } from 'lucide-react';
@@ -23,8 +24,13 @@ import { DeleteConfirmDialog } from '@/components/shared/delete-confirm-dialog';
 import { WysiwygField } from '@/components/content/fields/wysiwyg-field';
 import { MediaField } from '@/components/content/fields/media-field';
 import { useAutoSave } from '@/hooks/use-auto-save';
+import { EditorGuards } from '@/components/content/editor-guards';
+import { ReadOnly } from '@/components/content/read-only';
+import { useEditorGuard } from '@/hooks/use-editor-guard';
+import { staleFrom } from '@/lib/stale-draft';
 import { EditorTabs } from '@/components/seo/editor-tabs';
 import { SeoPanel } from '@/components/seo/seo-panel';
+import { AccessCard } from '@/components/content/access-card';
 import { cleanSeo, type SeoFields } from '@/lib/seo';
 
 interface PostData {
@@ -39,6 +45,14 @@ interface PostData {
   tags: string[];
   seo: SeoFields;
 }
+
+/** What a review note on a post can be about (spec 071) */
+const POST_NOTE_FIELDS = [
+  { path: 'title', label: 'Title' },
+  { path: 'summary', label: 'Summary' },
+  { path: 'body', label: 'Body' },
+  { path: 'featured_image', label: 'Featured image' },
+];
 
 export default function PostEditorPage() {
   const params = useParams();
@@ -67,6 +81,31 @@ export default function PostEditorPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Spec 076: the version each save started from, the refusal of a stale one, and who else is here
+  const POST_TEXT = [
+    { key: 'title', label: 'Title' },
+    { key: 'summary', label: 'Summary' },
+    { key: 'body', label: 'Body' },
+    { key: 'featured_image', label: 'Featured image' },
+    { key: 'featured_image_alt', label: 'Featured image description' },
+  ];
+  const postText = (from: { title?: unknown; summary?: unknown; body?: unknown; featured_image?: unknown; featured_image_alt?: unknown }): Record<string, unknown> => ({
+    title: from.title,
+    summary: from.summary,
+    body: from.body,
+    featured_image: from.featured_image,
+    featured_image_alt: from.featured_image_alt,
+  });
+  const guard = useEditorGuard({
+    item: loading ? null : { type: 'post', slug },
+    what: 'post',
+    labels: () => POST_TEXT,
+    mine: () => postText(postData),
+    theirs: async () => postText(await cmsApi.getPost(slug)),
+    saveMine: () => handleSave(postData),
+    reload: fetchPost,
+  });
+
   useEffect(() => {
     fetchPost();
     fetchAuthors();
@@ -94,6 +133,7 @@ export default function PostEditorPage() {
       setStatus(data.status);
       // A draft saved earlier is still waiting: say so after a reload too
       setHasUnpublishedChanges(data.has_unpublished_changes === true);
+      guard.loaded(data.version);
     } catch (err) {
       console.error('Failed to fetch post:', err);
       setError('Failed to load post.');
@@ -142,18 +182,21 @@ export default function PostEditorPage() {
 
   async function handleSave(dataToSave: PostData) {
     try {
-      await cmsApi.updatePost(slug, {
-        status: 'draft',
-        title: dataToSave.title,
-        body: dataToSave.body,
-        summary: dataToSave.summary,
-        featured_image: dataToSave.featured_image || undefined,
-        featured_image_alt: dataToSave.featured_image_alt,
-        author: dataToSave.author || undefined,
-        categories: dataToSave.categories,
-        tags: dataToSave.tags,
-        seo: cleanSeo(dataToSave.seo),
-      });
+      await guard.save((base_version) =>
+        cmsApi.updatePost(slug, {
+          status: 'draft',
+          title: dataToSave.title,
+          body: dataToSave.body,
+          summary: dataToSave.summary,
+          featured_image: dataToSave.featured_image || undefined,
+          featured_image_alt: dataToSave.featured_image_alt,
+          author: dataToSave.author || undefined,
+          categories: dataToSave.categories,
+          tags: dataToSave.tags,
+          seo: cleanSeo(dataToSave.seo, post?.seo_fields ?? {}),
+          base_version,
+        })
+      );
       if (status === 'published') setHasUnpublishedChanges(true);
     } catch (err) {
       console.error('Failed to save:', err);
@@ -163,28 +206,33 @@ export default function PostEditorPage() {
 
   const autoSave = useAutoSave(postData, handleSave, {
     debounceMs: 3000,
-    enabled: !loading,
+    enabled: !loading && !guard.blocked,
   });
 
   async function handlePublish() {
     setSaving(true);
     try {
-      await cmsApi.updatePost(slug, {
-        title: postData.title,
-        body: postData.body,
-        summary: postData.summary,
-        featured_image: postData.featured_image || undefined,
-        featured_image_alt: postData.featured_image_alt,
-        author: postData.author || undefined,
-        categories: postData.categories,
-        tags: postData.tags,
-        seo: cleanSeo(postData.seo),
-        status: 'published',
-      });
+      await guard.save((base_version) =>
+        cmsApi.updatePost(slug, {
+          title: postData.title,
+          body: postData.body,
+          summary: postData.summary,
+          featured_image: postData.featured_image || undefined,
+          featured_image_alt: postData.featured_image_alt,
+          author: postData.author || undefined,
+          categories: postData.categories,
+          tags: postData.tags,
+          seo: cleanSeo(postData.seo, post?.seo_fields ?? {}),
+          status: 'published',
+          base_version,
+        })
+      );
       setStatus('published');
       setHasUnpublishedChanges(false);
       await fetchPost();
     } catch (err) {
+      // A newer version was saved meanwhile: the dialog is open, and nothing was published
+      if (staleFrom(err)) return;
       console.error('Failed to publish:', err);
       setError('Failed to publish post.');
     } finally {
@@ -195,12 +243,11 @@ export default function PostEditorPage() {
   async function handleUnpublish() {
     setSaving(true);
     try {
-      await cmsApi.updatePost(slug, {
-        status: 'draft',
-      });
+      await guard.save((base_version) => cmsApi.updatePost(slug, { status: 'draft', base_version }));
       setStatus('draft');
       await fetchPost();
     } catch (err) {
+      if (staleFrom(err)) return;
       console.error('Failed to unpublish:', err);
       setError('Failed to unpublish post.');
     } finally {
@@ -286,11 +333,12 @@ export default function PostEditorPage() {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <ReviewPanel item={{ type: 'post', slug }} fields={POST_NOTE_FIELDS} />
             <ExportItemButton selector={`post:${slug}`} />
             <Button
               variant="outline"
               onClick={() => autoSave.saveNow()}
-              disabled={saving || autoSave.status === 'saving'}
+              disabled={saving || autoSave.status === 'saving' || guard.blocked}
             >
               <Save className="h-4 w-4 mr-2" />
               Save
@@ -301,16 +349,16 @@ export default function PostEditorPage() {
               </span>
             )}
             {(status === 'draft' || hasUnpublishedChanges) && (
-              <Button onClick={handlePublish} disabled={saving || autoSave.status === 'saving'}>
+              <Button onClick={handlePublish} disabled={saving || autoSave.status === 'saving' || guard.blocked}>
                 {status === 'draft' ? 'Publish' : 'Publish changes'}
               </Button>
             )}
             {status === 'published' && (
-              <Button variant="outline" onClick={handleUnpublish} disabled={saving}>
+              <Button variant="outline" onClick={handleUnpublish} disabled={saving || guard.blocked}>
                 Unpublish
               </Button>
             )}
-            <Button variant="destructive" onClick={() => setDeleteOpen(true)} disabled={saving}>
+            <Button variant="destructive" onClick={() => setDeleteOpen(true)} disabled={saving || guard.readOnly}>
               <Trash2 className="h-4 w-4 mr-2" />
               Delete
             </Button>
@@ -318,8 +366,11 @@ export default function PostEditorPage() {
         </div>
       </div>
 
+      <EditorGuards guard={guard} />
+      {/* Someone else is editing: the fields of both tabs can be read and not changed (the tabs themselves still open) */}
       <EditorTabs
         seo={
+          <ReadOnly when={guard.readOnly}>
           <SeoPanel
             value={postData.seo}
             onChange={(next) => handleChange('seo', next)}
@@ -331,10 +382,15 @@ export default function PostEditorPage() {
               image: postData.featured_image,
               imageAlt: postData.featured_image_alt || null,
               resolved: post.seo,
+              saved: post.seo_fields ?? {},
+              shareCard: { type: 'post', slug },
+              variables: { item: { title: postData.title, slug, summary: postData.summary }, site: { name: post.seo?.open_graph.site_name ?? null }, type: { name: 'Post' } },
             }}
           />
+          </ReadOnly>
         }
       >
+        <ReadOnly when={guard.readOnly} testId="editor-fields">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Main Content */}
           <div className="lg:col-span-2 space-y-6">
@@ -404,6 +460,15 @@ export default function PostEditorPage() {
 
           {/* Sidebar */}
           <div className="space-y-6">
+            {post && (
+              <AccessCard
+                value={post.access}
+                onSave={async (access) => {
+                  await cmsApi.updatePost(slug, { access });
+                  setPost({ ...post, access });
+                }}
+              />
+            )}
             <Card>
               <CardHeader>
                 <CardTitle>Status</CardTitle>
@@ -520,6 +585,7 @@ export default function PostEditorPage() {
             )}
           </div>
         </div>
+        </ReadOnly>
       </EditorTabs>
 
       <DeleteConfirmDialog

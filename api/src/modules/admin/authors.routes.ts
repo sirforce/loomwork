@@ -111,7 +111,7 @@ export async function authorsRoutes(fastify: FastifyInstance): Promise<void> {
       },
     },
   }, async (request: FastifyRequest, _reply: FastifyReply) => {
-    const organizationId = request.user!.organizationId;
+    const organizationId = request.user.organizationId;
 
     const authors = await prisma.author.findMany({
       where: { organizationId },
@@ -171,7 +171,7 @@ export async function authorsRoutes(fastify: FastifyInstance): Promise<void> {
       },
     },
   }, async (request: FastifyRequest<{ Params: { id: string } }>, _reply: FastifyReply) => {
-    const organizationId = request.user!.organizationId;
+    const organizationId = request.user.organizationId;
     const { id } = request.params;
 
     const author = await prisma.author.findFirst({
@@ -237,7 +237,7 @@ export async function authorsRoutes(fastify: FastifyInstance): Promise<void> {
       },
     },
   }, async (request: FastifyRequest, reply: FastifyReply) => {
-    const organizationId = request.user!.organizationId;
+    const organizationId = request.user.organizationId;
     const validation = createAuthorSchema.safeParse(request.body);
 
     if (!validation.success) {
@@ -343,7 +343,7 @@ export async function authorsRoutes(fastify: FastifyInstance): Promise<void> {
       },
     },
   }, async (request: FastifyRequest<{ Params: { id: string } }>, _reply: FastifyReply) => {
-    const organizationId = request.user!.organizationId;
+    const organizationId = request.user.organizationId;
     const { id } = request.params;
 
     const validation = updateAuthorSchema.safeParse(request.body);
@@ -428,7 +428,7 @@ export async function authorsRoutes(fastify: FastifyInstance): Promise<void> {
       },
     },
   }, async (request: FastifyRequest<{ Params: { id: string } }>, reply: FastifyReply) => {
-    const organizationId = request.user!.organizationId;
+    const organizationId = request.user.organizationId;
     const { id } = request.params;
 
     // Find existing author with post count

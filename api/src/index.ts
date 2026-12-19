@@ -7,9 +7,19 @@ import { buildApp } from './app.js';
 import { getConfig } from './config/index.js';
 import { startInlineSweep } from './modules/forms/runner.js';
 import { getAuditWriter } from './shared/audit/writer.js';
+import { initCodeHooks } from './shared/hooks/index.js';
 
 async function main(): Promise<void> {
   const config = getConfig();
+  // Spec 067: a hook module that is listed and cannot be loaded stops startup (a gate must not silently vanish)
+  let hooks;
+  try {
+    hooks = await initCodeHooks();
+  } catch (error) {
+    console.error(`The API did not start: ${error instanceof Error ? error.message : 'a hook module could not be loaded'}`);
+    process.exit(1);
+  }
+  if (hooks.length) console.log(`Hooks loaded: ${hooks.map((h) => `${h.name} (${h.kind})`).join(', ')}`);
   const app = await buildApp();
 
   try {
@@ -38,4 +48,5 @@ signals.forEach((signal) => {
   });
 });
 
-main();
+// main() handles its own failures and exits
+void main();

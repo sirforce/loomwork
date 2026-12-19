@@ -72,6 +72,7 @@ export async function enabledProviders(organizationId: string): Promise<Provider
   const rows = await prisma.commerceCredential.findMany({ where: { organizationId, enabled: true } });
   return rows
     .filter((r) => isProvider(r.provider))
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion -- the compiler needs it; the rule misjudges this expression
     .map((r) => ({ provider: r.provider as Provider, enabled: r.enabled, mode: (r.mode === 'live' ? 'live' : 'test') as Mode, values: readValues(r) }))
     .filter((c) => !blockedReason(c))
     .sort((a, b) => PROVIDERS.indexOf(a.provider) - PROVIDERS.indexOf(b.provider));

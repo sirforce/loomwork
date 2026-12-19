@@ -1,10 +1,11 @@
+import { countableBy } from '../visitor-access/access.js';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../../shared/database/client.js';
 import { adminAuth } from '../../shared/middleware/admin-auth.js';
 import { ApiError } from '../../shared/errors/api-error.js';
-import { typeSeoConfigSchema } from '../seo/seo.schemas.js';
+import { changedTemplateProblems, fieldKeysOf, typeSeoConfigSchema } from '../seo/seo.schemas.js';
 
 // Collections don't support component or component_picker fields. Repeaters (with nested fields, such as a product's
 // variants, spec 057) are allowed. Extra field properties (e.g. `format: "money"`, `name`) are kept.
@@ -115,13 +116,14 @@ export async function adminCollectionsRoutes(fastify: FastifyInstance): Promise<
       },
     },
   }, async (request: FastifyRequest, _reply: FastifyReply) => {
-    const organizationId = request.user!.organizationId;
+    const organizationId = request.user.organizationId;
 
     const collections = await prisma.collection.findMany({
       where: { organizationId },
       include: {
+        // Spec 073: a read key is told how many it could list
         _count: {
-          select: { items: true },
+          select: { items: countableBy(request.tokenType) },
         },
       },
       orderBy: { name: 'asc' },
@@ -169,14 +171,15 @@ export async function adminCollectionsRoutes(fastify: FastifyInstance): Promise<
       },
     },
   }, async (request: FastifyRequest<{ Params: { id: string } }>, _reply: FastifyReply) => {
-    const organizationId = request.user!.organizationId;
+    const organizationId = request.user.organizationId;
     const { id } = request.params;
 
     const collection = await prisma.collection.findFirst({
       where: { id, organizationId },
       include: {
+        // Spec 073: a read key is told how many it could list
         _count: {
-          select: { items: true },
+          select: { items: countableBy(request.tokenType) },
         },
       },
     });
@@ -233,7 +236,7 @@ export async function adminCollectionsRoutes(fastify: FastifyInstance): Promise<
       },
     },
   }, async (request: FastifyRequest, reply: FastifyReply) => {
-    const organizationId = request.user!.organizationId;
+    const organizationId = request.user.organizationId;
     const validation = createCollectionSchema.safeParse(request.body);
 
     if (!validation.success) {
@@ -251,6 +254,12 @@ export async function adminCollectionsRoutes(fastify: FastifyInstance): Promise<
 
     if (existing) {
       throw ApiError.alreadyExists('Collection', 'key', key);
+    }
+
+    // Spec 072: a template this save sets or changes names only variables that exist, and only fields of the type
+    const templateErrors = schema ? changedTemplateProblems((schema as { seo?: object }).seo, null, { fields: fieldKeysOf((schema as { fields?: unknown }).fields), oldTitleNames: true }) : {};
+    if (Object.keys(templateErrors).length) {
+      throw ApiError.validationError(Object.fromEntries(Object.entries(templateErrors).map(([k, v]) => [`schema.seo.${k}`, v])));
     }
 
     const collection = await prisma.collection.create({
@@ -311,7 +320,7 @@ export async function adminCollectionsRoutes(fastify: FastifyInstance): Promise<
       },
     },
   }, async (request: FastifyRequest<{ Params: { id: string } }>, _reply: FastifyReply) => {
-    const organizationId = request.user!.organizationId;
+    const organizationId = request.user.organizationId;
     const { id } = request.params;
 
     const validation = updateCollectionSchema.safeParse(request.body);
@@ -332,9 +341,15 @@ export async function adminCollectionsRoutes(fastify: FastifyInstance): Promise<
       throw ApiError.notFound('Collection');
     }
 
+    // Spec 072: a template this save sets or changes names only variables that exist, and only fields of the type
+    const templateErrors = schema ? changedTemplateProblems((schema as { seo?: object }).seo, ((existing.schema as { seo?: object } | null)?.seo ?? null), { fields: fieldKeysOf((schema as { fields?: unknown }).fields), oldTitleNames: true }) : {};
+    if (Object.keys(templateErrors).length) {
+      throw ApiError.validationError(Object.fromEntries(Object.entries(templateErrors).map(([k, v]) => [`schema.seo.${k}`, v])));
+    }
+
     const updateData: Record<string, unknown> = {};
     if (name !== undefined) updateData.name = name;
-    if (schema !== undefined) updateData.schema = schema as Prisma.InputJsonValue;
+    if (schema !== undefined) updateData.schema = schema;
 
     const collection = await prisma.collection.update({
       where: { id },
@@ -375,7 +390,7 @@ export async function adminCollectionsRoutes(fastify: FastifyInstance): Promise<
       },
     },
   }, async (request: FastifyRequest<{ Params: { id: string } }>, reply: FastifyReply) => {
-    const organizationId = request.user!.organizationId;
+    const organizationId = request.user.organizationId;
     const { id } = request.params;
 
     // Find existing collection with item count

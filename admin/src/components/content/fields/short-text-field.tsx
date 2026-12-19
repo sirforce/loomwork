@@ -1,5 +1,6 @@
 'use client';
 
+import { useId } from 'react';
 import { Plus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,13 +14,15 @@ export function ShortTextField({
   error,
   disabled,
 }: FieldProps) {
+  // The label names its input, for screen readers and for a click on the label
+  const id = useId();
   // A list of short texts (multiple: true), such as the alt texts of a gallery
   const multiple = field.multiple === true || Array.isArray(value);
   const values = Array.isArray(value) ? value.map((v) => (typeof v === 'string' ? v : String(v ?? ''))) : [];
 
   return (
     <div className="space-y-2">
-      <Label>
+      <Label {...(!multiple && { htmlFor: id })}>
         {field.name}
         {field.required && <span className="text-red-500 ml-1">*</span>}
       </Label>
@@ -55,6 +58,7 @@ export function ShortTextField({
         </div>
       ) : (
         <Input
+          id={id}
           value={(value as string) || ''}
           onChange={(e) => onChange(e.target.value)}
           placeholder={field.placeholder}

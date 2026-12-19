@@ -124,7 +124,7 @@ export function loadEnv(): Env {
   cachedEnv = {
     ...data,
     JWT_SECRET: jwtSecret,
-  } as Env;
+  };
   return cachedEnv;
 }
 

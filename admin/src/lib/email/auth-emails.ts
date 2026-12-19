@@ -4,7 +4,7 @@
  * not the account exists, and a failed send never changes the answer.
  */
 import { sendEmail, type EmailMessage } from './send';
-import { passwordResetEmail, verificationEmail } from './templates';
+import { magicLinkEmail, passwordResetEmail, verificationEmail } from './templates';
 
 interface AuthUser {
   email: string;
@@ -31,6 +31,27 @@ export async function sendVerificationEmail({ user, url }: { user: AuthUser; url
   // request; they are verified by those scripts, so they get no email.
   if (!request) return;
   sendInBackground({ kind: 'email_verification', to: user.email, ...verificationEmail({ url, name: user.name }) });
+}
+
+/**
+ * Spec 069: a sign-in link. Called for every request, whether or not the address has an account: the lookup and
+ * the email both run in the background, so the answer takes the same time either way, and nothing is sent to an
+ * address that has no active account (a link never makes one) or to the shared demo visitor.
+ */
+export function sendMagicLinkEmail(
+  input: { email: string; url: string },
+  findUser: (email: string) => Promise<{ name: string | null; isActive: boolean; isDemoVisitor: boolean; emailVerified: boolean } | null>,
+  expiresInMinutes: number
+): void {
+  void findUser(input.email.trim().toLowerCase())
+    .then((user) => {
+      if (!user || !user.isActive || user.isDemoVisitor) return;
+      // Not to an account whose address was never confirmed: for one of those the library treats a link as the
+      // proof of the address and removes the password (and any linked sign-in) that was set before it.
+      if (!user.emailVerified) return;
+      return sendEmail({ kind: 'magic_link', to: input.email, ...magicLinkEmail({ url: input.url, name: user.name, expiresInMinutes }) });
+    })
+    .catch(() => {});
 }
 
 /** Spread into betterAuth({ emailAndPassword, emailVerification }) */

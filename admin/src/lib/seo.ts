@@ -21,6 +21,8 @@ export interface HowToStep {
 }
 
 export interface SeoFields {
+  /** Set by the API: which text fields hold variables it fills (spec 072) */
+  variables?: string[] | null;
   title?: string | null;
   description?: string | null;
   canonical_url?: string | null;
@@ -57,6 +59,8 @@ export interface SiteSettings {
   base_url?: string | null;
   default_locale?: string | null;
   title_separator?: string | null;
+  /** Spec 072: templates for every kind whose type sets none */
+  seo_defaults?: { title_template?: string | null; description_template?: string | null } | null;
   default_og_image?: string | null;
   twitter_site?: string | null;
   organization?: {
@@ -189,13 +193,24 @@ export function firstParagraph(html: string): string {
   return stripHtml(m ? m[1]! : html).slice(0, 500);
 }
 
-/** Before saving: empty strings and lists become null so the API clears them. */
-export function cleanSeo(seo: SeoFields): SeoFields {
+/**
+ * Before saving: empty strings and lists become null so the API clears them.
+ *
+ * With `loaded` (the values as they were read), only what changed is sent. The API checks the variables of every
+ * SEO text it is sent (spec 072): text saved before there were variables, which may hold braces that are not
+ * one, must not stop someone from saving a change to something else.
+ */
+export function cleanSeo(seo: SeoFields, loaded?: SeoFields | null): SeoFields {
   const out: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(seo)) {
-    if (typeof v === 'string') out[k] = v.trim() === '' ? null : v;
-    else if (Array.isArray(v)) out[k] = v.length ? v : null;
-    else out[k] = v ?? null;
+  const was = (loaded ?? {}) as Record<string, unknown>;
+  const all = loaded ? new Set([...Object.keys(seo), ...Object.keys(was)]) : new Set(Object.keys(seo));
+  for (const k of all) {
+    // Which fields hold variables is the API's note, not something to send
+    if (k === 'variables') continue;
+    const v = (seo as Record<string, unknown>)[k];
+    const clean = typeof v === 'string' ? (v.trim() === '' ? null : v) : Array.isArray(v) ? (v.length ? v : null) : (v ?? null);
+    if (loaded && JSON.stringify(clean) === JSON.stringify(was[k] ?? null)) continue;
+    out[k] = clean;
   }
   return out as SeoFields;
 }
@@ -266,7 +281,7 @@ export function formatApiError(body: Record<string, unknown>, status: number): s
   return parts.join('; ') || (typeof body.error === 'string' && body.error) || (typeof body.message === 'string' && body.message) || `Request failed (${status})`;
 }
 
-async function call<T>(path: string, init?: RequestInit): Promise<T> {
+export async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await proxyFetch(`/api/cms${path}`, {
     ...init,
     headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },

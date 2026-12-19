@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { RestrictedBadge } from '@/components/content/access-card';
+import { OpenBugsBadge, useOpenBugs } from '@/components/content/open-bugs';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, Plus, Search } from 'lucide-react';
@@ -18,6 +20,7 @@ export default function CollectionItemsPage() {
 
   const [collection, setCollection] = useState<Collection | null>(null);
   const [items, setItems] = useState<CollectionItem[]>([]);
+  const bugs = useOpenBugs('collection_item');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(false);
@@ -204,7 +207,11 @@ export default function CollectionItemsPage() {
                       }
                     >
                       <td className="py-3 px-4">
-                        <Badge variant="outline">{item.meta.id}</Badge>
+                        <span className="flex items-center gap-2">
+                          <Badge variant="outline">{item.meta.id}</Badge>
+                          <OpenBugsBadge count={bugs.get(`${collectionKey}/${item.meta.id}`)} />
+                          <RestrictedBadge access={item.meta.access} />
+                        </span>
                       </td>
                       {displayFields.map((field) => (
                         <td key={field.key} className="py-3 px-4">

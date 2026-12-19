@@ -27,7 +27,7 @@ export function maskHeaders(visitor: boolean): Record<string, string> {
 
 const EXPORT = /^export(\.(csv|json))?$|^export-form$|^download$/;
 /** CMS API admin areas a visitor never sees */
-const CMS_ADMIN_BLOCKED = new Set(['tokens', 'webhooks', 'backups', 'export', 'import', 'audit', 'commerce', 'users', 'auth', 'forms']);
+const CMS_ADMIN_BLOCKED = new Set(['tokens', 'webhooks', 'hooks', 'backups', 'export', 'import', 'audit', 'commerce', 'users', 'auth', 'forms']);
 
 /** Why a visitor can't make this proxy request, or null when it is allowed. */
 export function visitorBlockReason(area: ProxyArea, method: string, path: string[]): string | null {
@@ -35,6 +35,10 @@ export function visitorBlockReason(area: ProxyArea, method: string, path: string
   if (path.some((segment) => EXPORT.test(segment))) return 'Exports are not available in the read-only demo.';
   if (area === 'cms' && path[0] === 'admin' && CMS_ADMIN_BLOCKED.has(path[1] ?? '')) {
     return 'API keys, webhooks, backups and settings are not available in the read-only demo.';
+  }
+  // Spec 051: a preview link shows a draft to whoever holds it
+  if (area === 'cms' && (path[0] === 'preview' || (path[0] === 'content' && path[3] === 'preview'))) {
+    return 'Preview links are not available in the read-only demo.';
   }
   if (area === 'commerce' && path[0] !== 'orders') {
     return 'Commerce settings and provider credentials are not available in the read-only demo.';

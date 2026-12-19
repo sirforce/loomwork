@@ -34,10 +34,14 @@ export const isInput = (f: Field) => !DISPLAY.has(f.type);
 // Conditions
 // =============================================================================
 
+/** What a pipeline condition may test beside answers (spec 066). The shape only; whether it exists is checked when the pipeline is saved. */
+export const PIPELINE_VARIABLE = /^\$(steps\.[a-z0-9][a-z0-9_-]{0,39}\.output\.[a-z][a-z0-9_]{0,39}|review\.[a-z0-9][a-z0-9_-]{0,39}\.(decision|comment|by)|submission\.status)$/i;
+
 function lookup(field: string, ctx: EvalContext): unknown {
   if (field === '$score') return ctx.score ?? 0;
   if (field.startsWith('$hidden.')) return ctx.hidden?.[field.slice(8)];
   if (field.startsWith('$meta.')) return ctx.meta?.[field.slice(6)];
+  if (PIPELINE_VARIABLE.test(field)) return ctx.vars?.(field.slice(1));
   return ctx.answers[field];
 }
 

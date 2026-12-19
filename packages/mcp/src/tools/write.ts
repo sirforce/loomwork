@@ -43,6 +43,12 @@ const pageTypeField = fieldShape(PAGE_FIELD_TYPES);
 const collectionField = fieldShape(COLLECTION_FIELD_TYPES);
 type FieldInput = z.infer<typeof pageTypeField>;
 
+/** Spec 073: who among a site's visitors may read an item */
+const accessArg = z.object({
+  mode: z.enum(['public', 'restricted']).describe('public: everyone. restricted: only visitors with one of the tags.'),
+  tags: z.array(z.string().regex(/^[a-z0-9][a-z0-9_-]{0,49}$/)).max(20).optional().describe('Access tags (lower-case letters, digits, - and _). Left out: the item keeps the tags it has.'),
+});
+
 const seoConfig = z
   .record(z.string(), z.unknown())
   .optional()
@@ -275,13 +281,14 @@ export function registerWriteTools(server: McpServer, ctx: Context): void {
         collection: z.string().optional().describe('Collection items: the collection key.'),
         fields: z.record(z.string(), z.unknown()).describe('Field values.'),
         seo: z.record(z.string(), z.unknown()).optional().describe('SEO values (title, description, og_image, answer, faq, …).'),
+        access: accessArg.optional().describe('Who among the site\'s visitors may read it once published. Leave out for everyone.'),
         locale: localeArg,
       },
       annotations: { title: 'Create content as a draft', ...W, destructiveHint: false, idempotentHint: false },
     },
     async (a) =>
       run(async () => {
-        const base = { status: 'draft', ...(a.locale && { locale: a.locale }), ...(a.seo && { seo: a.seo }) };
+        const base = { status: 'draft', ...(a.locale && { locale: a.locale }), ...(a.seo && { seo: a.seo }), ...(a.access && { access: a.access }) };
         if (a.type === 'page') {
           if (!a.slug) throw new ToolInputError('A page needs a slug.');
           const typed = a.page_type && a.page_type !== '*';
@@ -302,7 +309,9 @@ export function registerWriteTools(server: McpServer, ctx: Context): void {
         if (a.type === 'post') {
           if (!a.slug) throw new ToolInputError('A post needs a slug.');
           if (!a.fields.title || !a.fields.author) throw new ToolInputError('A post needs fields.title and fields.author (an author slug).');
-          const res = await call('/posts/', { method: 'POST', key: 'write', tool: 'create_draft', body: { ...a.fields, ...base, slug: a.slug } });
+          // (`access` comes from the argument, never from a field of that name)
+          const { access: _ignored, ...postFields } = a.fields;
+          const res = await call('/posts/', { method: 'POST', key: 'write', tool: 'create_draft', body: { ...postFields, ...base, slug: a.slug } });
           return { result: res, item: { type: 'post', slug: a.slug, status: 'draft' } };
         }
         if (!a.collection) throw new ToolInputError('A collection item needs collection (the key).');
@@ -357,9 +366,10 @@ export function registerWriteTools(server: McpServer, ctx: Context): void {
           );
         }
         // Never let fields.status (or fields.slug) publish or rename through this tool.
-        // Publishing goes through the publish tool; rename through new_slug.
+        // Publishing goes through the publish tool; rename through new_slug; who may read it through
+        // set_visitor_access (a post's fields are sent at the top level of the body, where `access` would be read).
         const fields = a.fields
-          ? Object.fromEntries(Object.entries(a.fields).filter(([k]) => k !== 'status' && k !== 'slug'))
+          ? Object.fromEntries(Object.entries(a.fields).filter(([k]) => k !== 'status' && k !== 'slug' && k !== 'access'))
           : undefined;
         const body =
           a.type === 'post'
@@ -372,6 +382,26 @@ export function registerWriteTools(server: McpServer, ctx: Context): void {
               };
         const res = await call(contentPath(a), { method: 'PATCH', key: 'write', tool: 'update_draft', body });
         return { result: res, status_before: status ?? 'unknown' };
+      }, ctx.maxChars)
+  );
+
+  server.registerTool(
+    'set_visitor_access',
+    {
+      title: 'Set who can read an item',
+      description:
+        'Makes a page, post or collection item public, or restricts it to site visitors who hold one of the given access tags (members-only content). ' +
+        'This is not a draft: it takes effect at once, for every language, also on a published item. Restricting hides the item from everyone without a tag; ' +
+        'making it public shows it to everyone. ALWAYS ask the user first and name the item and the change; only call with confirm: true after they say yes.',
+      inputSchema: { ...locator, access: accessArg, confirm: confirmArg },
+      annotations: { title: 'Set who can read an item', ...W, destructiveHint: true, idempotentHint: true },
+    },
+    async (a) =>
+      run(async () => {
+        if ((a as { confirm?: unknown }).confirm !== true) throw new ToolInputError('set_visitor_access needs confirm: true, after the user agreed.');
+        requireLocator(a);
+        const res = await call(contentPath(a), { method: 'PATCH', key: 'write', tool: 'set_visitor_access', body: { access: a.access } });
+        return { result: res, access: a.access };
       }, ctx.maxChars)
   );
 
@@ -463,6 +493,106 @@ export function registerWriteTools(server: McpServer, ctx: Context): void {
           call('/admin/seo/audit/', { key: 'write', tool: 'seo_audit', query: { ...(a.production && { environment: 'production' }) } }),
         ctx.maxChars
       )
+  );
+
+  server.registerTool(
+    'content_notes',
+    {
+      title: 'Read review notes on an item',
+      description:
+        'Lists the review notes people left on one page, post or collection item (bugs, questions, suggestions, tasks), newest first, with replies and whether each is open or resolved. ' +
+        'Notes are internal: never copy their text into published content, and they may name colleagues (addresses). The item id comes from the Admin UI or GET /v2/admin/content-items/.',
+      inputSchema: {
+        type: z.enum(['page', 'post', 'collection_item']).describe('The kind of item.'),
+        id: z.string().min(1).max(64).describe('The item id.'),
+        status: z.enum(['open', 'resolved']).optional().describe('Only notes in this state.'),
+        note_type: z.enum(['bug', 'information', 'suggestion', 'question', 'task', 'other']).optional().describe('Only notes of this type.'),
+      },
+      annotations: { title: 'Read review notes on an item', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async (a) =>
+      run(
+        async () =>
+          call(`/content/${a.type}/${encodeURIComponent(a.id)}/notes/`, { key: 'write', tool: 'content_notes', query: { ...(a.status && { status: a.status }), ...(a.note_type && { type: a.note_type }) } }),
+        ctx.maxChars
+      )
+  );
+
+  server.registerTool(
+    'add_content_note',
+    {
+      title: 'Add a review note to an item',
+      description:
+        'Leaves a review note on a page, post or collection item for the people working on it: a type, plain text, and optionally the field it is about (`fields.<key>`, or `title`, `body`, `summary` for a post). ' +
+        'It does not change the content and is never published. This tool mentions nobody, so it sends no email.',
+      inputSchema: {
+        type: z.enum(['page', 'post', 'collection_item']).describe('The kind of item.'),
+        id: z.string().min(1).max(64).describe('The item id.'),
+        note_type: z.enum(['bug', 'information', 'suggestion', 'question', 'task', 'other']).describe('What kind of note.'),
+        body: z.string().min(1).max(5000).describe('The note, plain text.'),
+        field: z.string().max(600).optional().describe('The field the note is about, e.g. "fields.price". Omit for the whole item.'),
+      },
+      annotations: { title: 'Add a review note to an item', ...W, destructiveHint: false, idempotentHint: false },
+    },
+    async (a) =>
+      run(
+        async () =>
+          call(`/content/${a.type}/${encodeURIComponent(a.id)}/notes/`, { method: 'POST', key: 'write', tool: 'add_content_note', body: { type: a.note_type, body: a.body, ...(a.field && { anchor: { field: a.field } }) } }),
+        ctx.maxChars
+      )
+  );
+
+  server.registerTool(
+    'share_cards_list',
+    {
+      title: 'List generated share cards',
+      description:
+        'Lists the share images Loomwork has drawn for published items that have no image of their own (1200x630, one per item and locale), newest first, with counts. ' +
+        'A row is `ready` (with its URL) or `skipped` with a reason (`unsupported_characters`: the title has characters the card fonts lack, such as another script or an arrow; `no_text`; `draw_failed`). ' +
+        'Cards are drawn in the background some seconds after a publish; an item missing here may simply not be drawn yet, have its own image, be a draft or be noindex.',
+      inputSchema: {
+        status: z.enum(['ready', 'skipped']).optional().describe('Only cards in this state.'),
+        type: z.enum(['page', 'post', 'collection_item']).optional().describe('Only cards of this kind of item.'),
+        page: z.number().int().min(1).optional(),
+        page_size: z.number().int().min(1).max(200).optional(),
+      },
+      annotations: { title: 'List generated share cards', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async (a) =>
+      run(
+        async () =>
+          call('/admin/seo/share-cards/', {
+            key: 'write',
+            tool: 'share_cards_list',
+            query: { ...(a.status && { status: a.status }), ...(a.type && { type: a.type }), ...(a.page && { page: String(a.page) }), ...(a.page_size && { page_size: String(a.page_size) }) },
+          }),
+        ctx.maxChars
+      )
+  );
+
+  server.registerTool(
+    'share_cards_redraw',
+    {
+      title: 'Redraw share cards',
+      description:
+        'Asks for share cards to be drawn again in the background: one item (`type` and `id`, as listed by share_cards_list) or every card (`all: true`). ' +
+        'Cards redraw by themselves when a title, the site name, the logo URL or the theme changes; use this after the logo file was replaced at the same URL. ' +
+        'Nothing is deleted. The new cards appear some seconds later.',
+      inputSchema: {
+        type: z.enum(['page', 'post', 'collection_item']).optional().describe('With id: the kind of item.'),
+        id: z.string().min(1).max(64).optional().describe('With type: the item id.'),
+        all: z.boolean().optional().describe('true to redraw every card of this environment.'),
+      },
+      annotations: { title: 'Redraw share cards', ...W, destructiveHint: false, idempotentHint: true },
+    },
+    async (a) =>
+      run(async () => {
+        const one = a.type !== undefined && a.id !== undefined;
+        if (one === (a.all === true) || (!one && (a.type !== undefined || a.id !== undefined))) {
+          throw new Error('Give either type and id (one item) or all: true (every card).');
+        }
+        return call('/admin/seo/share-cards/redraw/', { method: 'POST', key: 'write', tool: 'share_cards_redraw', body: one ? { type: a.type, id: a.id } : { all: true } });
+      }, ctx.maxChars)
   );
 
   const formArg = z.string().min(1).describe('The form key (e.g. "contact") or id.');

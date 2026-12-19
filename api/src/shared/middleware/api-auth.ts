@@ -1,3 +1,4 @@
+import { markAuth } from '../http/auth-mark.js';
 import type { FastifyRequest, FastifyReply, preHandlerHookHandler } from 'fastify';
 import { prisma } from '../database/client.js';
 import {
@@ -10,6 +11,7 @@ import {
 } from '../auth/token.js';
 import { ApiError } from '../errors/api-error.js';
 import '../audit/request-augment.js';
+import { applyVisitorClaims } from '../../modules/visitor-access/request.js';
 
 /** How often lastUsedAt is written per token (ms). Reads must not cause a write each time. */
 const LAST_USED_THROTTLE_MS = 60_000;
@@ -37,7 +39,7 @@ export function wantsPreview(query: Record<string, unknown> | undefined): boolea
  *                       Note: WRITE tokens can be used for read operations
  */
 export function apiAuth(requiredType?: TokenType): preHandlerHookHandler {
-  return async (request: FastifyRequest, _reply: FastifyReply) => {
+  return markAuth(async (request: FastifyRequest, _reply: FastifyReply) => {
     // 1. Extract token from header or query param
     const authHeader = request.headers.authorization;
     const queryToken = (request.query as Record<string, unknown>).auth_token as
@@ -95,9 +97,12 @@ export function apiAuth(requiredType?: TokenType): preHandlerHookHandler {
 
     // 7. Attach context to request
     request.organization = apiToken.organization;
-    request.tokenType = apiToken.type as TokenType;
+    request.tokenType = apiToken.type;
     request.apiTokenId = apiToken.id; // Audit actor (spec 056)
     request.apiTokenPrefix = apiToken.tokenPrefix ?? undefined;
+
+    // 7b. A site's visitor (spec 073): claims count only beside a key, and only for that key's environment
+    await applyVisitorClaims(request);
 
     // 8. Update lastUsedAt at most once a minute per token (fire and forget)
     const now = Date.now();
@@ -111,7 +116,7 @@ export function apiAuth(requiredType?: TokenType): preHandlerHookHandler {
         // Ignore errors updating lastUsedAt
       });
     }
-  };
+  }, 'api-key');
 }
 
 /** Clear the lastUsedAt throttle map (tests). */

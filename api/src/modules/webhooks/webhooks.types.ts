@@ -19,6 +19,12 @@ export type WebhookEventString =
   | 'collection_item.deleted'
   | 'collection_item.all'
   | 'media.video_uploaded'
+  | 'workflow.started'
+  | 'workflow.stage_changed'
+  | 'workflow.approved'
+  | 'workflow.rejected'
+  | 'workflow.cancelled'
+  | 'workflow.all'
   | 'form.submission.created'
   | 'form.submission.updated'
   | 'form.submission.status_changed'
@@ -27,6 +33,8 @@ export type WebhookEventString =
   | 'form.submission.review_requested'
   | 'form.submission.approved'
   | 'form.submission.rejected'
+  | 'form.submission.decided'
+  | 'form.submission.changes_requested'
   | 'form.submission.note_added'
   | 'form.pipeline.step_failed'
   | 'form.published'
@@ -38,7 +46,10 @@ export type WebhookEventString =
   | 'order.refunded'
   | 'order.canceled'
   | 'order.fulfilled'
-  | 'order.all';
+  | 'order.all'
+  | 'note.created'
+  | 'note.resolved'
+  | 'note.all';
 
 /**
  * Map API event strings to Prisma enum values
@@ -59,6 +70,12 @@ export const EVENT_STRING_TO_PRISMA: Record<WebhookEventString, PrismaWebhookEve
   'collection_item.deleted': 'COLLECTION_ITEM_DELETED',
   'collection_item.all': 'COLLECTION_ITEM_ALL',
   'media.video_uploaded': 'MEDIA_VIDEO_UPLOADED',
+  'workflow.started': 'WORKFLOW_STARTED',
+  'workflow.stage_changed': 'WORKFLOW_STAGE_CHANGED',
+  'workflow.approved': 'WORKFLOW_APPROVED',
+  'workflow.rejected': 'WORKFLOW_REJECTED',
+  'workflow.cancelled': 'WORKFLOW_CANCELLED',
+  'workflow.all': 'WORKFLOW_ALL',
   'form.submission.created': 'FORM_SUBMISSION_CREATED',
   'form.submission.updated': 'FORM_SUBMISSION_UPDATED',
   'form.submission.status_changed': 'FORM_SUBMISSION_STATUS_CHANGED',
@@ -67,6 +84,8 @@ export const EVENT_STRING_TO_PRISMA: Record<WebhookEventString, PrismaWebhookEve
   'form.submission.review_requested': 'FORM_SUBMISSION_REVIEW_REQUESTED',
   'form.submission.approved': 'FORM_SUBMISSION_APPROVED',
   'form.submission.rejected': 'FORM_SUBMISSION_REJECTED',
+  'form.submission.decided': 'FORM_SUBMISSION_DECIDED',
+  'form.submission.changes_requested': 'FORM_SUBMISSION_CHANGES_REQUESTED',
   'form.submission.note_added': 'FORM_SUBMISSION_NOTE_ADDED',
   'form.pipeline.step_failed': 'FORM_PIPELINE_STEP_FAILED',
   'form.published': 'FORM_PUBLISHED',
@@ -79,11 +98,14 @@ export const EVENT_STRING_TO_PRISMA: Record<WebhookEventString, PrismaWebhookEve
   'order.canceled': 'ORDER_CANCELED',
   'order.fulfilled': 'ORDER_FULFILLED',
   'order.all': 'ORDER_ALL',
+  'note.created': 'NOTE_CREATED',
+  'note.resolved': 'NOTE_RESOLVED',
+  'note.all': 'NOTE_ALL',
 };
 
 /**
  * Map Prisma enum values to API event strings.
- * Scheduling/workflow enum values have no API event string yet, hence Partial.
+ * Scheduling enum values have no API event string yet, hence Partial.
  */
 export const PRISMA_TO_EVENT_STRING: Partial<Record<PrismaWebhookEvent, WebhookEventString>> = {
   PAGE_PUBLISHED: 'page.published',
@@ -101,6 +123,12 @@ export const PRISMA_TO_EVENT_STRING: Partial<Record<PrismaWebhookEvent, WebhookE
   COLLECTION_ITEM_DELETED: 'collection_item.deleted',
   COLLECTION_ITEM_ALL: 'collection_item.all',
   MEDIA_VIDEO_UPLOADED: 'media.video_uploaded',
+  WORKFLOW_STARTED: 'workflow.started',
+  WORKFLOW_STAGE_CHANGED: 'workflow.stage_changed',
+  WORKFLOW_APPROVED: 'workflow.approved',
+  WORKFLOW_REJECTED: 'workflow.rejected',
+  WORKFLOW_CANCELLED: 'workflow.cancelled',
+  WORKFLOW_ALL: 'workflow.all',
   FORM_SUBMISSION_CREATED: 'form.submission.created',
   FORM_SUBMISSION_UPDATED: 'form.submission.updated',
   FORM_SUBMISSION_STATUS_CHANGED: 'form.submission.status_changed',
@@ -109,6 +137,8 @@ export const PRISMA_TO_EVENT_STRING: Partial<Record<PrismaWebhookEvent, WebhookE
   FORM_SUBMISSION_REVIEW_REQUESTED: 'form.submission.review_requested',
   FORM_SUBMISSION_APPROVED: 'form.submission.approved',
   FORM_SUBMISSION_REJECTED: 'form.submission.rejected',
+  FORM_SUBMISSION_DECIDED: 'form.submission.decided',
+  FORM_SUBMISSION_CHANGES_REQUESTED: 'form.submission.changes_requested',
   FORM_SUBMISSION_NOTE_ADDED: 'form.submission.note_added',
   FORM_PIPELINE_STEP_FAILED: 'form.pipeline.step_failed',
   FORM_PUBLISHED: 'form.published',
@@ -121,6 +151,9 @@ export const PRISMA_TO_EVENT_STRING: Partial<Record<PrismaWebhookEvent, WebhookE
   ORDER_CANCELED: 'order.canceled',
   ORDER_FULFILLED: 'order.fulfilled',
   ORDER_ALL: 'order.all',
+  NOTE_CREATED: 'note.created',
+  NOTE_RESOLVED: 'note.resolved',
+  NOTE_ALL: 'note.all',
 };
 
 /**
@@ -138,6 +171,11 @@ export const EVENT_TO_ALL_EVENT: Partial<Record<WebhookEventString, WebhookEvent
   'collection_item.draft': 'collection_item.all',
   'collection_item.unpublished': 'collection_item.all',
   'collection_item.deleted': 'collection_item.all',
+  'workflow.started': 'workflow.all',
+  'workflow.stage_changed': 'workflow.all',
+  'workflow.approved': 'workflow.all',
+  'workflow.rejected': 'workflow.all',
+  'workflow.cancelled': 'workflow.all',
   'form.submission.created': 'form.all',
   'form.submission.updated': 'form.all',
   'form.submission.status_changed': 'form.all',
@@ -146,6 +184,8 @@ export const EVENT_TO_ALL_EVENT: Partial<Record<WebhookEventString, WebhookEvent
   'form.submission.review_requested': 'form.all',
   'form.submission.approved': 'form.all',
   'form.submission.rejected': 'form.all',
+  'form.submission.decided': 'form.all',
+  'form.submission.changes_requested': 'form.all',
   'form.submission.note_added': 'form.all',
   'form.pipeline.step_failed': 'form.all',
   'form.published': 'form.all',
@@ -156,6 +196,8 @@ export const EVENT_TO_ALL_EVENT: Partial<Record<WebhookEventString, WebhookEvent
   'order.refunded': 'order.all',
   'order.canceled': 'order.all',
   'order.fulfilled': 'order.all',
+  'note.created': 'note.all',
+  'note.resolved': 'note.all',
 };
 
 /**

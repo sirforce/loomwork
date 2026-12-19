@@ -93,8 +93,15 @@ interface WithSeo {
   seo_fields?: SeoFields;
 }
 
+/** Who among a site's visitors may read an item. `restricted`: only visitors holding one of `tags` (see `signVisitorClaims`). */
+export interface ContentAccess {
+  mode: 'public' | 'restricted';
+  tags: string[];
+}
+
 export interface Page<F = Record<string, unknown>> extends WithSeo {
   slug: string;
+  access?: ContentAccess;
   name?: string;
   page_type: string | null;
   status: 'draft' | 'published';
@@ -130,6 +137,7 @@ export interface Term {
 
 export interface Post extends WithSeo {
   slug: string;
+  access?: ContentAccess;
   title: string;
   status: 'draft' | 'published';
   created: string;
@@ -149,7 +157,7 @@ export interface Post extends WithSeo {
 
 /** A collection item: its fields, plus meta (id, locale and, like pages and posts, its seo block). */
 export type CollectionItem<F = Record<string, unknown>> = F & {
-  meta: { id: number; locale?: string; seo?: SeoBlock; seo_fields?: SeoFields };
+  meta: { id: number; access?: ContentAccess; locale?: string; seo?: SeoBlock; seo_fields?: SeoFields };
 };
 
 export interface Media {
@@ -303,12 +311,87 @@ export interface Redirect {
   status: 301 | 302 | 307 | 308 | 410;
 }
 
+/** Versioned documentation (spec 075) */
+export interface DocVersionInfo {
+  label: string;
+  status: 'draft' | 'published' | 'archived';
+  is_latest: boolean;
+  /** Whether search engines may index it: the latest version always, an older one only when marked */
+  indexable: boolean;
+  published_at: string | null;
+  created_at: string;
+}
+
+export interface DocWorkspace {
+  key: string;
+  name: string;
+  /** Where its pages live on the site, e.g. `/docs/{workspace}/{version}/{path}` */
+  url_pattern: string;
+  locales: { locales: string[]; default_locale: string } | null;
+  /** The label of the latest version */
+  latest: string | null;
+  /** Newest first, the latest at the top */
+  versions: DocVersionInfo[];
+}
+
+export interface DocTreeNode {
+  slug: string;
+  /** Its ancestors' slugs and its own: `guides/install/linux` */
+  path: string;
+  title: string;
+  summary: string | null;
+  children: DocTreeNode[];
+}
+
+export interface DocTree {
+  workspace: { key: string; name: string };
+  version: DocVersionInfo;
+  locale: string;
+  pages: DocTreeNode[];
+}
+
+export interface DocPageLink {
+  title: string;
+  path: string;
+}
+
+export interface DocPage {
+  slug: string;
+  path: string;
+  title: string;
+  status: 'draft' | 'published';
+  published: string | null;
+  updated: string;
+  access: ContentAccess;
+  locale: string;
+  /** The page has no text in the locale asked for, and this is its default-locale text */
+  locale_fallback?: boolean;
+  requested_locale?: string;
+  /** Preview reads only: the page's id and slug as a page, for the other content routes */
+  id?: string;
+  page_slug?: string;
+  has_unpublished_changes?: boolean;
+  fields: { title: string; body: string; summary?: string; [extra: string]: unknown };
+  /** From the top of the tree down to this page */
+  breadcrumbs: Array<DocPageLink | null>;
+  previous: DocPageLink | null;
+  next: DocPageLink | null;
+  workspace: { key: string; name: string };
+  version: DocVersionInfo;
+  /** The latest version, and this page's path there when it has one (for "you are reading an older version") */
+  latest: { label: string; path: string | null } | null;
+  seo?: SeoBlock;
+  seo_fields?: SeoFields;
+}
+
 export interface ReadOptions {
   locale?: string;
   /** Return draft content (needs preview access). */
   preview?: boolean;
   /** Reference expansion depth, 1-5. */
   levels?: number;
+  /** Visitor claims for this request (members-only content). See `signVisitorClaims` and `withVisitor`. */
+  visitorClaims?: string;
 }
 
 export interface ListOptions extends ReadOptions {

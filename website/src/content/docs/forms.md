@@ -2,7 +2,7 @@
 title: Forms
 nav: Forms
 description: Build forms in the Admin UI, process responses with a pipeline, work them in the inbox, and render and submit forms from any starter or through the API.
-updated: 2026-12-17
+updated: 2026-12-18
 ---
 
 Loomwork has a form builder. Editors build a form in the Admin UI and publish it. Your site renders the published
@@ -109,9 +109,10 @@ condition and a `next` step.
 | `assign` | Assign the response to a person, or round-robin across several |
 | `update` | Set the status or disposition, add or remove tags, set a due date |
 | `branch` | Go to a different step depending on conditions, with an `otherwise` |
-| `review` | Wait for a reviewer to approve or reject (with reminders), then continue on the approve or reject path |
+| `review` | Wait for reviewers to decide (with reminders), then continue on the path of the outcome: approve, reject, one of the step's own, or back to the respondent for changes. See [Reviews](#reviews) |
 | `delay` | Wait a number of hours |
 | `webhook` | POST the response to a URL, signed with the step's secret (see [Pipeline webhook steps](/docs/webhooks/#pipeline-webhook-steps)) |
+| `hook` | Ask an HTTP gate or a code hook about the response, and give its answer (`allow`, `message` and captured values) to later steps (see [Hooks in a form pipeline](/docs/hooks/#hooks-in-a-form-pipeline)) |
 | `end` | Stop |
 
 A form without a designed pipeline gets a default one: a notify step to the form's recipients (or the environment's
@@ -122,6 +123,165 @@ With Valkey available the pipeline runs on the job worker's `forms` queue; witho
 is recorded on the response's timeline, fires `form.pipeline.step_failed`, and is retried up to three times by the
 queue; the pipeline goes on unless the step is marked **required**. From a response you can **re-run** the pipeline
 (from a chosen step) or **resend** its notifications.
+
+### Variables
+
+Anywhere a step takes text, it can take a variable. The designer's **Tags** button lists what is valid at that step;
+`GET /v2/admin/forms/{id}/pipeline/variables/` returns the same list for every step, for API clients and agents.
+
+| Variable | Value |
+|---|---|
+| `{answers.<field>}` or `{<field>}` | An answer, as it is shown (choice labels, one-line names and addresses) |
+| `{<field>:label}`, `{all_fields}`, `{score}`, `{form_name}`, `{hidden.<key>}` | The field's label, every answer, the score, the form's name, a hidden value |
+| `{submission.id}`, `{submission.created_at}`, `{submission.status}` | The response |
+| `{form.name}`, `{form.key}`, `{form.id}` | The form |
+| `{steps.<step id>.output.<name>}` | A value an earlier webhook step captured from its response |
+| `{review.<step id>.decision}`, `.comment`, `.by` | What an earlier review step decided, and who |
+
+There are no variables for settings, keys or the server's environment.
+
+| Step | Fields that take variables |
+|---|---|
+| `notify` | `to`, `cc`, `subject`, `body` |
+| `review` | `reviewers`, `instructions` |
+| `assign` | `to` |
+| `update` | `status`, `disposition`, `tags_add`, `tags_remove` |
+| `webhook` | `url` (after the host), `headers`, `body` |
+| `hook` | `body` |
+| `branch`, `when` | Conditions can test `$steps.<id>.output.<name>`, `$review.<id>.decision` and `$submission.status` |
+
+**You never choose an escape.** A value is made safe for the place it lands in:
+
+- **Text** (subjects, bodies, tags): control characters are removed. A variable with no value leaves no gap.
+- **Addresses**: each variable gives one address at most. Anything that is not an address (a name, a list, text
+  with a line break) is dropped and named on the response's timeline (`recipients_dropped`), and a notify step
+  left with nobody fails. A variable that simply has no value (an optional field left empty) is not a failure:
+  the notification goes to the form's default recipients. A review step left with no reviewer waits, marked as
+  unassigned, until someone decides it in the inbox; it is never skipped.
+- **Webhook URL**: values are percent-encoded, and variables are allowed only after the host. A value that is `.`
+  or `..` in the path fails the step. Nothing a respondent types can change the host or the path of a request.
+- **Webhook headers**: a value with a line break, or with characters a header cannot carry (outside Latin-1), is
+  refused and the step fails. Up to 20 headers; names that
+  Loomwork sets (`Content-Type`, `X-Loomwork-*`, `Host` and the like) cannot be used.
+- **Webhook body**: JSON, filled value by value, never by joining text. A string that is only a variable keeps the
+  variable's type: `"{guests}"` is sent as the number `40`, and as `null` when there is no answer.
+
+Saving a form checks every variable: a field that does not exist, a step that cannot have run before this one, a
+variable in a webhook's host or a body that is not JSON are errors, and the save is refused with the step and the
+reason. In a subject, a body or instructions, a bare `{word}` that is no field is left as written, so text such as
+`{SAVE10}` stays text.
+
+### Step outputs
+
+A webhook step can keep values from the receiver's JSON answer for later steps:
+
+```json
+{
+  "id": "crm", "type": "webhook",
+  "config": {
+    "url": "https://crm.example.com/leads",
+    "headers": { "Authorization": "Bearer …" },
+    "body": { "name": "{name}", "email": "{email}", "guests": "{guests}" },
+    "capture": { "lead_id": "data.id", "owner": "data.owner.email" }
+  }
+}
+```
+
+A later step then uses `{steps.crm.output.lead_id}`, sends mail to `{steps.crm.output.owner}`, or branches on
+`$steps.crm.output.lead_id`.
+
+- A path is names separated by dots, with `[0]` for a list item: `data.items[0].id`. It is a lookup, not code.
+- Up to 10 values per step. A value must be text, a number or yes/no, and is kept to 2 KB.
+- At most 64 KB of the response is read. A larger or non-JSON response captures nothing; the step still succeeds
+  and the timeline says why (`capture_failed`).
+- What a receiver answers is untrusted. A captured value is escaped exactly like an answer wherever it is used,
+  and is never read again for variables.
+
+**Test** shows what every field of every step resolves to with your sample answers, and lets you type sample
+captured values so later steps can be tried. Nothing is sent.
+
+**Credentials in a step** (a webhook's signing secret, an `Authorization` header, a key in the address or the
+body) are shown only to Admins, and are never on the timeline or in a test run. Other people see that one is set;
+when they save, it is kept as it is. A credential stays with its address: to change where a step calls, an Admin
+enters its credentials again.
+
+## Reviews
+
+A `review` step pauses the pipeline until people decide.
+
+```json
+{ "id": "legal", "type": "review", "name": "Legal sign-off",
+  "config": {
+    "reviewers": ["{manager}", "legal@example.com"],
+    "mode": "all",
+    "outcomes": [{ "id": "escalate", "label": "Escalate to the board", "goto": "board", "comment": "required" }],
+    "request_changes": { "max_rounds": 3, "after_limit": "declined" },
+    "on_approve": "contract", "on_reject": "declined" } }
+```
+
+**Outcomes.** Approve and Reject always exist and go to `on_approve` and `on_reject`. `outcomes` adds up to six of your own: an `id`, a `label`, where it leads (`goto`), whether it takes a `comment` (`none`, `optional`, `required`) and a `style`. Later steps read what was decided as `{review.<step>.decision}` (`approve`, `reject` or your own id), and a `branch` can route on `$review.<step>.decision`.
+
+**More than one approval.** `mode` is `any` (the default: the first decision ends the step), `all` (everyone must approve; one rejection ends it) or `{ "quorum": n }` (`n` approvals end it; it ends as rejected once `n` can no longer be reached). Each reviewer decides once, and every decision is on the response's timeline. An outcome of your own, or a request for changes, ends the step at once in every mode. For reviews one after another, use consecutive review steps.
+
+**Request changes.** With `request_changes`, a reviewer can send the response back: the respondent is emailed the reviewer's comment and a link that reopens the form with their answers. When they send the form again, the answers of the **same response** are replaced, and it goes back to the same review step for a new round. After `max_rounds` (3 by default), asking again takes the response to `after_limit` (the reject path unless you name one). It needs the respondent's email address and a form on a page of the environment's site address.
+
+### Who can decide
+
+A person can decide a review when they are **one of the step's reviewers** and hold the **Editor role or above in that environment**. Both are checked on the server.
+
+- Admins and Owners who were not asked cannot decide. They can change the pipeline.
+- A review that nobody was asked to do (every reviewer came from a field that was left empty) can be decided by any Editor.
+- A super admin can decide, and the decision says so.
+- A write key on its own can decide through the API, and the decision is recorded as the key.
+- A decision by someone who was not asked (a super admin, the write key) is an **override**, not a vote: it ends the step with that outcome whatever the `mode`, and is recorded as an override.
+
+An Editor who was not asked has no other way to the same end. Two things that take a response past a review without a decision need the **Admin role or above** (`403 ADMIN_REQUIRED` otherwise):
+
+- running the pipeline again while a review waits, or from part way through a pipeline that has a review step;
+- changing the steps of a pipeline that has, or had, a review step.
+
+An Editor can still change everything else about such a form, and run a decided response again from the top, where it meets the review again.
+
+A round is decided by the settings the step had when the round started. Changing the `mode`, the outcomes or where they lead while a response waits applies from the next round.
+
+A reviewer taken from an answer (`{manager}`) is chosen by the respondent. A respondent who is an Editor in the environment could name themselves: use fixed addresses where that matters.
+
+When a pipeline is saved in the Admin UI, the designer warns about reviewers who are not members with the Editor role. When a review starts and **nobody who was asked can decide**, the step is held, the timeline says so, and the environment's Admins and Owners are emailed.
+
+### Email action links
+
+Each reviewer gets their own email with one link per outcome. **Opening a link decides nothing**: mail scanners open links. It opens the response with that outcome preselected and asks for a confirmation (and a comment, where the outcome takes one).
+
+- Signed out: sign in, then the same confirmation.
+- Signed in as someone the link was not for: a notice that says who it was for (masked) and offers to switch account. Nothing is decided.
+- The review is already decided: the response is shown with who decided what, and nothing to confirm.
+- The link has expired (`link_expires_days`, 7 by default) or is not valid: the page says so and confirms nothing from it. A reviewer who may decide can still choose an outcome on the page.
+
+A link carries what the reviewer meant to choose. It gives nobody the right to decide: the same rules above apply to whoever confirms.
+
+### Through the API
+
+```bash
+# What a response offers now: the outcomes, who was asked, who has decided
+curl "$LOOMWORK_API_URL/v2/admin/forms/submissions/$ID/" -H "Authorization: Bearer $LOOMWORK_WRITE_TOKEN"   # → data.review
+
+# Decide
+curl -X POST "$LOOMWORK_API_URL/v2/admin/forms/submissions/$ID/review/" \
+  -H "Authorization: Bearer $LOOMWORK_WRITE_TOKEN" -H "Content-Type: application/json" \
+  -d '{ "decision": "escalate", "comment": "Above my limit" }'
+```
+
+`409 ALREADY_DECIDED` means someone else got there first (the answer says who). `403 NOT_A_REVIEWER` means the person is not one of the step's reviewers. `409 CHANGES_NOT_SENT` means a request for changes could not be emailed: nothing was decided, and the review still waits. `409 BUSY` means the response is being processed (another decision, a reminder); send the request again. `POST …/review/link/` with `{ decision, token }` checks an email link without deciding.
+
+### The respondent's link for changes
+
+The link in a request for changes is only ever the answer to that request.
+
+- It replaces the answers of the response that waits for it, once. The form sent twice is one resubmission.
+- When the response no longer waits for changes (decided, run again, marked as spam), the form answers `409 CHANGES_NOT_WAITING` and nothing changes. An expired link answers `410 LINK_EXPIRED`.
+- Saving along the way (save and continue) keeps the answers in the draft. The response changes when the form is sent, and the link does not last longer for being used.
+- A form that has closed since still takes the answer it asked for.
+- If the respondent never sends it, the response goes back to the reviewers when the link runs out (a new round), so it does not wait for ever.
 
 ## The inbox
 
@@ -257,6 +417,9 @@ Form email goes through [Resend](https://resend.com) from the API. Set on the AP
 | `FORMS_FROM` | Sender address, on a domain verified in Resend |
 | `FORMS_NOTIFY_TO` | Optional: who gets notifications when neither the form nor the environment names anyone |
 | `ADMIN_PUBLIC_URL` | The Admin UI's public URL, for links in review and mention emails. They open the response at `/open/<environment id>/content/forms/<form id>/entries/<response id>`, which selects the environment for the signed-in member first |
+| `ADMIN_INTERNAL_URL` | Optional: where the API reaches the Admin UI to ask which reviewers can decide (default `ADMIN_PUBLIC_URL`). The question is signed with `PROVISIONING_SECRET` |
+| `FORMS_TOKEN_SECRET` | Signs form tokens and review links (default `JWT_SECRET`) |
+| `RESEND_API_URL` | Optional: another service that speaks the Resend API (a relay, or a mail catcher in a test stack) |
 
 Notify steps email your team; auto-reply steps email the respondent; review steps email reviewers and send reminders;
 note mentions email the person mentioned; save-and-continue emails a resume link when the respondent asks for one.
@@ -272,7 +435,9 @@ Subscribe a webhook under **Settings → Webhooks** to any of:
 | `form.submission.created` | A response was received (never for spam) |
 | `form.submission.updated` | An editor changed a response, or a review was decided |
 | `form.submission.status_changed`, `form.submission.disposition_set`, `form.submission.assigned` | That field changed, by an editor or a pipeline step |
-| `form.submission.review_requested`, `form.submission.approved`, `form.submission.rejected` | A review step started or was decided |
+| `form.submission.review_requested`, `form.submission.approved`, `form.submission.rejected` | A review step started, or ended approved or rejected |
+| `form.submission.decided` | A review step ended, with any outcome; `change` is `{ field: "decision", to: "<outcome id>" }` |
+| `form.submission.changes_requested` | A reviewer sent the response back to its respondent |
 | `form.submission.note_added` | Someone added a note |
 | `form.pipeline.step_failed` | A pipeline step failed |
 | `form.published`, `form.closed` | A form was published or closed |
@@ -293,19 +458,20 @@ data. The main ones:
 | `GET`, `PATCH`, `DELETE /{id}/` | One form (deleting also deletes its responses) |
 | `POST /{id}/publish/`, `POST /{id}/close/` | Publish or close |
 | `GET /{id}/versions/`, `POST /{id}/duplicate/`, `GET /{id}/export-form/` | Versions, copies and a portable export |
-| `POST /{id}/pipeline/test/` | Dry-run the pipeline |
+| `POST /{id}/pipeline/test/` | Dry-run the pipeline (saved, or `steps`): the path, what every field resolved to, problems, and the variables each step may use |
+| `GET /{id}/pipeline/variables/` | The variables each step of the saved pipeline may use |
 | `GET /{id}/submissions/`, `PATCH /{id}/submissions/` | List responses; bulk changes (`{ ids, set }`) |
 | `GET /{id}/report/`, `GET /{id}/export.csv`, `GET /{id}/export.json` | Reports and exports |
 | `GET`, `PATCH /submissions/{sid}/` | One response |
 | `POST /submissions/{sid}/notes/`, `GET /submissions/{sid}/events/` | Notes and the timeline |
-| `POST /submissions/{sid}/review/`, `/rerun/`, `/resend/` | Review decisions, re-runs and resends |
+| `POST /submissions/{sid}/review/`, `/review/link/`, `/rerun/`, `/resend/` | Review decisions (see [Reviews](#reviews)), checking an email link, re-runs and resends |
 
 The [API reference](/docs/api-reference/) has every route and field.
 
 ## Who can do what
 
 In the Admin UI, **Viewers** can read forms, responses and reports and export them; **Editors** can build, publish
-and close forms and work responses; **Admins and Owners** can also delete forms. Responses are personal data: give
+and close forms and work responses; **Admins and Owners** can also delete forms. A review is decided by its named reviewers only (who must be Editors or above), not by role alone: see [Who can decide](#who-can-decide). Responses are personal data: give
 Viewer access in an environment with real responses only to people who should see them. See
 [Team and roles](/docs/team-roles/).
 

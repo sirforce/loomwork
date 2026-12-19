@@ -40,6 +40,8 @@ export function upstreamUrl(base: string, prefix: string, path: readonly string[
 
 /** Content routes whose drafts the Admin UI reads with `preview=1` (the API serves drafts to write keys only). */
 const PREVIEW_AREAS = new Set(['pages', 'posts', 'content']);
+/** Areas outside `admin/` whose reads the API also gives only to a write key */
+const WRITE_KEY_AREAS = new Set(['workflows', 'bulk', 'preview']);
 
 /**
  * Whether a content proxy request is sent with the environment's write key. Writes and the API's admin routes
@@ -48,6 +50,11 @@ const PREVIEW_AREAS = new Set(['pages', 'posts', 'content']);
 export function cmsNeedsWriteKey(method: string, path: readonly string[], query: URLSearchParams): boolean {
   if (method !== 'GET' && method !== 'HEAD') return true;
   if (path[0] === 'admin') return true;
+  // Spec 051: review state, bulk operations and preview links are unpublished information: never with a read key
+  if (WRITE_KEY_AREAS.has(path[0] ?? '')) return true;
+  // ...and so are review notes (spec 071)
+  // ...and who is editing an item (spec 076)
+  if (path[0] === 'content' && (path[3] === 'workflow' || path[3] === 'preview' || path[3] === 'notes' || path[3] === 'presence')) return true;
   const preview = query.get('preview');
   return (preview === '1' || preview === 'true') && PREVIEW_AREAS.has(path[0] ?? '');
 }
@@ -69,5 +76,7 @@ export function proxyResponseHeaders(upstream: Headers, extra: Record<string, st
   });
   const disposition = upstream.get('Content-Disposition');
   if (disposition) out.set('Content-Disposition', disposition);
+  // An answer the API marked as never to be stored (one that holds a secret shown once) stays so
+  if (/\bno-store\b/i.test(upstream.get('Cache-Control') ?? '')) out.set('Cache-Control', 'no-store');
   return out;
 }

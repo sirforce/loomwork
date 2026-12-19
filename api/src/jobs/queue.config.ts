@@ -139,6 +139,8 @@ export const QUEUE_NAMES = {
   AUDIT_PRUNE: 'audit-prune',
   RETENTION_PRUNE: 'retention-prune', // Spec 058: demo personal data retention
   BACKUPS_NIGHTLY: 'backups-nightly',
+  SHARE_CARDS: 'share-cards', // Spec 070: generated share images
+  CONTENT_IMPORT: 'content-import', // Spec 074: a site imported from a blog export file
 } as const;
 
 export type QueueName = (typeof QUEUE_NAMES)[keyof typeof QUEUE_NAMES];

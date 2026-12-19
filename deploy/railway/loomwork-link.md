@@ -612,7 +612,7 @@ URL guard, `METRICS_TOKEN` and the visitor-IP header.
 - Admin UI sign-up becomes invitation-only.
 - Legacy `/v2/admin/auth/*` login and JWT acceptance stay off (and `POST /v2/admin/auth/register` is removed).
 - `/metrics` returns 404 without `METRICS_TOKEN`, or requires `Authorization: Bearer <token>` when it is set.
-- Workflow, bulk and preview-link API routes are unregistered until spec 051.
+- Workflow, bulk and preview-link API routes are registered and authenticated (spec 051); the worker runs bulk operations. Email-gated preview links need `RESEND_API_KEY` and `FORMS_FROM` on the API.
 - The API refuses webhook and media-from-URL requests to private addresses unless the host is listed in
   `OUTBOUND_ALLOWED_HOSTS`.
 - Site servers send `X-Loomwork-Visitor-IP` on visitor-facing API calls; per-visitor form and commerce limits

@@ -44,13 +44,90 @@ Editors can set every value per item and per locale. When they don't, the API fi
 
 | Value | First set value wins |
 |-------|----------------------|
-| Title | item `seo.title` → the type's `title_template` (such as `{title} \| {site_name}`) → the item's title |
-| Description | `seo.description` → the type's `description_field` → post summary → the answer summary → the first 160 characters of the text, cut at a word |
+| Title | item `seo.title` → the type's `title_template` (such as `{item.title} \| {site.name}`) → the site's default title template → the item's title |
+| Description | `seo.description` → the type's `description_field` → the type's `description_template` → the site's default description template → post summary → the answer summary → the first 160 characters of the text, cut at a word |
 | Canonical | `seo.canonical_url` → `base_url` + the type's `url_pattern` |
 | Robots | `noindex`/`nofollow` from the item or the whole environment; always `max-image-preview:large` |
-| Share image | `og_image` → the type's `image_field` → featured image → the site's default image |
+| Share image | `og_image` → the type's `image_field` → featured image → a [generated share card](#generated-share-cards) → the site's default image |
 
 Non-production environments are `noindex` by default, so staging never competes with production in search.
+
+### Variables
+
+Titles, descriptions and share text can hold variables, in an item's own SEO values (`title`, `description`,
+`og_title`, `og_description`, `og_image_alt`), in a type's `title_template` and `description_template`, and in the
+site's default templates (**Settings → SEO**, or `seo_defaults` in the site settings).
+
+| Variable | Value |
+|---|---|
+| `{item.title}`, `{item.slug}`, `{item.summary}` | the item's title and slug; a post's summary |
+| `{item.<field>}` | a field of the page or collection item, by its key (text, a number, true or false) |
+| `{site.name}` | the site's name |
+| `{type.name}` | the name of the page type or collection; "Post" for a post |
+| `{locale}` | the locale of the response |
+| `{page_number}` | the page of a paged view: pass `?page_number=3` when you read the page or post; empty on page 1 |
+
+- The API returns the **resolved** text in `seo`; `seo_fields` holds what the editor wrote, and `seo_fields.variables`
+  lists which of its fields hold variables (the API keeps that list; you do not send it).
+- **Text saved before variables existed is not touched.** A title that says `How to use {title}` stays exactly
+  that until someone changes it. From then on its variables are filled.
+- **An empty variable disappears with what it leaves hanging**: the separator beside it, a comma or colon before
+  it, empty brackets. `{item.title} | {item.city} | {site.name}` for an item with no city is `Title | Site`.
+  Values themselves are never altered.
+- A value is text and is never read for variables again: a title that contains `{site.name}` is shown as it is.
+- A name that is not a variable is refused when you save that text, and the answer names it. Braces around
+  other text (`{ like this }`) are just text. A type's templates can only name fields the type has. If you read
+  `seo_fields` and write them back, send only what you changed.
+- A type's `title_template` keeps every name it took before (`{title}`, `{site_name}`, `{separator}`,
+  `{fields.<key>}`, `{<field key>}`) with the same meaning.
+- `GET /v2/admin/seo/variables/` lists the variables, for a picker of your own.
+
+```bash
+curl -X PATCH -H "Authorization: Bearer $LOOMWORK_WRITE_KEY" -H "Content-Type: application/json" \
+  -d '{"status":"published","seo":{"title":"{item.name} | {type.name} | {site.name}","description":"{item.course}, {item.price} euro"}}' \
+  "$API/v2/pages/dish/chowder/"
+```
+
+## Generated share cards
+
+A published item with no image of its own gets one drawn: a 1200×630 PNG with its title, its description, the
+site name, the host and the site logo, in the colours and fonts of the [site theme](/docs/themes/). There is one
+card per locale. Its URL appears in `open_graph.image` and `twitter.image` like any other share image.
+
+- **Cards are drawn in the background**, some seconds after a publish, by the worker. A read never waits for one:
+  until the card exists the item has the site's default image, or none.
+- **Which items:** published, not `noindex`, with a URL (the type has a `url_pattern`) and no `og_image`, image
+  field or featured image. Drafts never get one. An environment that is `noindex` as a whole, as Development and Staging
+  are by default, draws none: turn that off in **Settings → SEO** to see cards there.
+- **They follow the content.** Change the title, the description, the site name, the base URL, the logo or the
+  theme, and the cards concerned are redrawn; the file name changes with the content, so caches never show an old
+  card. Unpublish or delete an item, or give it an image, and its card is removed.
+- **Scripts:** Latin (with accents and Vietnamese), Greek, Cyrillic, Arabic and Hebrew, and emoji in one colour.
+  Right-to-left titles are laid out right-to-left. A title in another script (Chinese, Japanese, Korean, Thai,
+  Devanagari and others) gets no card and keeps the default image: the fonts for them are not shipped. The same
+  goes for a few symbols the fonts lack, such as arrows (→), stars (★) and subscripts; the item's SEO tab says so.
+- **Contrast:** when the theme's text colour would be hard to read on its background (below 4.5:1), the card uses
+  black or white instead.
+- **Logo:** a PNG, JPEG, WebP, AVIF or GIF up to 2 MB, set in **Settings → SEO**. An SVG logo is left off the card.
+
+In the Admin UI, an item's **SEO** tab shows its card (or why it has none) with **Regenerate**, and **Settings →
+SEO** has **Redraw all**, for after you replace the logo file at the same address (a redrawn card gets a new
+address too, so caches pick it up). With a write key:
+
+```bash
+# What has been drawn
+curl -H "Authorization: Bearer $LOOMWORK_WRITE_KEY" "$API/v2/admin/seo/share-cards/"
+# One item, per locale: ready, pending, skipped (unsupported_characters, no_text, draw_failed) or none (noindex, no_url, has_image)
+curl -H "Authorization: Bearer $LOOMWORK_WRITE_KEY" "$API/v2/admin/seo/share-cards/page/$ID/"
+# Redraw one item, or everything (answers 202; the work is queued)
+curl -X POST -H "Authorization: Bearer $LOOMWORK_WRITE_KEY" -H "Content-Type: application/json" \
+  -d '{"type":"page","id":"'$ID'"}' "$API/v2/admin/seo/share-cards/redraw/"
+curl -X POST -H "Authorization: Bearer $LOOMWORK_WRITE_KEY" -H "Content-Type: application/json" \
+  -d '{"all":true}' "$API/v2/admin/seo/share-cards/redraw/"
+```
+
+An item's id comes from `GET /v2/admin/content-items/`. Cards are not part of exports or backups; they are drawn
+again after an import or a restore. Set `SHARE_CARDS=off` on the API and the worker to switch them off.
 
 ## JSON-LD
 

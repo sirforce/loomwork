@@ -1,3 +1,7 @@
+import { docPlaces, type DocPlace } from '../docs/doc-places.js';
+import { accessColumns, accessOf, accessOnly, restrictTo, visibleSql } from '../visitor-access/access.js';
+import { fieldsHoldText, hasRestrictedTargets, hideRestrictedReferences, hideRestrictedReferencesIn } from '../content/hide-references.js';
+import { afterContent, beforeContentAction, beforeContentWrite, existingContent, statusActions } from '../content/hooks.js';
 import { ReferenceExpander } from '../content/expand-references.js';
 import { prisma } from '../../shared/database/client.js';
 import { Prisma, VersionStatus, ContentStatus } from '@prisma/client';
@@ -20,10 +24,12 @@ import type {
 import { parseSortOrder } from './pages.types.js';
 import { loadSeoContext, typeSeoFromSchema, type SeoContext } from '../seo/site.service.js';
 import { withMedia } from '../seo/seo-media.js';
+import { withCards } from '../share-cards/lookup.js';
 import { localesById, pageSubject, resolveSubject, type SeoSubject } from '../seo/seo-items.js';
 import { entryMarkdown } from '../seo/seo.service.js';
 import { parseSeoInput, redirectSlugChange, seoData } from '../seo/seo-write.js';
 import { sameAsLatest } from '../versions/same-as-latest.js';
+import { assertFresh, guarded, savedByNow, versionView } from '../versions/stale.js';
 
 /** API status ('draft' | 'published') to the database enum. */
 function toDbStatus(status: 'draft' | 'published'): ContentStatus {
@@ -31,8 +37,16 @@ function toDbStatus(status: 'draft' | 'published'): ContentStatus {
 }
 
 /** Database enum to API status; scheduled content reads as a draft until published. */
-function toApiStatus(status: ContentStatus | string): 'draft' | 'published' {
+function toApiStatus(status: string): 'draft' | 'published' {
   return String(status).toUpperCase() === ContentStatus.PUBLISHED ? 'published' : 'draft';
+}
+
+/** Spec 075: where a doc page is. The slug it has as a page is made from these by the docs service. */
+export interface DocPlacement {
+  docVersionId: string;
+  docSlug: string;
+  docParentId: string | null;
+  docOrder: number;
 }
 
 export class PagesService {
@@ -90,10 +104,15 @@ export class PagesService {
       where.pageTypeId = pageTypeRecord.id;
     }
 
+    // Spec 075: doc pages are read through the docs routes, which know their paths; they are in no page list
+    where.docVersionId = null;
+
     // Filter by status (only published unless preview)
     if (!preview) {
       where.status = ContentStatus.PUBLISHED;
     }
+    // Spec 073: and only what this reader may see (in the query, so that counts and pages agree)
+    restrictTo(where, !!preview);
 
     const versionLocaleFilter: Prisma.PageVersionWhereInput = {
       locale: { in: locale !== defaultLocale ? [locale, defaultLocale] : [locale] },
@@ -105,7 +124,7 @@ export class PagesService {
       where.versions = {
         some: {
           ...versionLocaleFilter,
-          AND: Object.entries(fieldFilters!).map(([field, value]) => ({
+          AND: Object.entries(fieldFilters).map(([field, value]) => ({
             fields: { path: [field], equals: value },
           })),
         },
@@ -138,14 +157,16 @@ export class PagesService {
         },
       },
       orderBy,
-      ...(paginateInMemory ? { take: LIST_INMEMORY_CAP as number } : { skip, take: pageSize as number }),
+      ...(paginateInMemory ? { take: LIST_INMEMORY_CAP as number } : { skip, take: pageSize }),
     };
     const [pages, dbCount] = await Promise.all([
       prisma.page.findMany(listArgs),
       prisma.page.count({ where }),
     ]);
 
-    const seoCtx = options.seo ? await withMedia(await loadSeoContext(organizationId), organizationId, pages.map((p) => p.versions)) : null;
+    const seoCtx = options.seo
+      ? await withCards(await withMedia(await loadSeoContext(organizationId), organizationId, pages.map((p) => p.versions)), organizationId, 'page', pages.map((p) => p.id), preview)
+      : null;
     const seoLocales = seoCtx ? await localesById(seoCtx, 'page', pages.map((p) => p.id), preview) : null;
 
     let data = pages
@@ -158,7 +179,7 @@ export class PagesService {
         const response = this.transformPageToResponse({
           ...pageRecord,
           versions: [version],
-        } as PageWithVersions);
+        });
 
         response.locale = version.locale;
         if (!requestedVersion && fallbackVersion) {
@@ -172,9 +193,19 @@ export class PagesService {
       })
       .filter((p): p is PageResponse => p !== null);
 
+    // Spec 073: references to restricted items this reader may not see are taken out (a list returns references
+    // as they are stored, and a stored page reference contains its slug). Before any filter or sort that runs
+    // here, so that neither works on a value the reader is not shown.
+    const schemas = new Map(pages.map((p) => [p.slug, p.pageType?.schema ?? null]));
+    const clean = async () => {
+      const cleaned = await hideRestrictedReferences(organizationId, data.map((d) => ({ fields: d.fields, schema: schemas.get(d.slug) ?? null })), !!preview);
+      data.forEach((d, i) => { d.fields = cleaned[i]!; });
+    };
+    if (paginateInMemory) await clean();
+
     if (hasFieldFilters) {
       data = data.filter((pageRecord) =>
-        Object.entries(fieldFilters!).every(([field, value]) => pageRecord.fields[field] === value)
+        Object.entries(fieldFilters).every(([field, value]) => pageRecord.fields[field] === value)
       );
     }
 
@@ -187,6 +218,8 @@ export class PagesService {
 
     const exactCount = paginateInMemory ? data.length : dbCount;
     if (paginateInMemory) data = data.slice(skip, skip + pageSize);
+
+    if (!paginateInMemory) await clean();
 
     return {
       meta: {
@@ -240,7 +273,12 @@ export class PagesService {
     // Filter by status unless preview
     if (!preview) {
       where.status = ContentStatus.PUBLISHED;
+      // Spec 075: a doc page has no address as a page. (An editor's read, preview, finds it: the page editor
+      // opens it by its generated slug.)
+      where.docVersionId = null;
     }
+    // Spec 073: a restricted page this reader may not see is not found, like one that is not published
+    restrictTo(where, !!preview);
 
     // First, try to find page with requested locale
     let page = await prisma.page.findFirst({
@@ -252,7 +290,7 @@ export class PagesService {
             locale,
             ...(!preview && { isDraft: false }),
           },
-          orderBy: { createdAt: 'desc' },
+          orderBy: { versionNumber: 'desc' },
           take: 1,
         },
       },
@@ -272,7 +310,7 @@ export class PagesService {
               locale: defaultLocale,
               ...(!preview && { isDraft: false }),
             },
-            orderBy: { createdAt: 'desc' },
+            orderBy: { versionNumber: 'desc' },
             take: 1,
           },
         },
@@ -287,7 +325,7 @@ export class PagesService {
       return null;
     }
 
-    const response = this.transformPageToResponse(page as PageWithVersions);
+    const response = this.transformPageToResponse(page);
 
     // Add locale information
     response.locale = actualLocale;
@@ -299,13 +337,21 @@ export class PagesService {
     // The editor (preview) is told when what it shows is a draft over a live page
     if (preview) {
       response.has_unpublished_changes = page.status === ContentStatus.PUBLISHED && page.versions[0]?.isDraft === true;
+      // Spec 076: what a save names as its base
+      Object.assign(response, versionView(page.versions[0]));
     }
+    // Spec 075: a doc page says where it is, and its SEO block is for its address in the docs
+    const place = page.docVersionId ? (await docPlaces(organizationId, page.docVersionId)).get(page.id) : undefined;
+    if (place) response.doc = { workspace: place.workspace, version: place.version, slug: page.docSlug ?? '', path: place.path };
 
     if (options.seo) {
-      const seoCtx = await withMedia(await loadSeoContext(organizationId), organizationId, page.versions);
+      const seoCtx = { ...(await withCards(await withMedia(await loadSeoContext(organizationId), organizationId, page.versions), organizationId, 'page', [page.id], preview)), pageNumber: options.pageNumber ?? null };
       const locales = await localesById(seoCtx, 'page', [page.id], preview);
-      this.attachSeo(response, seoCtx, page, page.versions[0]!, locales.get(page.id) ?? [actualLocale]);
+      this.attachSeo(response, seoCtx, page, page.versions[0]!, locales.get(page.id) ?? [actualLocale], place);
     }
+
+    // Spec 073: references to restricted items this reader may not see are taken out, expanded or not
+    response.fields = await hideRestrictedReferencesIn(organizationId, response.fields, page.pageType?.schema ?? null, !!preview);
 
     // Resolve references if levels > 1
     if (levels > 1) {
@@ -335,6 +381,12 @@ export class PagesService {
     // Every value is a bound parameter; only fixed SQL fragments are composed
     const statusFilter = preview ? Prisma.empty : Prisma.sql`AND p."status" = 'PUBLISHED'`;
     const versionFilter = preview ? Prisma.empty : Prisma.sql`AND pv."isDraft" = false`;
+    const accessFilter = visibleSql('p', !!preview);
+    // Spec 073: a public page's stored fields can hold the address of a restricted page (a reference). The
+    // reader is not shown it, so it must not be what they found the page by: where the environment has
+    // restricted content, matches are checked again on the fields as the reader gets them, and paged afterwards.
+    const guarded = !preview && (await hasRestrictedTargets(organizationId));
+    const GUARDED_CAP = 1000;
     const pageTypeFilter =
       pageType === '*'
         ? Prisma.sql`AND p."pageTypeId" IS NULL`
@@ -346,42 +398,56 @@ export class PagesService {
       id: string;
       slug: string;
       page_type_slug: string | null;
+      page_type_schema: unknown;
       status: string;
       published_at: Date | null;
       updated_at: Date;
       fields: Record<string, unknown>;
       title: string;
+      access_mode: 'PUBLIC' | 'RESTRICTED';
+      access_tags: string[] | null;
     }>>`
       SELECT * FROM (
         SELECT DISTINCT ON (p."id")
           p."id",
           p."slug",
           pt."slug" AS page_type_slug,
+          pt."schema" AS page_type_schema,
           p."status",
           p."publishedAt" AS published_at,
           p."updatedAt" AS updated_at,
           pv."fields",
-          pv."title"
+          pv."title",
+          p."accessMode" AS access_mode,
+          p."accessTags" AS access_tags
         FROM "Page" p
         LEFT JOIN "PageType" pt ON p."pageTypeId" = pt."id"
         JOIN "PageVersion" pv ON pv."pageId" = p."id"
         WHERE p."organizationId" = ${organizationId}
           AND p."deletedAt" IS NULL
+          AND p."docVersionId" IS NULL
           AND pv."locale" = ${locale}
           ${versionFilter}
           ${statusFilter}
+          ${accessFilter}
           ${pageTypeFilter}
           AND pv."fields"::text ILIKE ${like} ESCAPE '\'
         ORDER BY p."id", pv."createdAt" DESC
       ) latest
       ORDER BY latest.updated_at DESC
-      LIMIT ${pageSize + 1}
-      OFFSET ${skip}
+      LIMIT ${guarded ? GUARDED_CAP : pageSize + 1}
+      OFFSET ${guarded ? 0 : skip}
     `;
 
-    const hasNextPage = results.length > pageSize;
-    if (hasNextPage) {
-      results.pop();
+    let hasNextPage = false;
+    if (guarded) {
+      const shown = await hideRestrictedReferences(organizationId, results.map((row) => ({ fields: row.fields ?? {}, schema: row.page_type_schema })), false);
+      const kept = results.filter((_row, i) => fieldsHoldText(shown[i]!, capped));
+      hasNextPage = kept.length > skip + pageSize;
+      results.splice(0, results.length, ...kept.slice(skip, skip + pageSize));
+    } else {
+      hasNextPage = results.length > pageSize;
+      if (hasNextPage) results.pop();
     }
 
     const data = results.map((row) => ({
@@ -391,8 +457,11 @@ export class PagesService {
       status: toApiStatus(row.status),
       published: row.published_at?.toISOString() ?? null,
       updated: row.updated_at.toISOString(),
+      access: accessOf({ accessMode: row.access_mode, accessTags: row.access_tags }),
       fields: row.fields,
     }));
+    const cleaned = await hideRestrictedReferences(organizationId, results.map((row) => ({ fields: row.fields ?? {}, schema: row.page_type_schema })), !!preview);
+    data.forEach((d, i) => { d.fields = cleaned[i]!; });
 
     return {
       meta: {
@@ -407,7 +476,7 @@ export class PagesService {
   /**
    * Create a new page
    */
-  async create(organizationId: string, input: CreatePageInput): Promise<void> {
+  private async createNow(organizationId: string, input: CreatePageInput, place?: DocPlacement): Promise<void> {
     const { page_type, slug, status, fields, locale = 'en' } = input;
     const seo = parseSeoInput(input.seo);
 
@@ -465,14 +534,17 @@ export class PagesService {
           status: toDbStatus(status),
           organizationId,
           pageTypeId,
+          ...place,
+          ...accessColumns(input.access),
           publishedAt: status === 'published' ? new Date() : null,
           versions: {
             create: Object.entries(fields).map(([localeKey, localeFields]) => {
-              const fieldsObj = localeFields as Record<string, unknown>;
+              const fieldsObj = localeFields;
               const title = (fieldsObj.title as string) ?? slug;
               return {
                 locale: localeKey,
                 versionNumber: 1,
+                ...savedByNow(),
                 status: versionStatus,
                 title,
                 fields: localeFields as Prisma.InputJsonValue,
@@ -497,11 +569,14 @@ export class PagesService {
           status: toDbStatus(status),
           organizationId,
           pageTypeId,
+          ...place,
+          ...accessColumns(input.access),
           publishedAt: status === 'published' ? new Date() : null,
           versions: {
             create: {
               locale: targetLocale,
               versionNumber: 1,
+              ...savedByNow(),
               status: versionStatus,
               title,
               fields: fields as Prisma.InputJsonValue,
@@ -519,7 +594,7 @@ export class PagesService {
   /**
    * Update an existing page
    */
-  async update(
+  private async updateNow(
     organizationId: string,
     pageType: string,
     slug: string,
@@ -565,6 +640,13 @@ export class PagesService {
       throw ApiError.notFound('Page', slug);
     }
 
+    // Spec 073: access saved on its own is the item's, not a version's. It touches the row and nothing else:
+    // no new version, no publish of a draft that is waiting, in whatever language the body's default names.
+    if (accessOnly(input as Record<string, unknown>)) {
+      await prisma.page.update({ where: { id: page.id }, data: { updatedAt: new Date(), ...accessColumns(input.access) } });
+      return;
+    }
+
     // Update page status if provided. A draft save on a live page (fields/seo with status draft)
     // writes a draft version only and leaves the published page live until Publish.
     const draftOverLive =
@@ -583,7 +665,15 @@ export class PagesService {
       }
     }
 
+    // Spec 073: in force from this save, for every locale
+    Object.assign(updateData, accessColumns(input.access));
+    const restricted = (updateData.accessMode ?? page.accessMode) === 'RESTRICTED';
+
     const newSlug = input.slug && input.slug !== page.slug ? input.slug : null;
+    // Spec 075: a doc page's slug as a page is made from its version and its name there
+    if (newSlug && page.docVersionId) {
+      throw ApiError.validationError({ slug: ['This is a documentation page. Rename it in its documentation workspace (PATCH /v2/admin/docs/{workspace}/versions/{label}/pages/{slug}/).'] });
+    }
     if (newSlug) {
       const taken = await prisma.page.findFirst({ where: excludeDeleted({ organizationId, slug: newSlug }) });
       if (taken) throw ApiError.alreadyExists('Page', 'slug', newSlug);
@@ -591,29 +681,34 @@ export class PagesService {
       updateData.slug = newSlug;
     }
 
-    await conflictOnDuplicateSlug('Page', newSlug ?? page.slug, () =>
-      prisma.page.update({
-        where: { id: page.id },
-        data: updateData,
-      })
-    );
-
-    // A published page that moves keeps its old URLs working (spec 039)
-    if (newSlug && toApiStatus(page.status) === 'published') {
-      const versionLocales = await prisma.pageVersion.findMany({
-        where: { pageId: page.id },
-        select: { locale: true },
-        distinct: ['locale'],
-      });
-      await redirectSlugChange(
-        organizationId,
-        'page',
-        typeSeoFromSchema(typeSchema),
-        page.slug,
-        newSlug,
-        versionLocales.map((v) => v.locale)
+    // Spec 076: the row (status, address, access) is changed after the versions are written, never before: a
+    // save that is refused as stale, or that loses the race for its version number, has changed nothing
+    const applyRow = async (): Promise<void> => {
+      await conflictOnDuplicateSlug('Page', newSlug ?? page.slug, () =>
+        prisma.page.update({
+          where: { id: page.id },
+          data: updateData,
+        })
       );
-    }
+
+      // A published page that moves keeps its old URLs working (spec 039). Not a restricted one: redirects are
+      // listed to every reader, and would name it
+      if (newSlug && toApiStatus(page.status) === 'published' && !restricted) {
+        const versionLocales = await prisma.pageVersion.findMany({
+          where: { pageId: page.id },
+          select: { locale: true },
+          distinct: ['locale'],
+        });
+        await redirectSlugChange(
+          organizationId,
+          'page',
+          typeSeoFromSchema(typeSchema),
+          page.slug,
+          newSlug,
+          versionLocales.map((v) => v.locale)
+        );
+      }
+    };
 
     // Determine version status based on page status
     const newStatus = draftOverLive ? 'draft' : (status ?? toApiStatus(page.status));
@@ -628,6 +723,14 @@ export class PagesService {
         }
       }
 
+      // Spec 076: every locale is checked before any is written, so a stale one stops the whole save
+      if (input.base_version !== undefined) {
+        for (const localeKey of Object.keys(fields)) {
+          const newest = await prisma.pageVersion.findFirst({ where: { pageId: page.id, locale: localeKey }, orderBy: { versionNumber: 'desc' }, select: { versionNumber: true } });
+          await assertFresh('page', page.id, localeKey, input.base_version, newest);
+        }
+      }
+
       // Create/update version for each provided locale
       for (const [localeKey, localeFields] of Object.entries(fields)) {
         // Get existing version for this locale
@@ -637,7 +740,7 @@ export class PagesService {
         });
 
         const existingFields = (existingVersion?.fields as Record<string, unknown>) ?? {};
-        const newLocaleFields = localeFields as Record<string, unknown>;
+        const newLocaleFields = localeFields;
         const mergedFields = { ...existingFields, ...newLocaleFields };
 
         // Detect changes
@@ -650,19 +753,7 @@ export class PagesService {
         if (sameAsLatest(existingVersion, changedFields, seo, versionStatus, newStatus === 'draft')) continue;
 
         // Get next version number
-        const nextVersionNumber = await versionsService.getNextVersionNumber(
-          'page',
-          page.id,
-          localeKey
-        );
-
-        // Mark previous published version as superseded if publishing
-        if (versionStatus === 'PUBLISHED' && existingVersion?.status === 'PUBLISHED') {
-          await prisma.pageVersion.update({
-            where: { id: existingVersion.id },
-            data: { status: 'SUPERSEDED' },
-          });
-        }
+        const nextVersionNumber = (existingVersion?.versionNumber ?? 0) + 1;
 
         const title = (mergedFields.title as string) ?? existingVersion?.title ?? page.slug;
 
@@ -679,8 +770,18 @@ export class PagesService {
             changeSummary,
             changedFields,
             isDraft: newStatus === 'draft',
+            ...savedByNow(),
           },
         });
+
+        // The version that was live until now is superseded (after the new one is in: a save that loses the
+        // race for its version number must leave nothing behind)
+        if (versionStatus === 'PUBLISHED' && existingVersion?.status === 'PUBLISHED') {
+          await prisma.pageVersion.update({
+            where: { id: existingVersion.id },
+            data: { status: 'SUPERSEDED' },
+          });
+        }
       }
     } else {
       // Single locale update
@@ -691,6 +792,8 @@ export class PagesService {
         where: { pageId: page.id, locale: targetLocale },
         orderBy: { versionNumber: 'desc' },
       });
+      // Spec 076: a save from an older version than the newest is refused
+      await assertFresh('page', page.id, targetLocale, input.base_version, existingVersion);
 
       const existingFields = (existingVersion?.fields as Record<string, unknown>) ?? {};
       const mergedFields = fields ? { ...existingFields, ...fields } : existingFields;
@@ -702,22 +805,10 @@ export class PagesService {
       );
 
       // Nothing changed and the version is already in this state: no new version (autosave, repeated Save)
-      if (sameAsLatest(existingVersion, changedFields, seo, versionStatus, newStatus === 'draft')) return;
+      if (sameAsLatest(existingVersion, changedFields, seo, versionStatus, newStatus === 'draft')) return applyRow();
 
       // Get next version number
-      const nextVersionNumber = await versionsService.getNextVersionNumber(
-        'page',
-        page.id,
-        targetLocale
-      );
-
-      // Mark previous published version as superseded if publishing
-      if (versionStatus === 'PUBLISHED' && existingVersion?.status === 'PUBLISHED') {
-        await prisma.pageVersion.update({
-          where: { id: existingVersion.id },
-          data: { status: 'SUPERSEDED' },
-        });
-      }
+      const nextVersionNumber = (existingVersion?.versionNumber ?? 0) + 1;
 
       const title = (mergedFields.title as string) ?? existingVersion?.title ?? page.slug;
 
@@ -734,15 +825,26 @@ export class PagesService {
           changeSummary,
           changedFields,
           isDraft: newStatus === 'draft',
+          ...savedByNow(),
         },
       });
+
+      // The version that was live until now is superseded (after the new one is in: a save that loses the
+      // race for its version number must leave nothing behind)
+      if (versionStatus === 'PUBLISHED' && existingVersion?.status === 'PUBLISHED') {
+        await prisma.pageVersion.update({
+          where: { id: existingVersion.id },
+          data: { status: 'SUPERSEDED' },
+        });
+      }
     }
+    await applyRow();
   }
 
   /**
    * Soft delete a page
    */
-  async delete(
+  private async deleteNow(
     organizationId: string,
     pageType: string,
     slug: string
@@ -781,6 +883,10 @@ export class PagesService {
       where: { id: page.id },
       data: { deletedAt: getSoftDeleteTimestamp() },
     });
+    // Spec 075: the doc pages under a deleted doc page move up to where it was (whichever route deleted it)
+    if (page.docVersionId) {
+      await prisma.page.updateMany({ where: { organizationId, docVersionId: page.docVersionId, docParentId: page.id }, data: { docParentId: page.docParentId } });
+    }
   }
 
   /** Add the resolved seo block and raw seo values to a response (spec 039). */
@@ -789,9 +895,15 @@ export class PagesService {
     ctx: SeoContext,
     page: Parameters<typeof pageSubject>[0],
     version: Parameters<typeof pageSubject>[1],
-    locales: string[]
+    locales: string[],
+    place?: DocPlace
   ): void {
     const subject = pageSubject(page, version);
+    if (place) {
+      subject.type = { ...(subject.type ?? {}), url_pattern: place.urlPath };
+      subject.item.noindex = place.noindex;
+      subject.item.canonical_path = place.canonicalPath;
+    }
     response.seo = resolveSubject(ctx, subject, version.locale ?? ctx.defaultLocale, locales);
     response.seo_fields = subject.seo;
     this.seoSubjects.set(response, subject);
@@ -810,7 +922,45 @@ export class PagesService {
       status: toApiStatus(page.status),
       published: page.publishedAt?.toISOString() ?? null,
       updated: page.updatedAt.toISOString(),
+      access: accessOf(page),
       fields: (version?.fields as Record<string, unknown>) ?? {},
     };
+  }
+
+  // --- Spec 067: every write goes through the hooks (transforms may change the input, gates may refuse) ---------
+
+  /**
+   * `place` (spec 075) makes the page a doc page in the same write, so that it is never, even for a moment, an
+   * ordinary page.
+   */
+  async create(organizationId: string, input: CreatePageInput, place?: DocPlacement): Promise<void> {
+    const target = { type: 'page' as const, slug: input.slug, page_type: input.page_type ?? null };
+    const checked = await beforeContentWrite('page', 'create', organizationId, target, input);
+    const also = statusActions('page', undefined, checked);
+    for (const action of also) await beforeContentAction('page', action, organizationId, target, checked);
+    await this.createNow(organizationId, checked, place);
+    afterContent('page', ['create', ...also], organizationId, target, checked);
+  }
+
+  async update(organizationId: string, pageType: string, slug: string, input: UpdatePageInput): Promise<void> {
+    const existing = await existingContent(organizationId, 'page', { slug });
+    // Nothing there: the write itself answers 404
+    if (!existing) return guarded(() => this.updateNow(organizationId, pageType, slug, input));
+    const target = { type: 'page' as const, id: existing.id, slug, page_type: pageType === '*' ? null : pageType };
+    const checked = await beforeContentWrite('page', 'update', organizationId, target, input);
+    const also = statusActions('page', existing.status, checked);
+    for (const action of also) await beforeContentAction('page', action, organizationId, target, checked);
+    // (What the save started from is the caller's to say, not a hook's)
+    await guarded(() => this.updateNow(organizationId, pageType, slug, { ...checked, base_version: input.base_version }));
+    afterContent('page', ['update', ...also], organizationId, target, checked);
+  }
+
+  async delete(organizationId: string, pageType: string, slug: string): Promise<void> {
+    const existing = await existingContent(organizationId, 'page', { slug });
+    if (!existing) return this.deleteNow(organizationId, pageType, slug);
+    const target = { type: 'page' as const, id: existing.id, slug, page_type: pageType === '*' ? null : pageType };
+    await beforeContentAction('page', 'delete', organizationId, target);
+    await this.deleteNow(organizationId, pageType, slug);
+    afterContent('page', ['delete'], organizationId, target);
   }
 }

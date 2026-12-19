@@ -79,7 +79,7 @@ export async function usersRoutes(fastify: FastifyInstance): Promise<void> {
       },
     },
   }, async (request: FastifyRequest, _reply: FastifyReply) => {
-    const organizationId = request.user!.organizationId;
+    const organizationId = request.user.organizationId;
 
     const users = await prisma.user.findMany({
       where: { organizationId },
@@ -130,7 +130,7 @@ export async function usersRoutes(fastify: FastifyInstance): Promise<void> {
       },
     },
   }, async (request: FastifyRequest<{ Params: { id: string } }>, _reply: FastifyReply) => {
-    const organizationId = request.user!.organizationId;
+    const organizationId = request.user.organizationId;
     const { id } = request.params;
 
     const user = await prisma.user.findFirst({
@@ -187,7 +187,7 @@ export async function usersRoutes(fastify: FastifyInstance): Promise<void> {
       },
     },
   }, async (request: FastifyRequest, reply: FastifyReply) => {
-    const organizationId = request.user!.organizationId;
+    const organizationId = request.user.organizationId;
     const validation = inviteUserSchema.safeParse(request.body);
 
     if (!validation.success) {
@@ -218,7 +218,7 @@ export async function usersRoutes(fastify: FastifyInstance): Promise<void> {
         firstName: first_name,
         lastName: last_name,
         password: hashedPassword,
-        role: role as 'ADMIN' | 'EDITOR' | 'VIEWER',
+        role: role,
         organizationId,
         isActive: true,
       },
@@ -286,8 +286,8 @@ export async function usersRoutes(fastify: FastifyInstance): Promise<void> {
       },
     },
   }, async (request: FastifyRequest<{ Params: { id: string } }>, _reply: FastifyReply) => {
-    const organizationId = request.user!.organizationId;
-    const currentUserId = request.user!.id;
+    const organizationId = request.user.organizationId;
+    const currentUserId = request.user.id;
     const { id } = request.params;
 
     const validation = updateUserSchema.safeParse(request.body);
@@ -374,8 +374,8 @@ export async function usersRoutes(fastify: FastifyInstance): Promise<void> {
       },
     },
   }, async (request: FastifyRequest<{ Params: { id: string } }>, reply: FastifyReply) => {
-    const organizationId = request.user!.organizationId;
-    const currentUserId = request.user!.id;
+    const organizationId = request.user.organizationId;
+    const currentUserId = request.user.id;
     const { id } = request.params;
 
     // Cannot delete yourself

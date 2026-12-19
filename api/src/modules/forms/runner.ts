@@ -3,13 +3,16 @@
  * steps with real email (Resend) and HTTP, and saves the changes, the execution state and the timeline.
  * In queue mode, runs, failed-step retries and delays go through BullMQ; otherwise they run inline.
  */
+import { askAdminAboutReviewers, sendBackToRespondent } from './changes.js';
+import { formsTokenSecret } from './tokens.js';
+import { hookStepCaller } from './hooks.js';
 import { adminBaseUrl, formEntryLink } from './admin-links.js';
 import type { Prisma } from '@prisma/client';
-import type { FormDefinition } from '@loomwork-cms/forms';
+import { CAPTURE_MAX_BYTES, type FormDefinition } from '@loomwork-cms/forms';
 import { prisma } from '../../shared/database/client.js';
 import { sendEmail } from './resend.js';
 import { formsEnv, type FormsEnv } from './forms.service.js';
-import { settingsOf } from './settings.js';
+import { settingsOf, workflowOf } from './settings.js';
 import { renderText } from './merge.js';
 import {
   effectivePipeline,
@@ -27,6 +30,7 @@ import { emitTimelineWebhooks } from './form-events.js';
 import { addFormsJob, formsPipelineMode, STEP_RETRY_ATTEMPTS } from '../../jobs/forms/forms.queue.js';
 import { outboundRequest } from '../../shared/net/index.js';
 import { checkWebhookDestination } from '../../shared/net/webhook-policy.js';
+import { tryPipelineLock } from './lock.js';
 
 export { PIPELINE_ACTOR };
 
@@ -103,9 +107,11 @@ export function stepsFor(form: { settings: unknown }, orgSettings: unknown, env:
 
 /** Real dependencies: Resend for email, fetch for webhooks. */
 export function liveDeps(
-  form: { id: string; settings: unknown; organization?: { externalId?: string | null } | null },
+  form: { id: string; settings: unknown; organizationId?: string; organization?: { externalId?: string | null } | null },
   orgSettings: unknown,
-  env: FormsEnv = runnerIo.env()
+  env: FormsEnv = runnerIo.env(),
+  /** The response the pipeline runs for (spec 068: sending it back to its respondent) */
+  submission?: { id: string; email: string | null; pageUrl: string | null; answers: unknown; hidden: unknown }
 ): PipelineDeps {
   const org = (orgSettings ?? {}) as OrgSettings;
   const settings = settingsOf(form.settings);
@@ -113,6 +119,7 @@ export function liveDeps(
   return {
     now: () => new Date(),
     defaultTo,
+    statuses: workflowOf(settings).statuses,
     sendEmail: async (m) => {
       if (!env.resendApiKey || !env.from) throw new Error('Email is not configured (RESEND_API_KEY and FORMS_FROM)');
       await sendEmail(
@@ -137,19 +144,43 @@ export function liveDeps(
         headers,
         body,
         timeoutMs: 15_000,
-        maxResponseBytes: 0,
+        // One byte past the capture limit, so "too large" can be told from "exactly the limit" (spec 066).
+        // Nothing of the response is kept unless the step captures values from it.
+        maxResponseBytes: CAPTURE_MAX_BYTES + 1,
         onOversize: 'truncate',
         maxRedirects: 0,
         fetch: runnerIo.fetch,
       });
-      return { status: res.status };
+      return { status: res.status, body: res.body.toString('utf8') };
     },
     sleep: (ms) => runnerIo.sleep(ms),
+    // Spec 067: a `hook` step asks one of this environment's gates or code hooks
+    ...(form.organizationId && { callHook: hookStepCaller(form.organizationId) }),
     roundRobinIndex: async () =>
       prisma.formSubmissionEvent.count({ where: { type: 'assigned', actor: PIPELINE_ACTOR, submission: { formId: form.id } } }),
-    reviewLink: (id) =>
-      formEntryLink({ base: adminBaseUrl(), environmentId: form.organization?.externalId, formId: form.id, submissionId: id }),
+    reviewLink: (id, action) => {
+      const link = formEntryLink({ base: adminBaseUrl(), environmentId: form.organization?.externalId, formId: form.id, submissionId: id });
+      // Spec 068: an action link preselects an outcome. Its token carries intent only.
+      return link && action ? `${link}?decide=${encodeURIComponent(action.decide)}&t=${encodeURIComponent(action.t)}` : link;
+    },
+    ...(tokenSecretOrUndefined() && { tokenSecret: tokenSecretOrUndefined()! }),
+    ...(form.organization?.externalId && { checkReviewers: (emails: string[]) => askAdminAboutReviewers(form.organization!.externalId!, emails) }),
+    ...(form.organizationId && submission && {
+      heldMailAllowed: async () =>
+        (await prisma.formSubmissionEvent.count({
+          where: { type: 'review_held', createdAt: { gt: new Date(Date.now() - 3_600_000) }, data: { path: ['mailed'], equals: true }, submission: { formId: form.id } },
+        })) === 0,
+      requestChanges: (input: { step: string; comment: string; by: string; days: number }) => sendBackToRespondent(form.organizationId!, { id: form.id, name: (form as { name?: string }).name ?? 'the form' }, submission, input, env),
+    }),
   };
+}
+
+function tokenSecretOrUndefined(): string | undefined {
+  try {
+    return formsTokenSecret();
+  } catch {
+    return undefined;
+  }
 }
 
 /** Save the result of a run: workflow fields, state and timeline. */
@@ -209,7 +240,7 @@ export async function runPipelineNow(submissionId: string, options: RunNowOption
   const def = await definitionFor(sub);
   const steps = stepsFor(form, form.organization.settings);
   const state = (sub.pipeline ?? {}) as unknown as PipelineState;
-  const result = await executePipeline(steps, def, workItemOf(sub, form.name), liveDeps(form, form.organization.settings), {
+  const result = await executePipeline(steps, def, workItemOf(sub, form.name), liveDeps(form, form.organization.settings, undefined, sub), {
     ...(options.from !== undefined && { from: options.from }),
     ...(options.decision && { decision: options.decision, state }),
     ...(!options.decision && state.history && { state }),
@@ -230,6 +261,14 @@ export async function startPipeline(submissionId: string): Promise<void> {
 
 /** Queue retry of one failed step; schedules the next attempt while it keeps failing. */
 export async function retryStepNow(submissionId: string, step: string, attempt: number): Promise<RunResult | null> {
+  // The state is read and written back: not while a decision or another run has it (spec 068)
+  const got = await tryPipelineLock(submissionId, () => retryStepLocked(submissionId, step, attempt));
+  if (got.ran) return got.value;
+  if (formsPipelineMode() === 'queue') await addFormsJob('forms-retry-step', { kind: 'retry-step', submissionId, step, attempt }, { delay: 30_000 });
+  return null;
+}
+
+async function retryStepLocked(submissionId: string, step: string, attempt: number): Promise<RunResult | null> {
   const sub = await load(submissionId);
   if (!sub?.formRef) return null;
   const form = sub.formRef;
@@ -238,7 +277,8 @@ export async function retryStepNow(submissionId: string, step: string, attempt: 
   const state = (sub.pipeline ?? {}) as unknown as PipelineState;
   const result = await executePipeline(steps, def, workItemOf(sub, form.name), liveDeps(form, form.organization.settings), { from: step, only: step, state });
   // A single-step run must not change where the pipeline is
-  result.state = { ...state, history: result.state.history };
+  // The retried step may have captured values: they belong to the state that goes on (spec 066)
+  result.state = { ...state, history: result.state.history, ...(result.state.outputs && { outputs: result.state.outputs }), ...(result.state.reviews && { reviews: result.state.reviews }) };
   await persist(sub, result);
   if (result.failed.length && attempt < STEP_RETRY_ATTEMPTS && formsPipelineMode() === 'queue') {
     await addFormsJob('forms-retry-step', { kind: 'retry-step', submissionId, step, attempt: attempt + 1 }, { delay: 60_000 * 2 ** attempt });
@@ -264,20 +304,50 @@ export async function sweepPipelines(now: Date): Promise<{ resumed: number; remi
   let reminded = 0;
   for (const w of waiting) {
     if (w.state === 'delay' && w.resume_at && new Date(w.resume_at) <= now) {
-      const sub = await load(w.id);
-      const state = (sub?.pipeline ?? {}) as unknown as PipelineState;
-      if (!sub || state.status !== 'paused' || state.waiting !== 'delay' || !state.current) continue;
-      // Claim it first so two sweeps don't both resume it
-      await prisma.formSubmission.update({ where: { id: sub.id }, data: { pipeline: { ...state, status: 'running', waiting: undefined } as unknown as Prisma.InputJsonValue } });
-      await runPipelineNow(sub.id, { from: state.current });
-      resumed++;
+      if (await resumeDelayNow(w.id, undefined, now)) resumed++;
     } else if (w.state === 'review') {
-      if (await remindReviewers(w.id, now)) reminded++;
+      const got = await tryPipelineLock(w.id, () => remindReviewers(w.id, now));
+      if (got.ran && got.value) reminded++;
+    } else if (w.state === 'changes') {
+      await tryPipelineLock(w.id, () => expireChanges(w.id, now));
     }
   }
   return { resumed, reminded, drafts };
 }
 
+/**
+ * Continue a response whose delay is over. Only when it still waits at that delay (and, for a queued job, at
+ * the step the job was made for): the sweep and a delayed job both come here, and a response that was rerun
+ * since must not be carried on from where it used to be. False when there was nothing to do, or it is busy.
+ */
+export async function resumeDelayNow(submissionId: string, from?: string, now = new Date()): Promise<boolean> {
+  const got = await tryPipelineLock(submissionId, async () => {
+    const sub = await load(submissionId);
+    const state = (sub?.pipeline ?? {}) as unknown as PipelineState;
+    if (!sub || state.status !== 'paused' || state.waiting !== 'delay' || !state.current) return false;
+    if (from !== undefined && state.current !== from) return false;
+    if (!state.resume_at || new Date(state.resume_at) > now) return false;
+    await runPipelineNow(sub.id, { from: state.current });
+    return true;
+  });
+  return got.ran && got.value;
+}
+
+/**
+ * A response that was sent back and never came in again: when its link has run out, it returns to the review
+ * step that asked (a new round for the reviewers), so that it does not wait for ever.
+ */
+async function expireChanges(submissionId: string, now: Date): Promise<boolean> {
+  const sub = await load(submissionId);
+  const state = (sub?.pipeline ?? {}) as unknown as PipelineState;
+  const changes = state.changes;
+  if (!sub || state.status !== 'paused' || state.waiting !== 'changes' || !changes?.expires_at || new Date(changes.expires_at) > now) return false;
+  await recordEvent(submissionId, { type: 'changes_expired', data: { step: changes.step, round: changes.round } }, PIPELINE_ACTOR);
+  await runPipelineNow(submissionId, { from: changes.step });
+  return true;
+}
+
+/** Called holding the response's lease (see sweepPipelines) */
 async function remindReviewers(submissionId: string, now: Date): Promise<boolean> {
   const sub = await load(submissionId);
   const state = (sub?.pipeline ?? {}) as unknown as PipelineState;
@@ -289,16 +359,22 @@ async function remindReviewers(submissionId: string, now: Date): Promise<boolean
   const deps = liveDeps(form, form.organization.settings);
   const def = await definitionFor(sub);
   const link = deps.reviewLink?.(sub.id);
+  const decided = new Set((review.decisions ?? []).map((d) => d.by.toLowerCase()));
+  const waitingFor = review.reviewers.filter((r) => !decided.has(r.toLowerCase()));
+  if (state.waiting !== 'review' || waitingFor.length === 0) return false;
   let event: PipelineEvent;
   try {
-    await deps.sendEmail({
-      to: review.reviewers,
-      subject: renderText('[{form_name}] Reminder: a response is waiting for your review', def, { answers: (sub.answers ?? {}) as Record<string, unknown>, formName: form.name }, true),
-      text: ['A response is still waiting for your review.', ...(link ? ['', link] : [])].join('\n'),
-    });
-    event = { type: 'review_reminder', data: { step: review.step, to: review.reviewers } };
+    // Spec 068: only those who have not decided yet (in a chain, some already have), one email each
+    for (const to of waitingFor) {
+      await deps.sendEmail({
+        to: [to],
+        subject: renderText('[{form_name}] Reminder: a response is waiting for your review', def, { answers: (sub.answers ?? {}) as Record<string, unknown>, formName: form.name }, true),
+        text: ['A response is still waiting for your review.', ...(link ? ['', link] : [])].join('\n'),
+      });
+    }
+    event = { type: 'review_reminder', data: { step: review.step, to: waitingFor } };
   } catch (e) {
-    event = { type: 'email_failed', data: { step: review.step, to: review.reviewers, error: (e instanceof Error ? e.message : String(e)).slice(0, 500) } };
+    event = { type: 'email_failed', data: { step: review.step, to: waitingFor, error: (e instanceof Error ? e.message : String(e)).slice(0, 500) } };
   }
   await prisma.$transaction([
     prisma.formSubmission.update({

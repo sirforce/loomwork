@@ -125,3 +125,22 @@ describe('records', () => {
     });
   });
 });
+
+describe('people in workflow, bulk and preview responses (spec 051)', () => {
+  it('masks every address and what reviewers wrote, at any depth, and leaves the rest', async () => {
+    const { maskPeople } = await import('../../../src/shared/privacy/mask.js');
+    const masked = maskPeople({
+      data: [{
+        id: 'x1', status: 'in_progress', assigned_to: { id: 'usr_1', email: 'ana@example.com' }, started_by: { type: 'admin_user', id: 'usr_2', email: 'ben@example.com' },
+        history: [{ actor: { type: 'api_key', id: 'tok', label: 'cms_write_ab' }, comment: 'Ask Dana' }, { actor: { email: 'cy@example.com' }, comment: null }],
+        allowed_emails: ['r@partner.test'], views: [{ viewer_email: 'r@partner.test', feedback_comment: 'Call 555' }, { viewer_email: null, feedback_comment: null }],
+      }],
+      meta: { count: 1 },
+    });
+    const text = JSON.stringify(masked);
+    for (const hidden of ['ana@', 'ben@', 'cy@', 'r@partner', 'Ask Dana', 'Call 555']) expect(text).not.toContain(hidden);
+    expect(masked.data[0]).toMatchObject({ id: 'x1', status: 'in_progress', assigned_to: { id: 'usr_1' }, history: [{ actor: { label: 'cms_write_ab' } }, { comment: null }] });
+    expect(masked.data[0]!.views[1]).toEqual({ viewer_email: null, feedback_comment: null });
+    expect(masked.meta).toEqual({ count: 1 });
+  });
+});

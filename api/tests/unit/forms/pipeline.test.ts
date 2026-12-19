@@ -303,7 +303,9 @@ describe('executePipeline', () => {
     const approved = await executePipeline(steps, def, r.item, d, { state: r.state, decision: { decision: 'approve', actor: 'boss@example.com', comment: 'ok' } });
     expect(approved.item.disposition).toBe('qualified');
     expect(approved.state.status).toBe('done');
-    expect(approved.events[0]).toMatchObject({ type: 'approved', data: { step: 'rev', comment: 'ok' } });
+    // Spec 068: the individual decision, then what the step ended with
+    expect(approved.events[0]).toMatchObject({ type: 'review_decided', data: { step: 'rev', outcome: 'approve', actor: 'boss@example.com', comment: 'ok' } });
+    expect(approved.events[1]).toMatchObject({ type: 'approved', data: { step: 'rev', outcome: 'approve', comment: 'ok' } });
 
     const rejected = await executePipeline(steps, def, r.item, d, { state: r.state, decision: { decision: 'reject', actor: 'boss@example.com' } });
     expect(rejected.item.disposition).toBe('not_qualified');

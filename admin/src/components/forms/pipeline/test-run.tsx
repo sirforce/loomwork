@@ -3,7 +3,7 @@
 /** Dry-run panel: fill in a sample entry, choose review decisions, and see the path. No email or webhook is sent. */
 import { useState } from 'react';
 import { FlaskConical, Play, X } from 'lucide-react';
-import type { Answers, FormDefinition } from '@loomwork-cms/forms';
+import { reviewConfig, stepOutputNames, type Answers, type FormDefinition } from '@loomwork-cms/forms';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { DryRunEntry, DryRunSample } from '@/lib/forms/pipeline';
@@ -29,9 +29,12 @@ export function TestRunPanel({
   const [answers, setAnswers] = useState<Answers>({});
   const [hidden, setHidden] = useState<Record<string, string>>({});
   const [meta, setMeta] = useState<Record<string, string>>({});
-  const [decisions, setDecisions] = useState<Record<string, 'approve' | 'reject'>>({});
+  const [decisions, setDecisions] = useState<Record<string, string>>({});
   const inputs = definition.fields.filter((f) => !['statement', 'heading', 'section', 'calculation', 'file'].includes(f.type));
   const reviews = steps.filter((s) => s.type === 'review');
+  // Spec 066: steps that capture values from a response; the sample says what they "received"
+  const [outputs, setOutputs] = useState<Record<string, Record<string, string>>>({});
+  const capturing = steps.filter((s) => s.type === 'hook' || (s.type === 'webhook' && s.config?.capture && typeof s.config.capture === 'object' && Object.keys(s.config.capture).length > 0));
 
   return (
     <div className="space-y-5 p-4">
@@ -50,7 +53,7 @@ export function TestRunPanel({
         className="space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
-          onRun({ answers, hidden, meta, decisions });
+          onRun({ answers, hidden, meta, decisions, outputs });
         }}
       >
         <fieldset className="space-y-3">
@@ -81,12 +84,40 @@ export function TestRunPanel({
             {reviews.map((r) => (
               <label key={r.id} className="grid grid-cols-[1fr_8rem] items-center gap-2 text-sm">
                 <span className="truncate">{r.name || r.id}</span>
-                <NativeSelect className="h-9 py-1" value={decisions[r.id] ?? 'approve'} onChange={(e) => setDecisions((d) => ({ ...d, [r.id]: e.target.value as 'approve' | 'reject' }))}>
-                  <option value="approve">Approve</option>
-                  <option value="reject">Reject</option>
+                <NativeSelect className="h-9 py-1" value={decisions[r.id] ?? 'approve'} onChange={(e) => setDecisions((d) => ({ ...d, [r.id]: e.target.value }))}>
+                  {reviewConfig(r.config).outcomes.map((o) => (
+                    <option key={o.id} value={o.id}>{o.label}</option>
+                  ))}
                 </NativeSelect>
               </label>
             ))}
+          </fieldset>
+        )}
+        {capturing.length > 0 && (
+          <fieldset className="space-y-2">
+            <legend className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Captured values (sample)</legend>
+            {capturing.flatMap((s) =>
+              stepOutputNames(s).map((name) => (
+                <label key={`${s.id}.${name}`} className="grid grid-cols-[9rem_1fr] items-center gap-2 text-sm">
+                  <span className="truncate font-mono text-xs">
+                    {s.id}.{name}
+                  </span>
+                  {s.type === 'hook' && name === 'allow' ? (
+                    // Spec 067: what the hook "answered" in this run
+                    <select
+                      className="h-9 rounded-md border bg-background px-2 text-sm"
+                      value={outputs[s.id]?.allow ?? 'true'}
+                      onChange={(e) => setOutputs((o) => ({ ...o, [s.id]: { ...o[s.id], allow: e.target.value } }))}
+                    >
+                      <option value="true">Allow</option>
+                      <option value="false">Refuse</option>
+                    </select>
+                  ) : (
+                    <Input className="h-9" value={outputs[s.id]?.[name] ?? ''} onChange={(e) => setOutputs((o) => ({ ...o, [s.id]: { ...o[s.id], [name]: e.target.value } }))} />
+                  )}
+                </label>
+              ))
+            )}
           </fieldset>
         )}
         <Button type="submit" className="h-11 w-full">
@@ -109,6 +140,16 @@ export function TestRunPanel({
                   <span className="font-medium">{p.name}</span>
                   <span className="ml-1 text-xs uppercase tracking-wide text-muted-foreground">{p.outcome}</span>
                   <p className="mt-0.5 text-xs">{p.detail}</p>
+                  {p.resolved && p.resolved.length > 0 && (
+                    <dl className="mt-1.5 space-y-1 border-t pt-1.5 text-xs">
+                      {p.resolved.map((r) => (
+                        <div key={r.label} className="grid grid-cols-[7rem_1fr] gap-2">
+                          <dt className="text-muted-foreground">{r.label}</dt>
+                          <dd className="whitespace-pre-wrap break-words font-mono">{r.value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
                 </li>
               ))}
             </ol>

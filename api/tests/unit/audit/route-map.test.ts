@@ -15,6 +15,16 @@ describe('audit route map (spec 058 §7)', () => {
   it('only skips routes that give a reason', () => {
     const skipped = Object.entries(AUDIT_ROUTES).filter(([, spec]) => spec.skip !== undefined);
     for (const [, spec] of skipped) expect(spec.skip).toMatch(/\w{4,}/);
-    expect(skipped.map(([key]) => key)).toEqual(['POST /v2/commerce/quote/']);
+    // A read-only quote; and presence heartbeats and leaves (spec 076), which change nothing and expire by themselves
+    expect(skipped.map(([key]) => key).sort()).toEqual(['DELETE /v2/content/:contentType/:contentId/presence/', 'POST /v2/commerce/quote/', 'POST /v2/content/:contentType/:contentId/presence/']);
+  });
+
+  it('finds a route with or without its trailing slash, and keeps a skip either way', async () => {
+    const { resolveAuditRoute } = await import('../../../src/shared/audit/route-map.js');
+    for (const url of ['/v2/pages', '/v2/pages/']) expect(resolveAuditRoute('POST', url).action).toBe('content.page.created');
+    for (const url of ['/v2/pages/:pageType/:slug/', '/v2/pages/:pageType/:slug']) expect(resolveAuditRoute('PATCH', url).action).toBe('content.page.updated');
+    expect(resolveAuditRoute('POST', '/v2/nothing/here/').action).toBe('api.post');
+    expect(isAuditedRoute('POST', '/v2/commerce/quote')).toBe(false);
+    expect(isAuditedRoute('POST', '/v2/workflows/')).toBe(true);
   });
 });

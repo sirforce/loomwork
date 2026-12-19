@@ -166,7 +166,7 @@ export async function adminAuthRoutes(fastify: FastifyInstance): Promise<void> {
       },
     },
   }, async (request: FastifyRequest, _reply: FastifyReply) => {
-    const userId = request.user!.id;
+    const userId = request.user.id;
 
     const user = await prisma.user.findUnique({
       where: { id: userId },
@@ -229,7 +229,7 @@ export async function adminAuthRoutes(fastify: FastifyInstance): Promise<void> {
     }
 
     const { currentPassword, newPassword } = validation.data;
-    const userId = request.user!.id;
+    const userId = request.user.id;
 
     // Validate new password strength
     const passwordValidation = validatePasswordStrength(newPassword);

@@ -98,6 +98,7 @@ in the platform's secret store; never commit it.
 | `OUTBOUND_ALLOWED_HOSTS` | Comma-separated host names, `.suffix` patterns or CIDR ranges the API may call even when they resolve to private addresses (webhooks, media from URL). Outside production, private addresses are allowed without this | no | unset |
 | `WEBHOOK_ALLOWED_HOSTS` | Comma-separated host names and `.suffix` patterns. When set, webhooks (content webhooks and the form pipeline's webhook step) may call only these hosts. Set it when every site you serve is under hosts you know, for example `.example.com`. In production webhook URLs must also be https. |
 | `VISITOR_IP_TRUSTED_PROXIES` | Which callers may tell the API a visitor's address with `X-Loomwork-Visitor-IP`: addresses, CIDR ranges, or `private` (loopback and the private ranges). Set it to your site servers' addresses, or to `private` when they reach the API over a private network. Unset, any caller with an API key may, which lets a key holder choose the address their requests are counted and stored under. The sites' `LOOMWORK_API_INTERNAL_URL` is the matching setting: the API's private address, used by the running site for server-to-server calls. |
+| `SHARE_CARDS` | Generated share images (spec 070): `queue` (the worker draws them; the default when `REDIS_URL` is set), `inline` (the API process draws them after a save) or `off`. The fonts are unpacked to the temporary folder (`TMPDIR`) on first use, about 15 MB; a read-only root file system needs a writable `TMPDIR`. |
 | `RATE_LIMIT_STORE` | `redis` or `memory`. Defaults to `redis` in production, so API replicas share one count and a restart does not reset it; if Redis is unreachable, counting falls back to memory. |
 | `MEDIA_INLINE_PDF` | Uploaded files that are not images, video or audio are stored as downloads (`Content-Disposition: attachment`, `nosniff`), so a browser never opens them as a document on the media host. `true` keeps PDFs viewable in the browser. Applies to files uploaded after the change. |
 | `API_PORT` | Listen port | no | `3800` |
@@ -139,6 +140,9 @@ in the platform's secret store; never commit it.
 | `KEY_ENCRYPTION_SECRET` | Encrypts stored API keys; **never change after first use** | **yes** | refused in production unless opted in |
 | `ALLOW_INSECURE_DEFAULT_SECRETS` | Same meaning as on the API; local compose only | no | unset / false |
 | `ADMIN_SIGNUP` | `invite` (default): a new account needs a valid invite. `open`: anyone who can reach the Admin UI can register | no | `invite` |
+| `AUTH_CAPTCHA_PROVIDER`, `AUTH_CAPTCHA_SITE_KEY`, `AUTH_CAPTCHA_SECRET_KEY` | Captcha on sign-in, sign-in links, forgot password and register: `turnstile`, `recaptcha` or `hcaptcha`, with that provider's keys. Off unless all three are set | secret key: **yes** | unset |
+| `REQUIRE_SUPER_ADMIN_TWO_FACTOR` | Super admins must use two-factor sign-in. `false` lifts that, and only together with `ALLOW_INSECURE_DEFAULT_SECRETS=true`: local compose only | no | required |
+| `AUTH_RATE_LIMITS` | `off` removes the sign-in rate limits, and only together with `ALLOW_INSECURE_DEFAULT_SECRETS=true`: local test stacks only | no | on |
 | `PORT` | Listen port | no | `3801` (image) |
 | `HOSTNAME` | Listen address | no | `0.0.0.0` (image) |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google sign-in | secret: **yes** | unset |

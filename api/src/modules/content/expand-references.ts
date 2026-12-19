@@ -12,6 +12,8 @@
  * schema describes a field, as before.
  */
 import { prisma } from '../../shared/database/client.js';
+import { visibleRelated } from '../visitor-access/access.js';
+import { hasRestrictedTargets, hideRestrictedReferencesIn } from './hide-references.js';
 
 type FieldDef = {
   key?: unknown;
@@ -51,6 +53,13 @@ export class ReferenceExpander {
   /** Distinct references already written into the output (dedupe across parallel array entries). */
   private expanded = new Map<string, Record<string, unknown> | null>();
   private nodesWritten = 0;
+  /** Asked once per request: an environment with no restricted content pays one query, not one per node */
+  private restricted: Promise<boolean> | null = null;
+  private async clean(fields: Record<string, unknown>, schema: unknown): Promise<Record<string, unknown>> {
+    if (this.opts.preview) return fields;
+    this.restricted ??= hasRestrictedTargets(this.opts.organizationId);
+    return (await this.restricted) ? hideRestrictedReferencesIn(this.opts.organizationId, fields, schema, false) : fields;
+  }
   private readonly nodeBudget: number;
 
   constructor(private opts: ExpandOptions) {
@@ -196,7 +205,11 @@ export class ReferenceExpander {
             slug: slug!,
             deletedAt: null,
             ...(type === '*' ? { pageTypeId: null } : { pageType: { slug: type! } }),
+            // Spec 075: a doc page has no address as a page, so a reference cannot reach one
+            docVersionId: null,
             ...(this.opts.preview ? {} : { status: 'PUBLISHED' as const }),
+            // Spec 073: never embed what this reader may not see
+            ...visibleRelated(this.opts.preview),
           },
           include: { pageType: true, versions: { where: this.versionFilter(), orderBy: { versionNumber: 'desc' } } },
         });
@@ -208,7 +221,8 @@ export class ReferenceExpander {
             page_type: page.pageType?.slug ?? null,
             title: version.title,
             locale: version.locale,
-            fields: (version.fields ?? {}) as Record<string, unknown>,
+            // Its own references to restricted items go before it is embedded, whatever the depth left
+            fields: await this.clean((version.fields ?? {}) as Record<string, unknown>, page.pageType?.schema ?? null),
           },
           schema: page.pageType?.schema ?? null,
         };
@@ -228,6 +242,7 @@ export class ReferenceExpander {
             deletedAt: null,
             collection: { key: collectionKey },
             ...(this.opts.preview ? {} : { status: 'PUBLISHED' as const }),
+            ...visibleRelated(this.opts.preview),
           },
           include: { collection: true, versions: { where: this.versionFilter(), orderBy: { versionNumber: 'desc' } } },
         });
@@ -236,7 +251,7 @@ export class ReferenceExpander {
         return {
           data: {
             meta: { id: item.numericId, collection: collectionKey, locale: version.locale },
-            ...((version.fields ?? {}) as Record<string, unknown>),
+            ...(await this.clean((version.fields ?? {}) as Record<string, unknown>, item.collection.schema)),
           },
           schema: item.collection.schema,
         };

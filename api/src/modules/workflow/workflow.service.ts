@@ -1,1009 +1,733 @@
+/**
+ * Content workflow (spec 015; identities, ownership and locking from spec 051).
+ *
+ * - People are Admin UI users. They arrive as an `Actor` (id, email and their role in this environment, signed by
+ *   the Admin UI) and are stored as `{ type, id, email }`. Nothing here reads the API's own "User" table.
+ * - Content is always found inside the organization before a workflow touches it, and an approval publishes
+ *   through the content services (versions, redirects, webhooks), not by setting a status on a row.
+ * - A transition takes a row lock on the instance and checks it has not moved since the request read it, so two
+ *   people acting at once get one outcome and one 409.
+ */
+import { runWithHookActor } from '../../shared/hooks/context.js';
+import { HookRefusedError } from '../../shared/hooks/runner.js';
+import { Prisma } from '@prisma/client';
+import type { ContentType, WorkflowAction, WorkflowDefinition, WorkflowInstance, WorkflowHistory, WorkflowStatus } from '@prisma/client';
 import { prisma } from '../../shared/database/client.js';
 import { ApiError } from '../../shared/errors/index.js';
-import type { ContentType, WorkflowAction, WorkflowStatus, UserRole } from '@prisma/client';
-import type {
-  CreateWorkflowInput,
-  UpdateWorkflowInput,
-  PerformActionInput,
-  ReassignInput,
-  StartWorkflowInput,
-  WorkflowDefinitionResponse,
-  WorkflowInstanceResponse,
-  ActionResultResponse,
-  MyAssignmentResponse,
-  ListWorkflowsOptions,
-  ListAssignmentsOptions,
-  WorkflowStage,
-  AvailableActionResponse,
-  WorkflowHistoryResponse,
+import { actorHasRole, actorView, sameActor, storedActor, type Actor, type ActorRole } from '../../shared/actor/index.js';
+import { contentTypeName, locateContent, publishById, requireContent } from '../content/by-id.js';
+import { WebhooksService } from '../webhooks/webhooks.service.js';
+import { sendEmail } from '../forms/resend.js';
+import { rateStore } from '../../shared/rate-limit/store.js';
+import { cleanText } from '@loomwork-cms/forms';
+import type { WebhookEventString } from '../webhooks/webhooks.types.js';
+import {
+  MAX_WORKFLOWS,
+  type ActionName,
+  type ActionResultResponse,
+  type AvailableActionResponse,
+  type CreateWorkflowInput,
+  type MyAssignmentResponse,
+  type PerformActionInput,
+  type ReassignInput,
+  type StageInput,
+  type StartWorkflowInput,
+  type UpdateWorkflowInput,
+  type WorkflowDefinitionResponse,
+  type WorkflowInstanceResponse,
+  type WorkflowStage,
 } from './workflow.types.js';
 
-// =============================================================================
-// Helper Functions
-// =============================================================================
+type Log = { error: (...args: unknown[]) => void };
 
-function contentTypeToDb(type: string): ContentType {
-  const map: Record<string, ContentType> = {
-    page: 'PAGE',
-    post: 'POST',
-    collection_item: 'COLLECTION_ITEM',
+const ACTION_TO_DB: Record<ActionName, WorkflowAction> = {
+  submit: 'SUBMIT',
+  approve: 'APPROVE',
+  reject: 'REJECT',
+  request_changes: 'REQUEST_CHANGES',
+  skip: 'SKIP',
+  cancel: 'CANCEL',
+};
+const actionName = (a: WorkflowAction) => a.toLowerCase();
+const statusName = (s: WorkflowStatus) => s.toLowerCase();
+const CONTENT_TO_DB: Record<string, ContentType> = { page: 'PAGE', post: 'POST', collection_item: 'COLLECTION_ITEM' };
+
+const webhooks = new WebhooksService();
+
+type Mailer = (message: { to: string[]; subject: string; text: string }) => Promise<void>;
+/** Sends review mail. Null when this server has no email configured. Replaced in tests. */
+let mailer: Mailer | null | undefined;
+export function setWorkflowMailer(fn: Mailer | null | undefined): void {
+  mailer = fn;
+}
+function currentMailer(): Mailer | null {
+  if (mailer !== undefined) return mailer;
+  const apiKey = process.env.RESEND_API_KEY;
+  const from = process.env.FORMS_FROM;
+  if (!apiKey || !from) return null;
+  return ({ to, subject, text }) => sendEmail({ apiKey, from, to, subject, text });
+}
+const oneLine = (s: string) => cleanText(s, true).slice(0, 200);
+/** Review mails one environment may send in an hour (the notify route and hand-overs together) */
+export const REVIEW_MAIL_PER_HOUR = 100;
+/** A workflow's stages in order. Whatever is stored is made safe to read: lists are lists, even if a row was written by hand. */
+const stagesOf = (w: { stages: unknown }): WorkflowStage[] =>
+  (Array.isArray(w.stages) ? (w.stages as WorkflowStage[]) : [])
+    .filter((s) => !!s && typeof s === 'object' && typeof s.id === 'string')
+    .map((s) => ({ ...s, assignableRoles: Array.isArray(s.assignableRoles) ? s.assignableRoles : [], actions: Array.isArray(s.actions) ? s.actions : [], order: typeof s.order === 'number' ? s.order : 0 }))
+    .sort((a, b) => a.order - b.order);
+const laterStage = (stages: WorkflowStage[], from: WorkflowStage) => stages.find((s) => s.order > from.order) ?? null;
+
+export function stageFromInput(s: StageInput): WorkflowStage {
+  return {
+    id: s.id,
+    name: s.name,
+    description: s.description,
+    order: s.order,
+    assignableRoles: s.assignable_roles,
+    autoAssignRole: s.auto_assign_role,
+    specificAssignees: s.specific_assignees,
+    actions: s.actions.map((a) => ({
+      action: ACTION_TO_DB[a.action],
+      nextStageId: a.next_stage_id ?? null,
+      label: a.label,
+      requireComment: a.require_comment,
+    })),
+    canSkip: s.can_skip ?? false,
+    skipRoles: s.skip_roles,
+    requireComment: s.require_comment ?? false,
+    notifyOnEntry: s.notify_on_entry ?? false,
+    notifyAssignees: s.notify_assignees ?? false,
+    isFinal: s.is_final ?? false,
   };
-  return map[type] || ('PAGE' as ContentType);
 }
 
-function contentTypeFromDb(type: ContentType): string {
-  const map: Record<ContentType, string> = {
-    PAGE: 'page',
-    POST: 'post',
-    COLLECTION_ITEM: 'collection_item',
+/** A stored stage in the shape the API takes and returns. */
+export function stageToApi(s: WorkflowStage) {
+  return {
+    id: s.id,
+    name: s.name,
+    description: s.description,
+    order: s.order,
+    assignable_roles: s.assignableRoles ?? [],
+    auto_assign_role: s.autoAssignRole,
+    specific_assignees: s.specificAssignees,
+    actions: (Array.isArray(s.actions) ? s.actions : []).map((a) => ({ action: String(a.action).toLowerCase(), next_stage_id: a.nextStageId ?? null, label: a.label, require_comment: a.requireComment })),
+    can_skip: s.canSkip ?? false,
+    skip_roles: s.skipRoles,
+    require_comment: s.requireComment ?? false,
+    notify_on_entry: s.notifyOnEntry ?? false,
+    notify_assignees: s.notifyAssignees ?? false,
+    is_final: s.isFinal ?? false,
   };
-  return map[type];
 }
 
-function workflowStatusToApi(status: WorkflowStatus): string {
-  return status.toLowerCase();
+/** Who a stage is waiting for when an item enters it: one named person, else a role, else anyone the stage allows. */
+function assignmentFor(stage: WorkflowStage): { assignedTo: Prisma.InputJsonValue | typeof Prisma.DbNull; assignedToId: string | null; assignedToRole: ActorRole | null } {
+  const only = stage.specificAssignees?.length === 1 ? stage.specificAssignees[0]! : null;
+  if (only) return { assignedTo: { id: only }, assignedToId: only, assignedToRole: null };
+  return { assignedTo: Prisma.DbNull, assignedToId: null, assignedToRole: stage.autoAssignRole ?? null };
 }
 
-function actionToDb(action: string): WorkflowAction {
-  const map: Record<string, WorkflowAction> = {
-    submit: 'SUBMIT',
-    approve: 'APPROVE',
-    reject: 'REJECT',
-    request_changes: 'REQUEST_CHANGES',
-    skip: 'SKIP',
-    reassign: 'REASSIGN',
-    cancel: 'CANCEL',
-  };
-  return map[action] || ('SUBMIT' as WorkflowAction);
+/**
+ * Whether this actor may act at this stage. A key or the system acts with Admin rights in its environment; Owners
+ * and Admins may always act; a Viewer never; an Editor when the item is assigned to them, when the stage names
+ * them, or when the stage accepts their role and the item is not assigned to someone else.
+ */
+export function refusalFor(actor: Actor, stage: WorkflowStage, instance: { assignedToId: string | null }, action: WorkflowAction): string | null {
+  if (actor.type === 'visitor') return 'Sign in to act on a workflow';
+  if (actorHasRole(actor, 'ADMIN')) return null;
+  if (actor.type !== 'admin_user' || !actorHasRole(actor, 'EDITOR')) return 'Viewers cannot act on a workflow';
+
+  if (action === 'SKIP' && !(stage.skipRoles ?? []).includes(actor.role)) return 'Your role cannot skip this stage';
+  if (instance.assignedToId === actor.id) return null;
+  if (instance.assignedToId) return 'This item is assigned to someone else';
+  if ((stage.specificAssignees ?? []).includes(actor.id)) return null;
+  if (stage.assignableRoles.includes(actor.role)) return null;
+  return 'Your role cannot act at this stage';
 }
 
-function actionToApi(action: WorkflowAction): string {
-  return action.toLowerCase();
-}
-
-// =============================================================================
-// Workflow Definition Service
-// =============================================================================
+type InstanceWith = WorkflowInstance & { workflow: WorkflowDefinition; history?: WorkflowHistory[] };
 
 export class WorkflowService {
-  /**
-   * Create a new workflow definition
-   */
-  async createWorkflow(
-    organizationId: string,
-    input: CreateWorkflowInput
-  ): Promise<WorkflowDefinitionResponse> {
-    // Validate stages
-    if (!input.stages || input.stages.length === 0) {
-      throw ApiError.badRequest('At least one stage is required');
-    }
+  // ---------------------------------------------------------------------------------------------------------
+  // Definitions
+  // ---------------------------------------------------------------------------------------------------------
 
-    // Convert content types to DB format
-    const contentTypes = input.content_types.map(contentTypeToDb);
-
-    // Convert stages to internal format
-    const stages: WorkflowStage[] = input.stages.map((stage) => ({
-      id: stage.id,
-      name: stage.name,
-      description: stage.description,
-      order: stage.order,
-      assignableRoles: stage.assignable_roles as UserRole[],
-      autoAssignRole: stage.auto_assign_role as UserRole | undefined,
-      specificAssignees: stage.specific_assignees,
-      actions: stage.actions.map((a) => ({
-        action: a.action as WorkflowAction,
-        nextStageId: a.next_stage_id,
-        label: a.label,
-        requireComment: a.require_comment,
-      })),
-      canSkip: stage.can_skip ?? false,
-      skipRoles: stage.skip_roles as UserRole[] | undefined,
-      requireComment: stage.require_comment ?? false,
-      notifyOnEntry: stage.notify_on_entry ?? false,
-      notifyAssignees: stage.notify_assignees ?? false,
-      isFinal: stage.is_final ?? false,
-    }));
-
-    // If this is default, unset other defaults for same content types
-    if (input.is_default) {
-      await prisma.workflowDefinition.updateMany({
-        where: {
-          organizationId,
-          contentTypes: { hasSome: contentTypes },
-          isDefault: true,
-        },
-        data: { isDefault: false },
+  async createWorkflow(organizationId: string, input: CreateWorkflowInput): Promise<WorkflowDefinitionResponse> {
+    const contentTypes = input.content_types.map((t) => CONTENT_TO_DB[t]!);
+    try {
+      const workflow = await prisma.$transaction(async (tx) => {
+        if ((await tx.workflowDefinition.count({ where: { organizationId } })) >= MAX_WORKFLOWS) {
+          throw ApiError.badRequest(`An environment can have at most ${MAX_WORKFLOWS} workflows`);
+        }
+        if (input.is_default) {
+          await tx.workflowDefinition.updateMany({ where: { organizationId, contentTypes: { hasSome: contentTypes }, isDefault: true }, data: { isDefault: false } });
+        }
+        return tx.workflowDefinition.create({
+          data: {
+            organizationId,
+            name: input.name,
+            ...(input.description !== undefined && { description: input.description }),
+            contentTypes,
+            isDefault: input.is_default ?? false,
+            stages: input.stages.map(stageFromInput) as unknown as Prisma.InputJsonValue,
+          },
+        });
       });
+      return this.formatWorkflow(workflow);
+    } catch (error) {
+      throw nameTaken(error, input.name);
     }
-
-    const workflow = await prisma.workflowDefinition.create({
-      data: {
-        organizationId,
-        name: input.name,
-        ...(input.description !== undefined && { description: input.description }),
-        contentTypes,
-        isDefault: input.is_default ?? false,
-        stages: stages as unknown as object,
-      },
-    });
-
-    return this.formatWorkflowResponse(workflow);
   }
 
-  /**
-   * Get a workflow definition by ID
-   */
-  async getWorkflow(
-    organizationId: string,
-    workflowId: string
-  ): Promise<WorkflowDefinitionResponse | null> {
-    const workflow = await prisma.workflowDefinition.findFirst({
-      where: {
-        id: workflowId,
-        organizationId,
-      },
-    });
-
-    if (!workflow) {
-      return null;
-    }
-
-    return this.formatWorkflowResponse(workflow);
+  async getWorkflow(organizationId: string, workflowId: string): Promise<WorkflowDefinitionResponse> {
+    const workflow = await prisma.workflowDefinition.findFirst({ where: { id: workflowId, organizationId } });
+    if (!workflow) throw ApiError.notFound('Workflow');
+    return this.formatWorkflow(workflow);
   }
 
-  /**
-   * List workflow definitions
-   */
-  async listWorkflows(
-    organizationId: string,
-    options: ListWorkflowsOptions = {}
-  ): Promise<WorkflowDefinitionResponse[]> {
-    const where: Record<string, unknown> = {
-      organizationId,
-    };
-
-    if (options.contentType) {
-      where.contentTypes = { has: options.contentType };
-    }
-
-    if (options.isActive !== undefined) {
-      where.isActive = options.isActive;
-    }
-
+  async listWorkflows(organizationId: string, options: { contentType?: ContentType | undefined; isActive?: boolean | undefined } = {}): Promise<WorkflowDefinitionResponse[]> {
     const workflows = await prisma.workflowDefinition.findMany({
-      where,
+      where: {
+        organizationId,
+        ...(options.contentType && { contentTypes: { has: options.contentType } }),
+        ...(options.isActive !== undefined && { isActive: options.isActive }),
+      },
       orderBy: { name: 'asc' },
     });
-
-    return workflows.map((w) => this.formatWorkflowResponse(w));
+    return workflows.map((w) => this.formatWorkflow(w));
   }
 
-  /**
-   * Update a workflow definition
-   */
-  async updateWorkflow(
-    organizationId: string,
-    workflowId: string,
-    input: UpdateWorkflowInput
-  ): Promise<WorkflowDefinitionResponse> {
-    const existing = await prisma.workflowDefinition.findFirst({
-      where: { id: workflowId, organizationId },
-    });
+  async updateWorkflow(organizationId: string, workflowId: string, input: UpdateWorkflowInput): Promise<WorkflowDefinitionResponse> {
+    try {
+      const workflow = await prisma.$transaction(async (tx) => {
+        const existing = await tx.workflowDefinition.findFirst({ where: { id: workflowId, organizationId } });
+        if (!existing) throw ApiError.notFound('Workflow');
 
-    if (!existing) {
-      throw ApiError.notFound('Workflow not found');
-    }
-
-    const data: Record<string, unknown> = {};
-
-    if (input.name !== undefined) data.name = input.name;
-    if (input.description !== undefined) data.description = input.description;
-    if (input.is_active !== undefined) data.isActive = input.is_active;
-
-    if (input.content_types !== undefined) {
-      data.contentTypes = input.content_types.map(contentTypeToDb);
-    }
-
-    if (input.is_default !== undefined) {
-      data.isDefault = input.is_default;
-      // Unset other defaults
-      if (input.is_default) {
-        const contentTypes = input.content_types
-          ? input.content_types.map(contentTypeToDb)
-          : existing.contentTypes;
-        await prisma.workflowDefinition.updateMany({
-          where: {
-            organizationId,
-            id: { not: workflowId },
-            contentTypes: { hasSome: contentTypes },
-            isDefault: true,
+        const contentTypes = input.content_types ? input.content_types.map((t) => CONTENT_TO_DB[t]!) : existing.contentTypes;
+        if (input.stages) {
+          // An item must never be left at a stage that no longer exists
+          const kept = new Set(input.stages.map((s) => s.id));
+          const inUse = await tx.workflowInstance.findMany({ where: { workflowId, status: 'IN_PROGRESS' }, select: { currentStageId: true }, distinct: ['currentStageId'] });
+          const stranded = inUse.map((i) => i.currentStageId).filter((id) => !kept.has(id));
+          if (stranded.length > 0) {
+            throw ApiError.conflict(`Items are waiting at ${stranded.map((s) => `"${s}"`).join(', ')}: finish or cancel them before removing the stage`);
+          }
+        }
+        if (input.is_default) {
+          await tx.workflowDefinition.updateMany({
+            where: { organizationId, id: { not: workflowId }, contentTypes: { hasSome: contentTypes }, isDefault: true },
+            data: { isDefault: false },
+          });
+        }
+        return tx.workflowDefinition.update({
+          where: { id: workflowId },
+          data: {
+            ...(input.name !== undefined && { name: input.name }),
+            ...(input.description !== undefined && { description: input.description }),
+            ...(input.is_active !== undefined && { isActive: input.is_active }),
+            ...(input.is_default !== undefined && { isDefault: input.is_default }),
+            ...(input.content_types !== undefined && { contentTypes }),
+            ...(input.stages !== undefined && { stages: input.stages.map(stageFromInput) as unknown as Prisma.InputJsonValue }),
           },
-          data: { isDefault: false },
         });
-      }
+      });
+      return this.formatWorkflow(workflow);
+    } catch (error) {
+      throw nameTaken(error, input.name ?? '');
     }
-
-    if (input.stages !== undefined) {
-      data.stages = input.stages.map((stage) => ({
-        id: stage.id,
-        name: stage.name,
-        description: stage.description,
-        order: stage.order,
-        assignableRoles: stage.assignable_roles,
-        autoAssignRole: stage.auto_assign_role,
-        specificAssignees: stage.specific_assignees,
-        actions: stage.actions.map((a) => ({
-          action: a.action,
-          nextStageId: a.next_stage_id,
-          label: a.label,
-          requireComment: a.require_comment,
-        })),
-        canSkip: stage.can_skip ?? false,
-        skipRoles: stage.skip_roles,
-        requireComment: stage.require_comment ?? false,
-        notifyOnEntry: stage.notify_on_entry ?? false,
-        notifyAssignees: stage.notify_assignees ?? false,
-        isFinal: stage.is_final ?? false,
-      }));
-    }
-
-    const workflow = await prisma.workflowDefinition.update({
-      where: { id: workflowId },
-      data,
-    });
-
-    return this.formatWorkflowResponse(workflow);
   }
 
-  /**
-   * Delete a workflow definition
-   */
+  /** Only a workflow that was never used can be deleted: deleting takes its history with it. Deactivate the rest. */
   async deleteWorkflow(organizationId: string, workflowId: string): Promise<void> {
-    const existing = await prisma.workflowDefinition.findFirst({
-      where: { id: workflowId, organizationId },
-      include: { instances: { take: 1, where: { status: 'IN_PROGRESS' } } },
-    });
-
-    if (!existing) {
-      throw ApiError.notFound('Workflow not found');
+    const existing = await prisma.workflowDefinition.findFirst({ where: { id: workflowId, organizationId }, select: { id: true, _count: { select: { instances: true } } } });
+    if (!existing) throw ApiError.notFound('Workflow');
+    if (existing._count.instances > 0) {
+      throw ApiError.conflict('This workflow has been used, and deleting it would delete its review history. Set is_active to false instead.');
     }
-
-    if (existing.instances.length > 0) {
-      throw ApiError.badRequest('Cannot delete workflow with active instances');
-    }
-
-    await prisma.workflowDefinition.delete({
-      where: { id: workflowId },
-    });
+    await prisma.workflowDefinition.deleteMany({ where: { id: workflowId, organizationId } });
   }
 
-  // =============================================================================
-  // Workflow Instance Service
-  // =============================================================================
+  // ---------------------------------------------------------------------------------------------------------
+  // Instances
+  // ---------------------------------------------------------------------------------------------------------
 
-  /**
-   * Start a workflow for content
-   */
-  async startWorkflow(
-    organizationId: string,
-    contentType: ContentType,
-    contentId: string,
-    actorId: string,
-    input: StartWorkflowInput = {}
-  ): Promise<WorkflowInstanceResponse> {
-    // Check if workflow already exists
-    const existingInstance = await prisma.workflowInstance.findFirst({
-      where: {
-        organizationId,
-        contentType,
-        contentId,
-        status: 'IN_PROGRESS',
-      },
-    });
+  async startWorkflow(organizationId: string, contentType: ContentType, contentId: string, actor: Actor, input: StartWorkflowInput = {}, log?: Log): Promise<WorkflowInstanceResponse> {
+    const content = await requireContent(organizationId, contentType, contentId);
 
-    if (existingInstance) {
-      throw ApiError.badRequest('Content already has an active workflow');
-    }
-
-    // Find workflow definition
-    let workflow;
-    if (input.workflow_id) {
-      workflow = await prisma.workflowDefinition.findFirst({
-        where: {
-          id: input.workflow_id,
-          organizationId,
-          isActive: true,
-        },
-      });
-    } else {
-      // Find default workflow for content type
-      workflow = await prisma.workflowDefinition.findFirst({
-        where: {
-          organizationId,
-          contentTypes: { has: contentType },
-          isDefault: true,
-          isActive: true,
-        },
-      });
-    }
-
+    const workflow = input.workflow_id
+      ? await prisma.workflowDefinition.findFirst({ where: { id: input.workflow_id, organizationId, isActive: true, contentTypes: { has: contentType } } })
+      : await prisma.workflowDefinition.findFirst({ where: { organizationId, contentTypes: { has: contentType }, isDefault: true, isActive: true } });
     if (!workflow) {
-      throw ApiError.notFound('No workflow found for this content type');
+      throw input.workflow_id ? ApiError.notFound('Workflow') : ApiError.badRequest('No default workflow is set for this kind of content. Pass workflow_id, or mark a workflow as the default.');
+    }
+    const stages = stagesOf(workflow);
+    const first = stages[0];
+    if (!first) throw ApiError.badRequest('This workflow has no stages');
+
+    let instance: InstanceWith;
+    try {
+      instance = await prisma.$transaction(async (tx) => {
+        const created = await tx.workflowInstance.create({
+          data: {
+            organizationId,
+            contentType,
+            contentId: content.id,
+            workflowId: workflow.id,
+            currentStageId: first.id,
+            status: 'IN_PROGRESS',
+            startedBy: storedActor(actor),
+            ...assignmentFor(first),
+          },
+          include: { workflow: true },
+        });
+        await tx.workflowHistory.create({
+          data: { instanceId: created.id, fromStageId: null, toStageId: first.id, action: 'SUBMIT', actor: storedActor(actor) },
+        });
+        return created;
+      });
+    } catch (error) {
+      // The partial unique index allows one workflow in progress per item
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw ApiError.conflict('This item already has a workflow in progress');
+      }
+      throw error;
     }
 
-    const stages = workflow.stages as unknown as WorkflowStage[];
-    if (!stages || stages.length === 0) {
-      throw ApiError.badRequest('Workflow has no stages defined');
-    }
-
-    // Start at first stage
-    const firstStage = stages.sort((a, b) => a.order - b.order)[0];
-    if (!firstStage) {
-      throw ApiError.badRequest('Workflow has no stages defined');
-    }
-
-    // Determine initial assignee
-    const assignedToId = await this.determineAssignee(organizationId, stages, firstStage.id);
-
-    const instance = await prisma.workflowInstance.create({
-      data: {
-        organizationId,
-        contentType,
-        contentId,
-        workflowId: workflow.id,
-        currentStageId: firstStage.id,
-        status: 'IN_PROGRESS',
-        assignedToId,
-      },
-      include: {
-        workflow: true,
-        assignedTo: true,
-      },
-    });
-
-    // Record history
-    await prisma.workflowHistory.create({
-      data: {
-        instanceId: instance.id,
-        fromStageId: null,
-        toStageId: firstStage.id,
-        action: 'SUBMIT',
-        actorId,
-        comment: 'Workflow started',
-      },
-    });
-
-    return this.formatInstanceResponse(instance, stages);
+    await this.announce(organizationId, 'workflow.started', instance, stages, { action: 'submit', actor, title: content.title }, log);
+    return this.formatInstance(instance, stages);
   }
 
-  /**
-   * Get workflow status for content
-   */
-  async getWorkflowStatus(
-    organizationId: string,
-    contentType: ContentType,
-    contentId: string
-  ): Promise<WorkflowInstanceResponse | null> {
+  /** The latest workflow of an item (in progress or finished), with its history. */
+  async getWorkflowStatus(organizationId: string, contentType: ContentType, contentId: string): Promise<WorkflowInstanceResponse> {
     const instance = await prisma.workflowInstance.findFirst({
-      where: {
-        organizationId,
-        contentType,
-        contentId,
-      },
-      include: {
-        workflow: true,
-        assignedTo: true,
-        history: {
-          include: { actor: true },
-          orderBy: { createdAt: 'desc' },
-        },
-      },
+      where: { organizationId, contentType, contentId },
+      include: { workflow: true, history: { orderBy: { createdAt: 'desc' } } },
       orderBy: { startedAt: 'desc' },
     });
-
-    if (!instance) {
-      return null;
-    }
-
-    const stages = instance.workflow.stages as unknown as WorkflowStage[];
-    return this.formatInstanceResponse(instance, stages, true);
+    if (!instance) throw ApiError.notFound('Workflow');
+    return this.formatInstance(instance, stagesOf(instance.workflow), true);
   }
 
-  /**
-   * Perform an action on a workflow
-   */
-  async performAction(
-    organizationId: string,
-    contentType: ContentType,
-    contentId: string,
-    actorId: string,
-    input: PerformActionInput
-  ): Promise<ActionResultResponse> {
-    const instance = await prisma.workflowInstance.findFirst({
-      where: {
-        organizationId,
-        contentType,
-        contentId,
-        status: 'IN_PROGRESS',
-      },
-      include: {
-        workflow: true,
-      },
+  async performAction(organizationId: string, contentType: ContentType, contentId: string, actor: Actor, input: PerformActionInput, log?: Log): Promise<ActionResultResponse> {
+    const action = ACTION_TO_DB[input.action];
+    const seen = await prisma.workflowInstance.findFirst({
+      where: { organizationId, contentType, contentId, status: 'IN_PROGRESS' },
+      select: { id: true, currentStageId: true, changesRequested: true },
     });
+    if (!seen) throw ApiError.notFound('Workflow');
+    // Without stage_id a caller acts on wherever the item is; with it, on the stage they saw and nothing else
+    if (input.stage_id && input.stage_id !== seen.currentStageId) throw moved();
 
-    if (!instance) {
-      throw ApiError.notFound('No active workflow for this content');
-    }
-
-    const stages = instance.workflow.stages as unknown as WorkflowStage[];
-    const currentStage = stages.find((s) => s.id === instance.currentStageId);
-
-    if (!currentStage) {
-      throw ApiError.badRequest('Current stage not found in workflow');
-    }
-
-    const action = actionToDb(input.action);
-
-    // Find the action in current stage
-    const stageAction = currentStage.actions.find((a) => a.action === action);
-    if (!stageAction && action !== 'CANCEL') {
-      throw ApiError.badRequest(`Action '${input.action}' not available at this stage`);
-    }
-
-    // Validate comment if required
-    if (stageAction?.requireComment && !input.comment) {
-      throw ApiError.badRequest('Comment required for this action');
-    }
-
-    // Validate actor has permission
-    await this.validateActorPermission(organizationId, instance, currentStage, actorId, action);
-
-    // Determine next state
-    let nextStageId: string | null = stageAction?.nextStageId ?? null;
-    let newStatus: WorkflowStatus = instance.status;
-    const previousStage = currentStage.name;
-
-    switch (action) {
-      case 'APPROVE':
-        if (currentStage.isFinal) {
-          newStatus = 'APPROVED';
-          nextStageId = null;
-          // Trigger publish
-          await this.publishContent(contentType, contentId);
-        } else if (!nextStageId) {
-          // Find next stage by order
-          const nextStage = stages
-            .filter((s) => s.order > currentStage.order)
-            .sort((a, b) => a.order - b.order)[0];
-          nextStageId = nextStage?.id ?? null;
+    const outcome = await prisma.$transaction(
+      async (tx) => {
+        // One transition at a time per item; whoever comes second sees that it moved
+        await tx.$queryRaw`SELECT "id" FROM "WorkflowInstance" WHERE "id" = ${seen.id} FOR UPDATE`;
+        const instance = await tx.workflowInstance.findUnique({ where: { id: seen.id }, include: { workflow: true } });
+        if (!instance || instance.status !== 'IN_PROGRESS' || instance.currentStageId !== seen.currentStageId || instance.changesRequested !== seen.changesRequested) {
+          throw moved();
         }
-        break;
+        const stages = stagesOf(instance.workflow);
+        const stage = stages.find((s) => s.id === instance.currentStageId);
+        if (!stage) throw ApiError.conflict('This item is at a stage its workflow no longer has. An Admin can cancel the workflow and start it again.');
+        const starter = instance.startedBy as { type: string; id: string } | null;
 
-      case 'REJECT':
-        newStatus = 'REJECTED';
-        nextStageId = null;
-        break;
+        let next: WorkflowStage | null = stage;
+        let status: WorkflowStatus = 'IN_PROGRESS';
+        let changesRequested = false;
+        let assignment = assignmentFor(stage);
+        let publish = false;
 
-      case 'REQUEST_CHANGES':
-        // Go back to specified stage or first stage
-        nextStageId =
-          stageAction?.nextStageId ?? stages.sort((a, b) => a.order - b.order)[0]?.id ?? null;
-        break;
+        if (action === 'CANCEL') {
+          if (!actorHasRole(actor, 'ADMIN') && !sameActor(storedActor(actor), starter)) {
+            throw ApiError.forbidden('Only the person who started this workflow, or an Admin, can cancel it');
+          }
+          status = 'CANCELLED';
+          next = null;
+        } else if (instance.changesRequested) {
+          // Back with its author: the only way forward is to send it to the reviewer again
+          if (action !== 'SUBMIT') throw ApiError.badRequest('Changes were requested: the item has to be submitted again before anything else');
+          if (!actorHasRole(actor, 'ADMIN') && !sameActor(storedActor(actor), starter) && !(actor.type === 'admin_user' && instance.assignedToId === actor.id)) {
+            throw ApiError.forbidden('Only the person the item was returned to, or an Admin, can submit it again');
+          }
+        } else {
+          const offered = stage.actions.find((a) => a.action === action);
+          if (action === 'SKIP') {
+            if (!stage.canSkip) throw ApiError.badRequest('This stage cannot be skipped');
+          } else if (!offered) {
+            throw ApiError.badRequest(`"${input.action}" is not available at this stage`);
+          }
+          const refusal = refusalFor(actor, stage, instance, action);
+          if (refusal) throw ApiError.forbidden(refusal);
+          if ((offered?.requireComment || stage.requireComment) && !input.comment) throw ApiError.badRequest('A comment is required for this action');
 
-      case 'SKIP':
-        if (!currentStage.canSkip) {
-          throw ApiError.badRequest('Cannot skip this stage');
+          // What is approved is what was read: an edit made after the item reached this stage has to be seen first
+          if (action === 'APPROVE' && !input.acknowledge_changes) {
+            const content = await requireContent(organizationId, contentType, contentId);
+            if (content.changedAt && content.changedAt > instance.stageEnteredAt) {
+              throw new ApiError({ status: 409, code: 'CONTENT_CHANGED', message: 'This item was edited after it reached this stage. Read it again, then approve with acknowledge_changes.' });
+            }
+          }
+
+          const target = offered?.nextStageId ? stages.find((s) => s.id === offered.nextStageId) ?? null : null;
+          switch (action) {
+            case 'APPROVE':
+            case 'SUBMIT': {
+              const onward = target ?? laterStage(stages, stage);
+              if (action === 'APPROVE' && (stage.isFinal || !onward)) {
+                status = 'APPROVED';
+                next = null;
+                publish = true;
+              } else if (!onward) {
+                throw ApiError.badRequest('There is no later stage to submit to');
+              } else {
+                next = onward;
+                assignment = assignmentFor(onward);
+              }
+              break;
+            }
+            case 'SKIP': {
+              const onward = laterStage(stages, stage);
+              if (!onward) throw ApiError.badRequest('There is no later stage to skip to');
+              next = onward;
+              assignment = assignmentFor(onward);
+              break;
+            }
+            case 'REJECT':
+              status = 'REJECTED';
+              next = null;
+              break;
+            case 'REQUEST_CHANGES':
+              if (target && target.id !== stage.id) {
+                next = target;
+                assignment = assignmentFor(target);
+              } else {
+                // Back to the person who started it; they resubmit to this same stage
+                changesRequested = true;
+                const person = (instance.startedBy as { type?: string; id?: string; email?: string } | null) ?? {};
+                assignment = person.type === 'admin_user' && person.id
+                  ? { assignedTo: { id: person.id, ...(person.email && { email: person.email }) }, assignedToId: person.id, assignedToRole: null }
+                  : { assignedTo: Prisma.DbNull, assignedToId: null, assignedToRole: null };
+              }
+              break;
+          }
         }
-        // Find next stage
-        const nextStage = stages
-          .filter((s) => s.order > currentStage.order)
-          .sort((a, b) => a.order - b.order)[0];
-        nextStageId = nextStage?.id ?? null;
-        break;
 
-      case 'CANCEL':
-        newStatus = 'CANCELLED';
-        nextStageId = null;
-        break;
-    }
-
-    // Record history
-    await prisma.workflowHistory.create({
-      data: {
-        instanceId: instance.id,
-        fromStageId: instance.currentStageId,
-        toStageId: nextStageId || instance.currentStageId,
-        action,
-        actorId,
-        ...(input.comment !== undefined && { comment: input.comment }),
+        await tx.workflowHistory.create({
+          data: {
+            instanceId: instance.id,
+            fromStageId: instance.currentStageId,
+            toStageId: next?.id ?? instance.currentStageId,
+            action,
+            actor: storedActor(actor),
+            ...(input.comment && { comment: input.comment }),
+          },
+        });
+        const done = status !== 'IN_PROGRESS';
+        const updated = await tx.workflowInstance.update({
+          where: { id: instance.id },
+          data: {
+            status,
+            changesRequested,
+            currentStageId: next?.id ?? instance.currentStageId,
+            completedAt: done ? new Date() : null,
+            // A new stage, or the same one again after changes: the clock (and what counts as "edited since") restarts
+            ...(!done && (next?.id !== instance.currentStageId || instance.changesRequested !== changesRequested) && { stageEnteredAt: new Date() }),
+            ...(done ? { assignedTo: Prisma.DbNull, assignedToId: null, assignedToRole: null } : assignment),
+          },
+          include: { workflow: true },
+        });
+        return { updated, stages, previous: stage, next, publish };
       },
-    });
+      { timeout: 30_000, maxWait: 10_000 }
+    );
 
-    // Determine new assignee
-    let assignedToId: string | null = null;
-    if (nextStageId && newStatus === 'IN_PROGRESS') {
-      assignedToId = await this.determineAssignee(organizationId, stages, nextStageId);
+    const { updated, stages, previous, next } = outcome;
+
+    // Published after the approval is committed, on its own connection. If publishing fails the review is
+    // approved and the item is not live: visible, and put right by publishing from the editor. (The other order
+    // could leave an item live while its review still read "in progress".)
+    let published = false;
+    let publishError: string | undefined;
+    if (outcome.publish) {
+      try {
+        await runWithHookActor(actor, () => publishById(organizationId, contentType, contentId, log));
+        published = true;
+      } catch (error) {
+        // Spec 067: when a gate refused, its message is the reason
+        publishError = error instanceof HookRefusedError ? `The review is approved, but publishing was refused: ${error.message}` : 'The review is approved, but the item could not be published. Publish it from the editor.';
+        (log ?? console).error({ err: error, instanceId: updated.id }, 'Workflow approved but publishing failed');
+      }
     }
-
-    // Update instance
-    const updatedInstance = await prisma.workflowInstance.update({
-      where: { id: instance.id },
-      data: {
-        currentStageId: nextStageId || instance.currentStageId,
-        status: newStatus,
-        completedAt: ['APPROVED', 'REJECTED', 'CANCELLED'].includes(newStatus) ? new Date() : null,
-        assignedToId,
-      },
-    });
-
-    const newStage = nextStageId ? stages.find((s) => s.id === nextStageId) : null;
+    const event: WebhookEventString =
+      updated.status === 'APPROVED' ? 'workflow.approved' : updated.status === 'REJECTED' ? 'workflow.rejected' : updated.status === 'CANCELLED' ? 'workflow.cancelled' : 'workflow.stage_changed';
+    await this.announce(organizationId, event, updated, stages, { action: input.action, actor, previous, comment: input.comment }, log);
+    await this.mailAssignee(organizationId, updated, actor, log);
 
     return {
-      id: updatedInstance.id,
-      previous_stage: previousStage,
-      current_stage: newStage
-        ? {
-            id: newStage.id,
-            name: newStage.name,
-          }
-        : null,
-      status: workflowStatusToApi(updatedInstance.status),
+      id: updated.id,
+      previous_stage: previous.name,
+      current_stage: next && updated.status === 'IN_PROGRESS' ? { id: next.id, name: next.name } : null,
+      status: statusName(updated.status),
       action_taken: input.action,
+      published,
+      ...(publishError && { publish_error: publishError }),
+    };
+  }
+
+  /** Hand the item to a named person. Whether that person is a member is checked by the Admin UI before it calls. */
+  async reassign(organizationId: string, contentType: ContentType, contentId: string, actor: Actor, input: ReassignInput, log?: Log): Promise<WorkflowInstanceResponse> {
+    const seen = await prisma.workflowInstance.findFirst({ where: { organizationId, contentType, contentId, status: 'IN_PROGRESS' }, select: { id: true } });
+    if (!seen) throw ApiError.notFound('Workflow');
+
+    const updated = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "WorkflowInstance" WHERE "id" = ${seen.id} FOR UPDATE`;
+      const instance = await tx.workflowInstance.findUnique({ where: { id: seen.id } });
+      if (!instance || instance.status !== 'IN_PROGRESS') throw moved();
+      await tx.workflowHistory.create({
+        data: {
+          instanceId: instance.id,
+          fromStageId: instance.currentStageId,
+          toStageId: instance.currentStageId,
+          action: 'REASSIGN',
+          actor: storedActor(actor),
+          ...(input.comment && { comment: input.comment }),
+        },
+      });
+      return tx.workflowInstance.update({
+        where: { id: instance.id },
+        data: {
+          assignedTo: { id: input.assign_to_user_id, ...(input.assign_to_email && { email: input.assign_to_email }) },
+          assignedToId: input.assign_to_user_id,
+          assignedToRole: null,
+        },
+        include: { workflow: true, history: { orderBy: { createdAt: 'desc' } } },
+      });
+    });
+
+    const stages = stagesOf(updated.workflow);
+    await this.announce(organizationId, 'workflow.stage_changed', updated, stages, { action: 'reassign', actor, comment: input.comment }, log);
+    // A reassignment always tells the person it now waits for
+    await this.mailAssignee(organizationId, updated, actor, log, true);
+    return this.formatInstance(updated, stages, true);
+  }
+
+  async cancelWorkflow(organizationId: string, contentType: ContentType, contentId: string, actor: Actor, comment?: string, log?: Log): Promise<ActionResultResponse> {
+    return this.performAction(organizationId, contentType, contentId, actor, { action: 'cancel', comment }, log);
+  }
+
+  /**
+   * Tell people an item is waiting at its stage (spec 051 follow-up). The addresses come from the caller: the API
+   * does not know who holds a role, so the Admin UI (or any client) resolves a role to people and asks for this.
+   * Plain text, a fixed shape, and only while a review is in progress.
+   */
+  async notifyReviewers(organizationId: string, contentType: ContentType, contentId: string, actor: Actor, input: { emails: string[]; message?: string | undefined }): Promise<{ sent: number }> {
+    const instance = await prisma.workflowInstance.findFirst({ where: { organizationId, contentType, contentId, status: 'IN_PROGRESS' }, include: { workflow: true } });
+    if (!instance) throw ApiError.notFound('Workflow');
+    const send = currentMailer();
+    if (!send) throw ApiError.badRequest('This server has no email configured (RESEND_API_KEY and FORMS_FROM), so it cannot send review mail.');
+    const to = [...new Set(input.emails)];
+    // A cap per environment, whoever calls and from wherever: this sends from the installation's own address
+    for (const _address of to) {
+      const allowed = await rateStore().hit(`workflow-mail:${organizationId}`, REVIEW_MAIL_PER_HOUR, 3_600_000);
+      if (!allowed.ok) throw ApiError.rateLimited(allowed.retryAfter);
+    }
+    // One mail each, so nobody sees who else was asked
+    const mail = await this.reviewMail(organizationId, instance, [], actor, input.message, 'asked');
+    for (const address of to) await send({ ...mail, to: [address] });
+    return { sent: to.length };
+  }
+
+  private async reviewMail(organizationId: string, instance: InstanceWith, to: string[], actor: Actor | null, message?: string, why: 'yours' | 'asked' = 'yours') {
+    const stage = stagesOf(instance.workflow).find((s) => s.id === instance.currentStageId);
+    const content = await locateContent(organizationId, instance.contentType, instance.contentId);
+    const title = oneLine(content?.title ?? 'an item');
+    const by = actor?.type === 'admin_user' ? actor.email : null;
+    return {
+      to,
+      subject: `${instance.changesRequested ? 'Changes requested' : 'Review needed'}: ${title}`.slice(0, 250),
+      text: [
+        !instance.changesRequested
+          ? `"${title}" is waiting for review.`
+          : why === 'yours'
+            ? `Changes were requested on "${title}". It is back with you to revise and submit again.`
+            : `Changes were requested on "${title}". It is with its author to revise and submit again.`,
+        '',
+        `Workflow: ${oneLine(instance.workflow.name)}`,
+        `Stage: ${oneLine(stage?.name ?? instance.currentStageId)}`,
+        `Kind: ${contentTypeName(instance.contentType).replace('_', ' ')}`,
+        ...(by ? [`Sent by: ${by}`] : []),
+        ...(message ? ['', cleanText(message)] : []),
+      ].join('\n'),
     };
   }
 
   /**
-   * Reassign workflow to a different user
+   * Mail the person an item was just handed to: its author when changes are requested, or whoever an Admin
+   * reassigned it to. Those are the cases where the API has an address (people live in the Admin UI; a stage
+   * names its people by id or by role, and `…/workflow/notify/` is how they are told). Never fails the action.
    */
-  async reassign(
-    organizationId: string,
-    contentType: ContentType,
-    contentId: string,
-    actorId: string,
-    input: ReassignInput
-  ): Promise<WorkflowInstanceResponse> {
-    const instance = await prisma.workflowInstance.findFirst({
-      where: {
-        organizationId,
-        contentType,
-        contentId,
-        status: 'IN_PROGRESS',
-      },
-      include: { workflow: true },
-    });
-
-    if (!instance) {
-      throw ApiError.notFound('No active workflow for this content');
+  private async mailAssignee(organizationId: string, instance: InstanceWith, actor: Actor, log: Log = console, handedOver = false): Promise<void> {
+    try {
+      const person = instance.assignedTo as { email?: string } | null;
+      if (instance.status !== 'IN_PROGRESS' || !(handedOver || instance.changesRequested) || !person?.email) return;
+      // Not to the person who just acted
+      if (actor.type === 'admin_user' && actor.email.toLowerCase() === person.email.toLowerCase()) return;
+      const send = currentMailer();
+      if (!send) return;
+      if (!(await rateStore().hit(`workflow-mail:${organizationId}`, REVIEW_MAIL_PER_HOUR, 3_600_000)).ok) return;
+      await send(await this.reviewMail(organizationId, instance, [person.email], actor));
+    } catch (error) {
+      log.error({ err: error instanceof Error ? error.message : 'error', instanceId: instance.id }, 'Could not send review mail');
     }
-
-    // Verify target user exists and belongs to organization
-    const targetUser = await prisma.user.findFirst({
-      where: {
-        id: input.assign_to_user_id,
-        organizationId,
-        isActive: true,
-      },
-    });
-
-    if (!targetUser) {
-      throw ApiError.notFound('User not found');
-    }
-
-    // Record history
-    await prisma.workflowHistory.create({
-      data: {
-        instanceId: instance.id,
-        fromStageId: instance.currentStageId,
-        toStageId: instance.currentStageId,
-        action: 'REASSIGN',
-        actorId,
-        ...(input.comment !== undefined && { comment: input.comment }),
-      },
-    });
-
-    const updatedInstance = await prisma.workflowInstance.update({
-      where: { id: instance.id },
-      data: { assignedToId: input.assign_to_user_id },
-      include: {
-        workflow: true,
-        assignedTo: true,
-        history: {
-          include: { actor: true },
-          orderBy: { createdAt: 'desc' },
-        },
-      },
-    });
-
-    const stages = updatedInstance.workflow.stages as unknown as WorkflowStage[];
-    return this.formatInstanceResponse(updatedInstance, stages, true);
   }
 
-  /**
-   * Cancel a workflow
-   */
-  async cancelWorkflow(
-    organizationId: string,
-    contentType: ContentType,
-    contentId: string,
-    actorId: string,
-    comment?: string
-  ): Promise<ActionResultResponse> {
-    return this.performAction(organizationId, contentType, contentId, actorId, {
-      action: 'cancel',
-      comment,
-    });
-  }
-
-  /**
-   * Get assignments for a user
-   */
+  /** What is waiting for this actor: assigned to them, to their role, or open to their role at its stage. */
   async getMyAssignments(
     organizationId: string,
-    userId: string,
-    options: ListAssignmentsOptions = {}
+    actor: Actor,
+    options: { contentType?: ContentType | undefined; page?: number; pageSize?: number } = {}
   ): Promise<{ assignments: MyAssignmentResponse[]; total: number }> {
-    const page = options.page || 1;
-    const pageSize = options.pageSize || 20;
+    const page = options.page ?? 1;
+    const pageSize = options.pageSize ?? 20;
+    const instances = await prisma.workflowInstance.findMany({
+      where: { organizationId, status: 'IN_PROGRESS', ...(options.contentType && { contentType: options.contentType }) },
+      include: { workflow: true },
+      orderBy: { stageEnteredAt: 'asc' },
+      take: 2000,
+    });
 
-    const where: Record<string, unknown> = {
-      organizationId,
-      assignedToId: userId,
-    };
-
-    if (options.status) {
-      where.status = options.status;
-    } else {
-      where.status = 'IN_PROGRESS';
-    }
-
-    if (options.contentType) {
-      where.contentType = options.contentType;
-    }
-
-    const [instances, total] = await Promise.all([
-      prisma.workflowInstance.findMany({
-        where,
-        include: {
-          workflow: true,
-        },
-        orderBy: { startedAt: 'asc' },
-        skip: (page - 1) * pageSize,
-        take: pageSize,
-      }),
-      prisma.workflowInstance.count({ where }),
-    ]);
+    const mine = instances.filter((instance) => {
+      if (actor.type !== 'admin_user') return actor.type !== 'visitor';
+      if (instance.assignedToId) return instance.assignedToId === actor.id;
+      if (instance.assignedToRole) return instance.assignedToRole === actor.role;
+      const stage = stagesOf(instance.workflow).find((s) => s.id === instance.currentStageId);
+      return !!stage && ((stage.specificAssignees ?? []).includes(actor.id) || stage.assignableRoles.includes(actor.role));
+    });
 
     const assignments: MyAssignmentResponse[] = [];
-
-    for (const instance of instances) {
-      const stages = instance.workflow.stages as unknown as WorkflowStage[];
-      const currentStage = stages.find((s) => s.id === instance.currentStageId);
-
-      // Get content title
-      const title = await this.getContentTitle(instance.contentType, instance.contentId);
-
+    for (const instance of mine.slice((page - 1) * pageSize, page * pageSize)) {
+      const stages = stagesOf(instance.workflow);
+      const stage = stages.find((s) => s.id === instance.currentStageId);
+      const content = await locateContent(organizationId, instance.contentType, instance.contentId);
       assignments.push({
         id: instance.id,
-        content: {
-          type: contentTypeFromDb(instance.contentType),
-          id: instance.contentId,
-          title,
-        },
-        workflow: {
-          id: instance.workflow.id,
-          name: instance.workflow.name,
-        },
-        current_stage: {
-          id: currentStage?.id || instance.currentStageId,
-          name: currentStage?.name || 'Unknown',
-        },
-        status: workflowStatusToApi(instance.status),
-        waiting_since: instance.startedAt.toISOString(),
-        available_actions: currentStage?.actions.map((a) => actionToApi(a.action)) || [],
+        content: { type: contentTypeName(instance.contentType), id: instance.contentId, title: content?.title ?? 'Deleted item' },
+        workflow: { id: instance.workflow.id, name: instance.workflow.name },
+        current_stage: { id: instance.currentStageId, name: stage?.name ?? instance.currentStageId },
+        status: instance.changesRequested ? 'changes_requested' : statusName(instance.status),
+        assigned_to: (instance.assignedTo as { id: string; email?: string } | null) ?? null,
+        assigned_to_role: instance.assignedToRole,
+        waiting_since: instance.stageEnteredAt.toISOString(),
+        available_actions: this.availableActions(instance, stages).map((a) => a.action),
       });
     }
-
-    return { assignments, total };
+    return { assignments, total: mine.length };
   }
 
-  // =============================================================================
-  // Private Helper Methods
-  // =============================================================================
+  // ---------------------------------------------------------------------------------------------------------
+  // Shapes and events
+  // ---------------------------------------------------------------------------------------------------------
 
-  private formatWorkflowResponse(workflow: {
-    id: string;
-    name: string;
-    description: string | null;
-    contentTypes: ContentType[];
-    isDefault: boolean;
-    isActive: boolean;
-    stages: unknown;
-    createdAt: Date;
-    updatedAt: Date;
-  }): WorkflowDefinitionResponse {
-    const stages = workflow.stages as unknown as WorkflowStage[];
+  /** Tell webhooks. Queued and retried by the webhook worker; a failure here never fails the action. */
+  private async announce(
+    organizationId: string,
+    event: WebhookEventString,
+    instance: InstanceWith,
+    stages: WorkflowStage[],
+    detail: { action: string; actor: Actor; previous?: WorkflowStage | undefined; comment?: string | undefined; title?: string | undefined },
+    log: Log = console
+  ): Promise<void> {
+    try {
+      const stage = stages.find((s) => s.id === instance.currentStageId);
+      const title = detail.title ?? (await locateContent(organizationId, instance.contentType, instance.contentId))?.title;
+      await webhooks.trigger(organizationId, event, {
+        type: 'workflow',
+        id: instance.id,
+        content: { type: contentTypeName(instance.contentType), id: instance.contentId, ...(title && { title }) },
+        workflow: { id: instance.workflow.id, name: instance.workflow.name },
+        status: instance.changesRequested ? 'changes_requested' : statusName(instance.status),
+        stage: stage ? { id: stage.id, name: stage.name } : null,
+        previous_stage: detail.previous ? { id: detail.previous.id, name: detail.previous.name } : null,
+        action: detail.action,
+        actor: actorView(storedActor(detail.actor)),
+        assigned_to: (instance.assignedTo as { id: string; email?: string } | null) ?? null,
+        assigned_to_role: instance.assignedToRole,
+        ...(detail.comment && { comment: detail.comment }),
+      });
+    } catch (error) {
+      log.error({ err: error, event }, 'Failed to queue workflow webhook');
+    }
+  }
 
+  private availableActions(instance: { status: WorkflowStatus; currentStageId: string; changesRequested: boolean }, stages: WorkflowStage[]): AvailableActionResponse[] {
+    if (instance.status !== 'IN_PROGRESS') return [];
+    if (instance.changesRequested) return [{ action: 'submit', label: 'Submit again' }, { action: 'cancel', label: 'Cancel' }];
+    const stage = stages.find((s) => s.id === instance.currentStageId);
+    if (!stage) return [{ action: 'cancel', label: 'Cancel' }];
+    const out: AvailableActionResponse[] = stage.actions.map((a) => {
+      const to = a.nextStageId ? stages.find((s) => s.id === a.nextStageId) : a.action === 'APPROVE' || a.action === 'SUBMIT' ? (stage.isFinal ? undefined : laterStage(stages, stage) ?? undefined) : undefined;
+      return { action: actionName(a.action), label: a.label, next_stage: to?.name, requires_comment: a.requireComment || stage.requireComment || undefined };
+    });
+    if (stage.canSkip) {
+      const to = laterStage(stages, stage);
+      if (to) out.push({ action: 'skip', label: `Skip to ${to.name}`, next_stage: to.name });
+    }
+    out.push({ action: 'cancel', label: 'Cancel' });
+    return out;
+  }
+
+  private formatWorkflow(workflow: WorkflowDefinition): WorkflowDefinitionResponse {
     return {
       id: workflow.id,
       name: workflow.name,
       description: workflow.description,
-      content_types: workflow.contentTypes.map(contentTypeFromDb),
+      content_types: workflow.contentTypes.map(contentTypeName),
       is_default: workflow.isDefault,
       is_active: workflow.isActive,
-      stages: stages.map((s) => ({
-        id: s.id,
-        name: s.name,
-        description: s.description,
-        order: s.order,
-        assignable_roles: s.assignableRoles,
-        auto_assign_role: s.autoAssignRole,
-        specific_assignees: s.specificAssignees,
-        actions: s.actions.map((a) => ({
-          action: actionToApi(a.action),
-          next_stage_id: a.nextStageId,
-          label: a.label,
-          require_comment: a.requireComment,
-        })),
-        can_skip: s.canSkip,
-        skip_roles: s.skipRoles,
-        require_comment: s.requireComment,
-        notify_on_entry: s.notifyOnEntry,
-        notify_assignees: s.notifyAssignees,
-        is_final: s.isFinal,
-      })),
+      stages: stagesOf(workflow).map(stageToApi),
       created_at: workflow.createdAt.toISOString(),
       updated_at: workflow.updatedAt.toISOString(),
     };
   }
 
-  private formatInstanceResponse(
-    instance: {
-      id: string;
-      currentStageId: string;
-      status: WorkflowStatus;
-      startedAt: Date;
-      workflow: { id: string; name: string };
-      assignedTo: { id: string; name: string; email: string } | null;
-      history?: Array<{
-        fromStageId: string | null;
-        toStageId: string;
-        action: WorkflowAction;
-        actor: { id: string; name: string };
-        comment: string | null;
-        createdAt: Date;
-      }>;
-    },
-    stages: WorkflowStage[],
-    includeHistory = false
-  ): WorkflowInstanceResponse {
-    const currentStage = stages.find((s) => s.id === instance.currentStageId);
-
-    // Get available actions for current stage
-    const availableActions: AvailableActionResponse[] = [];
-    if (currentStage && instance.status === 'IN_PROGRESS') {
-      for (const action of currentStage.actions) {
-        const nextStage = action.nextStageId ? stages.find((s) => s.id === action.nextStageId) : null;
-        availableActions.push({
-          action: actionToApi(action.action),
-          label: action.label,
-          next_stage: nextStage?.name,
-          requires_comment: action.requireComment,
-        });
-      }
-
-      // Add skip if allowed
-      if (currentStage.canSkip) {
-        const nextStage = stages
-          .filter((s) => s.order > currentStage.order)
-          .sort((a, b) => a.order - b.order)[0];
-        availableActions.push({
-          action: 'skip',
-          label: `Skip to ${nextStage?.name || 'Next'}`,
-          next_stage: nextStage?.name,
-        });
-      }
-    }
-
-    const response: WorkflowInstanceResponse = {
+  private formatInstance(instance: InstanceWith, stages: WorkflowStage[], includeHistory = false): WorkflowInstanceResponse {
+    const stage = stages.find((s) => s.id === instance.currentStageId);
+    const name = (id: string | null) => (id ? stages.find((s) => s.id === id)?.name ?? id : null);
+    return {
       id: instance.id,
-      workflow: {
-        id: instance.workflow.id,
-        name: instance.workflow.name,
-      },
-      current_stage: {
-        id: currentStage?.id || instance.currentStageId,
-        name: currentStage?.name || 'Unknown',
-        entered_at: instance.startedAt.toISOString(),
-      },
-      status: workflowStatusToApi(instance.status),
-      assigned_to: instance.assignedTo
-        ? {
-            id: instance.assignedTo.id,
-            name: instance.assignedTo.name,
-            email: instance.assignedTo.email,
-          }
-        : null,
-      available_actions: availableActions,
-    };
-
-    if (includeHistory && instance.history) {
-      response.history = instance.history.map(
-        (h): WorkflowHistoryResponse => ({
-          from_stage: h.fromStageId ? stages.find((s) => s.id === h.fromStageId)?.name || null : null,
-          to_stage: stages.find((s) => s.id === h.toStageId)?.name || h.toStageId,
-          action: actionToApi(h.action),
-          actor: {
-            id: h.actor.id,
-            name: h.actor.name,
-          },
+      content: { type: contentTypeName(instance.contentType), id: instance.contentId },
+      workflow: { id: instance.workflow.id, name: instance.workflow.name },
+      current_stage: { id: instance.currentStageId, name: stage?.name ?? instance.currentStageId, entered_at: instance.stageEnteredAt.toISOString() },
+      status: instance.changesRequested && instance.status === 'IN_PROGRESS' ? 'changes_requested' : statusName(instance.status),
+      assigned_to: (instance.assignedTo as { id: string; email?: string } | null) ?? null,
+      assigned_to_role: instance.assignedToRole,
+      started_by: actorView(instance.startedBy),
+      started_at: instance.startedAt.toISOString(),
+      completed_at: instance.completedAt?.toISOString() ?? null,
+      available_actions: this.availableActions(instance, stages),
+      ...(includeHistory && {
+        history: (instance.history ?? []).map((h) => ({
+          from_stage: name(h.fromStageId),
+          to_stage: name(h.toStageId) ?? h.toStageId,
+          action: actionName(h.action),
+          actor: actorView(h.actor),
           comment: h.comment,
           timestamp: h.createdAt.toISOString(),
-        })
-      );
-    }
-
-    return response;
+        })),
+      }),
+    };
   }
+}
 
-  private async determineAssignee(
-    organizationId: string,
-    stages: WorkflowStage[],
-    stageId: string
-  ): Promise<string | null> {
-    const stage = stages.find((s) => s.id === stageId);
-    if (!stage) return null;
+const moved = () => ApiError.conflict('This item moved on while you were acting. Reload and try again.');
 
-    // Specific assignees take precedence
-    if (stage.specificAssignees && stage.specificAssignees.length > 0) {
-      // For now, just return the first one
-      // Could implement round-robin or least-loaded in the future
-      return stage.specificAssignees[0] ?? null;
-    }
-
-    // Auto-assign to role member
-    if (stage.autoAssignRole) {
-      const member = await prisma.user.findFirst({
-        where: {
-          organizationId,
-          role: stage.autoAssignRole,
-          isActive: true,
-        },
-        orderBy: { createdAt: 'asc' },
-      });
-
-      if (member) {
-        return member.id;
-      }
-    }
-
-    return null;
+function nameTaken(error: unknown, name: string): unknown {
+  if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+    return ApiError.conflict(`A workflow named "${name}" already exists`);
   }
-
-  private async validateActorPermission(
-    organizationId: string,
-    instance: { assignedToId: string | null; assignedToRole: UserRole | null },
-    stage: WorkflowStage,
-    actorId: string,
-    action: WorkflowAction
-  ): Promise<void> {
-    const actor = await prisma.user.findFirst({
-      where: {
-        id: actorId,
-        organizationId,
-        isActive: true,
-      },
-    });
-
-    if (!actor) {
-      throw ApiError.forbidden('User not found or inactive');
-    }
-
-    // Owner can always act
-    if (actor.role === 'OWNER') {
-      return;
-    }
-
-    // Check if user's role is in assignable roles
-    if (!stage.assignableRoles.includes(actor.role)) {
-      throw ApiError.forbidden('User role cannot act on this stage');
-    }
-
-    // For skip action, check skip roles
-    if (action === 'SKIP') {
-      if (!stage.canSkip) {
-        throw ApiError.badRequest('Stage cannot be skipped');
-      }
-      if (stage.skipRoles && !stage.skipRoles.includes(actor.role)) {
-        throw ApiError.forbidden('User role cannot skip this stage');
-      }
-    }
-
-    // If assigned to specific user, check if actor is that user
-    if (instance.assignedToId && instance.assignedToId !== actorId) {
-      // Allow if actor is admin/owner
-      // (OWNER already returned early above)
-      if (actor.role !== 'ADMIN') {
-        throw ApiError.forbidden('Content is assigned to a different user');
-      }
-    }
-  }
-
-  private async publishContent(contentType: ContentType, contentId: string): Promise<void> {
-    const now = new Date();
-
-    switch (contentType) {
-      case 'PAGE':
-        await prisma.page.update({
-          where: { id: contentId },
-          data: { status: 'PUBLISHED', publishedAt: now },
-        });
-        break;
-      case 'POST':
-        await prisma.post.update({
-          where: { id: contentId },
-          data: { status: 'PUBLISHED', publishedAt: now },
-        });
-        break;
-      case 'COLLECTION_ITEM':
-        await prisma.collectionItem.update({
-          where: { id: contentId },
-          data: { status: 'PUBLISHED', publishedAt: now },
-        });
-        break;
-    }
-  }
-
-  private async getContentTitle(contentType: ContentType, contentId: string): Promise<string> {
-    switch (contentType) {
-      case 'PAGE': {
-        const page = await prisma.page.findUnique({
-          where: { id: contentId },
-          include: {
-            versions: {
-              where: { isDraft: true },
-              orderBy: { createdAt: 'desc' },
-              take: 1,
-            },
-          },
-        });
-        return page?.versions[0]?.title || page?.slug || 'Untitled';
-      }
-      case 'POST': {
-        const post = await prisma.post.findUnique({
-          where: { id: contentId },
-          include: {
-            versions: {
-              where: { isDraft: true },
-              orderBy: { createdAt: 'desc' },
-              take: 1,
-            },
-          },
-        });
-        return post?.versions[0]?.title || post?.slug || 'Untitled';
-      }
-      case 'COLLECTION_ITEM': {
-        const item = await prisma.collectionItem.findUnique({
-          where: { id: contentId },
-          include: {
-            collection: true,
-            versions: {
-              orderBy: { createdAt: 'desc' },
-              take: 1,
-            },
-          },
-        });
-        const fields = item?.versions[0]?.fields as Record<string, unknown> | null;
-        return (
-          (fields?.title as string) ||
-          (fields?.name as string) ||
-          item?.collection.name ||
-          'Untitled'
-        );
-      }
-      default:
-        return 'Untitled';
-    }
-  }
+  return error;
 }
 
 export const workflowService = new WorkflowService();

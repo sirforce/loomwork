@@ -1,0 +1,5 @@
+<?xml version="1.0"?>
+<rss version="2.0" xmlns:wp="http://wordpress.org/export/1.2/" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+<channel><title>Harbor</title><link>https://old.harbor.example</link>
+<item><title>A&nbsp;title &xxe; here</title><wp:post_id>1</wp:post_id><wp:post_type>post</wp:post_type></item>
+</channel></rss>

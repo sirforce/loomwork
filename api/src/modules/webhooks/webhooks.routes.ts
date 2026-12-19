@@ -93,11 +93,11 @@ export async function webhooksRoutes(fastify: FastifyInstance): Promise<void> {
       });
     }
 
-    const organizationId = request.user!.organizationId;
+    const organizationId = request.user.organizationId;
     const webhook = await webhooksService.create(organizationId, {
       name,
       url,
-      events: events as WebhookEventString[],
+      events: events,
       secret,
       include_answers,
     });
@@ -141,7 +141,7 @@ export async function webhooksRoutes(fastify: FastifyInstance): Promise<void> {
       },
     },
   }, async (request: FastifyRequest, _reply: FastifyReply) => {
-    const organizationId = request.user!.organizationId;
+    const organizationId = request.user.organizationId;
     const webhooks = await webhooksService.list(organizationId);
     return { data: webhooks };
   });
@@ -166,7 +166,7 @@ export async function webhooksRoutes(fastify: FastifyInstance): Promise<void> {
     },
   }, async (request, _reply) => {
     const { id } = request.params;
-    const organizationId = request.user!.organizationId;
+    const organizationId = request.user.organizationId;
     const webhook = await webhooksService.get(organizationId, id);
     return { data: webhook };
   });
@@ -218,11 +218,11 @@ export async function webhooksRoutes(fastify: FastifyInstance): Promise<void> {
       });
     }
 
-    const organizationId = request.user!.organizationId;
+    const organizationId = request.user.organizationId;
     const webhook = await webhooksService.update(organizationId, id, {
       name,
       url,
-      events: events as WebhookEventString[] | undefined,
+      events: events,
       secret: secret === null ? undefined : secret,
       is_active,
       include_answers,
@@ -256,7 +256,7 @@ export async function webhooksRoutes(fastify: FastifyInstance): Promise<void> {
     },
   }, async (request, reply) => {
     const { id } = request.params;
-    const organizationId = request.user!.organizationId;
+    const organizationId = request.user.organizationId;
     await webhooksService.delete(organizationId, id);
     reply.status(204).send();
   });
@@ -294,7 +294,7 @@ export async function webhooksRoutes(fastify: FastifyInstance): Promise<void> {
 
     const { id } = request.params;
     const { page, page_size } = validation.data;
-    const organizationId = request.user!.organizationId;
+    const organizationId = request.user.organizationId;
 
     return webhooksService.getDeliveries(organizationId, id, page, page_size);
   });
@@ -338,7 +338,7 @@ export async function webhooksRoutes(fastify: FastifyInstance): Promise<void> {
     }
 
     const { id } = request.params;
-    const organizationId = request.user!.organizationId;
+    const organizationId = request.user.organizationId;
 
     return webhooksService.test(organizationId, id, event as WebhookEventString);
   });

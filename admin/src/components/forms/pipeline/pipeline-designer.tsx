@@ -6,6 +6,7 @@
  * keyboard) to reorder, a side panel per step, inline validation on the canvas,
  * and a dry-run "Test run" that highlights the path a sample entry takes.
  */
+import { variableProblems } from '@/lib/forms/variables';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
@@ -55,7 +56,7 @@ export function PipelineDesigner() {
   }, [setDirtyCheck]);
 
   const def = form.definition;
-  const problems = useMemo(() => validatePipeline(pipeline, def), [pipeline, def]);
+  const problems = useMemo(() => [...validatePipeline(pipeline, def), ...variableProblems(pipeline, def)], [pipeline, def]);
   const byStep = useMemo(() => {
     const m: Record<string, string[]> = {};
     for (const p of problems) if (p.step) (m[p.step] ??= []).push(p.message);
@@ -186,7 +187,7 @@ export function PipelineDesigner() {
             <TestRunPanel
               definition={def}
               steps={pipeline.steps}
-              onRun={(sample) => setPath(dryRun(pipeline, def, sample, form.name))}
+              onRun={(sample) => setPath(dryRun(pipeline, def, sample, { name: form.name, key: form.key, id: form.id }))}
               path={path}
               onClose={() => {
                 setTestOpen(false);
@@ -311,6 +312,8 @@ function summary(step: PipelineStep): string {
       return c.email_field ? `Reply to {${String(c.email_field)}} · “${String(c.subject ?? '')}”` : 'No email field chosen';
     case 'webhook':
       return String(c.url || 'No URL');
+    case 'hook':
+      return c.module ? `Code hook ${String(c.module)}` : c.gate ? 'An HTTP gate' : 'No hook chosen';
     case 'assign':
       return l(c.round_robin) ? `Round robin: ${l(c.round_robin)}` : String(c.to || 'No one');
     case 'update':
@@ -412,7 +415,7 @@ function StepNode({
         </div>
       </div>
       {showExits && edges.length > 0 && (
-        <div className={cn('mt-2 grid gap-2', edges.length > 1 ? 'sm:grid-cols-2' : 'grid-cols-1', edges.length > 2 && 'lg:grid-cols-3')} aria-label={`Exits of ${name}`}>
+        <div className={cn('mt-2 grid gap-2', edges.length > 1 ? 'sm:grid-cols-2' : 'grid-cols-1', edges.length === 3 && 'lg:grid-cols-3')} aria-label={`Exits of ${name}`}>
           {edges.map((e, i) => {
             const path = step.type === 'branch' && e.kind === 'path' ? ((step.config.paths as Array<{ when?: PipelineStep['when'] }>) ?? [])[i] : undefined;
             return (
@@ -430,7 +433,7 @@ function StepNode({
                   <span className="block font-medium">{e.label}</span>
                   {path?.when && <span className="block truncate text-muted-foreground">{describe(path.when)}</span>}
                 </span>
-                <button type="button" className="shrink-0 rounded px-1.5 py-1 font-medium text-primary underline-offset-4 hover:underline" onClick={() => e.to && onJump(e.to)} disabled={!e.to}>
+                <button type="button" className="max-w-[55%] shrink-0 truncate rounded px-1.5 py-1 text-right font-medium text-primary underline-offset-4 hover:underline" onClick={() => e.to && onJump(e.to)} disabled={!e.to}>
                   → {nameOf(e.to)}
                 </button>
               </div>

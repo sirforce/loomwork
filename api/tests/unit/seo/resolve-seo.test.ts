@@ -97,6 +97,18 @@ describe('resolveSeo: url and canonical', () => {
     expect(seo.url).toBe('https://emberandoak.example/fr/cold-brew');
   });
 
+  it('an item may be placed by something other than its type: a canonical path and noindex of its own (spec 075)', () => {
+    const older = resolveSeo(site, { url_pattern: '/docs/api/1.0/intro' }, page({ canonical_path: '/docs/api/2.0/intro', noindex: true }), null, 'en', ['en']);
+    expect(older.url).toMatch(/\/docs\/api\/1\.0\/intro$/);
+    expect(older.canonical).toMatch(/\/docs\/api\/2\.0\/intro$/);
+    expect(older.robots).toMatch(/^noindex/);
+    // The item's own canonical URL still wins, and no path means its own address
+    expect(resolveSeo(site, { url_pattern: '/docs/api/1.0/intro' }, page({ canonical_path: '/docs/api/2.0/intro' }), { canonical_url: 'https://other.example/x' }, 'en', ['en']).canonical).toBe('https://other.example/x');
+    const latest = resolveSeo(site, { url_pattern: '/docs/api/2.0/intro' }, page({ canonical_path: null }), null, 'en', ['en']);
+    expect(latest.canonical).toBe(latest.url);
+    expect(latest.robots).toMatch(/^index/);
+  });
+
   it('uses the canonical override', () => {
     const seo = resolveSeo(site, null, page(), { canonical_url: 'https://other.example/x' }, 'en', ['en']);
     expect(seo.canonical).toBe('https://other.example/x');

@@ -100,4 +100,58 @@ describe('SeoPanel', () => {
     expect(screen.getByText('70/60')).toBeTruthy();
     expect((screen.getByLabelText('SEO title') as HTMLInputElement).maxLength).toBe(255);
   });
+
+  // Spec 072
+  it('previews text with variables as visitors will see it, and counts the result', () => {
+    const variables = { item: { title: 'Cold brew', fields: { city: 'Rotterdam', chef: '' } }, site: { name: 'Ember' }, type: { name: 'Guide' }, locale: 'en' };
+    const { container } = render(
+      <SeoPanel
+        value={{ title: '{item.title} | {item.chef} | {site.name}', description: '{type.name} from {item.city}', og_title: 'Try {item.title}' }}
+        onChange={() => {}}
+        context={{ ...context, variables }}
+      />
+    );
+    // The field keeps what was typed; the previews show the resolved text
+    expect((screen.getByLabelText('SEO title') as HTMLInputElement).value).toBe('{item.title} | {item.chef} | {site.name}');
+    expect(screen.getAllByText('Cold brew | Ember').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Guide from Rotterdam').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Try Cold brew').length).toBeGreaterThan(0);
+    expect(container.textContent).not.toContain('| |');
+    // "Cold brew | Ember" is 17 characters, not the 40 that were typed
+    expect(screen.getByText('17/60')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('shows text from before there were variables as it was written, like the API; a changed text is filled', () => {
+    const variables = { item: { title: 'Cold brew', fields: {} }, site: { name: 'Ember' } };
+    const saved = { title: 'How to use {title}', og_title: '{item.title} · {site.name}', variables: ['og_title'] };
+    const { rerender } = render(<SeoPanel value={saved} onChange={() => {}} context={{ ...context, variables, saved }} />);
+    // Not noted by the API as holding variables: literal. Noted: filled
+    expect(screen.getAllByText('How to use {title}').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Cold brew · Ember').length).toBeGreaterThan(0);
+    expect(screen.queryByRole('alert')).toBeNull();
+    // Typing a new title makes it new input: filled, and checked
+    rerender(<SeoPanel value={{ ...saved, title: 'New: {title} {nope}' }} onChange={() => {}} context={{ ...context, variables, saved }} />);
+    expect(screen.getAllByText('New: Cold brew {nope}').length).toBeGreaterThan(0);
+    expect(screen.getByRole('alert').textContent).toContain('{nope} is not a variable');
+  });
+
+  it('an old text with braces that are not variables is not flagged while it is left alone', () => {
+    const saved = { description: 'Hello {name}' };
+    render(<SeoPanel value={saved} onChange={() => {}} context={{ ...context, saved }} />);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('says which variable does not exist, before saving', () => {
+    render(<SeoPanel value={{ title: '{item.title} {site.secret}', og_description: '{nope}' }} onChange={() => {}} context={context} />);
+    const alert = screen.getByRole('alert');
+    expect(alert.textContent).toContain('{site.secret} is not a variable');
+    expect(alert.textContent).toContain('{nope} is not a variable');
+  });
+
+  it('shows a value that contains braces as it is', () => {
+    const variables = { item: { title: 'Use {site.name} wisely', fields: {} }, site: { name: 'Ember' } };
+    render(<SeoPanel value={{ title: '{item.title}' }} onChange={() => {}} context={{ ...context, variables }} />);
+    expect(screen.getAllByText('Use {site.name} wisely').length).toBeGreaterThan(0);
+  });
 });

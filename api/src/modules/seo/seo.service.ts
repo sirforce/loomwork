@@ -1,3 +1,5 @@
+import { docPlaces } from '../docs/doc-places.js';
+import { PUBLIC_ONLY } from '../visitor-access/access.js';
 /**
  * Environment-wide SEO outputs (spec 039): sitemaps, robots.txt, llms.txt and
  * the SEO audit, all computed from the same resolved entries.
@@ -25,6 +27,8 @@ import { sitemapMedia } from './media-objects.js';
 
 export interface SeoEntry {
   kind: SeoItemKind;
+  /** The record's id (page, post or collection item). */
+  resourceId: string;
   /** 'pages', 'posts' or a collection key */
   section: string;
   sectionName: string;
@@ -60,15 +64,26 @@ function allStrings(value: unknown, out: string[] = []): string[] {
  * Every item of the environment with its resolved SEO, one entry per locale.
  * `publishedOnly` gives what the live site shows; otherwise the latest version of everything.
  */
-export async function collectEntries(organizationId: string, publishedOnly: boolean, ctx?: SeoContext): Promise<{ ctx: SeoContext; entries: SeoEntry[] }> {
+export async function collectEntries(
+  organizationId: string,
+  publishedOnly: boolean,
+  ctx?: SeoContext,
+  /** One item only (spec 070: an item's share cards), instead of the whole environment. */
+  only?: { kind: SeoItemKind; id: string }
+): Promise<{ ctx: SeoContext; entries: SeoEntry[] }> {
   const baseCtx = ctx ?? (await loadSeoContext(organizationId));
-  const live = { organizationId, deletedAt: null, ...(publishedOnly && { status: 'PUBLISHED' as const }) };
+  // Spec 073: what the live site shows to anyone (sitemaps, llms.txt, share cards) never holds a restricted
+  // item, whoever asks. The audit of everything (`publishedOnly` false) does.
+  const live = { organizationId, deletedAt: null, ...(publishedOnly && { status: 'PUBLISHED' as const, ...PUBLIC_ONLY }), ...(only && { id: only.id }) };
+  const wants = (kind: SeoItemKind): boolean => !only || only.kind === kind;
   const versionWhere = publishedOnly ? { isDraft: false } : {};
 
   const [pages, posts, items] = await Promise.all([
-    prisma.page.findMany({ where: live, include: { pageType: true, versions: { where: versionWhere } }, orderBy: { slug: 'asc' } }),
-    prisma.post.findMany({ where: live, include: { author: true, versions: { where: versionWhere } }, orderBy: { publishedAt: 'desc' } }),
-    prisma.collectionItem.findMany({ where: live, include: { collection: true, versions: { where: versionWhere } }, orderBy: { numericId: 'asc' } }),
+    wants('page') ? prisma.page.findMany({ where: live, include: { pageType: true, versions: { where: versionWhere } }, orderBy: { slug: 'asc' } }) : [],
+    wants('post') ? prisma.post.findMany({ where: live, include: { author: true, versions: { where: versionWhere } }, orderBy: { publishedAt: 'desc' } }) : [],
+    wants('collection_item')
+      ? prisma.collectionItem.findMany({ where: live, include: { collection: true, versions: { where: versionWhere } }, orderBy: { numericId: 'asc' } })
+      : [],
   ]);
   // One media lookup for every image and video the items use (spec 063)
   const seoCtx = baseCtx.media
@@ -80,7 +95,7 @@ export async function collectEntries(organizationId: string, publishedOnly: bool
     kind: SeoItemKind,
     section: string,
     sectionName: string,
-    record: { status: string; updatedAt: Date },
+    record: { id: string; status: string; updatedAt: Date },
     versions: Array<{ locale: string; versionNumber: number }>,
     subjectFor: (v: never) => SeoSubject,
     contentFor: (v: never) => string
@@ -91,6 +106,7 @@ export async function collectEntries(organizationId: string, publishedOnly: bool
       const subject = subjectFor(v as never);
       entries.push({
         kind,
+        resourceId: record.id,
         section,
         sectionName,
         locale: v.locale,
@@ -105,8 +121,22 @@ export async function collectEntries(organizationId: string, publishedOnly: bool
     }
   };
 
+  // Spec 075: a doc page is listed where it lives (its workspace's URL pattern, version and path), is noindex in
+  // an older version, and is canonical in the latest. One of a version that is not published is on no site.
+  const places = pages.some((p) => p.docVersionId) ? await docPlaces(organizationId, only ? pages[0]?.docVersionId : null) : null;
   for (const p of pages) {
-    add('page', 'pages', 'Pages', p, p.versions, (v: (typeof p.versions)[number]) => pageSubject(p, v), (v: (typeof p.versions)[number]) => allStrings(v.fields).join('\n'));
+    const place = p.docVersionId ? places?.get(p.id) : undefined;
+    if (p.docVersionId && (!place || (publishedOnly && !place.delivered))) continue;
+    const subjectOf = (v: (typeof p.versions)[number]) => {
+      const subject = pageSubject(p, v);
+      if (place) {
+        subject.type = { ...(subject.type ?? {}), url_pattern: place.urlPath };
+        subject.item.noindex = place.noindex;
+        subject.item.canonical_path = place.canonicalPath;
+      }
+      return subject;
+    };
+    add('page', 'pages', 'Pages', p, p.versions, subjectOf, (v: (typeof p.versions)[number]) => allStrings(v.fields).join('\n'));
   }
   for (const p of posts) {
     add('post', 'posts', 'Posts', p, p.versions, (v: (typeof p.versions)[number]) => postSubject(p, v), (v: (typeof p.versions)[number]) => v.body);
@@ -268,6 +298,13 @@ function internalLinks(html: string, base: string): string[] {
  */
 export async function auditSeo(organizationId: string, options: { production?: boolean } = {}): Promise<AuditReport> {
   const { ctx, entries } = await collectEntries(organizationId, false);
+  // Spec 070: an item with a generated share card has a sharing image
+  const carded = new Set(
+    (await prisma.shareCard.findMany({ where: { organizationId, status: 'ready' }, select: { kind: true, resourceId: true, locale: true } })).map(
+      (c) => `${c.kind}:${c.resourceId}:${c.locale}`
+    )
+  );
+  const hasCard = (e: SeoEntry): boolean => e.published && !e.resolved.robots.startsWith('noindex') && carded.has(`${e.kind}:${e.resourceId}:${e.locale}`);
   const findings: AuditFinding[] = [];
   const ref = (e: SeoEntry): AuditFinding['item'] => ({
     kind: e.kind,
@@ -319,7 +356,7 @@ export async function auditSeo(organizationId: string, options: { production?: b
     }
     if (r.description && dupDescriptions.has(e)) add('warning', 'duplicate_description', 'Description is used by more than one item.', e);
 
-    if (!r.open_graph.image) add('warning', 'missing_og_image', 'No sharing image (and no site default).', e);
+    if (!r.open_graph.image && !hasCard(e)) add('warning', 'missing_og_image', 'No sharing image (and no site default).', e);
     else if (!r.open_graph.image_alt && r.open_graph.image !== ctx.site.default_og_image) add('warning', 'missing_image_alt', 'Sharing image has no alt text.', e);
     if (e.kind === 'post' && e.subject.item.featured_image && !e.subject.item.featured_image_alt) {
       add('warning', 'missing_image_alt', 'Featured image has no alt text.', e);

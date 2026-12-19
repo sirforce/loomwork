@@ -4,6 +4,7 @@ import { prisma } from '@/lib/db';
 import { headers } from 'next/headers';
 import { recordAudit } from '@/lib/audit';
 import { pickEnvironmentForTenantSwitch } from '@/lib/active-selection';
+import { sessionToken, tenantEntryResponse } from '@/lib/two-factor/gate';
 
 export async function POST(request: Request) {
   try {
@@ -45,6 +46,10 @@ export async function POST(request: Request) {
         );
       }
     }
+
+    // Spec 069: a tenant that requires two-factor sign-in is not entered without it
+    const twoFactor = await tenantEntryResponse(sessionToken(session), tenantId);
+    if (twoFactor) return twoFactor;
 
     // Verify tenant exists
     const tenant = await prisma.tenant.findUnique({

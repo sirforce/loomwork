@@ -4,18 +4,27 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { signIn } from '@/lib/auth-client';
+import { hardNavigate } from '@/lib/hard-navigate';
+import { Captcha, captchaHeaders, useAuthConfig } from '@/components/auth/captcha';
 import { safeCallbackUrl } from '@/lib/safe-callback';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 
-export function LoginForm({ demoNotice }: { demoNotice: string | null }) {
+export function LoginForm({ demoNotice, linkInvalid = false }: { demoNotice: string | null; linkInvalid?: boolean }) {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+  // A sign-in link that did not work brings its reader back here (spec 069)
+  const [error, setError] = useState(linkInvalid ? 'That sign-in link has expired or was already used. Ask for a new one.' : '');
   const [isLoading, setIsLoading] = useState(false);
+  // Spec 069: the captcha (when one is configured), and sign-in by emailed link (when email can be sent)
+  const config = useAuthConfig();
+  const [captcha, setCaptcha] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [linkSent, setLinkSent] = useState(false);
+  const needsCaptcha = !!config?.captcha && !captcha;
 
   // Back to the page that sent you here (e.g. a link in an email), when it is on this site
   const afterSignIn = () => safeCallbackUrl(new URLSearchParams(window.location.search).get('callbackUrl'));
@@ -26,16 +35,37 @@ export function LoginForm({ demoNotice }: { demoNotice: string | null }) {
     setIsLoading(true);
 
     try {
-      const result = await signIn.email({
-        email,
-        password,
-      });
+      const result = await signIn.email({ email, password }, { headers: captchaHeaders(captcha) });
+      // A captcha answer works once
+      setAttempt((n) => n + 1);
 
       if (result.error) {
-        setError(result.error.message || 'Invalid credentials');
+        setError(result.error.status === 429 ? 'Too many attempts. Wait a few minutes and try again.' : result.error.message || 'Invalid credentials');
+      } else if ((result.data as { twoFactorRedirect?: boolean } | null)?.twoFactorRedirect) {
+        // Spec 069: the password was right; the code from the authenticator app is next
+        const back = afterSignIn();
+        hardNavigate(back === '/dashboard' ? '/two-factor' : `/two-factor?callbackUrl=${encodeURIComponent(back)}`);
+        return;
       } else {
         router.push(afterSignIn());
       }
+    } catch {
+      setError('An error occurred. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Spec 069: a link that signs in once. The answer is the same whether or not the address has an account.
+  const handleMagicLink = async () => {
+    setError('');
+    if (!email.trim()) return setError('Enter your email address first.');
+    setIsLoading(true);
+    try {
+      const result = await signIn.magicLink({ email: email.trim(), callbackURL: afterSignIn(), errorCallbackURL: '/login?link=invalid' }, { headers: captchaHeaders(captcha) });
+      setAttempt((n) => n + 1);
+      if (result.error) setError(result.error.status === 429 ? 'Too many attempts. Wait a few minutes and try again.' : result.error.message || 'The link could not be sent.');
+      else setLinkSent(true);
     } catch {
       setError('An error occurred. Please try again.');
     } finally {
@@ -73,8 +103,13 @@ export function LoginForm({ demoNotice }: { demoNotice: string | null }) {
           </div>
         )}
         {error && (
-          <div className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
+          <div role="alert" className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
             {error}
+          </div>
+        )}
+        {linkSent && (
+          <div role="status" className="rounded-md border bg-muted/40 p-3 text-sm">
+            If {email.trim()} has an account, a sign-in link is on its way. It works for 15 minutes, once.
           </div>
         )}
 
@@ -148,9 +183,15 @@ export function LoginForm({ demoNotice }: { demoNotice: string | null }) {
               disabled={isLoading}
             />
           </div>
-          <Button type="submit" className="w-full" disabled={isLoading}>
+          <Captcha config={config?.captcha ?? null} onToken={setCaptcha} attempt={attempt} />
+          <Button type="submit" className="w-full" disabled={isLoading || needsCaptcha}>
             {isLoading ? 'Signing in...' : 'Sign in'}
           </Button>
+          {config?.magicLink && (
+            <Button type="button" variant="outline" className="w-full" disabled={isLoading || needsCaptcha} onClick={() => void handleMagicLink()}>
+              Email me a sign-in link
+            </Button>
+          )}
         </form>
       </CardContent>
       <CardFooter>

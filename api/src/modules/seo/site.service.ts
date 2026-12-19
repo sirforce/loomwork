@@ -17,6 +17,10 @@ export interface SeoContext {
   defaultLocale: string;
   /** Media library rows for the items being resolved (spec 063; see seo-media.ts `withMedia`). */
   media?: MediaLookup;
+  /** Generated share cards that are ready, keyed `<kind>:<item id>:<locale>` (spec 070; see share-cards/lookup.ts). */
+  cards?: Map<string, string>;
+  /** The page of a paged view the site is showing, for `{page_number}` (spec 072). */
+  pageNumber?: number | null;
 }
 
 function readSettings(settings: unknown): Record<string, unknown> {
@@ -30,7 +34,7 @@ export function contextFromSettings(settings: unknown): SeoContext {
   // Locales from the localization settings plus the site's declared locales, default first
   const declared = [
     ...(Array.isArray(s.locales) ? (s.locales as string[]) : []),
-    ...(Array.isArray(stored.locales) ? (stored.locales as string[]) : []),
+    ...(Array.isArray(stored.locales) ? (stored.locales) : []),
   ];
   const locales = [...new Set([defaultLocale, ...declared])];
   return { site: { ...stored, default_locale: defaultLocale }, locales, defaultLocale };
@@ -46,7 +50,7 @@ export async function loadSeoContext(organizationId: string, db: Db = prisma): P
 export async function getStoredSite(organizationId: string, db: Db = prisma): Promise<SiteSettings> {
   const org = await db.organization.findUnique({ where: { id: organizationId }, select: { settings: true } });
   if (!org) throw ApiError.notFound('Organization');
-  return readSettings(readSettings(org.settings).site) as SiteSettings;
+  return readSettings(readSettings(org.settings).site);
 }
 
 /**
@@ -96,5 +100,5 @@ export function mergeImportedSite(current: SiteSettings, imported: SiteSettings)
 /** The `seo` block of a page type or collection schema. */
 export function typeSeoFromSchema(schema: unknown): TypeSeoConfig | null {
   const seo = schema && typeof schema === 'object' ? (schema as Record<string, unknown>).seo : null;
-  return seo && typeof seo === 'object' ? (seo as TypeSeoConfig) : null;
+  return seo && typeof seo === 'object' ? (seo) : null;
 }

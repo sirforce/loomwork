@@ -1,0 +1,16 @@
+# Added to the root compose file for the spec 074 fresh-install proof: a stand-in for the site a blog export came
+# from, on the stack's own network under two names. See 074-blog-import.mjs for the command.
+services:
+  old-site:
+    image: node:22-alpine
+    restart: unless-stopped
+    command: ["node", "/site/server.mjs"]
+    volumes:
+      - ./e2e/fresh-install/074-old-site:/site:ro
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${OLD_SITE_PORT:-3969}:80"
+    networks:
+      default:
+        aliases:
+          - old-site.test
+          - other-site.test

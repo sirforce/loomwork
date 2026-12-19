@@ -1,7 +1,7 @@
 'use client';
 
 /** Side panel that configures one pipeline step, by type. */
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { KeyRound, Plus, Trash2 } from 'lucide-react';
 import type { FormDefinition } from '@loomwork-cms/forms';
 import { Button } from '@/components/ui/button';
@@ -11,8 +11,12 @@ import { stepTypeInfo } from '@/lib/forms/pipeline';
 import { DEFAULT_DISPOSITIONS, DEFAULT_STATUSES, type BranchPath, type Pipeline, type PipelineStep } from '@/lib/forms/types';
 import { ConditionBuilder } from '../condition-builder';
 import { TemplateInput } from '../merge-tag-picker';
-import { FieldRow, ListInput, NativeSelect, Textarea, humanize } from '../ui';
+import { FieldRow, ListInput, NativeSelect, humanize } from '../ui';
 import { stepIcon } from './step-icons';
+import { variablesAt } from '@/lib/forms/variables';
+import { CaptureEditor, HeadersEditor, JsonBodyEditor } from './webhook-extras';
+import { HookChooser } from './hook-chooser';
+import { ReviewExtras, ReviewerWarning } from './review-extras';
 
 interface Props {
   step: PipelineStep;
@@ -51,6 +55,23 @@ export function StepEditor({ step, pipeline, definition, statuses, dispositions,
   );
   const f = (s: string) => `step-${step.id}-${s}`;
   const emailFields = definition.fields.filter((x) => x.type === 'email');
+  // Spec 066: what this step may refer to (the form, the response, and what earlier steps produced)
+  const variables = useMemo(() => variablesAt(pipeline, definition, step.id), [pipeline, definition, step.id]);
+  const produced = variables.filter((v) => v.group === 'Earlier steps' || (v.group === 'Reviews' && v.tag.endsWith('.by}')));
+  /** One-tap variables for an address list: email fields, and addresses earlier steps produced */
+  const addressChips = (key: 'to' | 'cc' | 'reviewers') => {
+    const chips = [...emailFields.map((x) => ({ tag: `{${x.key}}`, label: x.label || x.key })), ...produced];
+    if (!chips.length) return null;
+    return (
+      <div className="-mt-3 flex flex-wrap gap-1" aria-label={`Variables for ${key}`}>
+        {chips.map((x) => (
+          <button key={x.tag} type="button" title={x.label} className="rounded-full border px-2 py-1 text-xs hover:bg-accent" onClick={() => !list(c[key]).includes(x.tag) && set({ [key]: [...list(c[key]), x.tag] })}>
+            + {x.tag}
+          </button>
+        ))}
+      </div>
+    );
+  };
 
   return (
     <div className="space-y-5 p-4">
@@ -86,23 +107,15 @@ export function StepEditor({ step, pipeline, definition, statuses, dispositions,
 
       {step.type === 'notify' && (
         <>
-          <FieldRow id={f('to')} label="To" help="Addresses or {field} tags. Leave empty to use the environment's notification address.">
+          <FieldRow id={f('to')} label="To" help="Addresses or variables. What does not resolve to an address is dropped and noted on the timeline. Leave empty to use the environment's notification address.">
             <ListInput id={f('to')} label="Recipients" value={list(c.to)} onChange={(to) => set({ to })} placeholder="team@example.com, {email}" />
           </FieldRow>
-          {emailFields.length > 0 && (
-            <div className="-mt-3 flex flex-wrap gap-1">
-              {emailFields.map((x) => (
-                <button key={x.key} type="button" className="rounded-full border px-2 py-1 text-xs hover:bg-accent" onClick={() => !list(c.to).includes(`{${x.key}}`) && set({ to: [...list(c.to), `{${x.key}}`] })}>
-                  + {`{${x.key}}`}
-                </button>
-              ))}
-            </div>
-          )}
+          {addressChips('to')}
           <FieldRow id={f('cc')} label="Cc">
             <ListInput id={f('cc')} label="Cc recipients" value={list(c.cc)} onChange={(cc) => set({ cc })} />
           </FieldRow>
-          <TemplateInput id={f('subject')} label="Subject" value={String(c.subject ?? '')} onChange={(subject) => set({ subject })} definition={definition} />
-          <TemplateInput id={f('body')} label="Body" value={String(c.body ?? '')} onChange={(body) => set({ body })} definition={definition} multiline help="Plain text. Answers are escaped." />
+          <TemplateInput id={f('subject')} label="Subject" value={String(c.subject ?? '')} onChange={(subject) => set({ subject })} definition={definition} tags={variables} />
+          <TemplateInput id={f('body')} label="Body" value={String(c.body ?? '')} onChange={(body) => set({ body })} definition={definition} tags={variables} multiline help="Plain text. Answers are escaped." />
         </>
       )}
 
@@ -123,11 +136,38 @@ export function StepEditor({ step, pipeline, definition, statuses, dispositions,
         </>
       )}
 
+      {step.type === 'hook' && (
+        <>
+          <HookChooser
+            id={f('hook')}
+            gate={typeof c.gate === 'string' ? c.gate : ''}
+            module={typeof c.module === 'string' ? c.module : ''}
+            onChange={(ref) => {
+              const { gate: _gate, module: _module, ...rest } = c;
+              onChange({ ...step, config: { ...rest, ...ref } });
+            }}
+          />
+          <p className="text-xs text-muted-foreground">
+            The step never fails on a refusal: it gives <code>allow</code> and <code>message</code> to the steps after it. Add a Branch step to route on <code>$steps.{step.id}.output.allow</code>.
+          </p>
+          <JsonBodyEditor id={f('body')} value={c.body} onChange={(body) => { const { body: _b, ...rest } = c; onChange({ ...step, config: body === undefined ? rest : { ...rest, body } }); }} definition={definition} tags={variables} />
+          <CaptureEditor idPrefix={f('capture')} value={c.capture} onChange={(capture) => { const { capture: _c, ...rest } = c; onChange({ ...step, config: capture === undefined ? rest : { ...rest, capture } }); }} />
+          <p className="text-xs text-muted-foreground">Captured values are read from the <code>patch</code> object of the hook&apos;s answer. Nothing in the response is changed by it.</p>
+        </>
+      )}
+
       {step.type === 'webhook' && (
         <>
-          <FieldRow id={f('url')} label="URL">
-            <Input type="url" inputMode="url" value={String(c.url ?? '')} onChange={(e) => set({ url: e.target.value })} placeholder="https://hooks.example.com/forms" />
-          </FieldRow>
+          <TemplateInput
+            id={f('url')}
+            label="URL"
+            value={String(c.url ?? '')}
+            onChange={(url) => set({ url })}
+            definition={definition}
+            tags={variables}
+            placeholder="https://hooks.example.com/forms/{topic}"
+            help="Variables can be used after the host only: where a request goes is fixed, whatever a response contains."
+          />
           <FieldRow id={f('secret')} label="Signing secret" help="Requests carry X-Loomwork-Signature (HMAC-SHA256 of the body). Retried 3 times.">
             <div className="flex gap-2">
               <Input type="password" aria-label="Signing secret" autoComplete="off" value={String(c.secret ?? '')} onChange={(e) => set({ secret: e.target.value })} className="font-mono" />
@@ -162,6 +202,9 @@ export function StepEditor({ step, pipeline, definition, statuses, dispositions,
               </label>
             ))}
           </fieldset>
+          <HeadersEditor key={`${step.id}-headers`} idPrefix={f('headers')} value={c.headers} onChange={(headers) => set({ headers })} definition={definition} tags={variables} />
+          <JsonBodyEditor key={`${step.id}-body`} id={f('body')} value={c.body} onChange={(body) => set({ body })} definition={definition} tags={variables} />
+          <CaptureEditor key={`${step.id}-capture`} idPrefix={f('capture')} value={c.capture} onChange={(capture) => set({ capture })} />
         </>
       )}
 
@@ -196,9 +239,7 @@ export function StepEditor({ step, pipeline, definition, statuses, dispositions,
               <ListInput id={f('rr')} label="People to rotate between" type="email" value={list(c.round_robin)} onChange={(round_robin) => set({ round_robin })} />
             </FieldRow>
           ) : (
-            <FieldRow id={f('to')} label="Email">
-              <Input type="email" inputMode="email" value={String(c.to ?? '')} onChange={(e) => set({ to: e.target.value })} />
-            </FieldRow>
+            <TemplateInput id={f('to')} label="Email" value={String(c.to ?? '')} onChange={(to) => set({ to })} definition={definition} tags={variables} placeholder="lead@example.com" help="An address, or a variable that resolves to one." />
           )}
         </>
       )}
@@ -278,12 +319,12 @@ export function StepEditor({ step, pipeline, definition, statuses, dispositions,
 
       {step.type === 'review' && (
         <>
-          <FieldRow id={f('reviewers')} label="Reviewers" help="They get an email with a link to the entry.">
-            <ListInput id={f('reviewers')} label="Reviewer emails" type="email" value={list(c.reviewers)} onChange={(reviewers) => set({ reviewers })} />
+          <FieldRow id={f('reviewers')} label="Reviewers" help="Each gets their own email with a link per outcome. Only they can decide, and only as members with the Editor role or above.">
+            <ListInput id={f('reviewers')} label="Reviewer emails" value={list(c.reviewers)} onChange={(reviewers) => set({ reviewers })} placeholder="legal@example.com" />
           </FieldRow>
-          <FieldRow id={f('instructions')} label="Instructions">
-            <Textarea value={String(c.instructions ?? '')} onChange={(e) => set({ instructions: e.target.value })} rows={3} />
-          </FieldRow>
+          {addressChips('reviewers')}
+          <ReviewerWarning reviewers={c.reviewers} />
+          <TemplateInput id={f('instructions')} label="Instructions" value={String(c.instructions ?? '')} onChange={(instructions) => set({ instructions })} definition={definition} tags={variables} multiline />
           <div className="grid grid-cols-2 gap-2">
             <FieldRow id={f('due')} label="Due in (hours)">
               <Input type="number" inputMode="numeric" min={1} value={String(c.due_in_hours ?? '')} onChange={(e) => set({ due_in_hours: e.target.value === '' ? undefined : Number(e.target.value) })} />
@@ -294,6 +335,7 @@ export function StepEditor({ step, pipeline, definition, statuses, dispositions,
           </div>
           {targetSelect(f('approve'), 'When approved, go to', c.on_approve, (on_approve) => set({ on_approve }))}
           {targetSelect(f('reject'), 'When rejected, go to', c.on_reject, (on_reject) => set({ on_reject }))}
+          <ReviewExtras idPrefix={f('review')} step={step} others={others} onChange={(config) => onChange({ ...step, config })} />
         </>
       )}
 

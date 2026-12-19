@@ -1,3 +1,4 @@
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- a job with no data, named for the queue's types
 export interface ScheduleProcessingJobData {
   // Empty for scheduled processing
 }

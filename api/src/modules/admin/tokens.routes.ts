@@ -46,7 +46,7 @@ export async function adminTokenRoutes(fastify: FastifyInstance): Promise<void> 
       },
     },
   }, async (request: FastifyRequest, _reply: FastifyReply) => {
-    const organizationId = request.user!.organizationId;
+    const organizationId = request.user.organizationId;
 
     const tokens = await prisma.apiToken.findMany({
       where: { organizationId },
@@ -111,7 +111,7 @@ export async function adminTokenRoutes(fastify: FastifyInstance): Promise<void> 
     }
 
     const { name, type, expiresAt } = validation.data;
-    const organizationId = request.user!.organizationId;
+    const organizationId = request.user.organizationId;
 
     // Generate the plain text token
     const plainToken = generateApiToken(type);
@@ -172,7 +172,7 @@ export async function adminTokenRoutes(fastify: FastifyInstance): Promise<void> 
     },
   }, async (request, _reply) => {
     const { id } = request.params as { id: string };
-    const organizationId = request.user!.organizationId;
+    const organizationId = request.user.organizationId;
 
     // Find token and verify it belongs to user's organization
     const token = await prisma.apiToken.findUnique({

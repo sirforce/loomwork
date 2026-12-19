@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<rss version="2.0"
+  xmlns:excerpt="http://wordpress.org/export/1.2/excerpt/"
+  xmlns:content="http://purl.org/rss/1.0/modules/content/"
+  xmlns:dc="http://purl.org/dc/elements/1.1/"
+  xmlns:wp="http://wordpress.org/export/1.2/">
+<channel>
+  <title>Harbor Notes</title>
+  <link>https://old.harbor.example</link>
+  <description>Notes from the harbor</description>
+  <language>en-US</language>
+  <wp:wxr_version>1.2</wp:wxr_version>
+  <wp:base_site_url>https://old.harbor.example</wp:base_site_url>
+  <wp:base_blog_url>https://old.harbor.example</wp:base_blog_url>
+  <wp:author><wp:author_id>1</wp:author_id><wp:author_login><![CDATA[ada]]></wp:author_login><wp:author_email><![CDATA[ada@harbor.example]]></wp:author_email><wp:author_display_name><![CDATA[Ada Lovelace]]></wp:author_display_name><wp:author_first_name><![CDATA[Ada]]></wp:author_first_name><wp:author_last_name><![CDATA[Lovelace]]></wp:author_last_name></wp:author>
+  <wp:author><wp:author_id>2</wp:author_id><wp:author_login><![CDATA[grace.h]]></wp:author_login><wp:author_email><![CDATA[grace@harbor.example]]></wp:author_email><wp:author_display_name><![CDATA[Grace]]></wp:author_display_name><wp:author_first_name><![CDATA[]]></wp:author_first_name><wp:author_last_name><![CDATA[]]></wp:author_last_name></wp:author>
+  <wp:category><wp:term_id>3</wp:term_id><wp:category_nicename><![CDATA[news]]></wp:category_nicename><wp:category_parent><![CDATA[]]></wp:category_parent><wp:cat_name><![CDATA[News]]></wp:cat_name></wp:category>
+  <wp:category><wp:term_id>4</wp:term_id><wp:category_nicename><![CDATA[boat-care]]></wp:category_nicename><wp:category_parent><![CDATA[news]]></wp:category_parent><wp:cat_name><![CDATA[Boat care &amp; repair]]></wp:cat_name></wp:category>
+  <wp:tag><wp:term_id>5</wp:term_id><wp:tag_slug><![CDATA[winter]]></wp:tag_slug><wp:tag_name><![CDATA[Winter]]></wp:tag_name></wp:tag>
+  <wp:term><wp:term_id>9</wp:term_id><wp:term_taxonomy><![CDATA[nav_menu]]></wp:term_taxonomy><wp:term_slug><![CDATA[main-menu]]></wp:term_slug><wp:term_name><![CDATA[Main menu]]></wp:term_name></wp:term>
+  <item>
+    <title><![CDATA[Winter &amp; the harbor]]></title>
+    <link>https://old.harbor.example/2026/01/winter-harbor/</link>
+    <pubDate>Mon, 05 Jan 2026 09:30:00 +0000</pubDate>
+    <dc:creator><![CDATA[ada]]></dc:creator>
+    <guid isPermaLink="false">https://old.harbor.example/?p=101</guid>
+    <description></description>
+    <content:encoded><![CDATA[<!-- wp:paragraph -->
+<p>Ice came early. See <a href="https://old.harbor.example/about/team/">the team</a>.</p>
+<!-- /wp:paragraph -->
+<!-- wp:image {"id":201} -->
+<figure class="block-image"><img src="https://old.harbor.example/files/uploads/2026/01/ice-1024x683.jpg" alt="Ice on the quay" class="image-201"/></figure>
+<!-- /wp:image -->
+[gallery ids="201,202"]]]></content:encoded>
+    <excerpt:encoded><![CDATA[Ice came early this year.]]></excerpt:encoded>
+    <wp:post_id>101</wp:post_id>
+    <wp:post_date><![CDATA[2026-01-05 10:30:00]]></wp:post_date>
+    <wp:post_date_gmt><![CDATA[2026-01-05 09:30:00]]></wp:post_date_gmt>
+    <wp:post_name><![CDATA[winter-harbor]]></wp:post_name>
+    <wp:status><![CDATA[publish]]></wp:status>
+    <wp:post_parent>0</wp:post_parent>
+    <wp:menu_order>0</wp:menu_order>
+    <wp:post_type><![CDATA[post]]></wp:post_type>
+    <wp:post_password><![CDATA[]]></wp:post_password>
+    <wp:is_sticky>0</wp:is_sticky>
+    <category domain="category" nicename="news"><![CDATA[News]]></category>
+    <category domain="category" nicename="boat-care"><![CDATA[Boat care & repair]]></category>
+    <category domain="post_tag" nicename="winter"><![CDATA[Winter]]></category>
+    <category domain="post_format" nicename="post-format-aside"><![CDATA[Aside]]></category>
+    <wp:postmeta><wp:meta_key><![CDATA[_thumbnail_id]]></wp:meta_key><wp:meta_value><![CDATA[201]]></wp:meta_value></wp:postmeta>
+    <wp:postmeta><wp:meta_key><![CDATA[_edit_last]]></wp:meta_key><wp:meta_value><![CDATA[1]]></wp:meta_value></wp:postmeta>
+    <wp:comment><wp:comment_id>1</wp:comment_id><wp:comment_author><![CDATA[A reader]]></wp:comment_author><wp:comment_author_email><![CDATA[reader@elsewhere.example]]></wp:comment_author_email><wp:comment_content><![CDATA[Lovely.]]></wp:comment_content></wp:comment>
+    <wp:comment><wp:comment_id>2</wp:comment_id><wp:comment_content><![CDATA[Agreed.]]></wp:comment_content></wp:comment>
+  </item>
+  <item>
+    <title><![CDATA[Spring plans]]></title>
+    <link>https://old.harbor.example/?p=102</link>
+    <dc:creator><![CDATA[grace.h]]></dc:creator>
+    <content:encoded><![CDATA[First line of a classic post.
+
+Second paragraph
+with a line break.
+
+https://video.example/watch?v=abc123
+
+[caption id="attachment_202" align="alignnone" width="300"]<img src="https://old.harbor.example/files/uploads/2026/01/plan.png" alt="" /> The plan[/caption]]]></content:encoded>
+    <excerpt:encoded><![CDATA[]]></excerpt:encoded>
+    <wp:post_id>102</wp:post_id>
+    <wp:post_date><![CDATA[2026-02-01 08:00:00]]></wp:post_date>
+    <wp:post_date_gmt><![CDATA[0000-00-00 00:00:00]]></wp:post_date_gmt>
+    <wp:post_name><![CDATA[]]></wp:post_name>
+    <wp:status><![CDATA[draft]]></wp:status>
+    <wp:post_parent>0</wp:post_parent>
+    <wp:post_type><![CDATA[post]]></wp:post_type>
+    <wp:post_password><![CDATA[]]></wp:post_password>
+  </item>
+  <item>
+    <title><![CDATA[Members' berths]]></title>
+    <link>https://old.harbor.example/2026/02/berths/</link>
+    <dc:creator><![CDATA[ada]]></dc:creator>
+    <content:encoded><![CDATA[<p>Protected by a password on the old site.</p>]]></content:encoded>
+    <wp:post_id>103</wp:post_id>
+    <wp:post_date_gmt><![CDATA[2026-02-10 12:00:00]]></wp:post_date_gmt>
+    <wp:post_name><![CDATA[berths]]></wp:post_name>
+    <wp:status><![CDATA[publish]]></wp:status>
+    <wp:post_parent>0</wp:post_parent>
+    <wp:post_type><![CDATA[post]]></wp:post_type>
+    <wp:post_password><![CDATA[letmein]]></wp:post_password>
+  </item>
+  <item>
+    <title><![CDATA[About]]></title>
+    <link>https://old.harbor.example/about/</link>
+    <dc:creator><![CDATA[ada]]></dc:creator>
+    <content:encoded><![CDATA[<p>About the harbor.</p>]]></content:encoded>
+    <wp:post_id>110</wp:post_id>
+    <wp:post_date_gmt><![CDATA[2025-06-01 12:00:00]]></wp:post_date_gmt>
+    <wp:post_name><![CDATA[about]]></wp:post_name>
+    <wp:status><![CDATA[publish]]></wp:status>
+    <wp:post_parent>0</wp:post_parent>
+    <wp:post_type><![CDATA[page]]></wp:post_type>
+    <wp:post_password><![CDATA[]]></wp:post_password>
+  </item>
+  <item>
+    <title><![CDATA[The team]]></title>
+    <link>https://old.harbor.example/about/team/</link>
+    <dc:creator><![CDATA[ada]]></dc:creator>
+    <content:encoded><![CDATA[<p>Who we are.</p>]]></content:encoded>
+    <wp:post_id>111</wp:post_id>
+    <wp:post_date_gmt><![CDATA[2025-06-02 12:00:00]]></wp:post_date_gmt>
+    <wp:post_name><![CDATA[team]]></wp:post_name>
+    <wp:status><![CDATA[publish]]></wp:status>
+    <wp:post_parent>110</wp:post_parent>
+    <wp:post_type><![CDATA[page]]></wp:post_type>
+    <wp:post_password><![CDATA[]]></wp:post_password>
+  </item>
+  <item>
+    <title><![CDATA[ice]]></title>
+    <link>https://old.harbor.example/2026/01/winter-harbor/ice/</link>
+    <dc:creator><![CDATA[ada]]></dc:creator>
+    <content:encoded><![CDATA[]]></content:encoded>
+    <wp:post_id>201</wp:post_id>
+    <wp:post_date_gmt><![CDATA[2026-01-04 12:00:00]]></wp:post_date_gmt>
+    <wp:post_name><![CDATA[ice]]></wp:post_name>
+    <wp:status><![CDATA[inherit]]></wp:status>
+    <wp:post_parent>101</wp:post_parent>
+    <wp:post_type><![CDATA[attachment]]></wp:post_type>
+    <wp:attachment_url><![CDATA[https://old.harbor.example/files/uploads/2026/01/ice.jpg]]></wp:attachment_url>
+    <wp:postmeta><wp:meta_key><![CDATA[_wp_attachment_image_alt]]></wp:meta_key><wp:meta_value><![CDATA[Ice on the quay]]></wp:meta_value></wp:postmeta>
+  </item>
+  <item>
+    <title><![CDATA[plan]]></title>
+    <link>https://old.harbor.example/plan/</link>
+    <dc:creator><![CDATA[grace.h]]></dc:creator>
+    <wp:post_id>202</wp:post_id>
+    <wp:post_name><![CDATA[plan]]></wp:post_name>
+    <wp:status><![CDATA[inherit]]></wp:status>
+    <wp:post_parent>102</wp:post_parent>
+    <wp:post_type><![CDATA[attachment]]></wp:post_type>
+    <wp:attachment_url><![CDATA[https://old.harbor.example/files/uploads/2026/01/plan.png]]></wp:attachment_url>
+  </item>
+  <item>
+    <title>Home</title>
+    <link>https://old.harbor.example/?p=300</link>
+    <wp:post_id>300</wp:post_id>
+    <wp:post_name><![CDATA[home]]></wp:post_name>
+    <wp:status><![CDATA[publish]]></wp:status>
+    <wp:post_type><![CDATA[nav_menu_item]]></wp:post_type>
+  </item>
+  <item>
+    <title><![CDATA[Thrown away]]></title>
+    <link>https://old.harbor.example/?p=104</link>
+    <dc:creator><![CDATA[ada]]></dc:creator>
+    <content:encoded><![CDATA[<p>In the trash.</p>]]></content:encoded>
+    <wp:post_id>104</wp:post_id>
+    <wp:post_name><![CDATA[thrown-away__trashed]]></wp:post_name>
+    <wp:status><![CDATA[trash]]></wp:status>
+    <wp:post_type><![CDATA[post]]></wp:post_type>
+  </item>
+</channel>
+</rss>

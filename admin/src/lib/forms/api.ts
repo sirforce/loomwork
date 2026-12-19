@@ -23,6 +23,7 @@ import type {
   SubmissionPatch,
 } from './types';
 import { proxyFetch } from '@/lib/proxy-fetch';
+import type { LinkCheck, ReviewInfo } from './review';
 
 export const FORMS_PROXY = '/api/forms';
 
@@ -297,8 +298,17 @@ export const formsApi = {
   async events(sid: string): Promise<SubmissionEvent[]> {
     return data<Json[]>(await request(`/submissions/${sid}/events/`)).map(toEvent);
   },
-  review(sid: string, decision: 'approve' | 'reject', comment: string): Promise<unknown> {
-    return request(`/submissions/${sid}/review/`, { method: 'POST', ...json({ decision, comment }) });
+  /** Decide a review (spec 068). `token`: the token of the email link the person opened, when they came from one. */
+  review(sid: string, decision: string, comment: string, token?: string): Promise<unknown> {
+    return request(`/submissions/${sid}/review/`, { method: 'POST', ...json({ decision, ...(comment.trim() && { comment: comment.trim() }), ...(token && { token }) }) });
+  },
+  /** What a response offers a reviewer now (null when it is not waiting) */
+  async reviewInfo(sid: string): Promise<ReviewInfo | null> {
+    return (data<Json>(await request(`/submissions/${sid}/`)).review as ReviewInfo | null | undefined) ?? null;
+  },
+  /** Check an email action link without deciding anything */
+  async checkReviewLink(sid: string, decision: string, token: string): Promise<LinkCheck> {
+    return data<LinkCheck>(await request(`/submissions/${sid}/review/link/`, { method: 'POST', ...json({ decision, token }) }));
   },
   rerun(sid: string, fromStep?: string): Promise<unknown> {
     return request(`/submissions/${sid}/rerun/`, { method: 'POST', ...json(fromStep ? { from_step: fromStep } : {}) });

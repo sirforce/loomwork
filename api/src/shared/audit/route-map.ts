@@ -53,7 +53,41 @@ export const AUDIT_ROUTES: Record<string, AuditRouteSpec> = {
   'DELETE /v2/media/:id/': r('media.deleted', 'media', 'id'),
   'PATCH /v2/media/:id/': r('media.updated', 'media', 'id'),
 
-  // Bulk operations
+  // Workflow (specs 015, 051)
+  'POST /v2/workflows': r('workflow.definition.created', 'workflow'),
+  'PATCH /v2/workflows/:workflowId/': r('workflow.definition.updated', 'workflow', 'workflowId'),
+  'DELETE /v2/workflows/:workflowId/': r('workflow.definition.deleted', 'workflow', 'workflowId'),
+  // Spec 071: review notes. The note's id is the resource; never its text
+  'POST /v2/content/:contentType/:contentId/notes/': r('content.note.created', 'content_note'),
+  'PATCH /v2/content/:contentType/:contentId/notes/:noteId/': r('content.note.updated', 'content_note', 'noteId'),
+  'POST /v2/content/:contentType/:contentId/notes/:noteId/resolve/': r('content.note.resolved', 'content_note', 'noteId'),
+  'POST /v2/content/:contentType/:contentId/notes/:noteId/reopen/': r('content.note.reopened', 'content_note', 'noteId'),
+  'DELETE /v2/content/:contentType/:contentId/notes/:noteId/': r('content.note.deleted', 'content_note', 'noteId'),
+  'POST /v2/content/:contentType/:contentId/notes/:noteId/replies/': r('content.note.reply_created', 'content_note', 'noteId'),
+  'PATCH /v2/content/:contentType/:contentId/notes/:noteId/replies/:replyId/': r('content.note.reply_updated', 'content_note', 'noteId'),
+  'DELETE /v2/content/:contentType/:contentId/notes/:noteId/replies/:replyId/': r('content.note.reply_deleted', 'content_note', 'noteId'),
+  'POST /v2/content/:contentType/:contentId/workflow/start/': r('workflow.started', undefined, 'contentId', { resourceTypeParam: 'contentType' }),
+  'POST /v2/content/:contentType/:contentId/workflow/action/': r('workflow.action_taken', undefined, 'contentId', { resourceTypeParam: 'contentType' }),
+  'POST /v2/content/:contentType/:contentId/workflow/reassign/': r('workflow.reassigned', undefined, 'contentId', { resourceTypeParam: 'contentType' }),
+  'POST /v2/content/:contentType/:contentId/workflow/notify/': r('workflow.reviewers_notified', undefined, 'contentId', { resourceTypeParam: 'contentType' }),
+  'POST /v2/content/:contentType/:contentId/workflow/cancel/': r('workflow.cancelled', undefined, 'contentId', { resourceTypeParam: 'contentType' }),
+
+  // Preview links (specs 016, 051). The public routes carry the link token in the path: never recorded.
+  'POST /v2/content/:contentType/:contentId/preview/': r('preview.link.created', undefined, 'contentId', { resourceTypeParam: 'contentType' }),
+  'DELETE /v2/preview/:previewId/': r('preview.link.deleted', 'preview_link', 'previewId'),
+  'POST /preview/:token/verify-email/': r('preview.code.requested', 'preview_link', undefined, { sensitivePath: true }),
+  'POST /preview/:token/verify-code/': r('preview.code.checked', 'preview_link', undefined, { sensitivePath: true }),
+  'POST /preview/:token/feedback/': r('preview.feedback.submitted', 'preview_link', undefined, { sensitivePath: true }),
+
+  // Bulk operations (specs 017, 051)
+  'POST /v2/bulk': r('bulk.started', 'bulk_operation'),
+  'POST /v2/bulk/:bulkId/cancel/': r('bulk.cancelled', 'bulk_operation', 'bulkId'),
+  'POST /v2/admin/hooks/gates/': r('hooks.gate.created', 'hook_gate'),
+  'PATCH /v2/admin/hooks/gates/:gateId/': r('hooks.gate.updated', 'hook_gate', 'gateId'),
+  'DELETE /v2/admin/hooks/gates/:gateId/': r('hooks.gate.deleted', 'hook_gate', 'gateId'),
+  'POST /v2/admin/hooks/gates/:gateId/rotate-secret/': r('hooks.gate.secret_rotated', 'hook_gate', 'gateId'),
+  'POST /v2/admin/hooks/gates/:gateId/test/': r('hooks.gate.tested', 'hook_gate', 'gateId'),
+  'GET /v2/bulk/:bulkId/download/': r('bulk.export.downloaded', 'bulk_operation', 'bulkId'),
 
   // Forms
   'POST /v2/forms/:form/submissions/': r('forms.submission.received', 'form', 'form'),
@@ -74,6 +108,7 @@ export const AUDIT_ROUTES: Record<string, AuditRouteSpec> = {
   'PATCH /v2/admin/forms/submissions/:sid/': r('forms.submission.updated', 'form_submission', 'sid'),
   'POST /v2/admin/forms/submissions/:sid/notes/': r('forms.submission.note_added', 'form_submission', 'sid'),
   'POST /v2/admin/forms/submissions/:sid/review/': r('forms.submission.reviewed', 'form_submission', 'sid'),
+  'POST /v2/admin/forms/submissions/:sid/review/link/': r('forms.submission.review_link_checked', 'form_submission', 'sid'),
   'POST /v2/admin/forms/submissions/:sid/rerun/': r('forms.submission.rerun', 'form_submission', 'sid'),
   'POST /v2/admin/forms/submissions/:sid/resend/': r('forms.submission.notifications_resent', 'form_submission', 'sid'),
 
@@ -127,6 +162,34 @@ export const AUDIT_ROUTES: Record<string, AuditRouteSpec> = {
 
   // Admin: SEO
   'PUT /v2/admin/seo/site/': r('seo.site.updated', 'site_settings'),
+  'POST /v2/admin/seo/share-cards/redraw/': r('seo.share_cards.redraw_requested', 'share_cards'),
+  // Spec 076: presence is not a change to anything (a heartbeat every ten seconds per open editor); taking
+  // over the edit lock is
+  'POST /v2/content/:contentType/:contentId/presence/': r('content.presence.heartbeat', undefined, 'contentId', { resourceTypeParam: 'contentType', skip: 'a heartbeat: who is present changes nothing and expires by itself' }),
+  'DELETE /v2/content/:contentType/:contentId/presence/': r('content.presence.left', undefined, 'contentId', { resourceTypeParam: 'contentType', skip: 'leaving: who is present changes nothing' }),
+  'POST /v2/content/:contentType/:contentId/presence/take-over/': r('content.lock.taken_over', undefined, 'contentId', { resourceTypeParam: 'contentType' }),
+  // Spec 075
+  'POST /v2/admin/docs': r('docs.workspace.created', 'doc_workspace'),
+  'PATCH /v2/admin/docs/:workspace/': r('docs.workspace.updated', 'doc_workspace', 'workspace'),
+  'DELETE /v2/admin/docs/:workspace/': r('docs.workspace.deleted', 'doc_workspace', 'workspace'),
+  'POST /v2/admin/docs/:workspace/versions/': r('docs.version.created', 'doc_version', 'workspace'),
+  'PATCH /v2/admin/docs/:workspace/versions/:label/': r('docs.version.updated', 'doc_version', ['workspace', 'label']),
+  'DELETE /v2/admin/docs/:workspace/versions/:label/': r('docs.version.deleted', 'doc_version', ['workspace', 'label']),
+  'POST /v2/admin/docs/:workspace/versions/:label/make-latest/': r('docs.version.made_latest', 'doc_version', ['workspace', 'label']),
+  'POST /v2/admin/docs/:workspace/versions/:label/pages/': r('docs.page.created', 'doc_page', ['workspace', 'label']),
+  'PATCH /v2/admin/docs/:workspace/versions/:label/pages/:slug/': r('docs.page.updated', 'doc_page', ['workspace', 'label', 'slug']),
+  'DELETE /v2/admin/docs/:workspace/versions/:label/pages/:slug/': r('docs.page.deleted', 'doc_page', ['workspace', 'label', 'slug']),
+  'POST /v2/admin/docs/review-workflow/': r('docs.review_workflow.installed', 'workflow'),
+  // Spec 074
+  'POST /v2/admin/imports/blog/': r('import.uploaded', 'content_import'),
+  'POST /v2/admin/imports/:importId/start/': r('import.started', 'content_import', 'importId'),
+  'POST /v2/admin/imports/:importId/cancel/': r('import.cancel_requested', 'content_import', 'importId'),
+  'DELETE /v2/admin/imports/:importId/': r('import.deleted', 'content_import', 'importId'),
+  // Spec 073
+  'POST /v2/admin/visitor-access/secret/': r('visitor_access.secret.created', 'visitor_access'),
+  'POST /v2/admin/visitor-access/secret/rotate/': r('visitor_access.secret.rotated', 'visitor_access'),
+  'DELETE /v2/admin/visitor-access/secret/previous/': r('visitor_access.secret.previous_revoked', 'visitor_access'),
+  'DELETE /v2/admin/visitor-access/secret/': r('visitor_access.secret.removed', 'visitor_access'),
   'POST /v2/admin/redirects': r('seo.redirect.created', 'redirect'),
   'PATCH /v2/admin/redirects/:id/': r('seo.redirect.updated', 'redirect', 'id'),
   'DELETE /v2/admin/redirects/:id/': r('seo.redirect.deleted', 'redirect', 'id'),
@@ -169,16 +232,25 @@ export function isAuditScope(url: string): boolean {
   return url === '/v2' || url.startsWith('/v2/') || url.startsWith('/preview/');
 }
 
+/**
+ * The entry for a route, with or without its trailing slash. A `/` route under a prefix answers at both
+ * `/v2/pages` and `/v2/pages/` and is listed here once; the documented form has the slash. (Since the move to
+ * Fastify 5 a create sent with the slash was recorded under the generic `api.post`: spec 051.)
+ */
+function entryFor(method: string, routeUrl: string): AuditRouteSpec | undefined {
+  return AUDIT_ROUTES[`${method} ${routeUrl}`] ?? AUDIT_ROUTES[`${method} ${routeUrl.endsWith('/') ? routeUrl.slice(0, -1) : `${routeUrl}/`}`];
+}
+
 /** Whether a successful request to this route is recorded (every non-GET, plus export GETs). */
 export function isAuditedRoute(method: string, routeUrl: string): boolean {
   if (!isAuditScope(routeUrl)) return false;
   if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return AUDITED_GETS.has(routeUrl);
-  return AUDIT_ROUTES[`${method} ${routeUrl}`]?.skip === undefined;
+  return entryFor(method, routeUrl)?.skip === undefined;
 }
 
 /** The mapping for a route, or the generic `api.<method>` action. */
 export function resolveAuditRoute(method: string, routeUrl: string): AuditRouteSpec {
-  return AUDIT_ROUTES[`${method} ${routeUrl}`] ?? { action: `api.${method.toLowerCase()}` };
+  return entryFor(method, routeUrl) ?? { action: `api.${method.toLowerCase()}` };
 }
 
 export function resourceFor(

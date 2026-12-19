@@ -2,6 +2,7 @@
 process.env.DATABASE_URL = process.env.DATABASE_URL ?? 'postgresql://cms:cms_dev_password@localhost:5480/cms_content';
 process.env.NODE_ENV = 'test';
 
+import './loopback-listen.js';
 import { beforeAll, afterAll, beforeEach } from 'vitest';
 import { resetEnvCache } from '../src/config/env.js';
 import { resetConfigCache } from '../src/config/index.js';

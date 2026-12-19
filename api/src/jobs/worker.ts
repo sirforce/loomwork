@@ -8,8 +8,18 @@
 import { addToDeadLetter } from './dead-letter/dead-letter.queue.js';
 import { getAuditWriter } from '../shared/audit/writer.js';
 import { startWorkers, stopWorkers, workerRegistry } from './registry.js';
+import { initCodeHooks } from '../shared/hooks/index.js';
+import '../modules/hooks/gates.service.js';
 
 console.log('Starting workers...');
+
+// Spec 067: bulk operations, scheduled publishing and form pipelines run here, so the hooks do too.
+// A module that is listed and cannot be loaded stops the worker.
+const hooks = await initCodeHooks().catch((error: unknown) => {
+  console.error(`The worker did not start: ${error instanceof Error ? error.message : 'a hook module could not be loaded'}`);
+  process.exit(1);
+});
+if (hooks.length) console.log(`Hooks loaded: ${hooks.map((h) => `${h.name} (${h.kind})`).join(', ')}`);
 
 const entries = workerRegistry();
 const { workers } = await startWorkers(entries);

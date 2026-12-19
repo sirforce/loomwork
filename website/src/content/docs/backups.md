@@ -125,11 +125,19 @@ everything an export holds, a backup has:
 |---------|-------|
 | `history` | Every version of every page, post and collection item, with its number, date and change summary |
 | `schedules` | Scheduled publishing and unpublishing |
-| `settings` | Languages, form settings, retention settings (site settings are in `site`) |
+| `settings` | Languages, form settings, retention settings (site settings are in `site`), and review workflows (their definitions) |
 | `integrations` | Webhooks (name, address, events, on or off) and payment providers (which, mode, on or off) |
 
-By default a backup holds **no secrets and no personal data**: no webhook signing secret, no payment provider key,
-no order, no form submission. To get a complete package without storing it, send `"complete": true` to
+**Work in flight is never in a package:** items in review and their history, preview links, and bulk operations. A
+Replace restore deletes the content it replaces and creates it again, so reviews in progress on that content are
+cancelled (their history is kept, with a note), its preview links are removed and queued bulk operations are
+stopped; the report's `to_finish` says how many. A restore adds and updates review workflows by name and never
+deletes one. On another installation their stages are restored without the people they named, because people
+belong to an installation.
+
+By default a backup holds **no secrets and no personal data**: no webhook or HTTP gate signing secret, no payment provider key,
+no order, no form submission. [Review notes](/docs/workflow-scheduling/#review-notes) are in it as text, without who wrote them or who was
+mentioned; those names are in an encrypted backup only, and come back only in the environment it was made in. To get a complete package without storing it, send `"complete": true` to
 `POST /v2/admin/export/`.
 
 ### Personal data and secrets: encrypted with a backup password
@@ -140,7 +148,7 @@ Orders, form submissions and secrets are only ever written **encrypted**. Choose
 |---------|------|----------|
 | `content` (default) | Nothing | None |
 | `personal` | `personal`: orders with their timelines, form submissions with their timelines, form statistics | Required |
-| `everything` | Also `secrets`: webhook signing secrets and payment providers' stored keys | Required |
+| `everything` | Also `secrets`: the signing secrets of webhooks and HTTP gates, and payment providers' stored keys | Required |
 
 ```bash
 curl -X POST "$LOOMWORK_API_URL/v2/admin/backups/" \
@@ -235,6 +243,15 @@ restore.
   tags, and the media it shows.
 - A deleted collection item comes back under its own number when that number is still free.
 - Settings, webhooks, version history, orders and secrets are never part of a picked restore.
+
+### HTTP gates
+
+[HTTP gates](/docs/hooks/) are in a complete package under `integrations`, without their signing secrets.
+
+- **Back into the same environment**, they are set back to the package: a gate that still exists keeps its secret; a gate that had been deleted comes back switched off with a new secret (or as it was, when the backup's level is `everything`); gates added since are removed.
+- **Into another environment**, they arrive switched off, each with a new secret, and that environment's own gates are not touched. Check each address, rotate the secret and switch the gate on. A form pipeline's hook step that named a gate must be pointed at the copy.
+
+A gate that is switched off is not asked, so the actions it guarded go ahead unchecked until it is switched on again. The restore's `to_finish` list names each one.
 
 ```bash
 # One page of pages that are no longer in the environment

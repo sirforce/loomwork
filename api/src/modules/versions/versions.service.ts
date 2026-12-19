@@ -1,3 +1,5 @@
+import { savedByNow } from './stale.js';
+import { gateContentChange } from '../content/hooks.js';
 import { prisma } from '../../shared/database/client.js';
 import { VersionStatus } from '@prisma/client';
 import {
@@ -36,7 +38,7 @@ export class VersionsService {
     ]);
 
     return {
-      versions: versions.map(this.mapToVersionListItem),
+      versions: versions.map((v) => this.mapToVersionListItem(v)),
       total,
     };
   }
@@ -135,6 +137,14 @@ export class VersionsService {
         `Version ${versionNumber}`,
         `${contentType}/${contentId}`
       );
+    }
+
+    // Spec 067: restoring a version as published puts that content live, so the publish gate is asked first
+    if (request.restore_as === 'published') {
+      const resource = contentType;
+      const v = versionToRestore as unknown as Record<string, unknown>;
+      const restored = resource === 'post' ? { title: v.title, body: v.body, summary: v.summary } : { fields: v.fields };
+      await gateContentChange(resource, 'publish', organizationId, { type: resource, id: contentId }, { locale, status: 'published', restored_version: versionNumber, ...restored });
     }
 
     // Get the current highest version number
@@ -397,10 +407,11 @@ export class VersionsService {
             pageId: contentId,
             locale,
             versionNumber: newVersionNumber,
+            ...savedByNow(),
             status,
             title: pageVersion.title,
             fields: pageVersion.fields as object,
-            ...(pageVersion.seo ? { seo: pageVersion.seo as object } : {}),
+            ...(pageVersion.seo ? { seo: pageVersion.seo } : {}),
             changeSummary,
             changedFields: [],
             isDraft,
@@ -415,6 +426,7 @@ export class VersionsService {
             postId: contentId,
             locale,
             versionNumber: newVersionNumber,
+            ...savedByNow(),
             status,
             title: postVersion.title,
             body: postVersion.body,
@@ -423,7 +435,7 @@ export class VersionsService {
             featuredImageAlt: postVersion.featuredImageAlt,
             seoTitle: postVersion.seoTitle,
             seoDescription: postVersion.seoDescription,
-            ...(postVersion.seo ? { seo: postVersion.seo as object } : {}),
+            ...(postVersion.seo ? { seo: postVersion.seo } : {}),
             changeSummary,
             changedFields: [],
             isDraft,
@@ -438,9 +450,10 @@ export class VersionsService {
             collectionItemId: contentId,
             locale,
             versionNumber: newVersionNumber,
+            ...savedByNow(),
             status,
             fields: itemVersion.fields as object,
-            ...(itemVersion.seo ? { seo: itemVersion.seo as object } : {}),
+            ...(itemVersion.seo ? { seo: itemVersion.seo } : {}),
             changeSummary,
             changedFields: [],
             isDraft,

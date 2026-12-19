@@ -5,6 +5,7 @@
  * The proxy handles authentication using the active environment's API key.
  */
 
+import type { ContentAccess } from './content-access';
 import type { ResolvedSeo, SeoFields } from './seo';
 import { proxyFetch } from '@/lib/proxy-fetch';
 
@@ -29,6 +30,8 @@ export interface PaginatedResponse<T> {
 // Page types
 export interface Page {
   slug: string;
+  /** Who among the site's visitors may read it (spec 073) */
+  access?: ContentAccess;
   name: string;
   page_type: string | null;
   updated: string;
@@ -37,6 +40,12 @@ export interface Page {
   status?: 'draft' | 'published';
   /** Editor reads only: published, with a newer draft that is not live yet */
   has_unpublished_changes?: boolean;
+  /** Editor reads only (spec 076): the newest version of the text shown, and who saved it */
+  version?: number;
+  version_saved_at?: string | null;
+  version_saved_by?: { type: string; name: string } | null;
+  /** Editor reads only, doc pages only (spec 075): where the page is in the documentation */
+  doc?: { workspace: string; version: string; slug: string; path: string };
   /** Resolved SEO block and raw values (spec 039) */
   seo?: ResolvedSeo;
   seo_fields?: SeoFields | null;
@@ -59,6 +68,12 @@ export interface ComponentSchema {
 // Post types
 export interface Post {
   slug: string;
+  /** Editor reads only (spec 076): the newest version of the text shown, and who saved it */
+  version?: number;
+  version_saved_at?: string | null;
+  version_saved_by?: { type: string; name: string } | null;
+  /** Who among the site's visitors may read it (spec 073) */
+  access?: ContentAccess;
   title: string;
   body: string;
   summary: string;
@@ -117,10 +132,16 @@ export interface Collection {
 export interface CollectionItem {
   meta: {
     id: number;
+    /** Who among the site's visitors may read it (spec 073) */
+    access?: ContentAccess;
     /** Editor reads (preview) only */
     status?: 'draft' | 'published';
     /** Editor reads only: published, with a newer draft that is not live yet */
     has_unpublished_changes?: boolean;
+    /** Editor reads only (spec 076) */
+    version?: number;
+    version_saved_at?: string | null;
+    version_saved_by?: { type: string; name: string } | null;
     /** Resolved SEO block and raw values (spec 039) */
     seo?: ResolvedSeo;
     seo_fields?: SeoFields | null;
@@ -139,13 +160,30 @@ export interface FieldDefinition {
   maxLength?: number;
   options?: Array<{ label: string; value: string } | string>; // strings or label/value pairs
   allowedTypes?: string[]; // For media fields
-  reference?: string; // For reference fields
+  reference?: string; // For reference fields (older schemas: "pages" or a collection key)
+  reference_type?: 'page' | 'collection' | (string & {}); // What a reference field points at
+  page_type?: string; // ...pages of this type
+  collection_key?: string; // ...or items of this collection
   multiple?: boolean; // Media and reference fields that hold a list (a gallery)
   component?: string; // For component fields: the component's name in the schema's components
   components?: string[]; // For component picker
   fields?: FieldDefinition[]; // Sub-fields of a repeater (each item) or inline component
   format?: 'money' | (string & {}); // Display hint: "money" = integer minor units (spec 057)
   currency?: string; // ISO 4217 default for money fields without a sibling currency
+}
+
+/** "recommended_coffees" → "Recommended coffees" */
+export function readableKey(key: string): string {
+  const words = key.replace(/[_-]+/g, ' ').trim();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : key;
+}
+
+/**
+ * Fields with a name each: a schema made through the API may carry none, and an editor with unnamed inputs
+ * cannot be used (or read aloud).
+ */
+export function namedFields(fields: FieldDefinition[]): FieldDefinition[] {
+  return fields.map((field) => ({ ...field, name: field.name?.trim() || readableKey(field.key), ...(Array.isArray(field.fields) && { fields: namedFields(field.fields) }) }));
 }
 
 export type FieldType =
@@ -163,10 +201,15 @@ export type FieldType =
   | 'repeater';
 
 // API Error
+/** What a save answers: the newest version after it, to name as the base of the next save (spec 076) */
+export interface SaveResult {
+  version?: number;
+}
+
 export class CMSApiError extends Error {
   constructor(
     public status: number,
-    public data: { error?: string; detail?: string; message?: string; code?: string }
+    public data: { error?: string; detail?: string; message?: string; code?: string; details?: Record<string, unknown> }
   ) {
     // The proxy answers { error }, the CMS API { code, message }
     super(data.error || data.detail || data.message || `API Error: ${status}`);
@@ -184,6 +227,10 @@ export interface CreatePageInput {
 }
 
 export interface UpdatePageInput {
+  /** Spec 076: the version this save started from. A newer one answers 409 STALE_DRAFT and nothing is saved. */
+  base_version?: number;
+  /** Spec 073: in force as soon as it is saved */
+  access?: ContentAccess;
   status?: 'draft' | 'published';
   fields?: Record<string, unknown>;
   seo?: SeoFields;
@@ -205,6 +252,10 @@ export interface CreatePostInput {
 }
 
 export interface UpdatePostInput {
+  /** Spec 076: the version this save started from. A newer one answers 409 STALE_DRAFT and nothing is saved. */
+  base_version?: number;
+  /** Spec 073: in force as soon as it is saved */
+  access?: ContentAccess;
   title?: string;
   body?: string;
   summary?: string;
@@ -224,6 +275,10 @@ export interface CreateCollectionItemInput {
 }
 
 export interface UpdateCollectionItemInput {
+  /** Spec 076: the version this save started from. A newer one answers 409 STALE_DRAFT and nothing is saved. */
+  base_version?: number;
+  /** Spec 073: in force as soon as it is saved */
+  access?: ContentAccess;
   fields?: Record<string, unknown>;
   seo?: SeoFields;
   status?: 'draft' | 'published';
@@ -329,10 +384,10 @@ class CMSApiClient {
     pageType: string,
     slug: string,
     data: UpdatePageInput
-  ): Promise<void> {
+  ): Promise<SaveResult> {
     const path =
       pageType === '*' ? `/pages/*/${slug}/` : `/pages/${pageType}/${slug}/`;
-    return this.request<void>(path, {
+    return this.request<SaveResult>(path, {
       method: 'PATCH',
       body: JSON.stringify(data),
     });
@@ -357,8 +412,8 @@ class CMSApiClient {
     }>('/admin/page-types/');
     return response.data.map(({ schema, ...pageType }) => ({
       ...pageType,
-      fields: schema?.fields ?? [],
-      components: schema?.components ?? {},
+      fields: namedFields(schema?.fields ?? []),
+      components: Object.fromEntries(Object.entries(schema?.components ?? {}).map(([key, component]) => [key, { ...component, fields: namedFields(component.fields ?? []) }])),
     }));
   }
 
@@ -393,8 +448,8 @@ class CMSApiClient {
     });
   }
 
-  async updatePost(slug: string, data: UpdatePostInput): Promise<void> {
-    return this.request<void>(`/posts/${slug}/`, {
+  async updatePost(slug: string, data: UpdatePostInput): Promise<SaveResult> {
+    return this.request<SaveResult>(`/posts/${slug}/`, {
       method: 'PATCH',
       body: JSON.stringify(data),
     });
@@ -437,7 +492,7 @@ class CMSApiClient {
     }>('/admin/collections/');
     return response.data.map(({ schema, ...collection }) => ({
       ...collection,
-      fields: schema?.fields ?? [],
+      fields: namedFields(schema?.fields ?? []),
     }));
   }
 
@@ -499,8 +554,8 @@ class CMSApiClient {
     collectionKey: string,
     itemId: number,
     data: UpdateCollectionItemInput
-  ): Promise<void> {
-    return this.request<void>(`/content/${collectionKey}/${itemId}/`, {
+  ): Promise<SaveResult> {
+    return this.request<SaveResult>(`/content/${collectionKey}/${itemId}/`, {
       method: 'PATCH',
       body: JSON.stringify(data),
     });

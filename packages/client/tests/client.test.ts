@@ -178,6 +178,34 @@ describe('createClient', () => {
     expect(new Headers((fetchMock.mock.calls[1]![1] as RequestInit).headers).get('x-loomwork-visitor-user-agent')).toBeNull();
   });
 
+  describe('docs', () => {
+    it('reads workspaces, a version\'s tree and a page by its path', async () => {
+      fetchMock.mockImplementation(() => Promise.resolve(json({ data: {} })));
+      await client().docs.workspaces();
+      expect(url().pathname).toBe('/v2/docs/');
+      await client().docs.workspace('api');
+      expect(url(1).pathname).toBe('/v2/docs/api/');
+      await client().docs.tree('api');
+      expect(url(2).pathname).toBe('/v2/docs/api/latest/');
+      await client().docs.tree('api', '2.0', { locale: 'de' });
+      expect(url(3).pathname).toBe('/v2/docs/api/2.0/');
+      expect(url(3).searchParams.get('locale')).toBe('de');
+      await client().docs.page('api', 'latest', 'guides/install/linux');
+      expect(url(4).pathname).toBe('/v2/docs/api/latest/guides/install/linux/');
+      await client().docs.page('api', '2.0', ['guides', 'a b', ''], { preview: true });
+      expect(url(5).pathname).toBe('/v2/docs/api/2.0/guides/a%20b/');
+      expect(url(5).searchParams.get('preview')).toBe('1');
+      fetchMock.mockResolvedValueOnce(json({ status: 404, code: 'NOT_FOUND' }, 404));
+      expect(await client().docs.pageOrNull('api', 'latest', 'gone')).toBeNull();
+    });
+
+    it('carries a visitor\'s claims, for members-only pages', async () => {
+      fetchMock.mockImplementation(() => Promise.resolve(json({ data: {} })));
+      await client().withVisitor('claims.sig').docs.page('api', 'latest', 'internals');
+      expect(new Headers((fetchMock.mock.calls[0]![1] as RequestInit).headers).get('x-loomwork-visitor-claims')).toBe('claims.sig');
+    });
+  });
+
   describe('commerce', () => {
     it('lists products with filters and gets one product', async () => {
       await client().commerce.products({ category: 'single-origin', page: 2, pageSize: 10 });

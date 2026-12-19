@@ -1,3 +1,4 @@
+import { markAuth } from '../http/auth-mark.js';
 import type { FastifyRequest, FastifyReply, preHandlerHookHandler } from 'fastify';
 import type { UserRole } from '@prisma/client';
 import { prisma } from '../database/client.js';
@@ -20,7 +21,7 @@ export interface JwtPayload {
  * claimed organization, and still hold an allowed role.
  */
 export function jwtAuth(allowedRoles?: UserRole[]): preHandlerHookHandler {
-  return async (request: FastifyRequest, _reply: FastifyReply) => {
+  return markAuth(async (request: FastifyRequest, _reply: FastifyReply) => {
     if (!getConfig().legacyAdminAuth) {
       throw ApiError.unauthorized('Legacy admin authentication is disabled');
     }
@@ -74,7 +75,7 @@ export function jwtAuth(allowedRoles?: UserRole[]): preHandlerHookHandler {
       }
       throw ApiError.unauthorized('Invalid or expired JWT token');
     }
-  };
+  }, 'jwt');
 }
 
 /**

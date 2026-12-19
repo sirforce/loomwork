@@ -1,6 +1,8 @@
+import { invalidateFeedCache } from '../feeds/feeds.service.js';
 import { prisma } from '../../shared/database/client.js';
 import { WebhooksService } from './webhooks.service.js';
 import type { WebhookEventString } from './webhooks.types.js';
+import { requestShareCards } from '../share-cards/request.js';
 
 export type ContentKind = 'page' | 'post' | 'collection_item';
 export type ContentStatusValue = 'draft' | 'published';
@@ -41,6 +43,10 @@ export async function emitContentEvent(
   } catch (error) {
     log.error({ err: error, kind, change }, 'Failed to queue webhook delivery');
   }
+  // Spec 073: a post that was just restricted (or unpublished) must not stay in a feed this process holds
+  if (kind === 'post') invalidateFeedCache(organizationId);
+  // Spec 070: the item's share card may need drawing, redrawing or removing. Never awaited, never throws.
+  void requestShareCards(organizationId);
 }
 
 /** Current status of an item, for telling "unpublished" from "draft" on updates. */

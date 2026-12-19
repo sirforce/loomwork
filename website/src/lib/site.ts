@@ -30,10 +30,10 @@ export const AUTHOR = { name: 'Brent Ferree', url: 'https://brentferree.com/loom
 /** Docs sidebar: groups in order; pages are matched by slug (the file name). */
 export const DOCS_SIDEBAR: { label: string; items: string[] }[] = [
   { label: 'Get started', items: ['index', 'quick-start', 'concepts'] },
-  { label: 'Content', items: ['content-modeling', 'localization', 'media-storage', 'workflow-scheduling'] },
+  { label: 'Content', items: ['content-modeling', 'localization', 'media-storage', 'workflow-scheduling', 'editing-together', 'versioned-docs', 'import-from-a-blog'] },
   { label: 'Forms and commerce', items: ['forms', 'products', 'commerce', 'orders'] },
   { label: 'Site settings', items: ['seo', 'sitemaps-robots-llms', 'social', 'banners', 'themes', 'analytics'] },
-  { label: 'Delivery', items: ['delivery-api', 'api-reference', 'preview', 'webhooks'] },
+  { label: 'Delivery', items: ['delivery-api', 'api-reference', 'preview', 'members-only-content', 'webhooks', 'hooks'] },
   {
     label: 'Operating',
     items: ['environments-keys', 'team-roles', 'audit-log', 'backups', 'deploying', 'security'],

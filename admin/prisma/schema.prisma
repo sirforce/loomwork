@@ -25,12 +25,15 @@ model User {
   isDemoVisitor Boolean   @default(false) // Spec 058: read-only showcase visitor, set by provisioning or a super admin
   isActive      Boolean   @default(true)
   preferences   Json      @default("{}")  // User preferences (colorMode, etc.)
+  twoFactorEnabled Boolean? @default(false) // Spec 069: on once a code from the authenticator app was verified
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
   // BetterAuth relations
   sessions Session[]
   accounts Account[]
+  twoFactor TwoFactor[]
+  twoFactorUsedCodes TwoFactorUsedCode[]
 
   // CMS relations
   memberships     TenantMember[]
@@ -58,6 +61,9 @@ model Session {
   // Active context - which tenant/environment the user is working in
   activeTenantId      String?
   activeEnvironmentId String?
+
+  // Spec 069: when this session passed the second factor (null: it has not)
+  twoFactorVerifiedAt DateTime?
 
   user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   tenant      Tenant?      @relation(fields: [activeTenantId], references: [id])
@@ -88,6 +94,37 @@ model Account {
   @@index([userId])
 }
 
+// Spec 069: the authentication library's two-factor table. `secret` is encrypted with the auth secret;
+// `backupCodes` is a JSON list of HMACs (src/lib/two-factor/codes.ts), never the codes themselves.
+model TwoFactor {
+  id                      String    @id @default(cuid())
+  userId                  String
+  secret                  String
+  backupCodes             String    @db.Text
+  verified                Boolean?  @default(true)
+  failedVerificationCount Int?      @default(0)
+  lockedUntil             DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([secret])
+}
+
+// Spec 069: authenticator codes that were accepted, so that one cannot be used twice inside its window.
+// Rows are short-lived (deleted after five minutes).
+model TwoFactorUsedCode {
+  id        String   @id @default(cuid())
+  userId    String
+  codeHash  String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, codeHash])
+  @@index([createdAt])
+}
+
 model Verification {
   id         String   @id @default(cuid())
   identifier String
@@ -112,6 +149,7 @@ model Tenant {
   branding    Json     @default("{}")  // TenantBranding: logo, colors, etc.
   settings    Json     @default("{}")
   auditRetention String @default("forever") // Spec 056: 30d, 60d, 90d, 180d, 365d, 730d or forever
+  requireTwoFactor Boolean @default(false) // Spec 069: members must have two-factor sign-in to enter
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 

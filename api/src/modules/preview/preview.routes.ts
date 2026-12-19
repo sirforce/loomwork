@@ -1,281 +1,163 @@
-import type { FastifyInstance } from 'fastify';
-import { previewService } from './preview.service.js';
-import type { ContentType } from '@prisma/client';
-import type {
-  CreatePreviewLinkInput,
-  SubmitFeedbackInput,
-  VerifyEmailInput,
-  VerifyCodeInput,
-} from './preview.types.js';
+/**
+ * Preview link routes (spec 016; authentication and access fixes from spec 051).
+ *
+ * Managing links needs a write key (the Admin UI proxy names the signed-in person): Editors make and delete
+ * links, Viewers see them.
+ *
+ * Opening a link is public, because reviewers have no account. Those four routes are the only ones in this
+ * module without authentication. They are rate limited per address, answer 404 for anything that is not a live
+ * link, and read content only inside the link's own organization. A viewer shows what the link asks for in
+ * headers: `X-Preview-Password`, and for email-gated links `X-Preview-Pass` (from verify-code).
+ */
+import './preview.docs.js';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { adminAuth } from '../../shared/middleware/admin-auth.js';
+import { ApiError } from '../../shared/errors/index.js';
+import { actorWith, parsed } from '../../shared/actor/route.js';
+import { parseContentType } from '../content/by-id.js';
+import { previewService, type OpenResult } from './preview.service.js';
+import { createPreviewSchema, feedbackSchema, listPreviewQuery, verifyCodeSchema, verifyEmailSchema, type ViewerProof } from './preview.types.js';
 
-// =============================================================================
-// Request Types
-// =============================================================================
+type ContentParams = { contentType: string; contentId: string };
+type TokenParams = { token: string };
 
-interface ContentParams {
-  contentType: string;
-  contentId: string;
+const security = [{ bearerAuth: [] }];
+const tags = ['Preview links'];
+const contentParams = {
+  type: 'object',
+  required: ['contentType', 'contentId'],
+  properties: { contentType: { type: 'string', enum: ['page', 'post', 'collection_item'] }, contentId: { type: 'string' } },
+} as const;
+const idParams = { type: 'object', required: ['previewId'], properties: { previewId: { type: 'string' } } } as const;
+const tokenParams = { type: 'object', required: ['token'], properties: { token: { type: 'string', maxLength: 100 } } } as const;
+const anyObject = { type: 'object', additionalProperties: true } as const;
+
+export async function contentPreviewRoutes(fastify: FastifyInstance): Promise<void> {
+  const preHandler = adminAuth();
+
+  fastify.post<{ Params: ContentParams }>('/:contentType/:contentId/preview/', {
+    preHandler,
+    schema: {
+      tags, summary: 'Make a preview link',
+      description: 'Editor role. `public` (optionally with a password), `email_allowlist` (reviewers verify their address with a code; needs email configured) or `login_required` (opened by a signed-in member through the Admin UI). Expires after 7 days unless `expires_in_days` (1 to 90) says otherwise.',
+      security, params: contentParams, body: anyObject,
+    },
+  }, async (request, reply) => {
+    const actor = actorWith(request, 'EDITOR', 'making preview links');
+    const { contentType, contentId } = request.params;
+    const link = await previewService.createPreviewLink(request.organization!.id, parseContentType(contentType), contentId, actor, parsed(createPreviewSchema, request.body));
+    return reply.status(201).send({ data: link });
+  });
+
+  fastify.get<{ Params: ContentParams }>('/:contentType/:contentId/preview/', {
+    preHandler,
+    schema: { tags, summary: "List an item's preview links", security, params: contentParams, querystring: { type: 'object', properties: { include_expired: { type: 'string', enum: ['true', 'false'] } } } },
+  }, async (request) => {
+    actorWith(request, 'VIEWER', 'reading preview links');
+    const { contentType, contentId } = request.params;
+    const query = parsed(listPreviewQuery, request.query, 'query');
+    const links = await previewService.listPreviewLinks(request.organization!.id, parseContentType(contentType), contentId, { includeExpired: query.include_expired === 'true' });
+    return { data: links, meta: { count: links.length } };
+  });
 }
 
-interface PreviewParams {
-  previewId: string;
+export async function previewLinkRoutes(fastify: FastifyInstance): Promise<void> {
+  const preHandler = adminAuth();
+
+  fastify.get<{ Params: { previewId: string } }>('/:previewId/', { preHandler, schema: { tags, summary: 'Get a preview link, with its views and feedback', security, params: idParams } }, async (request) => {
+    actorWith(request, 'VIEWER', 'reading preview links');
+    return { data: await previewService.getPreviewLink(request.organization!.id, request.params.previewId) };
+  });
+
+  fastify.get<{ Params: { previewId: string } }>('/:previewId/content/', {
+    preHandler,
+    schema: { tags, summary: 'The content a preview link shows, for a signed-in member', description: 'How `login_required` links are opened. Recorded as a view by that person.', security, params: idParams },
+  }, async (request) => {
+    const actor = actorWith(request, 'VIEWER', 'reading preview links');
+    return { data: await previewService.contentForMember(request.organization!.id, request.params.previewId, actor) };
+  });
+
+  fastify.delete<{ Params: { previewId: string } }>('/:previewId/', { preHandler, schema: { tags, summary: 'Delete a preview link', description: 'Editor role. The link stops working at once.', security, params: idParams } }, async (request, reply) => {
+    actorWith(request, 'EDITOR', 'deleting preview links');
+    await previewService.deletePreviewLink(request.organization!.id, request.params.previewId);
+    return reply.status(204).send();
+  });
 }
 
-interface TokenParams {
-  token: string;
+const header = (request: FastifyRequest, name: string): string | undefined => {
+  const value = request.headers[name];
+  const first = Array.isArray(value) ? value[0] : value;
+  return first && first.length <= 600 ? first : undefined;
+};
+const proofOf = (request: FastifyRequest): ViewerProof => ({ password: header(request, 'x-preview-password'), pass: header(request, 'x-preview-pass') });
+
+/** Answer for a link that did not open. Unknown and malformed tokens look the same. */
+function refuse(reply: FastifyReply, result: Exclude<OpenResult, { ok: true }>): FastifyReply {
+  if (result.status === 410) throw new ApiError({ status: 410, code: 'PREVIEW_EXPIRED', message: 'This preview link has expired' });
+  if (result.status === 429) throw ApiError.rateLimited(result.retryAfter);
+  if (result.status !== 401) throw ApiError.notFound('Preview link');
+  const message = { password: 'This preview needs its password', email_verification: 'Verify your email address to open this preview', login: 'Sign in to the Admin UI to open this preview' }[result.needs];
+  return reply.status(401).send({ status: 401, code: 'PREVIEW_ACCESS_REQUIRED', message, details: { needs: result.needs } });
 }
 
-interface ListQuery {
-  include_expired?: string;
+/** Record what a reviewer does in the audit log of the link's environment (never the token: the path is not kept). */
+async function inAuditLogOf(request: FastifyRequest<{ Params: TokenParams }>): Promise<void> {
+  const organizationId = await previewService.organizationOf(request.params.token);
+  if (organizationId) request.auditContext = { organizationId };
 }
 
-// =============================================================================
-// Helper Functions
-// =============================================================================
+/** Per address: opening and feedback; and, much tighter, anything that sends mail or checks a guess. */
+const VIEW_LIMIT = { max: 120, timeWindow: 60_000 };
+const GUESS_LIMIT = { max: 20, timeWindow: 10 * 60_000 };
+const limit = (name: string, l: { max: number; timeWindow: number }) => ({ rateLimit: { ...l, keyGenerator: (req: FastifyRequest) => `preview-${name}:${req.ip}` } });
 
-function parseContentType(type: string): ContentType {
-  const map: Record<string, ContentType> = {
-    page: 'PAGE',
-    pages: 'PAGE',
-    post: 'POST',
-    posts: 'POST',
-    collection_item: 'COLLECTION_ITEM',
-    collection_items: 'COLLECTION_ITEM',
-  };
-  const result = map[type.toLowerCase()];
-  if (!result) {
-    throw new Error(`Invalid content type: ${type}`);
-  }
-  return result;
-}
+/** Public: registered at the root (`/preview/:token`), not under `/v2`. */
+export async function previewPublicRoutes(fastify: FastifyInstance): Promise<void> {
+  fastify.get<{ Params: TokenParams }>('/preview/:token', {
+    // A request that carries a password is a guess, and is limited as one
+    config: { rateLimit: { max: (req: FastifyRequest) => (req.headers['x-preview-password'] ? GUESS_LIMIT.max : VIEW_LIMIT.max), timeWindow: (req: FastifyRequest) => (req.headers['x-preview-password'] ? GUESS_LIMIT.timeWindow : VIEW_LIMIT.timeWindow), keyGenerator: (req: FastifyRequest) => `preview-${req.headers['x-preview-password'] ? 'password' : 'view'}:${req.ip}` } },
+    schema: {
+      tags, summary: 'Open a preview link',
+      description: 'Public. Send `X-Preview-Password` when the link has a password, and `X-Preview-Pass` (from verify-code) when it is limited to an email list. 401 says what is still needed in `details.needs`; 404 for an unknown link; 410 for an expired one.',
+      params: tokenParams,
+    },
+  }, async (request, reply) => {
+    const result = await previewService.open(request.params.token, proofOf(request));
+    if (!result.ok) return refuse(reply, result);
+    reply.header('Cache-Control', 'no-store').header('X-Robots-Tag', 'noindex, nofollow').header('Referrer-Policy', 'no-referrer');
+    return { data: await previewService.view(result.link, result.viewerEmail) };
+  });
 
-// =============================================================================
-// Route Registration
-// =============================================================================
+  fastify.post<{ Params: TokenParams }>('/preview/:token/verify-email/', {
+    config: limit('guess', GUESS_LIMIT),
+    schema: { tags, summary: 'Ask for a verification code', description: 'Public. Always answers 202 with the same body, whether or not the address is on the link\'s list, so the list cannot be probed.', params: tokenParams, body: anyObject },
+  }, async (request, reply) => {
+    const { email } = parsed(verifyEmailSchema, request.body);
+    await inAuditLogOf(request);
+    await previewService.sendVerificationCode(request.params.token, email, request.log);
+    return reply.status(202).send({ data: { message: 'If this address may open the preview, a code is on its way. It works once, for 10 minutes.' } });
+  });
 
-export async function previewRoutes(fastify: FastifyInstance): Promise<void> {
-  // =============================================================================
-  // Admin Routes (require authentication)
-  // =============================================================================
+  fastify.post<{ Params: TokenParams }>('/preview/:token/verify-code/', {
+    config: limit('guess', GUESS_LIMIT),
+    schema: { tags, summary: 'Check a verification code', description: 'Public. A code allows five attempts. On success returns `pass`, to send as `X-Preview-Pass`.', params: tokenParams, body: anyObject },
+  }, async (request) => {
+    const { email, code } = parsed(verifyCodeSchema, request.body);
+    await inAuditLogOf(request);
+    const verified = await previewService.verifyCode(request.params.token, email, code);
+    if (!verified) throw ApiError.badRequest('That code is not valid. Ask for a new one.');
+    return { data: { valid: true, ...verified } };
+  });
 
-  /**
-   * Create a preview link
-   */
-  fastify.post<{
-        Params: ContentParams;
-        Body: CreatePreviewLinkInput;
-      }>(
-    '/v2/content/:contentType/:contentId/preview/',
-    async (
-      request,
-      reply
-    ) => {
-      const { organization, user } = request;
-      const { contentType, contentId } = request.params;
-
-      if (!user) {
-        return reply.status(401).send({ error: 'User authentication required' });
-      }
-
-      const previewLink = await previewService.createPreviewLink(
-        organization!.id,
-        parseContentType(contentType),
-        contentId,
-        user.id,
-        request.body
-      );
-
-      return reply.status(201).send({ data: previewLink });
-    }
-  );
-
-  /**
-   * List preview links for content
-   */
-  fastify.get<{
-        Params: ContentParams;
-        Querystring: ListQuery;
-      }>(
-    '/v2/content/:contentType/:contentId/preview/',
-    async (
-      request,
-      reply
-    ) => {
-      const { organization } = request;
-      const { contentType, contentId } = request.params;
-      const { include_expired } = request.query;
-
-      const previewLinks = await previewService.listPreviewLinks(
-        organization!.id,
-        parseContentType(contentType),
-        contentId,
-        { includeExpired: include_expired === 'true' }
-      );
-
-      return reply.send({ data: previewLinks });
-    }
-  );
-
-  /**
-   * Get a preview link by ID (with view details)
-   */
-  fastify.get<{ Params: PreviewParams }>(
-    '/v2/preview/:previewId/',
-    async (request, reply) => {
-      const { organization } = request;
-      const { previewId } = request.params;
-
-      const previewLink = await previewService.getPreviewLink(organization!.id, previewId);
-
-      if (!previewLink) {
-        return reply.status(404).send({ error: 'Preview link not found' });
-      }
-
-      return reply.send({ data: previewLink });
-    }
-  );
-
-  /**
-   * Delete/revoke a preview link
-   */
-  fastify.delete<{ Params: PreviewParams }>(
-    '/v2/preview/:previewId/',
-    async (request, reply) => {
-      const { organization, user } = request;
-      const { previewId } = request.params;
-
-      if (!user && !request.writeToken) {
-        return reply.status(401).send({ error: 'Write access required' });
-      }
-
-      await previewService.deletePreviewLink(organization!.id, previewId);
-
-      return reply.status(204).send();
-    }
-  );
-
-  // =============================================================================
-  // Public Routes (no authentication required for public previews)
-  // =============================================================================
-
-  /**
-   * Access a preview (public route)
-   */
-  fastify.get<{ Params: TokenParams }>(
-    '/preview/:token',
-    async (request, reply) => {
-      const { token } = request.params;
-      const viewerEmail = request.headers['x-viewer-email'] as string | undefined;
-      const viewerUserId = request.user?.id;
-      const viewerIp = request.ip;
-
-      // Check access
-      const accessResult = await previewService.checkAccess(token, viewerEmail, viewerUserId);
-
-      if (!accessResult.allowed) {
-        if (accessResult.requiresVerification) {
-          return reply.status(403).send({
-            error: accessResult.reason,
-            requires_verification: true,
-          });
-        }
-        return reply.status(403).send({ error: accessResult.reason });
-      }
-
-      // Record view
-      await previewService.recordView(token, viewerEmail, viewerUserId, viewerIp);
-
-      // Get content
-      const content = await previewService.getPreviewContent(token);
-
-      if (!content) {
-        return reply.status(404).send({ error: 'Content not found' });
-      }
-
-      return reply.send({ data: content });
-    }
-  );
-
-  /**
-   * Request email verification code
-   */
-  fastify.post<{
-        Params: TokenParams;
-        Body: VerifyEmailInput;
-      }>(
-    '/preview/:token/verify-email/',
-    async (
-      request,
-      reply
-    ) => {
-      const { token } = request.params;
-      const { email } = request.body;
-
-      await previewService.sendVerificationCode(token, email);
-
-      return reply.send({
-        message: 'Verification code sent',
-        email,
-      });
-    }
-  );
-
-  /**
-   * Verify email code
-   */
-  fastify.post<{
-        Params: TokenParams;
-        Body: VerifyCodeInput;
-      }>(
-    '/preview/:token/verify-code/',
-    async (
-      request,
-      reply
-    ) => {
-      const { token } = request.params;
-      const { email, code } = request.body;
-
-      const valid = await previewService.verifyCode(token, email, code);
-
-      if (!valid) {
-        return reply.status(400).send({
-          valid: false,
-          error: 'Invalid or expired code',
-        });
-      }
-
-      // Generate a simple session token for subsequent requests
-      const sessionToken = `${token}:${Buffer.from(email.toLowerCase()).toString('base64')}`;
-
-      return reply.send({
-        valid: true,
-        session_token: sessionToken,
-      });
-    }
-  );
-
-  /**
-   * Submit feedback
-   */
-  fastify.post<{
-        Params: TokenParams;
-        Body: SubmitFeedbackInput;
-      }>(
-    '/preview/:token/feedback/',
-    async (
-      request,
-      reply
-    ) => {
-      const { token } = request.params;
-      const viewerEmail = request.headers['x-viewer-email'] as string | undefined;
-      const viewerUserId = request.user?.id;
-
-      await previewService.submitFeedback(token, viewerEmail, viewerUserId, request.body);
-
-      return reply.send({
-        status: 'feedback_recorded',
-        feedback: request.body.feedback,
-      });
-    }
-  );
+  fastify.post<{ Params: TokenParams }>('/preview/:token/feedback/', {
+    config: limit('feedback', GUESS_LIMIT),
+    schema: { tags, summary: 'Leave feedback on a preview', description: 'Public, with the same headers as opening the link: `approved`, `changes_requested` or `neutral`, and an optional comment.', params: tokenParams, body: anyObject },
+  }, async (request, reply) => {
+    const result = await previewService.open(request.params.token, proofOf(request));
+    if (!result.ok) return refuse(reply, result);
+    request.auditContext = { organizationId: result.link.organizationId, resourceId: result.link.id };
+    const input = parsed(feedbackSchema, request.body);
+    await previewService.submitFeedback(result.link, result.viewerEmail, input);
+    return reply.status(201).send({ data: { status: 'recorded', feedback: input.feedback } });
+  });
 }

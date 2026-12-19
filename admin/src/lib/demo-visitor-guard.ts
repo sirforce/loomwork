@@ -6,13 +6,14 @@
 import { NextResponse } from 'next/server';
 import { isDemoVisitor } from '@/lib/demo-visitor';
 
-export const VISITOR_AREAS = ['api-keys', 'webhooks', 'backups', 'commerce', 'environments', 'team'] as const;
+export const VISITOR_AREAS = ['api-keys', 'webhooks', 'hooks', 'backups', 'commerce', 'environments', 'team'] as const;
 export type VisitorArea = (typeof VISITOR_AREAS)[number];
 
 const SUFFIX = 'not available in the read-only demo.';
 const AREA_MESSAGE: Record<VisitorArea, string> = {
   'api-keys': `API keys are ${SUFFIX}`,
   webhooks: `Webhooks are ${SUFFIX}`,
+  hooks: `Hooks are ${SUFFIX}`,
   backups: `Backups are ${SUFFIX}`,
   commerce: `Commerce settings and provider credentials are ${SUFFIX}`,
   environments: `Environment settings are ${SUFFIX}`,

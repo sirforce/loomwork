@@ -94,7 +94,7 @@ export async function checkPermission(
   });
 
   if (user?.isSuperAdmin) {
-    return { allowed: true, role: 'OWNER' };
+    return { allowed: true, role: 'OWNER', superAdmin: true };
   }
 
   const effectiveRole = await getEffectiveRole(userId, tenantId, environmentId);
@@ -109,6 +109,16 @@ export async function checkPermission(
     role: effectiveRole,
     reason: allowed ? undefined : `Requires ${requiredRole} role or higher`,
   };
+}
+
+/**
+ * Does this person hold at least `role` in environment E of tenant T? Per-environment overrides apply (an Editor
+ * can be a Viewer in Production), super admins always do, and a person who is not a member of the tenant never
+ * does, whatever they hold elsewhere. The one question every feature asks before it acts for someone (spec 051).
+ */
+export async function holdsRole(userId: string, tenantId: string, environmentId: string, role: TenantRole): Promise<boolean> {
+  if (!userId || !tenantId || !environmentId) return false;
+  return (await checkPermission(userId, tenantId, environmentId, role)).allowed;
 }
 
 /**

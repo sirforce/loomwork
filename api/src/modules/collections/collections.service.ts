@@ -1,3 +1,6 @@
+import { accessColumns, accessOf, accessOnly, restrictTo } from '../visitor-access/access.js';
+import { hideRestrictedReferences } from '../content/hide-references.js';
+import { afterContent, beforeContentAction, beforeContentWrite, existingContent, statusActions } from '../content/hooks.js';
 import { ReferenceExpander } from '../content/expand-references.js';
 import { prisma } from '../../shared/database/client.js';
 import { Prisma, VersionStatus } from '@prisma/client';
@@ -17,9 +20,11 @@ import type {
 import { parseSortOrder } from './collections.types.js';
 import { loadSeoContext } from '../seo/site.service.js';
 import { withMedia } from '../seo/seo-media.js';
+import { withCards } from '../share-cards/lookup.js';
 import { itemSubject, localesById, resolveSubject } from '../seo/seo-items.js';
 import { parseSeoInput, seoData } from '../seo/seo-write.js';
 import { sameAsLatest } from '../versions/same-as-latest.js';
+import { assertFresh, guarded, savedByNow, versionView } from '../versions/stale.js';
 
 export class CollectionsService {
   /**
@@ -65,6 +70,8 @@ export class CollectionsService {
     if (!preview) {
       where.status = 'PUBLISHED';
     }
+    // Spec 073: and only what this reader may see (in the query, so that counts and pages agree)
+    restrictTo(where, !!preview);
 
     const hasFieldFilters = !!(fieldFilters && Object.keys(fieldFilters).length > 0);
     const fieldOrder = order && order.includes('fields.') ? parseSortOrder(order) : null;
@@ -87,7 +94,7 @@ export class CollectionsService {
       where.versions = {
         some: {
           ...versionsWhere,
-          AND: Object.entries(fieldFilters!).map(([field, value]) => ({
+          AND: Object.entries(fieldFilters).map(([field, value]) => ({
             fields: { path: [field], equals: value },
           })),
         },
@@ -107,21 +114,23 @@ export class CollectionsService {
         },
       },
       orderBy,
-      ...(paginateInMemory ? { take: LIST_INMEMORY_CAP as number } : { skip, take: pageSize as number }),
+      ...(paginateInMemory ? { take: LIST_INMEMORY_CAP as number } : { skip, take: pageSize }),
     };
     const [items, dbCount] = await Promise.all([
       prisma.collectionItem.findMany(listArgs),
       prisma.collectionItem.count({ where }),
     ]);
 
-    const seoCtx = options.seo ? await withMedia(await loadSeoContext(organizationId), organizationId, items.map((i) => i.versions)) : null;
+    const seoCtx = options.seo
+      ? await withCards(await withMedia(await loadSeoContext(organizationId), organizationId, items.map((i) => i.versions)), organizationId, 'collection_item', items.map((i) => i.id), preview)
+      : null;
     const seoLocales = seoCtx ? await localesById(seoCtx, 'collection_item', items.map((i) => i.id), preview) : null;
 
     const expander = (options.levels ?? 1) > 1
       ? new ReferenceExpander({ organizationId, locale, defaultLocale, preview })
       : null;
 
-    type Row = { key: string; response: CollectionItemResponse };
+    type Row = { key: string; response: CollectionItemResponse; schema: unknown };
     const rows: Row[] = [];
 
     for (const item of items) {
@@ -136,13 +145,15 @@ export class CollectionsService {
       const response = this.transformItemToResponse({
         ...item,
         versions: [version],
-      } as CollectionItemWithVersions);
+      });
 
       response.meta.locale = version.locale;
       // The editor (preview) needs the item's status, and whether what it shows is a draft over a live item
       if (preview) {
         response.meta.status = item.status === 'PUBLISHED' ? 'published' : 'draft';
         response.meta.has_unpublished_changes = item.status === 'PUBLISHED' && version.isDraft === true;
+        // Spec 076: what a save names as its base
+        Object.assign(response.meta, versionView(version));
       }
       if (!requestedVersion && fallbackVersion) {
         response.meta.locale_fallback = true;
@@ -155,17 +166,24 @@ export class CollectionsService {
         response.meta.seo_fields = subject.seo;
       }
 
-      if (hasFieldFilters) {
-        if (!Object.entries(fieldFilters!).every(([field, value]) => response[field] === value)) continue;
-      }
-
-      if (expander) {
-        const { meta, ...fields } = response;
-        Object.assign(response, await expander.expand(fields, item.collection.schema, options.levels ?? 1), { meta });
-      }
-
-      rows.push({ key: collKey, response });
+      rows.push({ key: collKey, response, schema: item.collection.schema });
     }
+
+    // Spec 073: references to restricted items this reader may not see are taken out, expanded or not (one
+    // batch for the list), and only then are references expanded
+    const split = rows.map((row) => {
+      const { meta, ...fields } = row.response;
+      return { meta, fields, schema: row.schema };
+    });
+    const cleaned = await hideRestrictedReferences(organizationId, split, !!preview);
+    // Field filters run on the fields as the reader gets them, so that a guess at a hidden reference finds nothing
+    const keep = rows.map((_row, i) => !hasFieldFilters || Object.entries(fieldFilters).every(([field, value]) => cleaned[i]![field] === value));
+    for (const [i, row] of rows.entries()) {
+      if (!keep[i]) continue;
+      const fields = expander ? await expander.expand(cleaned[i]!, row.schema, options.levels ?? 1) : cleaned[i]!;
+      Object.assign(row.response, fields, { meta: split[i]!.meta });
+    }
+    for (let i = rows.length - 1; i >= 0; i--) if (!keep[i]) rows.splice(i, 1);
 
     if (fieldOrder && fieldName) {
       rows.sort((a, b) => {
@@ -194,7 +212,7 @@ export class CollectionsService {
   /**
    * Create a new collection item
    */
-  async create(
+  private async createNow(
     organizationId: string,
     input: CreateCollectionItemInput
   ): Promise<void> {
@@ -247,12 +265,14 @@ export class CollectionsService {
           status: dbStatus,
           organizationId,
           collectionId: collection.id,
+          ...accessColumns(input.access),
           versions: {
             create: Object.entries(fields).map(([localeKey, localeFields]) => {
-              const fieldsObj = localeFields as Record<string, unknown>;
+              const fieldsObj = localeFields;
               return {
                 locale: localeKey,
                 versionNumber: 1,
+                ...savedByNow(),
                 status: versionStatus,
                 fields: localeFields as Prisma.InputJsonValue,
                 ...seoData(null, seo),
@@ -275,10 +295,12 @@ export class CollectionsService {
           status: dbStatus,
           organizationId,
           collectionId: collection.id,
+          ...accessColumns(input.access),
           versions: {
             create: {
               locale: targetLocale,
               versionNumber: 1,
+              ...savedByNow(),
               status: versionStatus,
               fields: fields as Prisma.InputJsonValue,
               ...seoData(null, seo),
@@ -295,7 +317,7 @@ export class CollectionsService {
   /**
    * Update a collection item
    */
-  async update(
+  private async updateNow(
     organizationId: string,
     collectionKey: string,
     itemId: number,
@@ -333,6 +355,12 @@ export class CollectionsService {
       throw ApiError.notFound('CollectionItem', String(itemId));
     }
 
+    // Spec 073: access saved on its own touches the row and nothing else (no version, no publish of a draft)
+    if (accessOnly(input as Record<string, unknown>)) {
+      await prisma.collectionItem.update({ where: { id: item.id }, data: { updatedAt: new Date(), ...accessColumns(input.access) } });
+      return;
+    }
+
     // A draft save on a live item writes a draft version only; Publish is what goes live
     const draftOverLive =
       status === 'draft' &&
@@ -342,16 +370,19 @@ export class CollectionsService {
     // Update item status if provided
     const updateData: Prisma.CollectionItemUpdateInput = {
       updatedAt: new Date(),
+      // Spec 073: in force from this save, for every locale
+      ...accessColumns(input.access),
     };
 
     if (status && !draftOverLive) {
       updateData.status = status === 'published' ? 'PUBLISHED' : 'DRAFT';
     }
 
-    await prisma.collectionItem.update({
-      where: { id: item.id },
-      data: updateData,
-    });
+    // Spec 076: the row (status, address, access) is changed after the versions are written, never before: a
+    // save that is refused as stale, or that loses the race for its version number, has changed nothing
+    const applyRow = async (): Promise<void> => {
+      await prisma.collectionItem.update({ where: { id: item.id }, data: updateData });
+    };
 
     // Determine the effective status for isDraft
     const effectiveStatus = draftOverLive ? 'draft' : (status ?? (item.status === 'PUBLISHED' ? 'published' : 'draft'));
@@ -367,6 +398,13 @@ export class CollectionsService {
       }
 
       // Create/update version for each provided locale
+      // Spec 076: every locale is checked before any is written
+      if (input.base_version !== undefined) {
+        for (const localeKey of Object.keys(fields)) {
+          const newest = await prisma.collectionItemVersion.findFirst({ where: { collectionItemId: item.id, locale: localeKey }, orderBy: { versionNumber: 'desc' }, select: { versionNumber: true } });
+          await assertFresh('collection_item', item.id, localeKey, input.base_version, newest);
+        }
+      }
       for (const [localeKey, localeFields] of Object.entries(fields)) {
         // Get existing version for this locale
         const existingVersion = await prisma.collectionItemVersion.findFirst({
@@ -378,9 +416,9 @@ export class CollectionsService {
         const existingFields = (existingVersion?.fields as Record<string, unknown>) ?? {};
 
         if (mode === 'PUT') {
-          newFields = localeFields as Record<string, unknown>;
+          newFields = localeFields;
         } else {
-          newFields = { ...existingFields, ...(localeFields as Record<string, unknown>) };
+          newFields = { ...existingFields, ...(localeFields) };
         }
 
         // Detect changes
@@ -393,19 +431,7 @@ export class CollectionsService {
         if (sameAsLatest(existingVersion, changedFields, seo, versionStatus, effectiveStatus === 'draft')) continue;
 
         // Get next version number
-        const nextVersionNumber = await versionsService.getNextVersionNumber(
-          'collection_item',
-          item.id,
-          localeKey
-        );
-
-        // Mark previous published version as superseded if publishing
-        if (versionStatus === 'PUBLISHED' && existingVersion?.status === 'PUBLISHED') {
-          await prisma.collectionItemVersion.update({
-            where: { id: existingVersion.id },
-            data: { status: 'SUPERSEDED' },
-          });
-        }
+        const nextVersionNumber = (existingVersion?.versionNumber ?? 0) + 1;
 
         // Create new version
         await prisma.collectionItemVersion.create({
@@ -413,6 +439,7 @@ export class CollectionsService {
             collectionItemId: item.id,
             locale: localeKey,
             versionNumber: nextVersionNumber,
+            ...savedByNow(),
             status: versionStatus,
             fields: newFields as Prisma.InputJsonValue,
             ...seoData(existingVersion?.seo, seo),
@@ -421,6 +448,15 @@ export class CollectionsService {
             isDraft: effectiveStatus === 'draft',
           },
         });
+
+        // The version that was live until now is superseded (after the new one is in: a save that loses the
+        // race for its version number must leave nothing behind)
+        if (versionStatus === 'PUBLISHED' && existingVersion?.status === 'PUBLISHED') {
+          await prisma.collectionItemVersion.update({
+            where: { id: existingVersion.id },
+            data: { status: 'SUPERSEDED' },
+          });
+        }
       }
     } else {
       // Single locale update
@@ -431,6 +467,8 @@ export class CollectionsService {
         where: { collectionItemId: item.id, locale: targetLocale },
         orderBy: { versionNumber: 'desc' },
       });
+      // Spec 076: a save from an older version than the newest is refused
+      await assertFresh('collection_item', item.id, targetLocale, input.base_version, existingVersion);
 
       let newFields: Record<string, unknown>;
       const existingFields = (existingVersion?.fields as Record<string, unknown>) ?? {};
@@ -448,22 +486,10 @@ export class CollectionsService {
       );
 
       // Nothing changed and the version is already in this state: no new version (autosave, repeated Save)
-      if (sameAsLatest(existingVersion, changedFields, seo, versionStatus, effectiveStatus === 'draft')) return;
+      if (sameAsLatest(existingVersion, changedFields, seo, versionStatus, effectiveStatus === 'draft')) return applyRow();
 
       // Get next version number
-      const nextVersionNumber = await versionsService.getNextVersionNumber(
-        'collection_item',
-        item.id,
-        targetLocale
-      );
-
-      // Mark previous published version as superseded if publishing
-      if (versionStatus === 'PUBLISHED' && existingVersion?.status === 'PUBLISHED') {
-        await prisma.collectionItemVersion.update({
-          where: { id: existingVersion.id },
-          data: { status: 'SUPERSEDED' },
-        });
-      }
+      const nextVersionNumber = (existingVersion?.versionNumber ?? 0) + 1;
 
       // Create new version
       await prisma.collectionItemVersion.create({
@@ -471,6 +497,7 @@ export class CollectionsService {
           collectionItemId: item.id,
           locale: targetLocale,
           versionNumber: nextVersionNumber,
+            ...savedByNow(),
           status: versionStatus,
           fields: newFields as Prisma.InputJsonValue,
           ...seoData(existingVersion?.seo, seo),
@@ -479,13 +506,23 @@ export class CollectionsService {
           isDraft: effectiveStatus === 'draft',
         },
       });
+
+      // The version that was live until now is superseded (after the new one is in: a save that loses the
+      // race for its version number must leave nothing behind)
+      if (versionStatus === 'PUBLISHED' && existingVersion?.status === 'PUBLISHED') {
+        await prisma.collectionItemVersion.update({
+          where: { id: existingVersion.id },
+          data: { status: 'SUPERSEDED' },
+        });
+      }
     }
+    await applyRow();
   }
 
   /**
    * Soft delete a collection item
    */
-  async delete(
+  private async deleteNow(
     organizationId: string,
     collectionKey: string,
     itemId: number
@@ -532,8 +569,41 @@ export class CollectionsService {
     return {
       meta: {
         id: item.numericId,
+        access: accessOf(item),
       },
       ...fields,
     };
+  }
+
+  // --- Spec 067: every write goes through the hooks (transforms may change the input, gates may refuse) ---------
+
+  async create(organizationId: string, input: CreateCollectionItemInput): Promise<void> {
+    const target = { type: 'collection_item' as const, collection: input.key };
+    const checked = await beforeContentWrite('collection_item', 'create', organizationId, target, input);
+    const also = statusActions('collection_item', undefined, checked);
+    for (const action of also) await beforeContentAction('collection_item', action, organizationId, target, checked);
+    await this.createNow(organizationId, checked);
+    afterContent('collection_item', ['create', ...also], organizationId, target, checked);
+  }
+
+  async update(organizationId: string, collectionKey: string, itemId: number, input: UpdateCollectionItemInput, mode: 'PUT' | 'PATCH'): Promise<void> {
+    const existing = await existingContent(organizationId, 'collection_item', { collection: collectionKey, item: itemId });
+    // Nothing there: the write itself answers 404
+    if (!existing) return guarded(() => this.updateNow(organizationId, collectionKey, itemId, input, mode));
+    const target = { type: 'collection_item' as const, id: existing.id, collection: collectionKey, item: itemId };
+    const checked = await beforeContentWrite('collection_item', 'update', organizationId, target, input);
+    const also = statusActions('collection_item', existing.status, checked);
+    for (const action of also) await beforeContentAction('collection_item', action, organizationId, target, checked);
+    await guarded(() => this.updateNow(organizationId, collectionKey, itemId, { ...checked, base_version: input.base_version }, mode));
+    afterContent('collection_item', ['update', ...also], organizationId, target, checked);
+  }
+
+  async delete(organizationId: string, collectionKey: string, itemId: number): Promise<void> {
+    const existing = await existingContent(organizationId, 'collection_item', { collection: collectionKey, item: itemId });
+    if (!existing) return this.deleteNow(organizationId, collectionKey, itemId);
+    const target = { type: 'collection_item' as const, id: existing.id, collection: collectionKey, item: itemId };
+    await beforeContentAction('collection_item', 'delete', organizationId, target);
+    await this.deleteNow(organizationId, collectionKey, itemId);
+    afterContent('collection_item', ['delete'], organizationId, target);
   }
 }
