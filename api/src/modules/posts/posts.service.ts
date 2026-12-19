@@ -146,6 +146,9 @@ export class PostsService {
         organizationId,
         slug,
         deletedAt: null,
+        // The post's own status decides, not only whether some version of its text was once published: a post
+        // set back to draft keeps its published version, and must not be served by its address
+        ...(!preview && { status: 'PUBLISHED' as const }),
       },
       include: {
         author: true,

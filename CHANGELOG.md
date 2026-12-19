@@ -85,6 +85,13 @@ When implementing specifications:
 
 ## [Unreleased]
 
+### Security
+
+- **An unpublished post is no longer served by its address.** `GET /v2/posts/{slug}/` checked for a published
+  version of the text but not the post's own status, so a post set back to draft without an edit was still
+  returned to a read key. It now answers 404, like a post that does not exist. Lists, search, feeds and sitemaps
+  already left such posts out; pages and collection items were not affected.
+
 
 
 
