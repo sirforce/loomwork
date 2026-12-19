@@ -79,8 +79,26 @@ describe('CMS proxy: roles', () => {
   });
 
   it('refuses Editors forms deletion and commerce settings through the content proxy', async () => {
-    expect((await DELETE(new NextRequest('http://localhost:3801/api/cms/admin/forms/f1/', { method: 'DELETE', headers: { 'x-loomwork-environment': 'e-1' } }), params(['admin', 'forms', 'f1']))).status).toBe(403);
+    expect((await DELETE(new NextRequest('http://localhost:3801/api/cms/admin/forms/f1/', { method: 'DELETE', headers: { 'x-loomwork-environment': 'e-1' } }), params(['admin', 'forms', 'f1']))).status).toBe(404);
     expect((await PATCH(json('PATCH', '/api/cms/admin/commerce/providers/stripe/', { mode: 'live' }), params(['admin', 'commerce', 'providers', 'stripe']))).status).toBe(403);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('is not a second way to a form: forms go through their own proxy, which hides step credentials', async () => {
+    for (const role of ['VIEWER', 'EDITOR', 'ADMIN', 'OWNER']) {
+      userRole.current = role;
+      for (const [handler, method, path] of [
+        [GET, 'GET', ['admin', 'forms']],
+        [GET, 'GET', ['admin', 'forms', 'f1']],
+        [GET, 'GET', ['admin', 'forms', 'f1', 'export-form']],
+        [PATCH, 'PATCH', ['admin', 'forms', 'f1']],
+        [POST, 'POST', ['admin', 'forms', 'f1', 'pipeline', 'test']],
+      ] as const) {
+        const req = method === 'GET' ? new NextRequest(`http://localhost:3801/api/cms/${path.join('/')}/`, { headers: { 'x-loomwork-environment': 'e-1' } }) : json(method, `/api/cms/${path.join('/')}/`, {});
+        const res = await handler(req, params([...path]));
+        expect([role, method, path.join('/'), res.status]).toEqual([role, method, path.join('/'), 404]);
+      }
+    }
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

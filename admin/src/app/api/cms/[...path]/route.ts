@@ -72,6 +72,11 @@ async function handleProxy(
     if (path[0] === 'internal') {
       return NextResponse.json({ error: 'Not found' }, { status: 404 });
     }
+    // Forms have their own proxy (/api/forms), which hides step credentials from people below Admin. This one
+    // passes responses through untouched, so it must not be a second way to a form's settings.
+    if (path[0] === 'admin' && path[1] === 'forms') {
+      return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    }
 
     // Next.js strips the trailing slash from route params; the CMS API expects it, so carry it over
     const url = upstreamUrl(CMS_API_URL, '/v2', path, request.nextUrl.pathname.endsWith('/'));

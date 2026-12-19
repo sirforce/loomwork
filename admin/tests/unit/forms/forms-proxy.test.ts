@@ -62,6 +62,47 @@ describe('forms proxy route', () => {
     expect(h.get('x-environment-id')).toBe('e-1');
   });
 
+  describe('step credentials and people below Admin', () => {
+    const form = {
+      data: {
+        id: 'f1',
+        settings: { pipeline: { steps: [{ id: 'crm', type: 'webhook', config: { url: 'https://crm.example/in?api_key=KEY-IN-URL', secret: 'whsec_REAL', include: ['answers'] } }] } },
+      },
+    };
+    const answer = (status = 200, body: unknown = form) => fetchMock.mockResolvedValue(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
+    const env = { 'x-loomwork-environment': 'e-1', 'content-type': 'application/json' };
+    const calls: Array<[string, () => Promise<Response>]> = [
+      ['read', () => GET(new NextRequest('http://localhost/api/forms/f1'), ctx(['f1']))],
+      ['save', () => PATCH(new NextRequest('http://localhost/api/forms/f1', { method: 'PATCH', headers: env, body: '{"name":"Same"}' }), ctx(['f1']))],
+      ['create', () => POST(new NextRequest('http://localhost/api/forms', { method: 'POST', headers: env, body: '{"key":"k","name":"K"}' }), ctx())],
+      ['publish', () => POST(new NextRequest('http://localhost/api/forms/f1/publish', { method: 'POST', headers: env }), ctx(['f1', 'publish']))],
+      ['duplicate', () => POST(new NextRequest('http://localhost/api/forms/f1/duplicate', { method: 'POST', headers: env }), ctx(['f1', 'duplicate']))],
+      ['dry run', () => POST(new NextRequest('http://localhost/api/forms/f1/pipeline/test', { method: 'POST', headers: env, body: '{"answers":{}}' }), ctx(['f1', 'pipeline', 'test']))],
+    ];
+
+    it.each(calls)('an Editor never gets a credential back: %s', async (_what, call) => {
+      answer();
+      const res = await call();
+      const text = await res.text();
+      expect(res.status).toBe(200);
+      expect(text).not.toMatch(/whsec_REAL|KEY-IN-URL/);
+      expect(JSON.parse(text).data.settings.pipeline.steps[0].config).toMatchObject({ secret: '[redacted]', include: ['answers'] });
+    });
+
+    it('nor from an error that quotes what was stored', async () => {
+      answer(422, { status: 422, message: 'Validation failed', details: { current: form.data.settings } });
+      const res = await calls[1]![1]();
+      expect(res.status).toBe(422);
+      expect(await res.text()).not.toMatch(/whsec_REAL|KEY-IN-URL/);
+    });
+
+    it.each(calls)('an Admin gets the form as it is: %s', async (_what, call) => {
+      checkPermission.mockResolvedValue({ allowed: true, role: 'ADMIN' });
+      answer();
+      expect(await (await call()).text()).toContain('whsec_REAL');
+    });
+  });
+
   it('lists forms at the root path', async () => {
     await GET(new NextRequest('http://localhost/api/forms'), ctx());
     expect(new URL(fetchMock.mock.calls[0]![0]).pathname).toBe('/v2/admin/forms/');

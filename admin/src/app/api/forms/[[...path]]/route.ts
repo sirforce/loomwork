@@ -85,9 +85,12 @@ async function proxy(request: NextRequest, ctx: Params, method: string) {
     const outHeaders = proxyResponseHeaders(res.headers);
     const bytes = await res.arrayBuffer();
 
-    // Viewers and Editors must not receive webhook secrets or tokenised URLs in JSON (settings / JSON exports)
+    // Viewers and Editors must not receive webhook secrets or tokenised URLs in JSON (settings, JSON exports,
+    // and the bodies of errors, which can quote what was sent)
     const isAdmin = hasMinimumRole(permission.role ?? 'VIEWER', 'ADMIN');
-    if (!isAdmin && method === 'GET' && res.ok) {
+    // Every method: a save, a publish or a dry run answers with the form (and its settings) too. Redacting only
+    // reads let a person below Admin read a step's signing secret from the answer to their own save.
+    if (!isAdmin) {
       const type = (res.headers.get('Content-Type') || '').toLowerCase();
       if (type.includes('application/json') || (isFormsExportPath(path) && type.includes('json'))) {
         try {
