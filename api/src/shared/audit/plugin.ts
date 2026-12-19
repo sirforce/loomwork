@@ -12,6 +12,7 @@ import { isAuditScope, isAuditedRoute, resolveAuditRoute, resourceFor } from './
 import { recordAuditEvent, getAuditWriter } from './writer.js';
 import type { AuditEventInput, AuditOutcome } from './types.js';
 import { routePattern } from '../http/route-pattern.js';
+import { hasPathToken, redactUrl } from '../logging/redact.js';
 
 const DENIED = new Set([401, 403, 429]);
 const MAX_PARSED_PAYLOAD = 256 * 1024;
@@ -120,7 +121,8 @@ export function buildRequestAuditEvent(request: FastifyRequest, reply: FastifyRe
     resourceId: ctx?.resourceId ?? resource.resourceId ?? (outcome === 'success' ? info?.id : undefined) ?? null,
     resourceName: ctx?.resourceName ?? null,
     method: request.method,
-    path: spec.sensitivePath && routeUrl ? routeUrl : path,
+    // A draft's resume token is a credential: such a path is never recorded as it is
+    path: spec.sensitivePath && routeUrl ? routeUrl : hasPathToken(path) ? redactUrl(path) : path,
     status,
     requestId: request.id,
     ip: request.ip,

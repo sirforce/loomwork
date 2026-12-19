@@ -1,5 +1,17 @@
+/**
+ * A save-and-continue resume token is the respondent's credential to their saved answers:
+ * `/v2/forms/<key>/drafts/<token>/` is logged without it.
+ */
+const DRAFT_TOKEN = /^(\/v2\/forms\/[^/?#]+\/drafts\/)[^/?#]+/;
+
+/** Whether a path carries a credential in it, so that nothing may record it as it is */
+export function hasPathToken(path: string): boolean {
+  return DRAFT_TOKEN.test(path);
+}
+
 /** Hide token values in URLs before they are logged. */
-export function redactUrl(url: string): string {
+export function redactUrl(input: string): string {
+  const url = input.replace(DRAFT_TOKEN, '$1[redacted]');
   const q = url.indexOf('?');
   if (q === -1) return url;
   const params = new URLSearchParams(url.slice(q + 1));
