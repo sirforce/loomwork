@@ -203,3 +203,105 @@ but it is the kind that costs an anxious ten minutes.
 - Public history scanned for secrets: 101 pattern matches, 0 real.
 - Browser suite: 2 minutes 24 seconds to 8 seconds, as a side effect of a fix.
 
+
+## Eleven features in one run, each behind the same gates (19 December 2026)
+
+After launch, a single handoff document listed thirteen items of work in order and one set of gates for all of
+them. Eleven were built, tested, merged and deployed in one stretch: identities for workflow and review,
+variables in form pipelines, process hooks, form review steps, two-factor sign-in, generated share cards, review
+notes on drafts, variables in SEO text, members-only content, an importer for blog export files, versioned
+documentation, and protection against two people overwriting each other. The twelfth (interface dictionaries)
+was put on hold by Brent to ship the rest.
+
+### The gates, and why each one earned its place
+
+Every item went through the same list before its one commit:
+
+1. **The spec is written first**, with every judgment call marked "Decision (agent)" so that a person can find
+   and overrule it later.
+2. **API first.** Everything the feature does must be doable with an API key alone, and a test drives it that
+   way. The Admin UI is a client of the same routes. This rule came from Brent mid-run and caused earlier items
+   to be reopened where a capability existed only in the UI.
+3. **A table-driven authorization matrix** on one shared fixture: every role, another tenant, another
+   environment, no key, a read key, against every new route.
+4. **A fresh-install proof**: a script that starts the whole product from nothing in Docker and exercises the
+   feature through its public surface. Thirteen proofs now run in order on every item (584 checks).
+5. **An independent review by a separate agent that did not write the code**, before the commit. It is given the
+   code and the spec, not the author's conclusions.
+6. The full suite, zero type errors, no new lint warnings, docs, changelog.
+
+### What the independent reviews caught
+
+This was the gate that mattered most. Every review found something the author's own tests had passed:
+
+| Item | High-severity findings, all fixed before commit |
+|---|---|
+| Form pipelines | Step credentials readable by people below Admin through the reply to their own save |
+| Members-only content | A save of access alone published a waiting draft; search matched text of hidden items |
+| Blog importer | A file with a flood of attributes used 2.2 GB of memory; a caption pattern that went quadratic; redirects that could take over live pages; a 100 MB body read before the key was checked |
+| Versioned docs | Editors were shut out of the screen by the Admin's own proxy; every page view loaded each page's whole history |
+| Editing together | A stale Unpublish took the page off the site and *then* answered "refused, nothing changed" |
+
+The pattern in that table: **the author tests what the feature should do; a reader who did not write it asks what
+else it does.** The last row is the clearest case. The compare-and-write was atomic and well tested. The row
+update that ran three lines earlier was not part of anyone's mental picture of "the save".
+
+Lessons that held across all eleven:
+
+- **Give the reviewer the code, not your reasoning.** A reviewer handed a hypothesis returns it confirmed.
+- **Ask for scenarios, not opinions.** Each finding had to come with inputs and the wrong result. Findings
+  without one were usually wrong.
+- **Fix, then write the test that would have caught it.** Otherwise the review is a one-time event.
+
+### A test that sweeps instead of samples
+
+Members-only content has one failure mode that matters: a restricted item's title, text or address showing up
+somewhere it should not. Instead of testing the routes someone thought of, one test asks the application for
+**every route a read key may call** and fails when a new one is not in its table. Each is then requested as
+four kinds of reader, and the responses are searched for a marker string that exists only in restricted items.
+
+When versioned docs were added two items later, the sweep failed on its own: a public page under a members-only
+parent was in the sitemap. Nobody had to remember to check.
+
+### Proofs on a real install find different bugs
+
+Unit and database tests ran against one process and an in-memory or test database. The fresh-install proofs ran
+the built images. They found, among others: a respondent's resume token in the request log; a session that kept
+working for five minutes after it was ended; a 12 MB upload silently cut at 10 MB on its way through the Admin.
+None of these is visible to a test that calls a function.
+
+### Things that went wrong on my side
+
+- **A scripted edit corrupted a file.** A search for the end of a block found an earlier match, and the script
+  wrote a duplicate of part of the file. It was repaired from the structure of the damage. Since then: every
+  scripted search for an end marker starts from the start marker, and the compiler runs after every script.
+- **A flaky gate was blamed on the new code.** A database test file began failing at random. I bisected my own
+  changes before checking whether it failed without them. It did: the test helper that hands out ports collided
+  with ports still held by the previous run. **Run the same test on the last commit before bisecting.**
+- **Docker ran out of disk** mid-run from hundreds of rebuilt images. The databases would not start, and the
+  first symptom was a proof script failing to parse a log.
+- **My own proof and browser scripts were wrong more often than the product** in the last item: field names in
+  an audit response, a header the Admin requires, an assertion Playwright does not support on a group. Each
+  cost a ten-minute rerun. A proof script deserves a dry read against the code it calls before its first run.
+
+### Bugs a person found in two minutes
+
+The day ended with Brent opening a page in the production Admin and reporting two things: a "related guides"
+field that showed one nameless entry and offered nothing to pick, and a "View Live" button that opened a broken
+address. Both were real, both predated this run, and 2,700 Admin tests had passed over them, because the picker
+had been written and tested against a shape of schema that no real content used. Fixing them uncovered a third:
+page types created through the API lost their fields' names, so inputs had no labels.
+
+**Tests written from the code's own idea of its data do not notice when the data is different.** The fix
+included tests built from a real sample schema.
+
+### Numbers from the run
+
+- 11 items, 11 specifications, each with one commit; 11 database migrations across two databases, all additive.
+- 8,648 tests run and passing on 19 December across 15 suites (API unit 1,954 and database 1,234, Admin 2,772,
+  four starter kits 2,011, website 191, packages 419, scripts 67), 15 browser tests, and 584 checks across 13
+  fresh-install proofs.
+- Independent reviews: one per item. The last four alone (members-only content, the importer, versioned docs,
+  editing together) found 9 high-severity and 28 medium-severity issues, all fixed before their commits.
+- Security issues found in code that already existed, fixed along the way: 5.
+- Production: 11 services redeployed (worker first, for the migrations), all healthy.

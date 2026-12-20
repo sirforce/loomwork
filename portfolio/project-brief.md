@@ -1,8 +1,8 @@
 # Loomwork: project brief
 
-Measured 18 December 2026 (evening) on `main`, the day after Loomwork went live. This refreshes the earlier
-18 December brief after the backup work and a rehearsal of the new-user path before the first package publish;
-section 11 lists what changed.
+Measured 19 December 2026 on `main`, after the largest release since launch was merged, published and deployed:
+eleven features (specifications 051 and 066 to 076). Section 11 lists what changed since the 18 December brief;
+"Update, 19 December" there is the part to write about.
 
 ## 1. Summary
 
@@ -148,25 +148,57 @@ an audit trail.
 - Version history and scheduling exist in the API but have no Admin UI yet. Approval workflows, preview links
   and bulk operations are written but switched off until spec 051 gives them identities.
 
+### Added on 19 December (specs 051, 066 to 076; all live)
+
+- **Working with other people**
+  - *Who did what:* the Admin UI signs the name and role of the person behind each API call, so review
+    workflows, bulk operations and preview links know who is acting (and so does the audit log).
+  - *Review notes on drafts:* questions, bugs and suggestions pinned to a field, with replies, mentions by email
+    and resolve; open bugs are counted in the content lists.
+  - *Editing together:* a save never overwrites a newer one in silence. It is refused with who saved and when,
+    and the editor shows the differences ("keep mine" or "use theirs"). Editors see who else has an item open;
+    the first holds a soft edit lock that others can take over.
+- **Forms that run a process**
+  - *Variables and step outputs:* a pipeline step can use answers, earlier steps' results and formulas.
+  - *Review steps:* a submission can wait for one or several people to approve, reject or send back, from the
+    Admin UI or from a link in an email.
+  - *Hooks:* your own code or an HTTP endpoint can check or change content and submissions before they are saved
+    (37 events, signed requests).
+- **Signing in**
+  - Two-factor sign-in with an authenticator app and recovery codes (required for super admins, optional per
+    tenant), sign-in links by email, and an optional captcha.
+- **Content and search engines**
+  - *Generated share cards:* a published item with no image of its own gets a 1200 x 630 card drawn from its
+    title and the site's theme, in Latin, Arabic, Hebrew and emoji.
+  - *Variables in SEO text:* titles and descriptions built from an item's fields and the site's name.
+  - *Members-only content:* pages, posts and collection items can be restricted to site visitors who hold a tag.
+    The site signs a short token for its visitor; the API hides restricted items everywhere else, including
+    search, sitemaps and references from public pages.
+  - *Versioned documentation:* workspaces with versions and a tree of pages; a new version starts as a copy;
+    `latest` is an alias; older versions point search engines at the latest.
+- **Moving in**
+  - *Import from a blog export file:* upload the XML a blog's export tool writes, read a report of what would
+    happen, then start. Posts, pages, authors, categories, tags, images and a redirect from every old address.
+
 ## 4. Numbers
 
 | | |
 |---|---|
-| Code | About 306,000 lines in 2,011 files: TypeScript 237,238, CSS 21,941, JavaScript 19,723, C# 15,371, Astro 4,187, Vue 2,353, Svelte 2,329, SQL 1,724, Shell 690, Razor 504 |
-| Of which tests | 84,147 lines |
-| Tests run | **6,222 passed, 0 failed**, 18 Dec 2026, across 15 suites: API 1,454, Admin UI 1,353, Nuxt 629, SvelteKit 626, ASP.NET Core 517, Next.js 414, Astro 332, website 331, samples 256, MCP 81, scripts 67, create-loomwork-site 62, forms 56, client 29, CLI 15; plus 282 tests against a real database and 7 Admin browser tests |
-| End-to-end | 9,720 browser checks per showcase run (Playwright, all eight sites and the Admin UI); last run 17 Dec, no failures |
-| Dependency audit | **0 critical and 0 high** advisories in production dependencies on 18 Dec (10 critical and 137 high on the morning of the 17th), and in every starter kit installed on its own; a licence audit admits only permissive licences |
-| Image scan | Built images went from 1 critical and 37 high advisories each to **0 critical** and 3 high (operating-system fixes not yet published), 18 Dec |
-| New-user rehearsal | 5 starter kits x npm, pnpm and Yarn: all 13 combinations install, build, serve a page and pass their own tests, from a private registry, 18 Dec |
+| Code | About 350,000 lines in 2,299 files: TypeScript 277,549, JavaScript 22,650, CSS 21,941, C# 15,607, Astro 4,187, Vue 2,353, Svelte 2,329, SQL 2,105, Shell 708, Razor 504 |
+| Of which tests | 103,715 lines |
+| Tests run | **8,648 passed, 0 failed**, 19 Dec 2026, across 15 suites: Admin UI 2,772, API 1,954, API against a real database 1,234, Nuxt 629, SvelteKit 626, Next.js 424, Astro 332, website 191, forms 183, MCP 85, scripts 67, create-loomwork-site 62, client 47, .NET client 27, CLI 15. (The ASP.NET Core starter and the samples suites were not rerun that day; they passed on the 18th with 517 and 256.) |
+| Fresh-install proofs | 13 scripts that start the whole product from nothing in Docker and exercise it through its public surface: **584 checks, all passing**, 19 Dec |
+| Browser tests (Admin UI) | 15 Playwright tests, including one with two people in two browsers, 19 Dec |
+| End-to-end (showcase) | 9,720 browser checks per showcase run (all eight sites and the Admin UI); last run 17 Dec, no failures |
+| Dependency audit | 0 critical and 0 high advisories in production dependencies (18 Dec); the licence audit admits only permissive licences, with 24 reviewed exceptions (19 Dec) |
 | Live Lighthouse | Measured 17 Dec, not repeated since: accessibility, best practices and SEO 100 on all eight sites; desktop performance 99-100; mobile performance 87-100 |
-| Commits | 654, first commit 30 Jan 2026 |
-| Specifications | 50 implemented, 4 open |
+| Commits | 682, first commit 30 Jan 2026 |
+| Specifications | 62 implemented, 7 open, 1 on hold before being written (interface dictionaries) |
 | Releases | None tagged (0.1.0) |
-| Documentation | 277 files, 48,081 lines (specs, developer guide, READMEs, runbooks, launch kit) |
+| Documentation | 295 files, 54,281 lines (specs, developer guide, READMEs, runbooks, launch kit) |
 
 Lines are physical lines in git-tracked files by extension, with dependency and build folders left out; the
-test counts are from actual runs on 18 December 2026, not a count of test functions.
+test counts are from actual runs on 19 December 2026, not a count of test functions.
 
 Live Lighthouse per site (17 Dec 2026, mobile / desktop performance; the other three categories are 100):
 www 87/100, coffee 99/100, travel 99/100, restaurant 92/99, saas 93/100, agency 100/100, dj 96/100, launch 94/100.
@@ -395,6 +427,29 @@ best current view of the demos.
   "Made by Brent Ferree" and links to https://brentferree.com/loomwork, so that page should link back to
   https://www.loomwork.link, the demos and the repository.
 
+### Update, 19 December: eleven features, merged, published and deployed
+
+- **What shipped:** the "Added on 19 December" list in section 3. All of it is on production (11 Railway
+  services redeployed, the worker first because it runs the migrations) and in the public repository.
+- **How it was built is the story.** One handoff document, one set of gates for every item, and an independent
+  review by a separate agent before every commit. `portfolio/process-learnings.md` has a new section, "Eleven
+  features in one run, each behind the same gates", written for this page: the gates and why each earned its
+  place, a table of what the reviews caught, the test that sweeps every route instead of sampling, what went
+  wrong on the builder's side, and the two bugs Brent found in two minutes on production that 2,700 tests had
+  passed over.
+- **Numbers:** code from about 306,000 to about 350,000 lines; tests run from 6,222 to 8,648 (plus 584
+  fresh-install checks and 15 Admin browser tests); commits from 654 to 682; implemented specs from 50 to 62.
+- **Everything through the API.** A rule Brent set mid-run: each feature must be doable with an API key alone,
+  with a test that proves it. The Admin UI is one client of those routes.
+- **One item on hold:** interface dictionaries per locale (words like "Read more" managed in the CMS instead of
+  hard-coded in each starter). Not started; Brent paused it to ship the rest.
+- **New media:** 34 screenshots under `marketing/screenshots/065/`, named by item (`01-` to `11-`), all from a
+  local test install with made-up data. Good ones for the page: `11-admin-stale-draft-dialog.png` (a refused
+  save with the differences), `11-admin-editing-read-only.png`, `10-admin-docs-tree.png`,
+  `09-admin-import-report.png`, `08-admin-item-visitor-access.png`, `06-admin-review-panel.png`,
+  `05-card-latin.png` and `05-card-arabic.png` (generated share cards), `04-two-factor-setup-qr.png`,
+  `03-review-chain-one-of-two-decided.png`, `01-pipeline-variable-picker.png`.
+
 ### Update, 18 December
 
 - **Two security reviews, everything found is fixed and live.** See the new entries in section 7 for the story
@@ -458,8 +513,16 @@ Short, checkable claims for the project page or launch posts:
   don't call it stable or 1.0.
 - **Backups and restore:** describe what the product does, not how environments are told apart or how the
   encryption is keyed; that detail stays in the repository's docs.
-- **Workflow, scheduling, preview links and bulk operations** exist in the API only (spec 051); don't show them
-  as working.
+- **Workflow, scheduling, preview links and bulk operations** work through the API, with identities, since
+  19 December (spec 051). The Admin UI has screens for review notes, form review steps and review links by
+  email; it still has no screens for content workflow pipelines, scheduling or version history. Say "in the
+  API" for those.
+- **Security found along the way (19 December):** five issues in code that already existed were found and
+  fixed during the run, and are in the public CHANGELOG. Tell it at the level of the table in
+  `process-learnings.md`: what kind of problem, that a review or a proof found it, that it was fixed. No
+  request recipes. The handoff document with the details is kept out of the public repository.
+- **Two-factor sign-in** is now required for super admins on production. Don't show the setup QR from
+  production; the screenshot in `marketing/screenshots/065/` is from a test install.
 - **Demo checkout** works on every demo store, in test mode only (see section 11). Never suggest real money can
   change hands.
 - **Demo visitor credentials** are shown on the website by design; don't copy them onto brentferree.com.
