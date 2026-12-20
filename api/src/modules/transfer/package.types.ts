@@ -41,6 +41,8 @@ export interface PackageDocWorkspace {
 
 export interface PackagePage {
   slug: string;
+  /** Spec 078: the same thing in every environment it was copied to. Older packages have none. */
+  origin_key?: string;
   /** Spec 075: a doc page's place: its workspace, version, name there, parent (by name) and order */
   doc?: { workspace: string; version: string; slug: string; parent: string | null; order: number };
   /** Spec 074: where it came from in an import, so that importing that site again still updates it */
@@ -55,6 +57,8 @@ export interface PackagePage {
 
 export interface PackagePost {
   slug: string;
+  /** Spec 078: the same thing in every environment it was copied to. Older packages have none. */
+  origin_key?: string;
   /** Spec 074: where it came from in an import */
   import_ref?: string | null;
   /** Spec 073: who among a site's visitors may read it. Left out by packages made before it: an import then leaves an existing item's access as it is, and a new item is public. */
@@ -80,6 +84,8 @@ export interface PackagePost {
 
 export interface PackageCollectionItem {
   collection: string;
+  /** Spec 078: the same thing in every environment it was copied to. Older packages have none. */
+  origin_key?: string;
   /** Spec 073: who among a site's visitors may read it. Left out by packages made before it: an import then leaves an existing item's access as it is, and a new item is public. */
   access?: { mode: 'public' | 'restricted'; tags: string[] };
   ref: number;
@@ -106,6 +112,8 @@ export interface PackageForm {
 }
 
 export interface PackageMedia {
+  /** Spec 078: the same thing in every environment it was copied to. Older packages have none. */
+  origin_key?: string;
   ref: string;
   filename: string;
   mime_type: string;

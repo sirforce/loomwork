@@ -1,6 +1,7 @@
 'use client';
 
 import { NONE, toSelectValue, fromSelectValue } from '@/lib/select-value';
+import { CopyToEnvironment } from '@/components/content/copy-to-environment';
 import { ExportItemButton } from '@/components/transfer/export-item-button';
 import { ReviewPanel } from '@/components/content/review-panel';
 import { useState, useEffect } from 'react';
@@ -341,6 +342,7 @@ export default function PostEditorPage() {
           <div className="flex items-center gap-2">
             <ReviewPanel item={{ type: 'post', slug }} fields={POST_NOTE_FIELDS} />
             <ExportItemButton selector={`post:${slug}`} />
+            <CopyToEnvironment what={{ kind: 'post', slug }} title={slug} />
             <Button
               variant="outline"
               onClick={() => autoSave.saveNow()}

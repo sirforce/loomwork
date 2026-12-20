@@ -44,6 +44,8 @@ its environment.
 | Read review notes on content, add one, reply, edit one's own | ✓ | ✓ | ✓ | ✓ |
 | Resolve and reopen review notes | | ✓ | ✓ | ✓ |
 | Delete review notes | | | ✓ | ✓ |
+| Copy one page, post or collection item to another environment, as a draft (needs the role in both) | | ✓ | ✓ | ✓ |
+| Compare environments; sync, remove and replace between them (needs the role in both) | | | ✓ | ✓ |
 | Regenerate one item's share card | | ✓ | ✓ | ✓ |
 | Restrict an item to site visitors with an access tag, or open it | | ✓ | ✓ | ✓ |
 | Make, replace and remove the visitor signing secret | | | ✓ | ✓ |

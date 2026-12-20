@@ -78,7 +78,8 @@ describe('complete backups and careful restore (database)', () => {
     });
 
     it('never holds a secret: no webhook signing secret, no provider key, no key hint', async () => {
-      const text = JSON.stringify(await exportPackage(source, { includeMedia: 'reference', complete: true }));
+      // (Origin keys are random: one may hold any four digits)
+      const text = JSON.stringify(await exportPackage(source, { includeMedia: 'reference', complete: true })).replace(/"origin_key":"[^"]+"/g, '');
       for (const secret of ['whsec-source-one', 'whsec-source-two', 'sealed-not-a-real-value', '4242']) expect(text).not.toContain(secret);
     });
 

@@ -59,6 +59,7 @@ model Organization {
   contentImports      ContentImport[]
   docWorkspaces       DocWorkspace[]
   contentNotes        ContentNote[]
+  syncBaselines       SyncBaseline[]
 
   @@index([slug])
   @@index([tenantExternalId])
@@ -140,6 +141,9 @@ model Page {
   status         ContentStatus @default(DRAFT)
   publishedAt    DateTime?
   organizationId String
+  /// The same thing in every environment it was copied to (spec 078). Made by the database for a new row;
+  /// kept when a copy is made through a package.
+  originKey      String        @default(dbgenerated("(gen_random_uuid())::text"))
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
   deletedAt      DateTime? // Soft delete
@@ -161,6 +165,7 @@ model Page {
 
   @@unique([docVersionId, docSlug])
   @@unique([slug, organizationId])
+  @@unique([organizationId, originKey])
   @@index([organizationId, importRef])
   @@index([organizationId, pageTypeId])
   @@index([status])
@@ -234,6 +239,9 @@ model CollectionItem {
   status         ContentStatus @default(DRAFT)
   publishedAt    DateTime?
   organizationId String
+  /// The same thing in every environment it was copied to (spec 078). Made by the database for a new row;
+  /// kept when a copy is made through a package.
+  originKey      String        @default(dbgenerated("(gen_random_uuid())::text"))
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
   deletedAt      DateTime?
@@ -246,6 +254,7 @@ model CollectionItem {
   versions     CollectionItemVersion[]
 
   @@unique([organizationId, numericId])
+  @@unique([organizationId, originKey])
   @@index([collectionId, status])
   @@index([organizationId])
   @@index([deletedAt])
@@ -283,6 +292,9 @@ model Post {
   publishedAt    DateTime?
   authorId       String
   organizationId String
+  /// The same thing in every environment it was copied to (spec 078). Made by the database for a new row;
+  /// kept when a copy is made through a package.
+  originKey      String        @default(dbgenerated("(gen_random_uuid())::text"))
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
   deletedAt      DateTime?
@@ -299,6 +311,7 @@ model Post {
   tags         PostTag[]
 
   @@unique([slug, organizationId])
+  @@unique([organizationId, originKey])
   @@index([organizationId, importRef])
   @@index([organizationId, status, publishedAt])
   @@index([authorId])
@@ -454,6 +467,9 @@ model Media {
   /// Spec 063: where to get the image or a licence for it (ImageObject acquireLicensePage)
   acquireLicensePage String?
   organizationId     String
+  /// The same thing in every environment it was copied to (spec 078). Made by the database for a new row;
+  /// kept when a copy is made through a package.
+  originKey          String    @default(dbgenerated("(gen_random_uuid())::text"))
   createdAt          DateTime  @default(now())
   deletedAt          DateTime?
   // Spec 074: where it came from in an import (`blog:<host>:<id>`), so that a later import updates it
@@ -461,6 +477,7 @@ model Media {
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
+  @@unique([organizationId, originKey])
   @@index([organizationId, createdAt])
   @@index([storageKey])
   @@index([deletedAt])
@@ -579,6 +596,7 @@ enum WebhookEvent {
   ORDER_CANCELED
   ORDER_FULFILLED
   ORDER_ALL
+  ENVIRONMENT_SYNCED // Spec 078: content arrived by a sync from another environment (one per run)
   NOTE_CREATED
   NOTE_RESOLVED
   NOTE_ALL
@@ -1240,6 +1258,8 @@ model ShareCard {
 model ContentNote {
   id             String      @id @default(cuid())
   organizationId String
+  /// The same note in every environment it was copied to (spec 078)
+  originKey      String      @default(dbgenerated("(gen_random_uuid())::text"))
   contentType    ContentType
   contentId      String
   locale         String?
@@ -1262,6 +1282,7 @@ model ContentNote {
   organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   replies      ContentNoteReply[]
 
+  @@unique([organizationId, originKey])
   @@index([organizationId, contentType, contentId, createdAt])
   @@index([organizationId, contentType, status])
 }
@@ -1269,6 +1290,7 @@ model ContentNote {
 model ContentNoteReply {
   id        String    @id @default(cuid())
   noteId    String
+  originKey String    @default(dbgenerated("(gen_random_uuid())::text"))
   body      String
   mentions  String[]  @default([])
   author    Json
@@ -1277,6 +1299,7 @@ model ContentNoteReply {
 
   note ContentNote @relation(fields: [noteId], references: [id], onDelete: Cascade)
 
+  @@unique([noteId, originKey])
   @@index([noteId, createdAt])
 }
 
@@ -1396,4 +1419,24 @@ enum DocVersionStatus {
   DRAFT
   PUBLISHED
   ARCHIVED
+}
+
+// Spec 078: what each side looked like when two environments were last synced, one row per thing and pair.
+// Checksums only: never content. Tells "changed there", "changed here" and "changed on both sides" apart.
+model SyncBaseline {
+  id             String   @id @default(cuid())
+  organizationId String
+  /// The other environment: its Admin UI environment id, or its slug when it has none
+  peer           String
+  /// "<kind>:<origin key or name>"
+  key            String
+  /// This environment's checksum of the thing after the sync
+  mine           String
+  /// The other environment's
+  theirs         String
+  syncedAt       DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, peer, key])
 }

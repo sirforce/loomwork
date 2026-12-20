@@ -59,11 +59,57 @@ export interface ImportOptions {
   optIn?: unknown;
   /** The API's public address, for the provider webhook address check after a key was copied (spec 064 §7.3) */
   apiBase?: string | undefined;
+  /**
+   * Spec 078: when a thing here is matched by its name (slug, a collection item's `slug` field, a file's address)
+   * and the package knows it by another origin key, take the package's key. That pairs the two for good: the
+   * next sync matches them exactly, also after a rename. Off for ordinary imports.
+   */
+  adoptOrigin?: boolean | undefined;
+  /**
+   * Spec 078: things of the package that are known here under another key (`<kind>:<key there>` ->
+   * `<kind>:<key here>`, kinds `page`, `post`, `item`, `media`): the comparison paired them by name or content.
+   */
+  pairs?: Record<string, string> | undefined;
+  /**
+   * Spec 078: the numbers the source gives its collection items, as origin keys (collection key -> number ->
+   * origin key). A reference to an item that is not in the package is then pointed at the same item here.
+   */
+  originRefs?: Record<string, Record<string, string>> | undefined;
+  /**
+   * Spec 078: a file the package names without its bytes is read from the storage of the environment it came
+   * from, when the database says that file belongs to another environment of this tenant. Never otherwise.
+   */
+  siblingMedia?: boolean | undefined;
+  /**
+   * Spec 078: a page, post or collection item of the package is the one here only when its origin key (or its
+   * pair) says so. Never by name: the comparison a sync was decided on did not pair them, so a name that
+   * happens to be in use here belongs to something else. (Doc pages keep their place as their name.)
+   */
+  exact?: boolean | undefined;
+  /** Spec 078: origin keys here that a sync already knows by: they are not replaced by the package's key */
+  keepOrigins?: ReadonlySet<string> | undefined;
+  /** Spec 078: the source's schemas, to find reference fields by when the type itself is not in the package */
+  remapSchemas?: { pageTypes: Record<string, unknown>; collections: Record<string, unknown> } | undefined;
+  /** Spec 078: credits and licence of a file that is here already follow the package's */
+  updateKnownMedia?: boolean | undefined;
+  /** Spec 078: runs first inside the import's transaction; a throw ends the import with nothing written */
+  before?: ((tx: Prisma.TransactionClient) => Promise<void>) | undefined;
+  /** Spec 078: runs inside the import's transaction after the content is written (and is rolled back with it) */
+  after?: ((tx: Prisma.TransactionClient, tools: ImportTools) => Promise<void>) | undefined;
   /** update_media only: text replacements applied in place to all content (see update-media.service.ts) */
   replaceText?: Array<{ from: string; to: string }> | undefined;
 }
 
 type Tx = Prisma.TransactionClient;
+
+/** What `after` gets to finish a sync with the import's own maps */
+export interface ImportTools {
+  /** Addresses of files in the package -> their addresses here */
+  rewrite<T>(value: T): T;
+  /** References to collection items, by the schema that says which fields are references */
+  remap(fields: Record<string, unknown>, schema: unknown): Record<string, unknown>;
+  report: ImportReport;
+}
 
 const dbStatus = (s: Status | undefined): ContentStatus =>
   s === 'published' ? 'PUBLISHED' : s === 'scheduled' ? 'SCHEDULED' : 'DRAFT';
@@ -292,25 +338,72 @@ export async function importPackage(
   // --- Media files (outside the transaction: storage is not transactional) -------
   const urlMap = new Map<string, string>();
   const mediaRows: Array<Prisma.MediaCreateManyInput & { sourceRef: string }> = [];
-  const existingMediaUrls = new Set(
-    (await prisma.media.findMany({ where: { organizationId, deletedAt: null }, select: { url: true } })).map((m) => m.url)
-  );
+  const liveMedia = await prisma.media.findMany({ where: { organizationId, deletedAt: null }, select: { id: true, url: true, originKey: true } });
+  const existingMediaUrls = new Set(liveMedia.map((m) => m.url));
+  // Spec 078: a file that was copied here before is known by its origin key, whatever its address here is
+  const mediaByOrigin = new Map(liveMedia.map((m) => [m.originKey, m]));
+  const takenOrigins = new Set((await prisma.media.findMany({ where: { organizationId }, select: { originKey: true } })).map((m) => m.originKey));
+  const adoptMedia: Array<{ id: string; originKey: string }> = [];
+  const knownMedia: Array<{ id: string; credits: ReturnType<typeof creditsFromPackage> }> = [];
+  /** The key a thing of the package has here, when the comparison paired it with one */
+  const pairedKey = (kind: 'page' | 'post' | 'item' | 'media', origin: string | null): string | null => {
+    const here = origin ? options.pairs?.[`${kind}:${origin}`] : undefined;
+    return typeof here === 'string' && here.startsWith(`${kind}:`) ? here.slice(kind.length + 1) : null;
+  };
+  /** The package's key for a new row, unless something here (in the trash, say) already has it */
+  const freeOrigin = (origin: string | null): string | null => {
+    if (!origin || takenOrigins.has(origin)) return null;
+    takenOrigins.add(origin);
+    return origin;
+  };
   const replacing = mode === 'replace' ? replacedKinds(pkg) : new Set<ContentKind>();
   const driver = getStorageDriver();
   let storageReady = false;
   for (const m of pkg.media) {
-    const exists = !replacing.has('media') && existingMediaUrls.has(m.url);
-    if (exists) {
+    const origin = originOf(m);
+    const pairedMedia = !replacing.has('media') && !mediaByOrigin.has(origin ?? '') ? mediaByOrigin.get(pairedKey('media', origin) ?? '') : undefined;
+    if (pairedMedia && origin && options.adoptOrigin && !takenOrigins.has(origin) && !options.keepOrigins?.has(pairedMedia.originKey)) {
+      adoptMedia.push({ id: pairedMedia.id, originKey: origin });
+      takenOrigins.add(origin);
+    }
+    const known = pairedMedia ?? (!replacing.has('media') && origin ? mediaByOrigin.get(origin) : undefined);
+    if (known) {
+      // Content that names the source's address is pointed at the copy that is here
+      if (known.url !== m.url) urlMap.set(m.url, known.url);
+      if (options.updateKnownMedia) knownMedia.push({ id: known.id, credits: creditsFromPackage(m as unknown as Record<string, unknown>) });
       report.skipped.media++;
       continue;
     }
-    if (m.data) {
+    const exists = !replacing.has('media') && existingMediaUrls.has(m.url);
+    if (exists) {
+      const here = liveMedia.find((x) => x.url === m.url);
+      if (options.adoptOrigin && origin && here && here.originKey !== origin && !takenOrigins.has(origin) && !options.keepOrigins?.has(here.originKey)) {
+        adoptMedia.push({ id: here.id, originKey: origin });
+        takenOrigins.add(origin);
+      }
+      report.skipped.media++;
+      continue;
+    }
+    let data = m.data;
+    if (!data && options.siblingMedia && origin && driver && target.tenantExternalId) {
+      const theirs = await prisma.media.findFirst({
+        where: { originKey: origin, url: m.url, deletedAt: null, organizationId: { not: organizationId }, organization: { tenantExternalId: target.tenantExternalId } },
+        select: { storageKey: true },
+      });
+      if (theirs && dryRun) {
+        // A preview does not read files: it would be made, that is all there is to say
+        report.created.media++;
+        continue;
+      }
+      if (theirs) data = (await driver.get(theirs.storageKey)).toString('base64');
+    }
+    if (data) {
       if (!driver) throw ApiError.internal('Storage is not configured; cannot import media files');
       if (!storageReady && !dryRun) {
         await driver.ensureReady();
         storageReady = true;
       }
-      const buffer = Buffer.from(m.data, 'base64');
+      const buffer = Buffer.from(data, 'base64');
       // Derive type from the file name and the bytes; ignore the package's mime_type (it can claim text/html)
       const prepared = prepareMediaBuffer(m.filename, buffer);
       if (!prepared.ok) {
@@ -330,7 +423,7 @@ export async function importPackage(
       }
       const url = driver.publicUrl(storageKey);
       urlMap.set(m.url, url);
-      mediaRows.push(mediaRow(organizationId, { ...m, mime_type: mimeType, size: buffer.length }, url, storageKey));
+      mediaRows.push(mediaRow(organizationId, { ...m, mime_type: mimeType, size: buffer.length }, url, storageKey, freeOrigin(origin)));
     } else {
       // Reference-only: no bytes to sniff. Require an allowlisted extension and store the MIME from that
       // extension, never the package's mime_type (which can claim text/html).
@@ -340,7 +433,7 @@ export async function importPackage(
         });
       }
       const mimeType = getMimeTypeFromExtension(m.filename);
-      mediaRows.push(mediaRow(organizationId, { ...m, mime_type: mimeType }, m.url, storageKeyFromUrl(m.url)));
+      mediaRows.push(mediaRow(organizationId, { ...m, mime_type: mimeType }, m.url, storageKeyFromUrl(m.url), freeOrigin(origin)));
       report.warnings.push(`Media "${m.filename}" was exported without its file; it still points at ${m.url}`);
     }
     report.created.media++;
@@ -359,6 +452,7 @@ export async function importPackage(
     return found;
   };
   const run = async (tx: Tx) => {
+    if (options.before) await options.before(tx);
     if (mode === 'replace') {
       // Spec 073: Replace deletes and makes again. A package from before there was any access says nothing of
       // it, and what is made again must not come back public: remember who could read what is restricted now.
@@ -371,6 +465,28 @@ export async function importPackage(
       await deleteKinds(tx, organizationId, replacing, report);
     }
     if (mediaRows.length) await tx.media.createMany({ data: mediaRows.map(({ sourceRef: _ref, ...row }) => row) });
+    for (const adopt of adoptMedia) await tx.media.update({ where: { id: adopt.id }, data: { originKey: adopt.originKey } });
+    for (const k of knownMedia) await tx.media.update({ where: { id: k.id }, data: k.credits });
+
+    /**
+     * Spec 078: how a page, post or collection item of the package is known here. By its origin key first; by
+     * its name otherwise, and then (when asked) the package's key is taken, which pairs the two for good.
+     */
+    const claimed = new Set<string>();
+    /** An entry's origin key, once per run: a second entry that names the same key is a thing of its own */
+    const claim = (model: 'page' | 'post' | 'collectionItem', entry: { origin_key?: unknown }): string | null => {
+      const origin = originOf(entry);
+      if (!origin || claimed.has(`${model}:${origin}`)) return null;
+      claimed.add(`${model}:${origin}`);
+      return origin;
+    };
+    const keyFor = async (model: 'page' | 'post' | 'collectionItem', origin: string | null, existing: { id: string; originKey: string } | null): Promise<{ originKey?: string }> => {
+      if (!origin || existing?.originKey === origin) return {};
+      if (existing && (!options.adoptOrigin || options.keepOrigins?.has(existing.originKey))) return {};
+      const where = { organizationId, originKey: origin };
+      const taken = model === 'page' ? await tx.page.findFirst({ where, select: { id: true } }) : model === 'post' ? await tx.post.findFirst({ where, select: { id: true } }) : await tx.collectionItem.findFirst({ where, select: { id: true } });
+      return taken ? {} : { originKey: origin };
+    };
 
     const decide = async <T>(kind: ContentKind, existing: T | null, create: () => Promise<unknown>, update: (e: T) => Promise<unknown>) => {
       if (!existing) {
@@ -445,7 +561,7 @@ export async function importPackage(
     // --- Collection item numbers first, so references anywhere can be remapped ---
     const refMaps = new Map<string, Map<number, number>>(); // collection key -> package ref -> numeric id
     const usedRefs = new Set<number>();
-    const itemPlans: Array<{ item: (typeof content.collection_items)[number]; numericId: number; existingId: string | null }> = [];
+    const itemPlans: Array<{ item: (typeof content.collection_items)[number]; numericId: number; existingId: string | null; origin: { originKey?: string } }> = [];
     for (const item of content.collection_items) {
       const col = await collection(item.collection);
       if (!col) {
@@ -456,11 +572,21 @@ export async function importPackage(
       // Within the same environment refs are the real numeric ids. From elsewhere, merge and skip_existing match an
       // item of the same collection by its `slug` field (packages built from samples or another environment), so
       // importing a newer package updates items instead of adding copies; without a slug they are fresh items.
-      const existing = sameEnvironment
-        ? await tx.collectionItem.findFirst({ where: { organizationId, numericId: item.ref, collectionId: col.id } })
-        : mode !== 'replace'
-          ? await findItemBySlug(tx, organizationId, col.id, item.versions)
-          : null;
+      // Spec 078: by origin key first, in any environment: an item without a `slug` field is then updated by
+      // a second import from elsewhere instead of being added again
+      const itemOrigin = claim('collectionItem', item);
+      const byOrigin = itemOrigin && !replacing.has('collection_items')
+        ? (await tx.collectionItem.findFirst({ where: { organizationId, originKey: itemOrigin, collectionId: col.id } }))
+          ?? (pairedKey('item', itemOrigin) ? await tx.collectionItem.findFirst({ where: { organizationId, originKey: pairedKey('item', itemOrigin)!, collectionId: col.id } }) : null)
+        : null;
+      const existing = byOrigin
+        ?? (options.exact
+          ? null
+          : sameEnvironment
+            ? await tx.collectionItem.findFirst({ where: { organizationId, numericId: item.ref, collectionId: col.id } })
+            : mode !== 'replace'
+              ? await findItemBySlug(tx, organizationId, col.id, item.versions)
+              : null);
       let numericId = existing?.numericId;
       // Spec 064: an item restored into the environment it came from keeps its number when that number is free
       // (a Replace restore, or a deleted item picked from a backup), so that links, orders and anything else that
@@ -479,13 +605,29 @@ export async function importPackage(
       }
       if (!refMaps.has(item.collection)) refMaps.set(item.collection, new Map());
       refMaps.get(item.collection)!.set(item.ref, numericId);
-      itemPlans.push({ item, numericId, existingId: existing?.id ?? null });
+      itemPlans.push({ item, numericId, existingId: existing?.id ?? null, origin: await keyFor('collectionItem', itemOrigin, existing) });
+    }
+    // Spec 078: items that are not in the package but are here already, by their origin key
+    for (const [collectionKey, numbers] of Object.entries(options.originRefs ?? {})) {
+      const map = refMaps.get(collectionKey) ?? new Map<number, number>();
+      const wanted = Object.entries(numbers).filter(([n, key]) => /^\d{1,12}$/.test(n) && !map.has(Number(n)) && typeof key === 'string' && ORIGIN_KEY.test(key));
+      if (!wanted.length) continue;
+      // An item here may be known by its own key still, when the comparison paired the two by name or content
+      const hereKey = (key: string) => pairedKey('item', key) ?? key;
+      const here = await tx.collectionItem.findMany({ where: { organizationId, deletedAt: null, collection: { key: collectionKey }, originKey: { in: wanted.flatMap(([, key]) => [key, hereKey(key)]) } }, select: { originKey: true, numericId: true } });
+      const numberOf = new Map(here.map((i) => [i.originKey, i.numericId]));
+      for (const [n, key] of wanted) {
+        const number = numberOf.get(key) ?? numberOf.get(hereKey(key));
+        if (number !== undefined) map.set(Number(n), number);
+      }
+      if (map.size) refMaps.set(collectionKey, map);
     }
     const remapAll = (fields: Record<string, unknown>, schema: unknown) => remapFieldReferences(fields, schema, refMaps);
 
-    for (const { item, numericId, existingId } of itemPlans) {
+    for (const { item, numericId, existingId, origin } of itemPlans) {
       const col = (await collection(item.collection))!;
       const schema = pkg.collections.find((c) => c.key === item.collection)?.schema
+        ?? options.remapSchemas?.collections[item.collection]
         ?? (await tx.collection.findUnique({ where: { id: col.id } }))?.schema;
       const versions = item.versions.map((v) => ({ ...v, fields: remapAll(v.fields, schema) }));
       const data = { status: dbStatus(item.status), publishedAt: date(item.published_at), ...packageAccess(item.access, `collection item ${item.collection} #${item.ref}`, sameEnvironment ? kept(`item:${item.collection}#${numericId}`, item.access) : undefined) };
@@ -494,13 +636,13 @@ export async function importPackage(
         continue;
       }
       if (existingId) {
-        await tx.collectionItem.update({ where: { id: existingId }, data });
+        await tx.collectionItem.update({ where: { id: existingId }, data: { ...data, ...origin, deletedAt: null } });
         await appendVersions(tx, 'collectionItem', existingId, versions.map((v) => ({ locale: v.locale, isDraft: v.is_draft, fields: v.fields, seo: v.seo })));
         report.updated.collection_items++;
       } else {
         await tx.collectionItem.create({
           data: {
-            ...data, organizationId, collectionId: col.id, numericId,
+            ...data, ...origin, organizationId, collectionId: col.id, numericId,
             versions: { create: numbered(versions).map(([v, n]) => ({ locale: v.locale, versionNumber: n, status: versionStatus(v.is_draft), fields: json(v.fields), isDraft: v.is_draft, ...seoData(v.seo) })) },
           },
         });
@@ -567,7 +709,7 @@ export async function importPackage(
         continue;
       }
       const schema = page.page_type
-        ? pkg.page_types.find((t) => t.slug === page.page_type)?.schema ?? (await tx.pageType.findUnique({ where: { id: typeId! } }))?.schema
+        ? pkg.page_types.find((t) => t.slug === page.page_type)?.schema ?? options.remapSchemas?.pageTypes[page.page_type] ?? (await tx.pageType.findUnique({ where: { id: typeId! } }))?.schema
         : null;
       const versions = page.versions.map((v) => ({ locale: v.locale, isDraft: v.is_draft, title: v.title, fields: remapAll(v.fields, schema), seo: v.seo }));
       const data = { status: dbStatus(page.status), publishedAt: date(page.published_at), pageTypeId: typeId ?? null, ...packageAccess(page.access, `page ${page.slug}`, kept(`page:${page.slug}`, page.access)), ...packageImportRef(page.import_ref) };
@@ -587,9 +729,22 @@ export async function importPackage(
       const doc = page.doc && docVersionId ? { docVersionId, docSlug: page.doc.slug, docOrder: Number.isInteger(page.doc.order) && page.doc.order >= 0 && page.doc.order <= 100_000 ? page.doc.order : 0 } : null;
       if (doc) docParents.push({ versionId: doc.docVersionId, slug: doc.docSlug, parent: typeof page.doc!.parent === 'string' ? page.doc!.parent : null });
       Object.assign(data, doc ?? {});
-      const existing = doc
-        ? await tx.page.findFirst({ where: { organizationId, docVersionId: doc.docVersionId, docSlug: doc.docSlug } })
-        : await tx.page.findUnique({ where: { slug_organizationId: { slug: page.slug, organizationId } } });
+      // Spec 078: the same page by its origin key (it may have another slug here by now), else by its name
+      const pageOrigin = claim('page', page);
+      const byOrigin = pageOrigin && !replacing.has('pages')
+        ? (await tx.page.findFirst({ where: { organizationId, originKey: pageOrigin } })) ?? (pairedKey('page', pageOrigin) ? await tx.page.findFirst({ where: { organizationId, originKey: pairedKey('page', pageOrigin)! } }) : null)
+        : null;
+      const existing = byOrigin
+        ?? (doc
+          ? await tx.page.findFirst({ where: { organizationId, docVersionId: doc.docVersionId, docSlug: doc.docSlug } })
+          : options.exact
+            ? null
+            : await tx.page.findUnique({ where: { slug_organizationId: { slug: page.slug, organizationId } } }));
+      Object.assign(data, await keyFor('page', pageOrigin, existing));
+      // Renamed in the source since it was copied here: the name follows, when it is free here
+      if (byOrigin && !doc && !byOrigin.docVersionId && byOrigin.slug !== page.slug && !(await tx.page.findUnique({ where: { slug_organizationId: { slug: page.slug, organizationId } }, select: { id: true } }))) {
+        Object.assign(data, { slug: page.slug });
+      }
       if (doc && (!existing || existing.deletedAt)) docCounts.set(doc.docVersionId, (docCounts.get(doc.docVersionId) ?? 0) + 1);
       // A new doc page keeps the slug it had as a page when that is free here, so that what a backup holds by
       // slug (history, schedules, review notes) finds it again; otherwise it gets one made for this version
@@ -645,7 +800,15 @@ export async function importPackage(
         featuredImage: v.featured_image, featuredImageAlt: v.featured_image_alt, seoTitle: v.seo_title, seoDescription: v.seo_description,
         ...seoData(v.seo),
       }));
-      const existing = await tx.post.findUnique({ where: { slug_organizationId: { slug: post.slug, organizationId } } });
+      const postOrigin = claim('post', post);
+      const existing = (postOrigin && !replacing.has('posts')
+        ? (await tx.post.findFirst({ where: { organizationId, originKey: postOrigin } })) ?? (pairedKey('post', postOrigin) ? await tx.post.findFirst({ where: { organizationId, originKey: pairedKey('post', postOrigin)! } }) : null)
+        : null)
+        ?? (options.exact ? null : await tx.post.findUnique({ where: { slug_organizationId: { slug: post.slug, organizationId } } }));
+      Object.assign(data, await keyFor('post', postOrigin, existing));
+      if (existing && existing.slug !== post.slug && !(await tx.post.findUnique({ where: { slug_organizationId: { slug: post.slug, organizationId } }, select: { id: true } }))) {
+        Object.assign(data, { slug: post.slug });
+      }
       let postId: string | null = null;
       await decide('posts', existing,
         async () => {
@@ -719,6 +882,7 @@ export async function importPackage(
       { mode, same: sameEnvironment, sibling, optIn, replacing, refMaps, encrypted: encryptedNames, sensitive },
       report
     );
+    if (options.after) await options.after(tx, { rewrite: (value) => rewriteUrls(value, urlMap), remap: remapAll, report });
     if (keptCount) report.warnings.push(`${keptCount} item${keptCount === 1 ? '' : 's'} restricted to some visitors kept that restriction: this package says nothing about visitor access.`);
   };
 
@@ -767,6 +931,10 @@ function numbered<V extends { locale: string }>(versions: V[]): Array<[V, number
 }
 
 /** The item of a collection whose content has the same `slug` field as the package item's, if any. */
+const ORIGIN_KEY = /^[A-Za-z0-9_-]{8,64}$/;
+/** A package's origin key, when it is one */
+const originOf = (entry: { origin_key?: unknown }): string | null => (typeof entry.origin_key === 'string' && ORIGIN_KEY.test(entry.origin_key) ? entry.origin_key : null);
+
 async function findItemBySlug(tx: Tx, organizationId: string, collectionId: string, versions: Array<{ fields: Record<string, unknown> }>) {
   const slug = versions.map((v) => v.fields?.slug).find((x): x is string => typeof x === 'string' && x.trim() !== '');
   if (!slug) return null;
@@ -778,10 +946,11 @@ async function findItemBySlug(tx: Tx, organizationId: string, collectionId: stri
   return match?.collectionItem ?? null;
 }
 
-function mediaRow(organizationId: string, m: LoomworkPackage['media'][number], url: string, storageKey: string) {
+function mediaRow(organizationId: string, m: LoomworkPackage['media'][number], url: string, storageKey: string, originKey?: string | null) {
   return {
     sourceRef: m.ref,
     organizationId,
+    ...(originKey && { originKey }),
     filename: m.filename,
     mimeType: m.mime_type,
     size: m.size,
@@ -804,31 +973,44 @@ function storageKeyFromUrl(url: string): string {
 }
 
 /** Add new versions (next version number per locale and draft flag) to existing content. */
+/**
+ * Adds the package's text as the newest version of something that exists. Text that is already the newest
+ * version (same content, same draft flag) adds nothing: importing or syncing twice leaves one version, not two.
+ * Returns how many versions were written.
+ */
 async function appendVersions(
   tx: Tx,
   kind: 'page' | 'post' | 'collectionItem',
   id: string,
   versions: Array<{ locale: string; isDraft: boolean } & Record<string, unknown>>
-) {
+): Promise<number> {
+  let written = 0;
+  const same = (a: unknown, b: unknown) => stableJson(a ?? null) === stableJson(b ?? null);
   for (const v of versions) {
     const { locale, isDraft, ...rest } = v;
     if (kind === 'page') {
       const last = await tx.pageVersion.findFirst({ where: { pageId: id, locale }, orderBy: { versionNumber: 'desc' } });
+      if (last && last.isDraft === isDraft && last.title === rest.title && same(last.fields, rest.fields ?? {}) && same(last.seo, seoData(rest.seo).seo)) continue;
       await tx.pageVersion.create({
         data: { pageId: id, locale, isDraft, versionNumber: (last?.versionNumber ?? 0) + 1, status: versionStatus(isDraft), title: rest.title as string, fields: json(rest.fields), ...seoData(rest.seo) },
       });
     } else if (kind === 'post') {
       const last = await tx.postVersion.findFirst({ where: { postId: id, locale }, orderBy: { versionNumber: 'desc' } });
+      const columns = rest as Record<string, unknown>;
+      if (last && last.isDraft === isDraft && Object.entries(columns).every(([column, value]) => same((last as unknown as Record<string, unknown>)[column], value))) continue;
       await tx.postVersion.create({
         data: { postId: id, locale, isDraft, versionNumber: (last?.versionNumber ?? 0) + 1, status: versionStatus(isDraft), ...(rest as { title: string; body: string }) },
       });
     } else {
       const last = await tx.collectionItemVersion.findFirst({ where: { collectionItemId: id, locale }, orderBy: { versionNumber: 'desc' } });
+      if (last && last.isDraft === isDraft && same(last.fields, rest.fields ?? {}) && same(last.seo, seoData(rest.seo).seo)) continue;
       await tx.collectionItemVersion.create({
         data: { collectionItemId: id, locale, isDraft, versionNumber: (last?.versionNumber ?? 0) + 1, status: versionStatus(isDraft), fields: json(rest.fields), ...seoData(rest.seo) },
       });
     }
+    written++;
   }
+  return written;
 }
 
 async function linkTaxonomy(tx: Tx, organizationId: string, postId: string, categories: string[], tags: string[], report: ImportReport) {

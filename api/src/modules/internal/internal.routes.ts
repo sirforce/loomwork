@@ -50,6 +50,11 @@ const orgBody = z.object({
   /** Spec 058: the Admin tenant and environment, for the nightly backup layout */
   tenant_slug: slugField.optional(),
   environment_slug: slugField.optional(),
+  /**
+   * Spec 078: the Admin UI's id of the tenant this environment belongs to. Environments of one tenant may copy
+   * and sync between each other; before this was sent, the API learned it only from the first signed request.
+   */
+  tenant_id: z.string().regex(/^[A-Za-z0-9_-]{1,100}$/).optional(),
 });
 
 type JsonObject = Record<string, unknown>;
@@ -120,8 +125,8 @@ export async function internalRoutes(fastify: FastifyInstance): Promise<void> {
       const slug = await freeSlug(parsed.data.slug, externalId);
       const org = await prisma.organization.upsert({
         where: { externalId },
-        create: { externalId, name: parsed.data.name, slug },
-        update: { name: parsed.data.name },
+        create: { externalId, name: parsed.data.name, slug, ...(parsed.data.tenant_id && { tenantExternalId: parsed.data.tenant_id }) },
+        update: { name: parsed.data.name, ...(parsed.data.tenant_id && { tenantExternalId: parsed.data.tenant_id }) },
       });
       const settings = mergeProvisioning(org.settings, parsed.data);
       if (settings) {

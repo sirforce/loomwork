@@ -125,6 +125,19 @@ describe('Internal provisioning routes (spec 049)', () => {
       });
     });
 
+    it('remembers which tenant the environment belongs to when it is told, and never forgets it when it is not (spec 078)', async () => {
+      vi.mocked(prisma.organization.upsert).mockResolvedValue(org as never);
+      await request(app.server).put('/v2/internal/organizations/env-1').set(auth).send({ name: 'Acme / Production', slug: 'acme-production', tenant_id: 'tenant_acme' }).expect(200);
+      const told = vi.mocked(prisma.organization.upsert).mock.calls.at(-1)![0];
+      expect(told.create).toMatchObject({ tenantExternalId: 'tenant_acme' });
+      expect(told.update).toMatchObject({ tenantExternalId: 'tenant_acme' });
+
+      await request(app.server).put('/v2/internal/organizations/env-1').set(auth).send({ name: 'Acme / Production', slug: 'acme-production' }).expect(200);
+      const untold = vi.mocked(prisma.organization.upsert).mock.calls.at(-1)![0];
+      expect(untold.update).not.toHaveProperty('tenantExternalId');
+      await request(app.server).put('/v2/internal/organizations/env-1').set(auth).send({ name: 'Acme / Production', slug: 'acme-production', tenant_id: '../other' }).expect(422);
+    });
+
     it('leaves settings alone when the slugs are absent or unchanged', async () => {
       vi.mocked(prisma.organization.upsert).mockResolvedValue(org as never);
       await request(app.server).put('/v2/internal/organizations/env-1').set(auth).send({ name: 'Acme / Production', slug: 'acme-production' }).expect(200);

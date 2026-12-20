@@ -180,22 +180,42 @@ an audit trail.
   - *Import from a blog export file:* upload the XML a blog's export tool writes, read a report of what would
     happen, then start. Posts, pages, authors, categories, tags, images and a redirect from every old address.
 
+### Built on 19 December, not yet live (spec 078)
+
+**Copy and sync between environments.** Built, tested and reviewed on a branch; not merged, not in the public
+repository, not on production. Say "built, coming next", not "live".
+
+- **Copy to…** in the page, post and collection item editors: what is saved goes to another environment of the
+  tenant, with the files it shows and anything it refers to that the other environment lacks. An Editor can do
+  it; an Editor's copy always arrives as a draft.
+- **Compare and sync** (Admins): choose two environments and see, thing by thing, what is only in one, what
+  changed where since the last sync, and what changed on both sides, with the names of the fields that differ.
+  Tick what to bring and what to remove, preview, then run. "Replace all" makes the target a mirror.
+- **Into Production content arrives as drafts by default:** what is live stays live until someone publishes.
+- **The preview** lists every price that changes, new product variants, and products that have orders.
+- **What never moves:** orders, form submissions, analytics, audit entries, API keys, members, secrets and the
+  site address. Stock in the target is never changed.
+- **Safety:** a backup of the target first; nothing is removed unless ticked; removed content goes to the
+  trash; a product someone has paid for and not received is not removed; things changed on both sides need a
+  choice for each; into Production the environment's name is typed.
+- **API first:** five calls with each environment's own key do everything the screen does.
+
 ## 4. Numbers
 
 | | |
 |---|---|
-| Code | About 350,000 lines in 2,299 files: TypeScript 277,549, JavaScript 22,650, CSS 21,941, C# 15,607, Astro 4,187, Vue 2,353, Svelte 2,329, SQL 2,105, Shell 708, Razor 504 |
-| Of which tests | 103,715 lines |
-| Tests run | **8,648 passed, 0 failed**, 19 Dec 2026, across 15 suites: Admin UI 2,772, API 1,954, API against a real database 1,234, Nuxt 629, SvelteKit 626, Next.js 424, Astro 332, website 191, forms 183, MCP 85, scripts 67, create-loomwork-site 62, client 47, .NET client 27, CLI 15. (The ASP.NET Core starter and the samples suites were not rerun that day; they passed on the 18th with 517 and 256.) |
-| Fresh-install proofs | 13 scripts that start the whole product from nothing in Docker and exercise it through its public surface: **584 checks, all passing**, 19 Dec |
-| Browser tests (Admin UI) | 15 Playwright tests, including one with two people in two browsers, 19 Dec |
+| Code | About 356,000 lines in 2,334 files: TypeScript 283,145, JavaScript 22,876, CSS 21,941, C# 15,607, Astro 4,187, Vue 2,353, Svelte 2,329, SQL 2,144, Shell 708, Razor 504 |
+| Of which tests | 105,984 lines |
+| Tests run | **8,981 passed, 0 failed**, 19 Dec 2026, across 15 suites: Admin UI 3,048, API 1,959, API against a real database 1,286, Nuxt 629, SvelteKit 626, Next.js 424, Astro 332, website 191, forms 183, MCP 85, scripts 67, create-loomwork-site 62, client 47, .NET client 27, CLI 15. (The four starters and the .NET client were run earlier the same day and their code has not changed since; the rest were run again for this brief, on the 078 branch.) |
+| Fresh-install proofs | 14 scripts that start the whole product from nothing in Docker and exercise it through its public surface: **639 checks, all passing**, 19 Dec (the new one syncs Development to Staging to Production and back, with stock and a paid order in play: 55 checks) |
+| Browser tests (Admin UI) | 20 Playwright tests, including one with two people in two browsers, 19 Dec |
 | End-to-end (showcase) | 9,720 browser checks per showcase run (all eight sites and the Admin UI); last run 17 Dec, no failures |
 | Dependency audit | 0 critical and 0 high advisories in production dependencies (18 Dec); the licence audit admits only permissive licences, with 24 reviewed exceptions (19 Dec) |
 | Live Lighthouse | Measured 17 Dec, not repeated since: accessibility, best practices and SEO 100 on all eight sites; desktop performance 99-100; mobile performance 87-100 |
-| Commits | 682, first commit 30 Jan 2026 |
-| Specifications | 62 implemented, 7 open, 1 on hold before being written (interface dictionaries) |
+| Commits | 695 (11 of them on the 078 branch), first commit 30 Jan 2026 |
+| Specifications | 63 implemented (the 63rd, copy and sync, on its branch), 7 open, 1 on hold before being written (interface dictionaries) |
 | Releases | None tagged (0.1.0) |
-| Documentation | 295 files, 54,281 lines (specs, developer guide, READMEs, runbooks, launch kit) |
+| Documentation | 297 files, 55,013 lines (specs, developer guide, READMEs, runbooks, launch kit) |
 
 Lines are physical lines in git-tracked files by extension, with dependency and build folders left out; the
 test counts are from actual runs on 19 December 2026, not a count of test functions.
@@ -348,9 +368,24 @@ From `specs/038`, `051`, `052`, `054` and `055`, checked against the code:
 5. **Security follow-ups:** a scheduled job for expiring API keys, two-factor sign-in, and a breached-password
    check (documented as planned)
 
+0. **Copy and sync between environments** (spec 078) is built and waits for Brent's word to merge and deploy.
+
 The Admin post editor fixes listed here in the last brief have shipped (see section 11).
 
 ## 10. Media
+
+**Copy and sync (new, 19 Dec 2026)** in `marketing/screenshots/078/`, captured by the browser test on a fresh
+test install with made-up data (1280 wide). The feature is not live: caption them as "built, coming next".
+Some rows in `13-sync-compare.png` are leftovers of other tests with generated suffixes; crop to the top rows
+or use the others.
+
+| File | Shows |
+|---|---|
+| `13-copy-to-environment.png` | "Copy to…" in a page editor: the target, that the page is not there yet, and what would come along |
+| `13-sync-compare.png` | Settings → Copy and sync: Development compared with Production, each thing with its state and a tick box |
+| `13-sync-preview.png` | How content arrives (drafts or as it is), Replace all, and the start of the preview |
+| `13-sync-confirm.png` | The confirmation: the target's name has to be typed before a sync into Production |
+| `13-sync-done.png` | The result: what was added, that a backup was made first |
 
 **Videos (new, recorded 17 Dec 2026)** in `marketing/videos/`, each folder with `<topic>-16x9.mp4`
 (1920×1080), `-1x1.mp4`, `-9x16.mp4`, `poster.jpg` and `captions.srt`. Silent, with burned-in captions, each
@@ -426,6 +461,21 @@ best current view of the demos.
   eight product videos. The interlinks are in place on the Loomwork side: every Loomwork site's footer says
   "Made by Brent Ferree" and links to https://brentferree.com/loomwork, so that page should link back to
   https://www.loomwork.link, the demos and the repository.
+
+### Update, 19 December (night): copy and sync between environments, built and waiting
+
+- **What it is:** the "Built on 19 December, not yet live" entry in section 3. It is on a branch
+  (`feat/078-environment-sync`) in the private development repository. **Not merged, not public, not deployed.**
+  The page may say it is built and tested and coming next; it must not say it is live, and must not point to
+  documentation on www.loomwork.link (the page is not published yet).
+- **How it went:** planned in an interview first (eight decisions, all Brent's), then built in one unattended
+  run: a spec, tests first, an authorization matrix, a fresh-install proof, a review by a separate agent, a
+  browser test. 52 files, about 5,100 lines added.
+- **Numbers:** tests run from 8,648 to 8,981; fresh-install proofs from 13 scripts and 584 checks to 14 and
+  639; browser tests from 15 to 20.
+- **The story worth telling** is in `process-learnings.md`, "One feature, three nets": three different kinds
+  of check each caught something the other two could not have.
+- **Media:** five new screenshots in `marketing/screenshots/078/` (section 10).
 
 ### Update, 19 December: eleven features, merged, published and deployed
 
@@ -509,6 +559,11 @@ Short, checkable claims for the project page or launch posts:
   Keep it at that level: what kind of problem, that it was found and fixed, and what was learned. No request
   recipes, header names or step-by-step detail, and nothing from the private notes in `internal/`. One fix has
   not been watched on production yet (the signed audit actor needs someone to save something in the Admin UI).
+- **Copy and sync (spec 078)** is not live. Do not link to its documentation or say it can be tried on the
+  demo. How a package is proven to come from the source, and how sibling environments are recognised, stay in
+  the repository's docs: say only that a sync works between environments of one tenant and that nothing moves
+  that was not checked. Open for Brent: whether a sync should fire a webhook, whether "Replace all" should be
+  per kind, and when to merge and deploy.
 - **Packages:** published on 18 December at 0.1.0, so install commands can be shown. Say "0.x, may change";
   don't call it stable or 1.0.
 - **Backups and restore:** describe what the product does, not how environments are told apart or how the

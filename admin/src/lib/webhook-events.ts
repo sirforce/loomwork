@@ -82,6 +82,10 @@ export const WEBHOOK_EVENT_GROUPS: { label: string; events: WebhookEventOption[]
     ],
   },
   {
+    label: 'Environments',
+    events: [{ value: 'environment.synced', label: 'Content arrived by a sync from another environment' }],
+  },
+  {
     label: 'Review notes',
     events: [
       { value: 'note.created', label: 'Note added' },

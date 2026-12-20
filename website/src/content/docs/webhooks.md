@@ -37,6 +37,7 @@ Webhooks belong to one environment, like everything else.
 | Media | `media.video_uploaded` |
 | Review workflow | `workflow.started`, `workflow.stage_changed` (moved, returned for changes or reassigned), `workflow.approved`, `workflow.rejected`, `workflow.cancelled`, `workflow.all` |
 | Forms | `form.submission.created`, `form.submission.updated`, `form.submission.status_changed`, `form.submission.disposition_set`, `form.submission.assigned`, `form.submission.review_requested`, `form.submission.approved`, `form.submission.rejected`, `form.submission.decided`, `form.submission.changes_requested`, `form.submission.note_added`, `form.pipeline.step_failed`, `form.published`, `form.closed`, `form.all` (see [Form events](#form-events) and [Forms](/docs/forms/)) |
+| Environments | `environment.synced`: content arrived by a sync from another environment. One per run that changed something, with the source, how it arrived, counts and the kinds that changed; never content. See [Copy and sync](/docs/copy-and-sync/) |
 | Review notes | `note.created`, `note.resolved`, `note.all` (the note's id, type, status and what it is on, the item and who acted; never its text or who was mentioned. See [Review notes](/docs/workflow-scheduling/#review-notes)) |
 | Orders | `order.created`, `order.paid`, `order.failed`, `order.refunded`, `order.canceled`, `order.fulfilled`, `order.all` (see [Orders](/docs/orders/#order-webhooks)) |
 

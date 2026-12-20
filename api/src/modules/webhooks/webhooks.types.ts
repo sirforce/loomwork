@@ -49,7 +49,8 @@ export type WebhookEventString =
   | 'order.all'
   | 'note.created'
   | 'note.resolved'
-  | 'note.all';
+  | 'note.all'
+  | 'environment.synced';
 
 /**
  * Map API event strings to Prisma enum values
@@ -101,6 +102,7 @@ export const EVENT_STRING_TO_PRISMA: Record<WebhookEventString, PrismaWebhookEve
   'note.created': 'NOTE_CREATED',
   'note.resolved': 'NOTE_RESOLVED',
   'note.all': 'NOTE_ALL',
+  'environment.synced': 'ENVIRONMENT_SYNCED',
 };
 
 /**
@@ -154,6 +156,7 @@ export const PRISMA_TO_EVENT_STRING: Partial<Record<PrismaWebhookEvent, WebhookE
   NOTE_CREATED: 'note.created',
   NOTE_RESOLVED: 'note.resolved',
   NOTE_ALL: 'note.all',
+  ENVIRONMENT_SYNCED: 'environment.synced',
 };
 
 /**

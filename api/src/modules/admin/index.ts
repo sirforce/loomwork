@@ -1,3 +1,4 @@
+import { syncRoutes } from '../sync/sync.routes.js';
 import type { FastifyInstance } from 'fastify';
 import { getConfig } from '../../config/index.js';
 import { adminAuthRoutes } from './auth.routes.js';
@@ -60,6 +61,7 @@ export async function adminModule(fastify: FastifyInstance): Promise<void> {
   await fastify.register(contentItemsRoutes, { prefix: '/content-items' });
   await fastify.register(hooksRoutes, { prefix: '/hooks' });
   await fastify.register(transferRoutes);
+  await fastify.register(syncRoutes); // Spec 078: copy and sync between environments
   await fastify.register(adminSeoRoutes, { prefix: '/seo' });
   await fastify.register(shareCardRoutes, { prefix: '/seo/share-cards' });
   await fastify.register(visitorAccessRoutes, { prefix: '/visitor-access' });

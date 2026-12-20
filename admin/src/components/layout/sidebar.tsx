@@ -32,6 +32,7 @@ import {
   ShieldCheck,
   UserLock,
   FileInput,
+  GitCompareArrows,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { TenantRole } from '@/types';
@@ -92,6 +93,7 @@ export const navGroups: NavGroup[] = [
       { title: 'Webhooks', href: '/settings/webhooks', icon: Webhook, roles: ['ADMIN', 'OWNER'] },
       { title: 'Hooks', href: '/settings/hooks', icon: ShieldCheck, roles: ['ADMIN', 'OWNER'] },
       { title: 'Visitor Access', href: '/settings/visitor-access', icon: UserLock, roles: ['ADMIN', 'OWNER'] },
+      { title: 'Copy and sync', href: '/settings/sync', icon: GitCompareArrows, roles: ['ADMIN', 'OWNER'] },
       { title: 'Import', href: '/settings/import', icon: FileInput, roles: ['ADMIN', 'OWNER'] },
       { title: 'Commerce', href: '/settings/commerce', icon: CreditCard, roles: ['ADMIN', 'OWNER'] },
       { title: 'Theme', href: '/settings/theme', icon: Palette },

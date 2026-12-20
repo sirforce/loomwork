@@ -52,6 +52,8 @@ export async function provisionOrganization(
     /** Spec 058: where the API stores this environment's nightly backups (`<tenant>/<environment>/`) */
     tenant_slug?: string;
     environment_slug?: string;
+    /** Spec 078: which tenant the environment belongs to, so its environments can copy and sync between each other */
+    tenant_id?: string;
   }
 ): Promise<void> {
   await call('PUT', `/organizations/${encodeURIComponent(environmentId)}`, org);

@@ -305,3 +305,43 @@ included tests built from a real sample schema.
   editing together) found 9 high-severity and 28 medium-severity issues, all fixed before their commits.
 - Security issues found in code that already existed, fixed along the way: 5.
 - Production: 11 services redeployed (worker first, for the migrations), all healthy.
+
+## One feature, three nets (19 December 2026, night)
+
+Copy and sync between environments (spec 078) was planned in an interview and then built in one unattended run
+while Brent was away, with the same gates as the eleven before it. It is the clearest case so far of why there
+is more than one kind of check: three different nets each caught something the other two could not have.
+
+### The interview came first
+
+The request was two sentences. Before any code there was an analysis of what already existed (export, import,
+backup, restore), a list of what was missing, and two rounds of questions. Eight decisions came out of it, all
+Brent's: nothing only in the target is removed unless ticked; into Production content arrives as drafts unless
+chosen otherwise; stock never moves; Admins sync and Editors copy one item as a draft; things changed on both
+sides need a choice each; banners and the theme are separate things; one refresh at the end; drafts, history,
+notes and schedules travel. The plan was committed on its own, and built only when Brent said to.
+
+While building alone, fourteen further judgment calls were made and written into the spec as "decisions made
+while building (agent)", each with its reason, so that every one can be found and overruled.
+
+### What each net caught
+
+| Net | What it is | What it caught |
+|---|---|---|
+| Database tests, written first | 36 tests that drive the feature through the API with two keys | That review notes need an identity of their own (environments share one database, so an id cannot be reused); that pairing by content never reached the import; that a caller with only the target's key could hand it anything. All three led to design changes, not patches |
+| The fresh-install proof | A script against the whole product started from nothing in Docker: Development to Staging to Production and back, with stock and a paid order | That on a fresh install the API did not know which environments belong to one tenant, so the feature did not work at all with keys alone. And that a draft which had been published was carried along as "the draft": synced back down, old text sat on top of new. Neither can show up in a test that builds its own tidy fixture |
+| The independent review | A separate agent given the code and the plan, not the author's conclusions | That the import still matched by name where the comparison had not: a new page could have landed on a live page with the same address, unpublished it and replaced its history. That schedules could fail a run or publish on arrival. That "arrives as a draft" still renamed and re-authored things at once. Three high and eight medium findings; all but one fixed before the last commit, each with a test (the remaining one is a product question for Brent) |
+| The browser test | One person clicking through the real screen | That something brand new arriving as a draft read "Different" instead of "Waiting as a draft" |
+
+The proof and the review found one of the same defects independently, within the same hour, from opposite
+directions: the proof because a real sequence of syncs produced wrong text, the review because it read the
+export code. That overlap is the best evidence either of them works.
+
+### What it says
+
+- **The author's tests prove the design the author had in mind.** The review found the gap between two parts
+  that each passed their own tests: the comparison decided one thing and the import did another.
+- **A proof on a fresh install finds what fixtures hide.** The fixture set the tenant on every environment
+  by hand; a real installation had never been told.
+- **"Found and fixed before anyone used it" is the point of the gates,** and it is only true because the
+  feature was not deployed first. It is still not deployed: that is Brent's call.

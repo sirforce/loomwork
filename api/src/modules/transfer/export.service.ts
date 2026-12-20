@@ -62,7 +62,10 @@ function latestVersions<V extends { locale: string; isDraft: boolean; versionNum
     const current = latest.get(key);
     if (!current || v.versionNumber > current.versionNumber) latest.set(key, v);
   }
-  return [...latest.values()].sort((a, b) => a.locale.localeCompare(b.locale) || Number(a.isDraft) - Number(b.isDraft));
+  // A draft that was published since is not a draft over what is live: it is history. Carrying it would make
+  // it the newest version wherever the package lands, as unpublished changes nobody made.
+  const waiting = [...latest.values()].filter((v) => !v.isDraft || v.versionNumber > (latest.get(`${v.locale}:false`)?.versionNumber ?? 0));
+  return waiting.sort((a, b) => a.locale.localeCompare(b.locale) || Number(a.isDraft) - Number(b.isDraft));
 }
 
 interface Selection {
@@ -223,6 +226,7 @@ export async function exportPackage(organizationId: string, options: ExportOptio
     tags: tags.map((t) => ({ slug: t.slug, name: t.name })),
     pages: pages.map((p) => ({
       slug: p.slug,
+      origin_key: p.originKey,
       ...(p.docVersion && p.docSlug && { doc: { workspace: p.docVersion.workspace.key, version: p.docVersion.label, slug: p.docSlug, parent: p.docParentId ? (docSlugById.get(p.docParentId) ?? null) : null, order: p.docOrder } }),
       page_type: p.pageType?.slug ?? null,
       access: accessOf(p),
@@ -239,6 +243,7 @@ export async function exportPackage(organizationId: string, options: ExportOptio
     })),
     posts: posts.map((p) => ({
       slug: p.slug,
+      origin_key: p.originKey,
       access: accessOf(p),
       ...(p.importRef && { import_ref: p.importRef }),
       status: toStatus(p.status),
@@ -261,6 +266,7 @@ export async function exportPackage(organizationId: string, options: ExportOptio
     })),
     collection_items: items.map((i) => ({
       collection: i.collection.key,
+      origin_key: i.originKey,
       ref: i.numericId,
       access: accessOf(i),
       status: toStatus(i.status),
@@ -329,6 +335,7 @@ export async function exportPackage(organizationId: string, options: ExportOptio
     mediaRows.map(async (m): Promise<PackageMedia> => {
       const entry: PackageMedia = {
         ref: m.id,
+        origin_key: m.originKey,
         filename: m.filename,
         mime_type: m.mimeType,
         size: m.size,

@@ -24,7 +24,7 @@ import {
 } from '../../../src/lib/environment-keys';
 import { open, seal } from '../../../src/lib/secret-box';
 
-const env = { id: 'env-1', name: 'Production', slug: 'production', type: 'PRODUCTION', tenant: { name: 'Acme', slug: 'acme' } };
+const env = { id: 'env-1', tenantId: 'tenant-acme', name: 'Production', slug: 'production', type: 'PRODUCTION', tenant: { name: 'Acme', slug: 'acme' } };
 
 describe('environment-keys', () => {
   beforeEach(() => {
@@ -73,6 +73,8 @@ describe('environment-keys', () => {
       slug: 'acme-production',
       tenant_slug: 'acme',
       environment_slug: 'production',
+      // Spec 078: the API is told which tenant the environment belongs to
+      tenant_id: 'tenant-acme',
     });
     const types = vi.mocked(prisma.apiKey.create).mock.calls.map((c) => (c[0].data as { type: string }).type);
     expect(types.sort()).toEqual(['READ', 'WRITE']);

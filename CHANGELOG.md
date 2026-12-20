@@ -93,6 +93,7 @@ When implementing specifications:
 - [x] **074** - Blog Export Importer
 - [x] **075** - Versioned Documentation Workspaces
 - [x] **076** - Stale-Draft Protection, Editing Presence and Edit Locks
+- [x] **078** - Copy and Sync Between Environments
 
 ---
 
@@ -200,6 +201,78 @@ Item 1 of the 065 handoff.
   list of names. A hidden credential is kept on save only while the step's address is unchanged, so it cannot be
   redirected to another server by someone who cannot read it. (Found by the independent review before commit.)
 - A review cannot be skipped by leaving its reviewer field empty; `..` in an answer cannot change a webhook's path.
+
+#### Spec 078 - Copy and sync between environments
+
+##### Added
+- **Copy to…** in the page, post and collection item editors: what is saved goes to another environment of the
+  tenant, with the files it shows and anything it refers to that the other environment lacks. An Editor of both
+  environments can do it; an Editor's copy always arrives as a draft and never brings a schedule or changes a type.
+- **Settings → Copy and sync** (Admins and Owners): choose two environments, compare, tick what to bring, tick
+  what to remove, choose for what changed on both sides, choose how content arrives (as drafts to review, the
+  default into Production, or as it is in the source), preview, run. **Replace** beside a kind makes that kind
+  a mirror of the source; **Replace all** does it for every kind.
+- **Webhook event `environment.synced`**: one per run that changed something, with the source, how it
+  arrived, counts and the kinds that changed (never content), so a site rebuilds or revalidates once.
+  Into Production, or when anything is removed, the target's name is typed.
+- **The comparison** says for each thing: not in the target yet, only in the target, changed in the source,
+  changed in the target, changed in both, waiting as a draft, different, or the same, with the names of the
+  fields that differ and never their values.
+- **The preview** lists every price that changes (old and new), new variants and the stock they arrive with,
+  products that have orders in the target, products that would be removed while a paid order still waits for
+  them, and schedules whose time has passed (left behind unless ticked).
+- **API** (write key; each environment answers for itself): `GET /v2/admin/sync/manifest/`,
+  `POST /v2/admin/sync/compare/`, `POST /v2/admin/sync/package/`, `POST /v2/admin/sync/run/`
+  (`dry_run`, `confirm`, `arrive`, `remove`, `replace`, `replace_all`, `resolutions`, `run_past_schedules`),
+  `POST /v2/admin/sync/record/`. Errors: `409 SYNC_CONFLICTS`, `409 SYNC_IN_PROGRESS`, `409 NAME_TAKEN`,
+  `409 SOURCE_CHANGED`, `422 CONFIRMATION_REQUIRED`, `422 NOT_A_SIBLING`, `422 PACKAGE_NOT_FROM_SOURCE`.
+- **A lasting identity.** Pages, posts, collection items, media and review notes have an origin key that is the
+  same in every environment they were copied to. Packages carry it (`origin_key`). A second copy updates what
+  the first made, also a collection item without a `slug` field, also after a rename, and a file copied once is
+  not copied again. Things that existed in both before are paired by name (or, for items without a name, by
+  identical content) and the pairing becomes permanent when a sync runs.
+- Version history comes with a thing the first time it is copied; review notes (with who wrote them) and
+  schedules follow their content. Each banner and the theme are things of their own to tick.
+- Docs: "Copy and sync between environments".
+
+##### Changed
+- An import that brings text identical to an item's newest version no longer adds a version (importing the same
+  package twice left two).
+- An export no longer carries a draft that was published since as "the draft": imported elsewhere it became
+  the newest version, as unpublished changes nobody had made.
+- Provisioning tells the API which tenant an environment belongs to (`tenant_id`). Installations set up
+  earlier: `pnpm --filter admin provision:backfill`, or compare the environments once in the Admin UI.
+- An import from another environment matches by origin key before name, and a page or post renamed in the
+  source is renamed in the target when the new name is free there.
+
+##### Security
+- **Stock, orders, form submissions, analytics, audit entries, API keys, members, signing secrets, payment
+  provider settings and the site address never move.** Stock in the target is kept for every variant it has.
+- Only between environments of one tenant on one installation. A file's bytes are read from another
+  environment's storage only when the database says that file belongs to an environment of the same tenant.
+- A sync package is signed by the installation over its content and everything beside it, and is good for 24
+  hours: a run takes nothing it cannot check, so nobody can hand the target content, history or review-note
+  authors that the source did not send.
+- A sync never matches by name on its own: a thing is the same thing by its key or by a pairing the comparison
+  showed. A name in use by something else stops the run (`409 NAME_TAKEN`). (Found by the independent review:
+  a new page could otherwise have landed on, unpublished and rewritten a live page with the same address.)
+- One sync at a time into an environment; stock is read again inside the transaction, so an order paid while a
+  sync was being prepared keeps its effect.
+- A file that anything in the target still shows is not removed.
+- Nothing only in the target is removed unless it is named or its kind is replaced. A form is never removed. A
+  product that a paid, unfulfilled order holds is removed only after the preview has warned about it; the order
+  keeps what it was placed with. Removed content goes to the trash.
+- Things changed in the target since the last sync are never overwritten without a choice for each
+  (`409 SYNC_CONFLICTS`).
+- A backup of the target is made before a run. Each run is one audit entry in each environment
+  (`environment.synced`, `environment.sync.sent`), with counts and no content; no per-item webhooks, hooks or
+  emails are sent, only the one `environment.synced` webhook event.
+- The Admin UI names the person to each environment with the role they hold there, signed for that environment.
+
+##### Database
+- `originKey` on `Page`, `Post`, `CollectionItem`, `Media`, `ContentNote` and `ContentNoteReply` (filled by the
+  database for existing rows; unique per environment), and the `SyncBaseline` table (checksums of each side at
+  the last sync). Additive: nothing is changed or deleted.
 
 #### Spec 076 - Stale-draft protection, editing presence and edit locks
 

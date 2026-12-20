@@ -1,6 +1,7 @@
 'use client';
 
 import { ExportItemButton } from '@/components/transfer/export-item-button';
+import { CopyToEnvironment } from '@/components/content/copy-to-environment';
 import { ReviewPanel } from '@/components/content/review-panel';
 import { noteFields } from '@/lib/content-notes';
 import { useState, useEffect } from 'react';
@@ -260,6 +261,7 @@ export default function CollectionItemEditorPage() {
               <ReviewPanel item={{ type: 'collection_item', collection: collectionKey, item: Number(itemId) }} fields={noteFields(collection?.fields)} />
             )}
             <ExportItemButton selector={`collection_item:${collectionKey}/${itemId}`} />
+            <CopyToEnvironment what={{ kind: 'item', collection: collectionKey, id: itemId }} title={`${collectionKey} #${itemId}`} />
             <Button
               variant="outline"
               onClick={() => autoSave.saveNow()}

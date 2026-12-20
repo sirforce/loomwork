@@ -1,6 +1,7 @@
 'use client';
 
 import { ExportItemButton } from '@/components/transfer/export-item-button';
+import { CopyToEnvironment } from '@/components/content/copy-to-environment';
 import { ReviewPanel } from '@/components/content/review-panel';
 import { noteFields } from '@/lib/content-notes';
 import { useState, useEffect } from 'react';
@@ -254,6 +255,7 @@ export default function PageEditorPage() {
           <div className="flex items-center gap-2">
             <ReviewPanel item={{ type: 'page', pageType, slug }} fields={noteFields(schemaFields)} />
             <ExportItemButton selector={`page:${pageType}/${slug}`} />
+            <CopyToEnvironment what={{ kind: 'page', pageType, slug }} title={slug} />
             <Button
               variant="outline"
               onClick={() => autoSave.saveNow()}

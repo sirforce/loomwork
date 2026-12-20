@@ -3,7 +3,7 @@
  * format as the Admin UI's secret box: v1.<iv>.<tag>.<ciphertext>, each part base64url.
  * In production COMMERCE_SECRET_KEY must be set; elsewhere a fixed development key is used.
  */
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from 'node:crypto';
 
 const DEV_FALLBACK = 'loomwork-development-only-commerce-secret-key';
 
@@ -37,4 +37,13 @@ export function open(sealed: string, env?: NodeJS.ProcessEnv): string {
   const decipher = createDecipheriv('aes-256-gcm', key(env), Buffer.from(iv, 'base64url'));
   decipher.setAuthTag(Buffer.from(tag, 'base64url'));
   return Buffer.concat([decipher.update(Buffer.from(data, 'base64url')), decipher.final()]).toString('utf8');
+}
+
+/**
+ * A signature only this installation can make or check (spec 078): proof that something handed from one
+ * environment to another through a caller was made here and was not changed on the way. Not encryption.
+ */
+export function installationMac(purpose: string, text: string, env?: NodeJS.ProcessEnv): string {
+  const derived = createHmac('sha256', key(env)).update(`loomwork:mac:${purpose}`).digest();
+  return createHmac('sha256', derived).update(text).digest('hex');
 }

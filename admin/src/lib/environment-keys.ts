@@ -98,6 +98,7 @@ export async function provisionEnvironment(environmentId: string): Promise<void>
       slug: `${environment.tenant.slug}-${environment.slug}`,
       tenant_slug: environment.tenant.slug,
       environment_slug: environment.slug,
+      tenant_id: environment.tenantId,
     });
     // Only production should be indexed by search engines (spec 039); the API
     // can't tell environments apart, so set noindex for the others here
