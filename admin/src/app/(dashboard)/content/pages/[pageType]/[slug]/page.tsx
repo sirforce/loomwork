@@ -14,6 +14,8 @@ import { cmsApi, type Page, type PageType } from '@/lib/cms-api';
 import { renderField } from '@/components/content/fields';
 import { useAutoSave } from '@/hooks/use-auto-save';
 import { EditorGuards } from '@/components/content/editor-guards';
+import { UnpublishedChanges } from '@/components/content/unpublished-changes';
+import { proxyFetch } from '@/lib/proxy-fetch';
 import { ReadOnly } from '@/components/content/read-only';
 import { useEditorGuard } from '@/hooks/use-editor-guard';
 import { staleFrom } from '@/lib/stale-draft';
@@ -37,6 +39,7 @@ export default function PageEditorPage() {
   const [status, setStatus] = useState<'draft' | 'published'>('draft');
   const [hasUnpublishedChanges, setHasUnpublishedChanges] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadedAt, setLoadedAt] = useState(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -71,6 +74,8 @@ export default function PageEditorPage() {
       // A draft saved earlier is still waiting: say so after a reload too
       setHasUnpublishedChanges(data.has_unpublished_changes === true);
       guard.loaded(data.version);
+      // What was just read is the starting point for autosave, not a change
+      setLoadedAt((n) => n + 1);
     } catch (err) {
       console.error('Failed to fetch page:', err);
       setError('Failed to load page.');
@@ -112,6 +117,7 @@ export default function PageEditorPage() {
   const autoSave = useAutoSave({ fields, seo }, handleSave, {
     debounceMs: 3000,
     enabled: !loading && !guard.blocked,
+    loadedKey: loadedAt,
   });
 
   async function handlePublish() {
@@ -276,6 +282,22 @@ export default function PageEditorPage() {
       </div>
 
       <EditorGuards guard={guard} />
+      {hasUnpublishedChanges && status === 'published' && !guard.stale && (
+        <UnpublishedChanges
+          item={{ type: 'page', pageType, slug }}
+          what="page"
+          labels={schemaFields.map((f) => ({ key: f.key, label: f.name ?? f.key }))}
+          mine={fields}
+          loadLive={async () => {
+            const response = await proxyFetch(`/api/cms/pages/${pageType}/${slug}/`, { credentials: 'include' });
+            if (!response.ok) throw new Error('not live');
+            return ((await response.json()) as { data: { fields?: Record<string, unknown> } }).data.fields ?? {};
+          }}
+          savedAt={autoSave.lastSaved?.getTime()}
+          disabled={saving || autoSave.status === 'saving' || guard.blocked}
+          onDiscarded={fetchPage}
+        />
+      )}
       {/* Someone else is editing: the fields of both tabs can be read and not changed (the tabs themselves still open) */}
       <EditorTabs
         seo={
@@ -343,6 +365,11 @@ export default function PageEditorPage() {
                   <Badge variant={status === 'published' ? 'default' : 'secondary'}>
                     {status}
                   </Badge>
+                  {hasUnpublishedChanges && status === 'published' && (
+                    <p className="mt-2 text-sm text-muted-foreground" data-testid="status-unpublished">
+                      Live, with saved changes that are not on the site yet.
+                    </p>
+                  )}
                 </div>
 
                 {page.published && (

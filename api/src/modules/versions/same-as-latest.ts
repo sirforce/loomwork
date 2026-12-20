@@ -14,7 +14,11 @@ export function sameAsLatest(
   isDraft: boolean
 ): boolean {
   if (!latest || changedFields.length > 0) return false;
-  if (latest.status !== status || latest.isDraft !== isDraft) return false;
+  // A draft save that changes nothing over a version that is live records nothing: there is no draft to keep.
+  // (An editor that saves when a page is merely opened must not leave "unpublished changes" behind.) The other
+  // way round is a change: publishing a draft, with the same text, is what puts it on the site.
+  const nothingToDraft = isDraft && !latest.isDraft;
+  if (!nothingToDraft && (latest.status !== status || latest.isDraft !== isDraft)) return false;
   const merged = seoData(latest.seo, seo).seo ?? null;
   return JSON.stringify(merged) === JSON.stringify(latest.seo ?? null);
 }

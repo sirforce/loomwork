@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { RestrictedBadge } from '@/components/content/access-card';
+import { UnpublishedBadge } from '@/components/content/unpublished-changes';
 import { OpenBugsBadge, useOpenBugs } from '@/components/content/open-bugs';
 import { useRouter } from 'next/navigation';
 import { Plus, Search, FileText } from 'lucide-react';
@@ -17,6 +18,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { cmsApi, type Page, type PageType } from '@/lib/cms-api';
+import { fetchAll, pageOf } from '@/lib/list-paging';
+
 import { CreatePageDialog } from '@/components/content/create-page-dialog';
 
 export default function PagesListPage() {
@@ -31,7 +34,6 @@ export default function PagesListPage() {
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
   const [createOpen, setCreateOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
-  const [totalCount, setTotalCount] = useState(0);
 
   const pageSize = 10;
 
@@ -41,7 +43,7 @@ export default function PagesListPage() {
 
   useEffect(() => {
     fetchPages();
-  }, [selectedPageType, currentPage]);
+  }, [selectedPageType]);
 
   async function fetchPageTypes() {
     try {
@@ -58,14 +60,10 @@ export default function PagesListPage() {
     try {
       const pageType =
         selectedPageType === 'all' ? undefined : selectedPageType;
-      const response = await cmsApi.listPages(pageType, {
-        page: currentPage,
-        page_size: pageSize,
-        // Editors see every page, drafts too (preview uses the write key)
-        preview: 1,
-      });
-      setPages(response.data);
-      setTotalCount(response.meta.count);
+      // Every page of the chosen type: the status filter and the search below work on all of them, not on
+      // the ten that happen to be on screen. Editors see drafts too (preview uses the write key).
+      const all = await fetchAll((page, page_size) => cmsApi.listPages(pageType, { page, page_size, preview: 1 }));
+      setPages(all.rows);
     } catch (err) {
       console.error('Failed to fetch pages:', err);
       setError('Failed to load pages. Make sure the CMS API is running.');
@@ -76,7 +74,10 @@ export default function PagesListPage() {
 
   const filteredPages = pages.filter((page) => {
     const status = page.status ?? (page.published ? 'published' : 'draft');
-    if (selectedStatus !== 'all' && status !== selectedStatus) return false;
+    // "Unpublished changes": live pages with a saved draft that is not on the site yet
+    if (selectedStatus === 'changes') {
+      if (!page.has_unpublished_changes) return false;
+    } else if (selectedStatus !== 'all' && status !== selectedStatus) return false;
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
       const name = (page.name || page.slug).toLowerCase();
@@ -85,7 +86,8 @@ export default function PagesListPage() {
     return true;
   });
 
-  const totalPages = Math.ceil(totalCount / pageSize);
+  const view = pageOf(filteredPages, currentPage, pageSize);
+  const totalPages = view.totalPages;
 
   function formatDate(dateString: string | null) {
     if (!dateString) return 'Never';
@@ -125,11 +127,20 @@ export default function PagesListPage() {
               <Input
                 placeholder="Search pages..."
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setCurrentPage(1);
+                }}
                 className="pl-10"
               />
             </div>
-            <Select value={selectedPageType} onValueChange={setSelectedPageType}>
+            <Select
+              value={selectedPageType}
+              onValueChange={(value) => {
+                setSelectedPageType(value);
+                setCurrentPage(1);
+              }}
+            >
               <SelectTrigger className="w-[180px]">
                 <SelectValue placeholder="Page Type" />
               </SelectTrigger>
@@ -143,7 +154,13 @@ export default function PagesListPage() {
                 ))}
               </SelectContent>
             </Select>
-            <Select value={selectedStatus} onValueChange={setSelectedStatus}>
+            <Select
+              value={selectedStatus}
+              onValueChange={(value) => {
+                setSelectedStatus(value);
+                setCurrentPage(1);
+              }}
+            >
               <SelectTrigger className="w-[150px]">
                 <SelectValue placeholder="Status" />
               </SelectTrigger>
@@ -151,6 +168,7 @@ export default function PagesListPage() {
                 <SelectItem value="all">All Status</SelectItem>
                 <SelectItem value="published">Published</SelectItem>
                 <SelectItem value="draft">Draft</SelectItem>
+                <SelectItem value="changes">Unpublished changes</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -173,7 +191,7 @@ export default function PagesListPage() {
             </div>
           ) : (
             <div className="space-y-3">
-              {filteredPages.map((page) => (
+              {view.rows.map((page) => (
                 <div
                   key={`${page.page_type || '*'}-${page.slug}`}
                   className="flex items-center justify-between p-4 border rounded-lg hover:bg-muted/50 cursor-pointer transition-colors"
@@ -197,6 +215,7 @@ export default function PagesListPage() {
                   </div>
                   <div className="flex items-center gap-2">
                     <OpenBugsBadge count={bugs.get(`${page.page_type || '*'}/${page.slug}`)} />
+                    <UnpublishedBadge waiting={page.has_unpublished_changes} />
                     <RestrictedBadge access={page.access} />
                     <Badge
                       variant={page.status === 'published' ? 'default' : 'secondary'}
@@ -212,23 +231,22 @@ export default function PagesListPage() {
           {totalPages > 1 && (
             <div className="flex items-center justify-between mt-6 pt-4 border-t">
               <div className="text-sm text-muted-foreground">
-                Showing {(currentPage - 1) * pageSize + 1}-
-                {Math.min(currentPage * pageSize, totalCount)} of {totalCount}
+                Showing {view.from}-{view.to} of {view.total}
               </div>
               <div className="flex gap-2">
                 <Button
                   variant="outline"
                   size="sm"
-                  disabled={currentPage === 1}
-                  onClick={() => setCurrentPage((p) => p - 1)}
+                  disabled={view.page === 1}
+                  onClick={() => setCurrentPage(view.page - 1)}
                 >
                   Previous
                 </Button>
                 <Button
                   variant="outline"
                   size="sm"
-                  disabled={currentPage === totalPages}
-                  onClick={() => setCurrentPage((p) => p + 1)}
+                  disabled={view.page === totalPages}
+                  onClick={() => setCurrentPage(view.page + 1)}
                 >
                   Next
                 </Button>

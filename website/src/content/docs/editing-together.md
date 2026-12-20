@@ -16,6 +16,19 @@ Every save from the Admin UI says which version it started from. If someone save
 
 This also covers autosave, Publish and Unpublish, and it needs no live connection: it works when everything below is unavailable.
 
+## Saved is not published
+
+Opening an item changes nothing. The editor saves only after you change something, and a save that is identical to what is live records no draft.
+
+Saving a change to a page that is live does not change your site. The change waits as a draft, and the editor says **Unpublished changes**. While it waits:
+
+- The editor shows which fields differ from what is on the site, the live value beside your draft.
+- **Publish changes** puts the draft on the site.
+- **Discard changes** goes back to what is live. Nothing is deleted: the discarded draft stays in the version history.
+- The content lists mark such items, and "Unpublished changes" is one of the status filters, so a draft someone forgot is easy to find.
+
+With the API: `POST /v2/content/{type}/{id}/draft/discard/` (Editor role), and an editor's list (`preview=1`) carries `has_unpublished_changes` on each item.
+
 ## Who else is here
 
 An open editor shows who else has the item open ("Robin is also here"), and tells you at once when someone saves a newer version, with a button to load it.

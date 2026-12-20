@@ -1,7 +1,9 @@
 'use client';
 
+import { fetchAll, pageOf } from '@/lib/list-paging';
 import { useState, useEffect } from 'react';
 import { RestrictedBadge } from '@/components/content/access-card';
+import { UnpublishedBadge } from '@/components/content/unpublished-changes';
 import { OpenBugsBadge, useOpenBugs } from '@/components/content/open-bugs';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -36,7 +38,7 @@ export default function CollectionItemsPage() {
     fetchCollection().then((found) => {
       if (found) fetchItems();
     });
-  }, [collectionKey, currentPage]);
+  }, [collectionKey]);
 
   async function fetchCollection(): Promise<boolean> {
     try {
@@ -59,14 +61,10 @@ export default function CollectionItemsPage() {
     setLoading(true);
     setError(null);
     try {
-      const response = await cmsApi.listCollectionItems(collectionKey, {
-        page: currentPage,
-        page_size: pageSize,
-        // The editor's list: draft items too
-        preview: 1,
-      });
-      setItems(response.data);
-      setTotalCount(response.meta.count);
+      // Every item: the search below works on all of them. The editor's list has draft items too.
+      const all = await fetchAll((page, page_size) => cmsApi.listCollectionItems(collectionKey, { page, page_size, preview: 1 }));
+      setItems(all.rows);
+      setTotalCount(all.rows.length);
     } catch (err) {
       console.error('Failed to fetch items:', err);
       setError('Failed to load collection items.');
@@ -84,7 +82,8 @@ export default function CollectionItemsPage() {
     return true;
   });
 
-  const totalPages = Math.ceil(totalCount / pageSize);
+  const view = pageOf(filteredItems, currentPage, pageSize);
+  const totalPages = view.totalPages;
 
   // Get display columns from first item or collection fields
   function getDisplayValue(item: CollectionItem, key: string): string {
@@ -159,7 +158,10 @@ export default function CollectionItemsPage() {
               <Input
                 placeholder="Search items..."
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setCurrentPage(1);
+                }}
                 className="pl-10"
               />
             </div>
@@ -196,7 +198,7 @@ export default function CollectionItemsPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredItems.map((item) => (
+                  {view.rows.map((item) => (
                     <tr
                       key={item.meta.id}
                       className="border-b hover:bg-muted/50 cursor-pointer"
@@ -210,6 +212,7 @@ export default function CollectionItemsPage() {
                         <span className="flex items-center gap-2">
                           <Badge variant="outline">{item.meta.id}</Badge>
                           <OpenBugsBadge count={bugs.get(`${collectionKey}/${item.meta.id}`)} />
+                          <UnpublishedBadge waiting={item.meta.has_unpublished_changes} />
                           <RestrictedBadge access={item.meta.access} />
                         </span>
                       </td>
@@ -233,23 +236,22 @@ export default function CollectionItemsPage() {
           {totalPages > 1 && (
             <div className="flex items-center justify-between mt-6 pt-4 border-t">
               <div className="text-sm text-muted-foreground">
-                Showing {(currentPage - 1) * pageSize + 1}-
-                {Math.min(currentPage * pageSize, totalCount)} of {totalCount}
+                Showing {view.from}-{view.to} of {view.total}
               </div>
               <div className="flex gap-2">
                 <Button
                   variant="outline"
                   size="sm"
-                  disabled={currentPage === 1}
-                  onClick={() => setCurrentPage((p) => p - 1)}
+                  disabled={view.page === 1}
+                  onClick={() => setCurrentPage(view.page - 1)}
                 >
                   Previous
                 </Button>
                 <Button
                   variant="outline"
                   size="sm"
-                  disabled={currentPage === totalPages}
-                  onClick={() => setCurrentPage((p) => p + 1)}
+                  disabled={view.page === totalPages}
+                  onClick={() => setCurrentPage(view.page + 1)}
                 >
                   Next
                 </Button>

@@ -115,6 +115,11 @@ export class PostsService {
       .map((post) => {
         const item = formatPostListItem(post, locale, excludeBody, defaultLocale);
         if (item && seoCtx) this.attachSeo(item, seoCtx, post, seoLocales!.get(post.id) ?? [item.locale ?? locale]);
+        // An editor's list says which live posts have a draft waiting (as the single read does)
+        if (item && preview) {
+          const shown = post.versions.find((v) => v.locale === (item.locale ?? locale)) ?? post.versions[0];
+          (item as PostListItem & { has_unpublished_changes?: boolean }).has_unpublished_changes = post.status === 'PUBLISHED' && shown?.isDraft === true;
+        }
         return item;
       })
       .filter((item): item is PostListItem => item !== null);

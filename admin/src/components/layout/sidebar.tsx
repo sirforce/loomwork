@@ -1,6 +1,6 @@
 'use client';
 
-import { LoomworkLogo } from '@/components/brand/loomwork-logo';
+import { LoomworkLogo, LoomworkMark } from '@/components/brand/loomwork-logo';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -34,12 +34,16 @@ import {
   FileInput,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { sourceUrl } from '@/lib/source';
 import type { TenantRole } from '@/types';
 
 interface SidebarProps {
   role?: TenantRole | null;
   isSuperAdmin?: boolean;
+  /** Icons only (a narrow rail). Each link keeps its name for screen readers and as a tooltip. */
+  collapsed?: boolean;
+  /** Called when a link is followed (the mobile drawer closes itself) */
+  onNavigate?: () => void;
+  className?: string;
 }
 
 interface NavItem {
@@ -113,117 +117,99 @@ export const superAdminNav: NavGroup = {
   ],
 };
 
-export function Sidebar({ role, isSuperAdmin }: SidebarProps) {
-  const pathname = usePathname();
+const ROLE_ORDER: TenantRole[] = ['VIEWER', 'EDITOR', 'ADMIN', 'OWNER'];
 
-  const roleHierarchy: TenantRole[] = ['VIEWER', 'EDITOR', 'ADMIN', 'OWNER'];
-  const userRoleIndex = role ? roleHierarchy.indexOf(role) : -1;
-
-  const canAccess = (requiredRoles?: TenantRole[]): boolean => {
-    if (!requiredRoles || requiredRoles.length === 0) return true;
+/** The groups and links this person may see */
+export function visibleNav(role: TenantRole | null | undefined, isSuperAdmin: boolean | undefined): NavGroup[] {
+  const at = role ? ROLE_ORDER.indexOf(role) : -1;
+  const canAccess = (required?: TenantRole[]): boolean => {
+    if (!required || required.length === 0) return true;
     if (isSuperAdmin) return true;
     if (!role) return false;
-
-    return requiredRoles.some(
-      (r) => roleHierarchy.indexOf(r) <= userRoleIndex
-    );
+    return required.some((r) => ROLE_ORDER.indexOf(r) <= at);
   };
+  const groups = navGroups.map((group) => ({ ...group, items: group.items.filter((item) => canAccess(item.roles)) })).filter((group) => group.items.length > 0);
+  return isSuperAdmin ? [...groups, superAdminNav] : groups;
+}
 
-  const filteredGroups = navGroups
-    .map((group) => ({
-      ...group,
-      items: group.items.filter((item) => canAccess(item.roles)),
-    }))
-    .filter((group) => group.items.length > 0);
+const matches = (pathname: string, href: string) => pathname === href || pathname.startsWith(href + '/');
+
+/** The link the current address belongs to: the most specific one that matches (SEO Audit, not SEO) */
+export function activeNav(pathname: string | null | undefined, groups: NavGroup[] = [...navGroups, superAdminNav]): { group: string; item: NavItem } | null {
+  if (!pathname) return null;
+  // A link into one tenant and environment (/t/<tenant>/e/<environment>/content/pages) is the same place
+  const path = pathname.replace(/^\/t\/[^/]+\/e\/[^/]+/, '') || '/';
+  let best: { group: string; item: NavItem } | null = null;
+  for (const group of groups) {
+    for (const item of group.items) {
+      if (matches(path, item.href) && (!best || item.href.length > best.item.href.length)) best = { group: group.title, item };
+    }
+  }
+  return best;
+}
+
+export function Sidebar({ role, isSuperAdmin, collapsed = false, onNavigate, className }: SidebarProps) {
+  const pathname = usePathname();
+  const groups = visibleNav(role, isSuperAdmin);
+  const active = activeNav(pathname, groups);
 
   return (
-    <aside className="flex h-full w-64 flex-col border-r bg-sidebar">
-      <div className="flex h-14 items-center border-b px-4">
-        <Link href="/" className="flex items-center gap-2 font-semibold">
-          <LoomworkLogo />
+    <aside className={cn('flex h-full flex-col border-r bg-sidebar transition-[width] duration-200', collapsed ? 'w-16' : 'w-64', className)} data-collapsed={collapsed ? 'true' : 'false'}>
+      <div className={cn('flex h-14 shrink-0 items-center border-b', collapsed ? 'justify-center px-2' : 'px-4')}>
+        <Link href="/" className="flex items-center gap-2 font-semibold" aria-label="Loomwork: home" onClick={onNavigate}>
+          {collapsed ? <LoomworkMark /> : <LoomworkLogo />}
         </Link>
       </div>
 
-      <nav className="flex-1 overflow-y-auto p-4">
-        <div className="space-y-6">
-          {filteredGroups.map((group) => (
-            <div key={group.title}>
-              <h3 className="mb-2 px-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                {group.title}
-              </h3>
-              <ul className="space-y-1">
-                {group.items.map((item) => {
-                  const Icon = item.icon;
-                  // The most specific matching item is active (SEO vs SEO Audit)
-                  const matches = (href: string) => pathname === href || pathname.startsWith(href + '/');
-                  const isActive =
-                    matches(item.href) &&
-                    !group.items.some((other) => other.href.length > item.href.length && other.href.startsWith(item.href + '/') && matches(other.href));
-
-                  return (
-                    <li key={item.href}>
-                      <Link
-                        href={item.href}
-                        className={cn(
-                          'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors',
-                          isActive
-                            ? 'bg-accent text-accent-foreground'
-                            : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
-                        )}
-                      >
-                        <Icon className="h-4 w-4" />
-                        {item.title}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ))}
-
-          {isSuperAdmin && (
-            <div>
-              <h3 className="mb-2 px-2 text-xs font-semibold uppercase tracking-wider text-red-500">
-                {superAdminNav.title}
-              </h3>
-              <ul className="space-y-1">
-                {superAdminNav.items.map((item) => {
-                  const Icon = item.icon;
-                  const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
-
-                  return (
-                    <li key={item.href}>
-                      <Link
-                        href={item.href}
-                        className={cn(
-                          'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors',
-                          isActive
-                            ? 'bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300'
-                            : 'text-muted-foreground hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-950 dark:hover:text-red-300'
-                        )}
-                      >
-                        <Icon className="h-4 w-4" />
-                        {item.title}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          )}
+      <nav aria-label="Main" className={cn('flex-1 overflow-y-auto', collapsed ? 'p-2' : 'p-4')}>
+        <div className={collapsed ? 'space-y-2' : 'space-y-6'}>
+          {groups.map((group, index) => {
+            const danger = group.title === superAdminNav.title;
+            return (
+              <div key={group.title}>
+                {collapsed ? (
+                  // A rule in place of the group's name; the name stays for screen readers
+                  <h3 className={cn(index > 0 && 'mt-2 border-t pt-2')}>
+                    <span className="sr-only">{group.title}</span>
+                  </h3>
+                ) : (
+                  <h3 className={cn('mb-2 px-2 text-xs font-semibold uppercase tracking-wider', danger ? 'text-red-500' : 'text-muted-foreground')}>{group.title}</h3>
+                )}
+                <ul className="space-y-1">
+                  {group.items.map((item) => {
+                    const Icon = item.icon;
+                    const isActive = active?.item.href === item.href && active.group === group.title;
+                    return (
+                      <li key={item.href}>
+                        <Link
+                          href={item.href}
+                          onClick={onNavigate}
+                          aria-current={isActive ? 'page' : undefined}
+                          title={collapsed ? item.title : undefined}
+                          className={cn(
+                            'flex min-h-11 items-center rounded-md text-sm font-medium transition-colors lg:min-h-9',
+                            collapsed ? 'justify-center px-0' : 'gap-3 px-3 py-2',
+                            danger
+                              ? isActive
+                                ? 'bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300'
+                                : 'text-muted-foreground hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-950 dark:hover:text-red-300'
+                              : isActive
+                                ? 'bg-accent text-accent-foreground'
+                                : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
+                          )}
+                        >
+                          <Icon className="h-4 w-4 shrink-0" />
+                          <span className={collapsed ? 'sr-only' : undefined}>{item.title}</span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            );
+          })}
         </div>
       </nav>
-      <div className="border-t px-4 py-3 text-xs text-muted-foreground">
-        <a
-          href={sourceUrl()}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex min-h-[44px] items-center font-medium hover:text-foreground hover:underline"
-        >
-          Source code
-        </a>
-        <span className="block">Loomwork · AGPL-3.0</span>
-      </div>
     </aside>
   );
 }

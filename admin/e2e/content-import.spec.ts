@@ -19,7 +19,7 @@ function exportFile(tag: string, posts: number, padding: number): Buffer {
     const n = i + 1;
     return `<item><title><![CDATA[Harbor note ${n}]]></title><link>https://old-harbor-${tag}.example/notes-${tag}/${n}/</link><dc:creator><![CDATA[ada-${tag}]]></dc:creator><content:encoded><![CDATA[<p>Note ${n} of ${tag}.</p><script>alert(${n})</script>${filler}]]></content:encoded><wp:post_id>${n}</wp:post_id><wp:post_date_gmt>2026-01-05 09:30:00</wp:post_date_gmt><wp:post_name><![CDATA[note-${tag}-${n}]]></wp:post_name><wp:status>publish</wp:status><wp:post_type>post</wp:post_type><category domain="category" nicename="notes-${tag}"><![CDATA[Notes]]></category><wp:comment><wp:comment_id>${n}</wp:comment_id></wp:comment></item>`;
   }).join('');
-  return Buffer.from(`<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" ${NS}><channel><title>Old Harbor ${tag}</title><link>https://old-harbor-${tag}.example</link><wp:author><wp:author_login>ada-${tag}</wp:author_login><wp:author_email>ada-${tag}@old-harbor.example</wp:author_email><wp:author_display_name>Ada Lovelace</wp:author_display_name></wp:author>${items}</channel></rss>`);
+  return Buffer.from(`<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" ${NS}><channel><title>Old Harbor ${tag}</title><link>https://old-harbor-${tag}.example</link><wp:author><wp:author_login>ada-${tag}</wp:author_login><wp:author_email>ada-${tag}@old-harbor.example</wp:author_email><wp:author_display_name>Mara Ellison</wp:author_display_name></wp:author>${items}</channel></rss>`);
 }
 
 test.describe('importing a blog export file', () => {
@@ -27,7 +27,8 @@ test.describe('importing a blog export file', () => {
     test.setTimeout(240_000);
     const { environmentId } = await useEnvironment(page, 'Development');
     const H = { 'X-Loomwork-Environment': environmentId };
-    const tag = Date.now().toString(36);
+    // (For screenshots the stack is fresh, so names need nothing added to be unique, and read cleanly)
+    const tag = SHOTS ? 'notes' : Date.now().toString(36);
 
     await page.goto('/settings/import');
     await expect(page.getByRole('heading', { name: 'Import', exact: true })).toBeVisible();
@@ -56,7 +57,7 @@ test.describe('importing a blog export file', () => {
     await expect(current).toContainText('120 comments will not be imported');
     await expect(current).toContainText('120 embeds (frames, scripts) will be removed');
     await expect(current).toContainText('120 redirects from old addresses will be made');
-    await expect(current.getByLabel(/Ada Lovelace/)).toHaveValue('');
+    await expect(current.getByLabel(/Mara Ellison/)).toHaveValue('');
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/09-admin-import-report.png` });
 
     // Nothing is there yet

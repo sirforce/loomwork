@@ -25,6 +25,8 @@ import { WysiwygField } from '@/components/content/fields/wysiwyg-field';
 import { MediaField } from '@/components/content/fields/media-field';
 import { useAutoSave } from '@/hooks/use-auto-save';
 import { EditorGuards } from '@/components/content/editor-guards';
+import { UnpublishedChanges } from '@/components/content/unpublished-changes';
+import { proxyFetch } from '@/lib/proxy-fetch';
 import { ReadOnly } from '@/components/content/read-only';
 import { useEditorGuard } from '@/hooks/use-editor-guard';
 import { staleFrom } from '@/lib/stale-draft';
@@ -78,6 +80,7 @@ export default function PostEditorPage() {
   const [status, setStatus] = useState<'draft' | 'published'>('draft');
   const [hasUnpublishedChanges, setHasUnpublishedChanges] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadedAt, setLoadedAt] = useState(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -134,6 +137,8 @@ export default function PostEditorPage() {
       // A draft saved earlier is still waiting: say so after a reload too
       setHasUnpublishedChanges(data.has_unpublished_changes === true);
       guard.loaded(data.version);
+      // What was just read is the starting point for autosave, not a change
+      setLoadedAt((n) => n + 1);
     } catch (err) {
       console.error('Failed to fetch post:', err);
       setError('Failed to load post.');
@@ -207,6 +212,7 @@ export default function PostEditorPage() {
   const autoSave = useAutoSave(postData, handleSave, {
     debounceMs: 3000,
     enabled: !loading && !guard.blocked,
+    loadedKey: loadedAt,
   });
 
   async function handlePublish() {
@@ -367,6 +373,22 @@ export default function PostEditorPage() {
       </div>
 
       <EditorGuards guard={guard} />
+      {hasUnpublishedChanges && status === 'published' && !guard.stale && (
+        <UnpublishedChanges
+          item={{ type: 'post', slug }}
+          what="post"
+          labels={POST_TEXT}
+          mine={postText(postData)}
+          loadLive={async () => {
+            const response = await proxyFetch(`/api/cms/posts/${slug}/`, { credentials: 'include' });
+            if (!response.ok) throw new Error('not live');
+            return postText(((await response.json()) as { data: Record<string, unknown> }).data);
+          }}
+          savedAt={autoSave.lastSaved?.getTime()}
+          disabled={saving || autoSave.status === 'saving' || guard.blocked}
+          onDiscarded={fetchPost}
+        />
+      )}
       {/* Someone else is editing: the fields of both tabs can be read and not changed (the tabs themselves still open) */}
       <EditorTabs
         seo={
@@ -478,6 +500,11 @@ export default function PostEditorPage() {
                   <Badge variant={status === 'published' ? 'default' : 'secondary'}>
                     {status}
                   </Badge>
+                  {hasUnpublishedChanges && status === 'published' && (
+                    <p className="mt-2 text-sm text-muted-foreground" data-testid="status-unpublished">
+                      Live, with saved changes that are not on the site yet.
+                    </p>
+                  )}
                 </div>
 
                 {post.published && (

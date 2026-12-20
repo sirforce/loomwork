@@ -7,6 +7,11 @@ export type AutoSaveStatus = 'idle' | 'saving' | 'saved' | 'error';
 interface UseAutoSaveOptions {
   debounceMs?: number;
   enabled?: boolean;
+  /**
+   * Changes whenever the data was loaded rather than typed (a counter set after each read). What is loaded is
+   * the starting point, not a change: opening an item must never save it.
+   */
+  loadedKey?: unknown;
 }
 
 export function useAutoSave<T>(
@@ -14,7 +19,7 @@ export function useAutoSave<T>(
   onSave: (data: T) => Promise<void>,
   options: UseAutoSaveOptions = {}
 ) {
-  const { debounceMs = 2000, enabled = true } = options;
+  const { debounceMs = 2000, enabled = true, loadedKey } = options;
   const [status, setStatus] = useState<AutoSaveStatus>('idle');
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -62,9 +67,21 @@ export function useAutoSave<T>(
     return save(data);
   }, [save, data]);
 
+  // What was last loaded, or was there when saving was switched on, is what "changed" is measured against
+  const startedFrom = useRef<{ enabled: boolean; loadedKey: unknown }>({ enabled: false, loadedKey });
+
   // Debounced auto-save
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled) {
+      startedFrom.current = { enabled: false, loadedKey };
+      return;
+    }
+    if (!startedFrom.current.enabled || startedFrom.current.loadedKey !== loadedKey) {
+      startedFrom.current = { enabled: true, loadedKey };
+      previousDataRef.current = data;
+      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+      return;
+    }
 
     // Check if data has changed
     if (!hasChanged(previousDataRef.current, data)) {
@@ -86,7 +103,7 @@ export function useAutoSave<T>(
         clearTimeout(timeoutRef.current);
       }
     };
-  }, [data, debounceMs, enabled, save, hasChanged]);
+  }, [data, debounceMs, enabled, save, hasChanged, loadedKey]);
 
   // Cleanup on unmount
   useEffect(() => {

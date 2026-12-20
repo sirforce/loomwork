@@ -48,7 +48,7 @@ test.describe('deciding a form review from an email link', () => {
     const started = (await form.json()).data.started_token as string;
     // A response sent within three seconds of loading the form is held as likely spam: wait as a person would
     await page.waitForTimeout(4000);
-    const sent = await request.post(`${API}/v2/forms/${key}/submissions/`, { headers: { Authorization: `Bearer ${read}` }, data: { answers: { name: 'Ada Lovelace', email: 'ada@example.com' }, started_token: started } });
+    const sent = await request.post(`${API}/v2/forms/${key}/submissions/`, { headers: { Authorization: `Bearer ${read}` }, data: { answers: { name: 'Mara Ellison', email: 'mara.ellison@example.com' }, started_token: started } });
     expect(sent.ok(), await sent.text()).toBeTruthy();
 
     // The reviewer's email: their own links, one per outcome, through /open/
@@ -88,10 +88,11 @@ test.describe('deciding a form review from an email link', () => {
     // Back on the response, with the outcome preselected and a confirmation
     await expect(reviewer.getByText('You opened a link to choose “Approve”. Nothing is decided until you confirm.')).toBeVisible({ timeout: 30_000 });
     await expect(reviewer).toHaveURL(new RegExp(`/content/forms/${formId}/entries/${submissionId}$`));
-    await expect(reviewer.getByText('Ada Lovelace').first()).toBeVisible();
+    await expect(reviewer.getByText('Mara Ellison').first()).toBeVisible();
     expect((await waiting()).review.decisions).toEqual([]);
 
     await reviewer.getByLabel('Comment (optional)').fill('Checked against the venue contract');
+    if (process.env.E2E_SCREENSHOTS) await reviewer.screenshot({ path: `${process.env.E2E_SCREENSHOTS}/03-review-confirm-from-email.png` });
     await reviewer.getByRole('button', { name: 'Confirm: Approve' }).click();
     await expect(reviewer.getByText(/waiting for review/i)).toHaveCount(0, { timeout: 30_000 });
 

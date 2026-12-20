@@ -89,7 +89,8 @@ export function WysiwygField({
   });
   // (`editable` above is read once, when the editor is made)
   useEffect(() => {
-    if (editor && editor.isEditable === disabled) editor.setEditable(!disabled);
+    // (Without telling `onUpdate`: becoming editable is not an edit, and must not be saved as one)
+    if (editor && editor.isEditable === disabled) editor.setEditable(!disabled, false);
   }, [editor, disabled]);
 
   if (!editor) {

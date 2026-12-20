@@ -98,7 +98,23 @@ When implementing specifications:
 
 ## [Unreleased]
 
+### Added
+
+- **The Admin UI works on a phone and a tablet.** Below 1024 px the sidebar is a drawer behind a menu button
+  (it closes on a link, on Escape and on a tap outside); the header names the section you are in; the workspace
+  and environment have a row of their own on a phone; the account actions sit behind the avatar. On wide screens
+  the sidebar folds down to icons from a button in the header (each link keeps its name as a tooltip and for
+  screen readers) and stays the way you left it. Breadcrumbs from tablet width up. The licence and the source
+  link moved from the sidebar to a footer on every screen. A "Skip to content" link, and `aria-current` on the
+  active menu link.
+
 ### Fixed
+
+- **Opening an item marked it as changed.** The editors saved by themselves three seconds after a page, post or
+  collection item was opened (what had just been loaded was taken for a change), and the API recorded a draft
+  version for a save that changed nothing on a live item. So every live item that was merely opened showed
+  "Unpublished changes". Autosave now starts from what was loaded (also after Publish, Discard and "Use theirs"),
+  and a draft save identical to the live version records nothing.
 
 - **Reference fields in the page editor.** The picker could not list what a field points at, showed a list of
   references as one nameless entry ("pages /"), and its X cleared the whole list. It now reads the schema
@@ -108,6 +124,15 @@ When implementing specifications:
 - **View Live** on a published page opened a path on the Admin UI's own domain. It now opens the page's address
   on the site (from the site address and the type's URL pattern), and says where to set the site address when
   there is none.
+- **Content lists.** The status filter and the search worked on the ten rows on screen, so "Draft" could say
+  "No pages found" above "Showing 1-10 of 16". Pages, posts and collection items now filter and search across
+  every row, and the count and paging follow the filter.
+- **Unpublished changes were hard to find and impossible to drop.** A saved change to a live item waits as a
+  draft until it is published. The lists now mark such items ("Unpublished changes", also a status filter); the
+  editor shows which fields differ from what is on the site, the live value beside the draft; and **Discard
+  changes** goes back to what is live (`POST /v2/content/{type}/{id}/draft/discard/`, Editor role, audited).
+  Nothing is deleted: the discarded draft stays in the version history. Editors' lists carry
+  `has_unpublished_changes`.
 - A page type made through `POST /v2/admin/page-types/` lost its fields' names (the route dropped `name`), so
   the editor showed inputs with no labels. The route keeps `name`, `description` and `placeholder`, and the
   editor names a field after its key when a schema has none. Text inputs are tied to their labels.

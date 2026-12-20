@@ -15,8 +15,9 @@ test.describe('versioned documentation', () => {
     test.setTimeout(180_000);
     const { environmentId } = await useEnvironment(page, 'Development');
     const H = { 'X-Loomwork-Environment': environmentId };
-    const tag = Date.now().toString(36);
-    const key = `handbook-${tag}`;
+    // (For screenshots the stack is fresh, so names need nothing added to be unique, and read cleanly)
+    const tag = SHOTS ? '' : Date.now().toString(36);
+    const key = SHOTS ? 'handbook' : `handbook-${tag}`;
     const site = async (path: string) => page.request.get(`/api/cms/docs/${key}/${path}`, { headers: H });
     const said = page.getByRole('status');
     const problem = page.locator('[role="alert"]:not(#__next-route-announcer__)');
@@ -25,7 +26,7 @@ test.describe('versioned documentation', () => {
     await expect(page.getByRole('heading', { name: 'Docs', exact: true })).toBeVisible();
 
     // A workspace
-    await page.getByLabel('Name', { exact: true }).fill(`Harbor handbook ${tag}`);
+    await page.getByLabel('Name', { exact: true }).fill(`Harbor handbook ${tag}`.trim());
     await page.getByLabel('Key', { exact: true }).fill(key);
     await page.getByRole('button', { name: 'Create workspace' }).click();
     await expect(said).toContainText('was created');

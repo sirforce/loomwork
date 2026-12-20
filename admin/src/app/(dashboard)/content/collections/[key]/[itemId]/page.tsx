@@ -13,6 +13,8 @@ import { cmsApi, type Collection, type CollectionItem } from '@/lib/cms-api';
 import { renderField } from '@/components/content/fields';
 import { useAutoSave } from '@/hooks/use-auto-save';
 import { EditorGuards } from '@/components/content/editor-guards';
+import { UnpublishedChanges } from '@/components/content/unpublished-changes';
+import { proxyFetch } from '@/lib/proxy-fetch';
 import { ReadOnly } from '@/components/content/read-only';
 import { useEditorGuard } from '@/hooks/use-editor-guard';
 import { staleFrom } from '@/lib/stale-draft';
@@ -37,6 +39,7 @@ export default function CollectionItemEditorPage() {
   const [status, setStatus] = useState<'draft' | 'published'>('published');
   const [hasUnpublishedChanges, setHasUnpublishedChanges] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadedAt, setLoadedAt] = useState(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -83,6 +86,8 @@ export default function CollectionItemEditorPage() {
       setStatus(meta.status ?? 'published');
       setHasUnpublishedChanges(meta.has_unpublished_changes === true);
       guard.loaded(meta.version);
+      // What was just read is the starting point for autosave, not a change
+      setLoadedAt((n) => n + 1);
     } catch (err) {
       console.error('Failed to fetch item:', err);
       setError('Failed to load item.');
@@ -112,6 +117,7 @@ export default function CollectionItemEditorPage() {
   const autoSave = useAutoSave({ fields, seo }, handleSave, {
     debounceMs: 3000,
     enabled: !loading && !guard.blocked,
+    loadedKey: loadedAt,
   });
 
   async function handlePublish() {
@@ -293,6 +299,32 @@ export default function CollectionItemEditorPage() {
       </div>
 
       <EditorGuards guard={guard} />
+      {hasUnpublishedChanges && status === 'published' && !guard.stale && (
+        <UnpublishedChanges
+          item={{ type: 'collection_item', collection: collectionKey, item: Number(itemId) }}
+          what="item"
+          labels={(collection?.fields ?? []).map((f) => ({ key: f.key, label: f.name ?? f.key }))}
+          mine={fields}
+          loadLive={async () => {
+            // (Items are read as a list; the live one is found by its number)
+            for (let page = 1; page <= 10; page++) {
+              const response = await proxyFetch(`/api/cms/content/${collectionKey}/?page_size=100&page=${page}`, { credentials: 'include' });
+              if (!response.ok) break;
+              const body = (await response.json()) as { meta: { next_page: number | null }; data: Record<string, Array<{ meta: { id: number } } & Record<string, unknown>>> };
+              const found = (body.data[collectionKey] ?? []).find((i) => i.meta.id === Number(itemId));
+              if (found) {
+                const { meta: _meta, ...live } = found;
+                return live;
+              }
+              if (!body.meta.next_page) break;
+            }
+            throw new Error('not live');
+          }}
+          savedAt={autoSave.lastSaved?.getTime()}
+          disabled={saving || autoSave.status === 'saving' || guard.blocked}
+          onDiscarded={fetchItem}
+        />
+      )}
       {/* Someone else is editing: the fields of both tabs can be read and not changed (the tabs themselves still open) */}
       <EditorTabs
         seo={

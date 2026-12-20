@@ -1,7 +1,9 @@
 'use client';
 
+import { fetchAll, pageOf } from '@/lib/list-paging';
 import { useState, useEffect } from 'react';
 import { RestrictedBadge } from '@/components/content/access-card';
+import { UnpublishedBadge } from '@/components/content/unpublished-changes';
 import { OpenBugsBadge, useOpenBugs } from '@/components/content/open-bugs';
 import { useRouter } from 'next/navigation';
 import { Plus, Search, FileText, Trash2 } from 'lucide-react';
@@ -34,7 +36,6 @@ export default function PostsListPage() {
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
   const [createOpen, setCreateOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
-  const [totalCount, setTotalCount] = useState(0);
   const [toDelete, setToDelete] = useState<Post | null>(null);
 
   const pageSize = 10;
@@ -46,7 +47,7 @@ export default function PostsListPage() {
 
   useEffect(() => {
     fetchPosts();
-  }, [selectedAuthor, selectedCategory, currentPage]);
+  }, [selectedAuthor, selectedCategory]);
 
   async function fetchAuthors() {
     try {
@@ -70,16 +71,18 @@ export default function PostsListPage() {
     setLoading(true);
     setError(null);
     try {
-      const response = await cmsApi.listPosts({
-        page: currentPage,
-        page_size: pageSize,
-        author_slug: selectedAuthor === 'all' ? undefined : selectedAuthor,
-        category_slug: selectedCategory === 'all' ? undefined : selectedCategory,
-        // Editors see every post, drafts and scheduled ones too (preview uses the write key)
-        preview: 1,
-      });
-      setPosts(response.data);
-      setTotalCount(response.meta.count);
+      // Every post of the chosen author and category: the status filter and the search below work on all of
+      // them. Editors see drafts and scheduled posts too (preview uses the write key).
+      const all = await fetchAll((page, page_size) =>
+        cmsApi.listPosts({
+          page,
+          page_size,
+          author_slug: selectedAuthor === 'all' ? undefined : selectedAuthor,
+          category_slug: selectedCategory === 'all' ? undefined : selectedCategory,
+          preview: 1,
+        })
+      );
+      setPosts(all.rows);
     } catch (err) {
       console.error('Failed to fetch posts:', err);
       setError('Failed to load posts. Make sure the CMS API is running.');
@@ -99,7 +102,9 @@ export default function PostsListPage() {
   }
 
   const filteredPosts = posts.filter((post) => {
-    if (selectedStatus !== 'all' && post.status !== selectedStatus) return false;
+    if (selectedStatus === 'changes') {
+      if (!post.has_unpublished_changes) return false;
+    } else if (selectedStatus !== 'all' && post.status !== selectedStatus) return false;
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
       if (!post.title.toLowerCase().includes(query)) return false;
@@ -107,7 +112,8 @@ export default function PostsListPage() {
     return true;
   });
 
-  const totalPages = Math.ceil(totalCount / pageSize);
+  const view = pageOf(filteredPosts, currentPage, pageSize);
+  const totalPages = view.totalPages;
 
   function formatDate(dateString: string | null) {
     if (!dateString) return '';
@@ -141,7 +147,10 @@ export default function PostsListPage() {
               <Input
                 placeholder="Search posts..."
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setCurrentPage(1);
+                }}
                 className="pl-10"
               />
             </div>
@@ -171,7 +180,13 @@ export default function PostsListPage() {
                 ))}
               </SelectContent>
             </Select>
-            <Select value={selectedStatus} onValueChange={setSelectedStatus}>
+            <Select
+              value={selectedStatus}
+              onValueChange={(value) => {
+                setSelectedStatus(value);
+                setCurrentPage(1);
+              }}
+            >
               <SelectTrigger className="w-[150px]">
                 <SelectValue placeholder="Status" />
               </SelectTrigger>
@@ -179,6 +194,7 @@ export default function PostsListPage() {
                 <SelectItem value="all">All Status</SelectItem>
                 <SelectItem value="published">Published</SelectItem>
                 <SelectItem value="draft">Draft</SelectItem>
+                <SelectItem value="changes">Unpublished changes</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -201,7 +217,7 @@ export default function PostsListPage() {
             </div>
           ) : (
             <div className="space-y-3">
-              {filteredPosts.map((post) => (
+              {view.rows.map((post) => (
                 <div
                   key={post.slug}
                   className="flex items-center justify-between p-4 border rounded-lg hover:bg-muted/50 cursor-pointer transition-colors"
@@ -222,6 +238,7 @@ export default function PostsListPage() {
                   </div>
                   <div className="flex items-center gap-2">
                     <OpenBugsBadge count={bugs.get(post.slug)} />
+                    <UnpublishedBadge waiting={post.has_unpublished_changes} />
                     <RestrictedBadge access={post.access} />
                     <Badge
                       variant={post.status === 'published' ? 'default' : 'secondary'}
@@ -249,23 +266,22 @@ export default function PostsListPage() {
           {totalPages > 1 && (
             <div className="flex items-center justify-between mt-6 pt-4 border-t">
               <div className="text-sm text-muted-foreground">
-                Showing {(currentPage - 1) * pageSize + 1}-
-                {Math.min(currentPage * pageSize, totalCount)} of {totalCount}
+                Showing {view.from}-{view.to} of {view.total}
               </div>
               <div className="flex gap-2">
                 <Button
                   variant="outline"
                   size="sm"
-                  disabled={currentPage === 1}
-                  onClick={() => setCurrentPage((p) => p - 1)}
+                  disabled={view.page === 1}
+                  onClick={() => setCurrentPage(view.page - 1)}
                 >
                   Previous
                 </Button>
                 <Button
                   variant="outline"
                   size="sm"
-                  disabled={currentPage === totalPages}
-                  onClick={() => setCurrentPage((p) => p + 1)}
+                  disabled={view.page === totalPages}
+                  onClick={() => setCurrentPage(view.page + 1)}
                 >
                   Next
                 </Button>

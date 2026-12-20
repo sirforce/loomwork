@@ -188,6 +188,8 @@ export class PagesService {
         }
 
         if (seoCtx) this.attachSeo(response, seoCtx, pageRecord, version, seoLocales!.get(pageRecord.id) ?? [version.locale]);
+        // An editor's list says which live pages have a draft waiting (as the single read does)
+        if (preview) response.has_unpublished_changes = pageRecord.status === ContentStatus.PUBLISHED && version.isDraft === true;
 
         return response;
       })

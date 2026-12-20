@@ -5,6 +5,9 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useSession, signOut } from '@/lib/auth-client';
 import { Sidebar } from '@/components/layout/sidebar';
 import { Header } from '@/components/layout/header';
+import { MobileNav } from '@/components/layout/mobile-nav';
+import { SectionTrail } from '@/components/layout/section-trail';
+import { AppFooter } from '@/components/layout/app-footer';
 import { DemoBanner } from '@/components/layout/demo-banner';
 import { TenantProvider } from '@/lib/tenant-context';
 import { ScopeRemount } from '@/components/layout/scope-remount';
@@ -21,6 +24,8 @@ interface ActiveContext {
   role: TenantRole | null;
 }
 
+const SIDEBAR_KEY = 'loomwork:sidebar';
+
 export default function DashboardLayout({
   children,
 }: {
@@ -34,6 +39,21 @@ export default function DashboardLayout({
     environment: null,
     role: null,
   });
+
+  // The menu: a drawer on phones and narrow windows; on wide screens a sidebar that folds down to its icons,
+  // and stays the way the person left it
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => typeof window !== 'undefined' && window.localStorage.getItem(SIDEBAR_KEY) === 'collapsed');
+  const toggleSidebar = useCallback(() => {
+    setSidebarCollapsed((was) => {
+      try {
+        window.localStorage.setItem(SIDEBAR_KEY, was ? 'open' : 'collapsed');
+      } catch {
+        // Private browsing: it is not remembered, and that is all
+      }
+      return !was;
+    });
+  }, []);
 
   // Redirect to login if not authenticated (must be in useEffect, not during render)
   useEffect(() => {
@@ -169,20 +189,32 @@ export default function DashboardLayout({
             : null
         }
       />
-      <div className="flex h-screen">
+      <div className="flex h-dvh">
+        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[60] focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:shadow">
+          Skip to content
+        </a>
         <Sidebar
           role={sessionContext?.role}
           isSuperAdmin={sessionContext?.user?.isSuperAdmin}
+          collapsed={sidebarCollapsed}
+          className="hidden lg:flex"
         />
-        <div className="flex flex-1 flex-col overflow-hidden">
+        <MobileNav open={menuOpen} onOpenChange={setMenuOpen} role={sessionContext?.role ?? null} isSuperAdmin={sessionContext?.user?.isSuperAdmin === true} />
+        <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <DemoBanner visible={(session.user as { isDemoVisitor?: boolean }).isDemoVisitor === true} />
           <Header
             session={sessionContext}
             onTenantSwitch={handleTenantSwitch}
             onEnvironmentChange={handleEnvironmentChange}
             onSignOut={handleSignOut}
+            onOpenMenu={() => setMenuOpen(true)}
+            sidebarCollapsed={sidebarCollapsed}
+            onToggleSidebar={toggleSidebar}
           />
-          <main className="flex-1 overflow-y-auto bg-muted/30 p-6">
+          <SectionTrail />
+          <main id="main" className="flex flex-1 flex-col overflow-y-auto overflow-x-hidden bg-muted/30 p-3 sm:p-4 lg:p-6">
+            {/* The page takes the room there is, so that the footer is at the bottom of a short page too */}
+            <div className="flex-1">
             <ViewerAccessProvider
               value={{
                 role: activeContext.role,
@@ -194,6 +226,8 @@ export default function DashboardLayout({
                 {children}
               </ScopeRemount>
             </ViewerAccessProvider>
+            </div>
+            <AppFooter />
           </main>
         </div>
       </div>
