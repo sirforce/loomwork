@@ -70,8 +70,14 @@ function sectionOf(entry: unknown): { type: string; fields: Values } | null {
   return key !== undefined && !more.length && isObject(entry[key]) ? { type: key, fields: entry[key] } : null;
 }
 
-function walk(fields: Values, schema: ContentSchema, builtIn: string[]): { problems: ContentProblem[]; references: ContentReference[] } {
+/** The same for the same value, in whatever order an object's keys come (a database may keep its own) */
+const stable = (v: unknown): string =>
+  Array.isArray(v) ? `[${v.map(stable).join()}]` : isObject(v) ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${stable(v[k])}`).join()}}` : (JSON.stringify(v) ?? 'null');
+
+function walk(fields: Values, schema: ContentSchema, builtIn: string[]): { problems: ContentProblem[]; references: ContentReference[]; unknown: Map<ContentProblem, string> } {
   const problems: ContentProblem[] = [];
+  /** Each unknown field with what it holds, wherever in a list it stands */
+  const unknown = new Map<ContentProblem, string>();
   const references: ContentReference[] = [];
   const problem = (path: string, code: ContentProblemCode, message: string) => problems.push({ path, code, message });
 
@@ -129,16 +135,26 @@ function walk(fields: Values, schema: ContentSchema, builtIn: string[]): { probl
   const group = (values: Values, defs: ContentFieldDefinition[], at: string, allowed: string[] = []): void => {
     for (const def of defs) one(def, own(values, def.key), `${at}${def.key}`);
     const known = new Set([...defs.map((d) => d.key), ...allowed]);
-    for (const key of Object.keys(values)) if (!known.has(key)) problem(`${at}${key}`, 'unknown_field', `${key} is not a field here`);
+    for (const key of Object.keys(values)) if (!known.has(key)) {
+      problem(`${at}${key}`, 'unknown_field', `${key} is not a field here`);
+      unknown.set(problems.at(-1)!, `${`${at}${key}`.replace(/\[\d+\]/g, '[]')}=${stable(values[key])}`);
+    }
   };
 
   group(fields, schema.fields ?? [], '', builtIn);
-  return { problems, references };
+  return { problems, references, unknown };
 }
 
-/** Everything about this content that does not fit its schema. `builtIn` are top-level keys every item may have. */
-export function checkContent(fields: Values, schema: ContentSchema, options: { builtIn?: string[] } = {}): ContentProblem[] {
-  return walk(fields, schema, options.builtIn ?? []).problems;
+/**
+ * Everything about this content that does not fit its schema. `builtIn` are top-level keys every item may have.
+ * `stored` is what is saved now: a field the type has lost since passes while its value stays as it was, so
+ * that taking a field out of a type does not lock every item that holds one.
+ */
+export function checkContent(fields: Values, schema: ContentSchema, options: { builtIn?: string[]; stored?: Values } = {}): ContentProblem[] {
+  const { problems, unknown } = walk(fields, schema, options.builtIn ?? []);
+  if (!options.stored || !unknown.size) return problems;
+  const before = new Set(walk(options.stored, schema, options.builtIn ?? []).unknown.values());
+  return problems.filter((p) => !unknown.has(p) || !before.has(unknown.get(p)!));
 }
 
 /** What this content points at, through its reference fields at any depth. */

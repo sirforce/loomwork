@@ -37,9 +37,9 @@ describe('SchedulingService', () => {
     vi.clearAllMocks();
     service = new SchedulingService();
     // The content belongs to the schedule's organization unless a test says otherwise
-    vi.mocked(prisma.page.findFirst).mockResolvedValue({ id: 'page-1' } as never);
-    vi.mocked(prisma.post.findFirst).mockResolvedValue({ id: 'post-1' } as never);
-    vi.mocked(prisma.collectionItem.findFirst).mockResolvedValue({ id: 'item-1' } as never);
+    vi.mocked(prisma.page.findFirst).mockResolvedValue({ id: 'page-1', status: 'DRAFT', pageType: null, versions: [] } as never);
+    vi.mocked(prisma.post.findFirst).mockResolvedValue({ id: 'post-1', versions: [] } as never);
+    vi.mocked(prisma.collectionItem.findFirst).mockResolvedValue({ id: 'item-1', status: 'DRAFT', collection: { schema: { fields: [] } }, versions: [] } as never);
     vi.mocked(prisma.page.updateMany).mockResolvedValue({ count: 1 } as never);
     vi.mocked(prisma.post.updateMany).mockResolvedValue({ count: 1 } as never);
     vi.mocked(prisma.collectionItem.updateMany).mockResolvedValue({ count: 1 } as never);

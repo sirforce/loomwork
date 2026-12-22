@@ -1,5 +1,6 @@
 import { docPlaces, type DocPlace } from '../docs/doc-places.js';
 import { accessColumns, accessOf, accessOnly, restrictTo, visibleSql } from '../visitor-access/access.js';
+import { assertFits } from '../content-model/enforce.js';
 import { fieldsHoldText, hasRestrictedTargets, hideRestrictedReferences, hideRestrictedReferencesIn } from '../content/hide-references.js';
 import { afterContent, beforeContentAction, beforeContentWrite, existingContent, statusActions } from '../content/hooks.js';
 import { ReferenceExpander } from '../content/expand-references.js';
@@ -478,7 +479,7 @@ export class PagesService {
   /**
    * Create a new page
    */
-  private async createNow(organizationId: string, input: CreatePageInput, place?: DocPlacement): Promise<void> {
+  private async createNow(organizationId: string, input: CreatePageInput, place?: DocPlacement, copyOf?: Record<string, unknown>): Promise<void> {
     const { page_type, slug, status, fields, locale = 'en' } = input;
     const seo = parseSeoInput(input.seo);
 
@@ -486,6 +487,7 @@ export class PagesService {
     const localeSettings = await localizationService.getLocaleSettings(organizationId);
 
     let pageTypeId: string | null = null;
+    let typeSchema: unknown = null;
 
     // Validate page type if specified
     if (page_type) {
@@ -501,6 +503,7 @@ export class PagesService {
       }
 
       pageTypeId = pageTypeRecord.id;
+      typeSchema = pageTypeRecord.schema;
     }
 
     // Check for duplicate slug: slugs are unique per organization, whatever the page type
@@ -514,6 +517,9 @@ export class PagesService {
     if (existingPage) {
       throw ApiError.alreadyExists('Page', 'slug', slug);
     }
+    // Spec 079: before anything is written
+    const written = isLocalizedFields(fields) ? Object.entries(fields).map(([l, f]) => ({ locale: l, fields: f, stored: copyOf })) : [{ locale: locale ?? localeSettings.default_locale, fields, stored: copyOf }];
+    await assertFits(organizationId, 'page', typeSchema, written, status === 'published');
     // A deleted page gives its slug up to the new one
     await releaseDeletedSlug('page', organizationId, slug);
 
@@ -600,7 +606,8 @@ export class PagesService {
     organizationId: string,
     pageType: string,
     slug: string,
-    input: UpdatePageInput
+    input: UpdatePageInput,
+    copyOf?: Record<string, unknown>
   ): Promise<void> {
     const { status, fields, locale = 'en' } = input;
     const seo = parseSeoInput(input.seo);
@@ -715,6 +722,7 @@ export class PagesService {
     // Determine version status based on page status
     const newStatus = draftOverLive ? 'draft' : (status ?? toApiStatus(page.status));
     const versionStatus: VersionStatus = newStatus === 'published' ? 'PUBLISHED' : 'DRAFT';
+    const comesLive = versionStatus === 'PUBLISHED' && page.status !== 'PUBLISHED';
 
     // Check if fields are localized (nested by locale)
     if (fields && isLocalizedFields(fields)) {
@@ -732,6 +740,16 @@ export class PagesService {
           await assertFresh('page', page.id, localeKey, input.base_version, newest);
         }
       }
+
+      // Spec 079: likewise for what does not fit the page's type
+      const written = [];
+      for (const [localeKey, localeFields] of typeSchema ? Object.entries(fields) : []) {
+        const latest = await prisma.pageVersion.findFirst({ where: { pageId: page.id, locale: localeKey }, orderBy: { versionNumber: 'desc' } });
+        const stored = (latest?.fields as Record<string, unknown>) ?? {};
+        const merged = { ...stored, ...localeFields };
+        if (comesLive || !sameAsLatest(latest, versionsService.detectChanges(stored, merged).changedFields, seo, versionStatus, newStatus === 'draft')) written.push({ locale: localeKey, fields: merged, stored: copyOf ?? stored });
+      }
+      await assertFits(organizationId, 'page', typeSchema, written, versionStatus === 'PUBLISHED');
 
       // Create/update version for each provided locale
       for (const [localeKey, localeFields] of Object.entries(fields)) {
@@ -807,7 +825,10 @@ export class PagesService {
       );
 
       // Nothing changed and the version is already in this state: no new version (autosave, repeated Save)
-      if (sameAsLatest(existingVersion, changedFields, seo, versionStatus, newStatus === 'draft')) return applyRow();
+      const unchanged = sameAsLatest(existingVersion, changedFields, seo, versionStatus, newStatus === 'draft');
+      // Spec 079: also when an unpublished item goes live again with the text it had
+      if (!unchanged || comesLive) await assertFits(organizationId, 'page', typeSchema, [{ locale: targetLocale, fields: mergedFields, stored: copyOf ?? existingFields }], versionStatus === 'PUBLISHED');
+      if (unchanged) return applyRow();
 
       // Get next version number
       const nextVersionNumber = (existingVersion?.versionNumber ?? 0) + 1;
@@ -935,25 +956,26 @@ export class PagesService {
    * `place` (spec 075) makes the page a doc page in the same write, so that it is never, even for a moment, an
    * ordinary page.
    */
-  async create(organizationId: string, input: CreatePageInput, place?: DocPlacement): Promise<void> {
+  /** `copyOf`: the stored fields this is a copy of, which may hold what the type has lost since (spec 079) */
+  async create(organizationId: string, input: CreatePageInput, place?: DocPlacement, copyOf?: Record<string, unknown>): Promise<void> {
     const target = { type: 'page' as const, slug: input.slug, page_type: input.page_type ?? null };
     const checked = await beforeContentWrite('page', 'create', organizationId, target, input);
     const also = statusActions('page', undefined, checked);
     for (const action of also) await beforeContentAction('page', action, organizationId, target, checked);
-    await this.createNow(organizationId, checked, place);
+    await this.createNow(organizationId, checked, place, copyOf);
     afterContent('page', ['create', ...also], organizationId, target, checked);
   }
 
-  async update(organizationId: string, pageType: string, slug: string, input: UpdatePageInput): Promise<void> {
+  async update(organizationId: string, pageType: string, slug: string, input: UpdatePageInput, copyOf?: Record<string, unknown>): Promise<void> {
     const existing = await existingContent(organizationId, 'page', { slug });
     // Nothing there: the write itself answers 404
-    if (!existing) return guarded(() => this.updateNow(organizationId, pageType, slug, input));
+    if (!existing) return guarded(() => this.updateNow(organizationId, pageType, slug, input, copyOf));
     const target = { type: 'page' as const, id: existing.id, slug, page_type: pageType === '*' ? null : pageType };
     const checked = await beforeContentWrite('page', 'update', organizationId, target, input);
     const also = statusActions('page', existing.status, checked);
     for (const action of also) await beforeContentAction('page', action, organizationId, target, checked);
     // (What the save started from is the caller's to say, not a hook's)
-    await guarded(() => this.updateNow(organizationId, pageType, slug, { ...checked, base_version: input.base_version }));
+    await guarded(() => this.updateNow(organizationId, pageType, slug, { ...checked, base_version: input.base_version }, copyOf));
     afterContent('page', ['update', ...also], organizationId, target, checked);
   }
 

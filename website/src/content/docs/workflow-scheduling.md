@@ -61,6 +61,8 @@ curl -X POST "$LOOMWORK_API_URL/v2/content/page/$PAGE_ID/schedule/" \
 
 `GET` and `DELETE` on the same path read and cancel a schedule; `GET /v2/schedules/` lists upcoming schedules, filtered by content type, status and date range. The job worker applies schedules, so it must be running.
 
+A schedule publishes an item that was never published as it is at that moment. An item that was published before goes live with the text that was published last: a newer draft stays a draft until you publish it.
+
 ## Approval workflow
 
 A workflow is an ordered list of stages, for example Editorial → Legal → Final. An item is sent for review, moves through the stages as people approve it, and is **published when the last stage is approved**, the same way the editor publishes it: a published version, redirects and [webhook events](/docs/webhooks/) included.

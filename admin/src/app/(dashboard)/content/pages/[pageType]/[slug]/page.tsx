@@ -11,6 +11,8 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
+import { RefusedContent } from '@/components/content/refused-content';
+import { problemAt, refusalFrom, type Refusal } from '@/lib/content-refusal';
 import { cmsApi, type Page, type PageType } from '@/lib/cms-api';
 import { renderField } from '@/components/content/fields';
 import { useAutoSave } from '@/hooks/use-auto-save';
@@ -43,6 +45,8 @@ export default function PageEditorPage() {
   const [loadedAt, setLoadedAt] = useState(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Spec 079: what the API refused to save or publish, and why. The text being edited stays on the screen
+  const [refused, setRefused] = useState<Refusal | null>(null);
 
   // Spec 076: the version each save started from, the refusal of a stale one, and who else is here
   const guard = useEditorGuard({
@@ -109,7 +113,9 @@ export default function PageEditorPage() {
         })
       );
       if (status === 'published') setHasUnpublishedChanges(true);
+      setRefused(null);
     } catch (err) {
+      setRefused(refusalFrom(err));
       console.error('Failed to save:', err);
       throw err;
     }
@@ -134,10 +140,13 @@ export default function PageEditorPage() {
       );
       setStatus('published');
       setHasUnpublishedChanges(false);
+      setRefused(null);
       await fetchPage();
     } catch (err) {
       // A newer version was saved meanwhile: the dialog is open, and nothing was published
       if (staleFrom(err)) return;
+      const refusal = refusalFrom(err);
+      if (refusal) return setRefused(refusal);
       console.error('Failed to publish:', err);
       setError('Failed to publish page.');
     } finally {
@@ -284,6 +293,7 @@ export default function PageEditorPage() {
       </div>
 
       <EditorGuards guard={guard} />
+      <RefusedContent refusal={refused} />
       {hasUnpublishedChanges && status === 'published' && !guard.stale && (
         <UnpublishedChanges
           item={{ type: 'page', pageType, slug }}
@@ -291,7 +301,7 @@ export default function PageEditorPage() {
           labels={schemaFields.map((f) => ({ key: f.key, label: f.name ?? f.key }))}
           mine={fields}
           loadLive={async () => {
-            const response = await proxyFetch(`/api/cms/pages/${pageType}/${slug}/`, { credentials: 'include' });
+            const response = await proxyFetch(`/api/cms/pages/${pageType}/${slug}/?levels=1`, { credentials: 'include' });
             if (!response.ok) throw new Error('not live');
             return ((await response.json()) as { data: { fields?: Record<string, unknown> } }).data.fields ?? {};
           }}
@@ -338,7 +348,7 @@ export default function PageEditorPage() {
                       field,
                       fields[field.key],
                       (value) => handleFieldChange(field.key, value),
-                      undefined,
+                      problemAt(refused, field.key),
                       false,
                       // Components (sections of a component picker) are defined once per page type
                       { components: pageTypeSchema?.components ?? {} }

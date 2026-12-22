@@ -918,7 +918,7 @@ export async function run(organizationId: string, input: RunInput, actor: Actor)
   // A key a sync already goes by stays: with three environments, taking each source's key in turn would never settle
   const known = await prisma.syncBaseline.findMany({ where: { organizationId, key: { not: RUN_MARK } }, select: { key: true }, distinct: ['key'] });
   const keepOrigins = new Set(known.map((k) => originOf(k.key)));
-  const imported = await importPackage(organizationId, pkg, { mode: 'merge', dryRun, adoptOrigin: true, originRefs: input.sync.refs, siblingMedia: true, pairs, exact: true, keepOrigins, remapSchemas: sourceSchemas, updateKnownMedia: admin, before, after });
+  const imported = await importPackage(organizationId, pkg, { mode: 'merge', dryRun, checkContent: true, adoptOrigin: true, originRefs: input.sync.refs, siblingMedia: true, pairs, exact: true, keepOrigins, remapSchemas: sourceSchemas, updateKnownMedia: admin, before, after });
   report.import = { created: imported.created, updated: imported.updated, skipped: imported.skipped };
   report.warnings.push(...imported.warnings);
   if (dryRun) return report;

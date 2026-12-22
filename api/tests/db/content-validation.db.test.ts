@@ -1,6 +1,5 @@
 /**
- * Spec 079, step 2 (first part): what does not fit its page type or collection. Told, not enforced: saving and
- * publishing are as they were.
+ * Spec 079, step 2: telling what does not fit its page type or collection. (Refusing it: content-enforcement.)
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import fs from 'node:fs';
@@ -146,11 +145,6 @@ describe('content checked against its type (database)', () => {
     expect((await validate('page', 'nope')).status).toBe(404);
     expect((await validate('post', p.id)).status).toBe(400);
     expect((await validate('page', p.id, { field: {} })).status).toBe(400);
-  });
-
-  it('enforces nothing yet: an incomplete page still publishes', async () => {
-    const res = await app.inject({ method: 'POST', url: '/v2/pages/', headers: fx.bearer(fx.env.aDev.write), payload: { page_type: 'offer', slug: 'empty', status: 'published', fields: { title: 'Empty', price: 99 } } });
-    expect(res.statusCode, res.body).toBeLessThan(300);
   });
 
   it('is for write keys, any role, of the environment itself', async () => {

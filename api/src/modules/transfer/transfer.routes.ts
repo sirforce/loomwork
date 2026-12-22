@@ -115,6 +115,8 @@ const importBody = importOptions.extend({
   mode: z.enum(['merge', 'skip_existing', 'replace', 'update_media']).optional(),
   /** update_media only: replace text in place in all content (alt text and captions of replaced media) */
   replace_text: z.array(z.object({ from: z.string().min(8).max(2000), to: z.string().max(2000) })).max(500).optional(),
+  /** Spec 079: import published content that does not fit its type as it is, instead of refusing the import */
+  allow_invalid: z.boolean().optional(),
   package: z.record(z.string(), z.unknown()),
 }).refine((b) => !b.replace_text || b.mode === 'update_media', { message: 'replace_text needs mode update_media', path: ['replace_text'] });
 const backupBody = z.object({ label: z.string().max(200).optional(), include_media: z.boolean().optional(), ...sensitiveFields });
@@ -143,7 +145,7 @@ export async function transferRoutes(fastify: FastifyInstance): Promise<void> {
       return pkg;
     });
 
-  fastify.post('/import/', { preHandler: writeAccess, bodyLimit: importLimit, schema: { tags: ['Admin Transfer'], summary: 'Import a Loomwork package', description: 'Imports a Loomwork package (spec 050). The request body may be up to `IMPORT_MAX_BYTES` bytes (default 64 MiB); larger bodies get 413 PAYLOAD_TOO_LARGE.' } },
+  fastify.post('/import/', { preHandler: writeAccess, bodyLimit: importLimit, schema: { tags: ['Admin Transfer'], summary: 'Import a Loomwork package', description: 'Imports a Loomwork package (spec 050). Refused (422 `CONTENT_INVALID`, nothing imported) when it would put content live that does not fit its page type or collection; a dry run lists that under `warnings`, and `allow_invalid: true` imports it anyway. The request body may be up to `IMPORT_MAX_BYTES` bytes (default 64 MiB); larger bodies get 413 PAYLOAD_TOO_LARGE.' } },
     async (request) => {
       const body = parse(importBody, request.body);
       const pkg = body.package as unknown as LoomworkPackage;
@@ -157,9 +159,10 @@ export async function transferRoutes(fastify: FastifyInstance): Promise<void> {
         items: body.items,
         optIn: body.opt_in,
         apiBase: publicBase(request),
+        checkContent: body.allow_invalid !== true,
         ...(body.replace_text && { replaceText: body.replace_text }),
       }, source);
-      request.auditContext = { metadata: { ...reportCounts(report), ...restoreMeta(report, pkg), ...damageMeta(report.verification, body.allow_damaged), fields: ['package'] } };
+      request.auditContext = { metadata: { ...reportCounts(report), ...restoreMeta(report, pkg), ...damageMeta(report.verification, body.allow_damaged), ...(body.allow_invalid && { allow_invalid: true }), fields: ['package'] } };
       return { data: report };
     });
 

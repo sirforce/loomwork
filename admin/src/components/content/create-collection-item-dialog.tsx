@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { cmsApi, type Collection } from '@/lib/cms-api';
+import { refusalFrom } from '@/lib/content-refusal';
 import { renderField } from '@/components/content/fields';
 
 interface CreateCollectionItemDialogProps {
@@ -53,7 +54,7 @@ export function CreateCollectionItemDialog({
       onOpenChange(false);
     } catch (err) {
       console.error('Failed to create item:', err);
-      setError('Failed to create item. Please try again.');
+      setError(refusalFrom(err)?.problems.map((p) => p.message).join('; ') ?? 'Failed to create item. Please try again.');
     } finally {
       setCreating(false);
     }

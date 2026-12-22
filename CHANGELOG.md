@@ -99,6 +99,26 @@ When implementing specifications:
 
 ## [Unreleased]
 
+### Spec 079, step 2: content that does not fit its type is refused
+
+- **Every save** refuses a field that the page type or collection does not have, drafts included. **Whatever goes
+  live** is refused while anything does not fit: an empty required field, a number out of range, a choice that is not
+  offered, a reference to nothing. The answer is `422 CONTENT_INVALID` with every problem, never a value, and nothing
+  is changed in any language.
+- It covers single saves, publishing by id, bulk publishing, approvals, schedules, restoring a version as published,
+  package imports, and Copy and sync when content arrives live. A schedule is cancelled with an audit entry. Restoring
+  a backup is never refused.
+- A value stored before its field left the type does not block an item while it stays unchanged.
+- A process hook's change that adds a field the type does not have is dropped, and the save goes on without it.
+- `POST /v2/admin/import/` takes `allow_invalid: true` to import such content anyway.
+- The editors list what is wrong above the form and keep what was typed; a refused publish used to replace the screen.
+- Fixed: a schedule for an item that had never been published marked it published, while visitors got a 404. It is
+  published like any other now, in every language. An item this happened to is mended by publishing it once.
+- Fixed: "Unpublished changes" showed unchanged references as changed.
+- **Upgrading:** requests that send fields the type does not have, or publish incomplete content, worked before and are
+  now refused. Run `GET /v2/admin/content-model/report/?status=all` first: it lists the content that would be refused
+  when it is next published. What is live stays live.
+
 ### References the editors overwrote with copies
 
 #### Fixed

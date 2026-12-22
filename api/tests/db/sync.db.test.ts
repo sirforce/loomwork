@@ -109,6 +109,29 @@ describe('copy and sync between environments (database)', () => {
     });
   });
 
+  describe('content that does not fit its type (spec 079)', () => {
+    const spoil = async () => {
+      const type = await prisma.pageType.findFirstOrThrow({ where: { organizationId: fx.env.aDev.id, slug: 'landing' } });
+      const schema = type.schema as { fields: object[] };
+      await prisma.pageType.update({ where: { id: type.id }, data: { schema: { fields: [...schema.fields, { key: 'lead', name: 'Lead', type: 'short_text', required: true }] } } });
+    };
+
+    it('is refused when it would arrive live, with nothing changed; a preview says so', async () => {
+      await spoil();
+      const preview = await sync(dev, prod, 'a-prod', { arrive: 'keep', dry_run: true });
+      expect(preview.body.data.warnings.join('\n')).toMatch(/landing\/home.*Lead is required/);
+      const res = await sync(dev, prod, 'a-prod', { arrive: 'keep', raw: true });
+      expect(res).toMatchObject({ status: 422, body: { code: 'CONTENT_INVALID', details: { problems: [{ item: 'page landing/home', path: 'lead' }] } } });
+      expect(await prisma.page.count({ where: { organizationId: fx.env.aProd.id } })).toBe(0);
+    });
+
+    it('may arrive as a draft', async () => {
+      await spoil();
+      expect((await sync(dev, prod, 'a-prod', { arrive: 'draft' })).status).toBe(200);
+      expect(await prisma.page.findFirst({ where: { organizationId: fx.env.aProd.id, slug: 'home' } })).toMatchObject({ status: 'DRAFT' });
+    });
+  });
+
   describe('a first sync, arriving as it is', () => {
     it('brings content, its file, its references, history, notes and schedules; then both sides are the same', async () => {
       // History: a second version of About. A review note by a person. A schedule in the future.
@@ -350,7 +373,7 @@ describe('copy and sync between environments (database)', () => {
 
   describe('commerce', () => {
     const product = (price: number, stock: number, extra: object[] = []) => ({
-      title: 'Kettle', slug: 'kettle', active: true,
+      title: 'Kettle', slug: 'kettle', status: 'active',
       variants: [{ sku: 'KET-1', title: 'Steel', price, currency: 'USD', stock }, ...extra],
     });
     beforeEach(async () => {

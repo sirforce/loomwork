@@ -106,7 +106,29 @@ curl -X POST "$LOOMWORK_API_URL/v2/admin/content-model/repair-references/" \
 
 That lists what would change. Send `{"apply": true}` to change it. Every version is corrected in place, so drafts stay drafts. A copy is only replaced when it is certain what it was made of; the rest are listed as `unresolved`. Run it in each environment that has copies.
 
-**Neither check blocks anything.** Items with problems can still be saved and published. Both need a write key. Posts and pages without a type aren't checked.
+Both checks need a write key. Posts and pages without a type aren't checked.
+
+### What is refused
+
+- **Every save, drafts included:** a field the type doesn't have.
+- **Everything that puts content live:** any of the problems above. That covers publishing an item, changing a live one, bulk publishing, restoring a version as published, imports, and Copy and sync when content arrives live.
+
+A draft may be incomplete. The answer is `422` with code `CONTENT_INVALID`, every problem is in `details.problems` (up to 200), and nothing is saved, in any language:
+
+```json
+{ "status": 422, "code": "CONTENT_INVALID", "message": "Not published: Headline is required",
+  "details": { "problems": [{ "locale": "en", "path": "headline", "code": "required", "message": "Headline is required" }], "problem_count": 1 } }
+```
+
+Where nobody is waiting for the answer:
+
+- **A schedule** that comes due is cancelled, and the audit log says why.
+- **An approval** stands, but the item is not published; `publish_error` says why.
+- **A bulk operation** reports it for that item and carries on with the rest.
+- **An import or a sync** is refused whole. A dry run lists the problems under `warnings`. `"allow_invalid": true` on `POST /v2/admin/import/` imports the content as it is.
+- **Restoring a backup** is never refused for this.
+
+Content that is live already stays live until someone changes it. If you take a field out of a type, items that still hold a value for it can be saved and published as long as that value isn't changed. The report keeps listing them.
 
 ## References
 

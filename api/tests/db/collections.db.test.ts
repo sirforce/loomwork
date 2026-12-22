@@ -10,7 +10,7 @@ describe('collection item lists (database)', () => {
 
   beforeEach(async () => {
     orgId = (await createOrganization()).id;
-    const faq = await prisma.collection.create({ data: { organizationId: orgId, key: 'faqs', name: 'FAQs', schema: { fields: [] } } });
+    const faq = await prisma.collection.create({ data: { organizationId: orgId, key: 'faqs', name: 'FAQs', schema: { fields: [{ key: 'q', type: 'short_text' }] } } });
     for (let n = 1; n <= 5; n++) {
       await prisma.collectionItem.create({
         data: {

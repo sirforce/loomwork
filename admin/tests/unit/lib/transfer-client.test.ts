@@ -101,3 +101,13 @@ describe('transfer-client', () => {
   });
 });
 
+
+describe('a package with published content that does not fit its type (spec 079)', () => {
+  it('is refused in words, not with the details meant for programs', async () => {
+    const { runImport } = await import('@/lib/transfer-client');
+    const message = 'Nothing was imported, because some published content does not fit its type: page guide/a: Lead is required';
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ code: 'CONTENT_INVALID', message, details: { problems: [{ path: 'lead' }], problem_count: 1 } }, { status: 422 })));
+    await expect(runImport({}, 'merge')).rejects.toThrow(message);
+    vi.unstubAllGlobals();
+  });
+});

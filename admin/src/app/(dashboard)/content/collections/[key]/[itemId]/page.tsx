@@ -10,6 +10,8 @@ import { ArrowLeft, Save, Trash2, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { RefusedContent } from '@/components/content/refused-content';
+import { problemAt, refusalFrom, type Refusal } from '@/lib/content-refusal';
 import { cmsApi, type Collection, type CollectionItem } from '@/lib/cms-api';
 import { renderField } from '@/components/content/fields';
 import { useAutoSave } from '@/hooks/use-auto-save';
@@ -43,6 +45,8 @@ export default function CollectionItemEditorPage() {
   const [loadedAt, setLoadedAt] = useState(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Spec 079: what the API refused to save or publish, and why. The text being edited stays on the screen
+  const [refused, setRefused] = useState<Refusal | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   // Spec 076: the version each save started from, the refusal of a stale one, and who else is here
@@ -109,7 +113,9 @@ export default function CollectionItemEditorPage() {
         })
       );
       if (status === 'published') setHasUnpublishedChanges(true);
+      setRefused(null);
     } catch (err) {
+      setRefused(refusalFrom(err));
       console.error('Failed to save:', err);
       throw err;
     }
@@ -134,10 +140,13 @@ export default function CollectionItemEditorPage() {
       );
       setStatus('published');
       setHasUnpublishedChanges(false);
+      setRefused(null);
       await fetchItem();
     } catch (err) {
       // A newer version was saved meanwhile: the dialog is open, and nothing was published
       if (staleFrom(err)) return;
+      const refusal = refusalFrom(err);
+      if (refusal) return setRefused(refusal);
       console.error('Failed to publish:', err);
       setError('Failed to publish item.');
     } finally {
@@ -301,6 +310,7 @@ export default function CollectionItemEditorPage() {
       </div>
 
       <EditorGuards guard={guard} />
+      <RefusedContent refusal={refused} />
       {hasUnpublishedChanges && status === 'published' && !guard.stale && (
         <UnpublishedChanges
           item={{ type: 'collection_item', collection: collectionKey, item: Number(itemId) }}
@@ -310,7 +320,7 @@ export default function CollectionItemEditorPage() {
           loadLive={async () => {
             // (Items are read as a list; the live one is found by its number)
             for (let page = 1; page <= 10; page++) {
-              const response = await proxyFetch(`/api/cms/content/${collectionKey}/?page_size=100&page=${page}`, { credentials: 'include' });
+              const response = await proxyFetch(`/api/cms/content/${collectionKey}/?page_size=100&page=${page}&levels=1`, { credentials: 'include' });
               if (!response.ok) break;
               const body = (await response.json()) as { meta: { next_page: number | null }; data: Record<string, Array<{ meta: { id: number } } & Record<string, unknown>>> };
               const found = (body.data[collectionKey] ?? []).find((i) => i.meta.id === Number(itemId));
@@ -365,7 +375,8 @@ export default function CollectionItemEditorPage() {
                     {renderField(
                       field,
                       fields[field.key],
-                      (value) => handleFieldChange(field.key, value)
+                      (value) => handleFieldChange(field.key, value),
+                      problemAt(refused, field.key)
                     )}
                   </div>
                 ))}

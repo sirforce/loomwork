@@ -1,5 +1,6 @@
 import { accessColumns, accessOf, accessOnly, restrictTo } from '../visitor-access/access.js';
 import { hideRestrictedReferences } from '../content/hide-references.js';
+import { assertFits } from '../content-model/enforce.js';
 import { afterContent, beforeContentAction, beforeContentWrite, existingContent, statusActions } from '../content/hooks.js';
 import { ReferenceExpander } from '../content/expand-references.js';
 import { prisma } from '../../shared/database/client.js';
@@ -214,7 +215,8 @@ export class CollectionsService {
    */
   private async createNow(
     organizationId: string,
-    input: CreateCollectionItemInput
+    input: CreateCollectionItemInput,
+    copyOf?: Record<string, unknown>
   ): Promise<void> {
     const { key, status, fields, locale = 'en' } = input;
     const seo = parseSeoInput(input.seo);
@@ -236,6 +238,10 @@ export class CollectionsService {
     if (!collection) {
       throw ApiError.notFound('Collection', key);
     }
+
+    // Spec 079: before anything is written
+    const written = isLocalizedFields(fields) ? Object.entries(fields).map(([l, f]) => ({ locale: l, fields: f, stored: copyOf })) : [{ locale: locale ?? localeSettings.default_locale, fields, stored: copyOf }];
+    await assertFits(organizationId, 'collection_item', collection.schema, written, status === 'published');
 
     // Generate numeric ID
     const org = await prisma.organization.update({
@@ -322,7 +328,8 @@ export class CollectionsService {
     collectionKey: string,
     itemId: number,
     input: UpdateCollectionItemInput,
-    mode: 'PUT' | 'PATCH'
+    mode: 'PUT' | 'PATCH',
+    copyOf?: Record<string, unknown>
   ): Promise<void> {
     const { status, fields, locale = 'en' } = input;
     const seo = parseSeoInput(input.seo);
@@ -387,6 +394,7 @@ export class CollectionsService {
     // Determine the effective status for isDraft
     const effectiveStatus = draftOverLive ? 'draft' : (status ?? (item.status === 'PUBLISHED' ? 'published' : 'draft'));
     const versionStatus: VersionStatus = effectiveStatus === 'published' ? 'PUBLISHED' : 'DRAFT';
+    const comesLive = versionStatus === 'PUBLISHED' && item.status !== 'PUBLISHED';
 
     // Check if fields are localized (nested by locale)
     if (fields && isLocalizedFields(fields)) {
@@ -405,6 +413,15 @@ export class CollectionsService {
           await assertFresh('collection_item', item.id, localeKey, input.base_version, newest);
         }
       }
+      // Spec 079: likewise for what does not fit the collection
+      const written = [];
+      for (const [localeKey, localeFields] of Object.entries(fields)) {
+        const latest = await prisma.collectionItemVersion.findFirst({ where: { collectionItemId: item.id, locale: localeKey }, orderBy: { versionNumber: 'desc' } });
+        const stored = (latest?.fields as Record<string, unknown>) ?? {};
+        const merged = mode === 'PUT' ? localeFields : { ...stored, ...localeFields };
+        if (comesLive || !sameAsLatest(latest, versionsService.detectChanges(stored, merged).changedFields, seo, versionStatus, effectiveStatus === 'draft')) written.push({ locale: localeKey, fields: merged, stored: copyOf ?? stored });
+      }
+      await assertFits(organizationId, 'collection_item', collection.schema, written, versionStatus === 'PUBLISHED');
       for (const [localeKey, localeFields] of Object.entries(fields)) {
         // Get existing version for this locale
         const existingVersion = await prisma.collectionItemVersion.findFirst({
@@ -486,7 +503,10 @@ export class CollectionsService {
       );
 
       // Nothing changed and the version is already in this state: no new version (autosave, repeated Save)
-      if (sameAsLatest(existingVersion, changedFields, seo, versionStatus, effectiveStatus === 'draft')) return applyRow();
+      const unchanged = sameAsLatest(existingVersion, changedFields, seo, versionStatus, effectiveStatus === 'draft');
+      // Spec 079: also when an unpublished item goes live again with the text it had
+      if (!unchanged || comesLive) await assertFits(organizationId, 'collection_item', collection.schema, [{ locale: targetLocale, fields: newFields, stored: copyOf ?? existingFields }], versionStatus === 'PUBLISHED');
+      if (unchanged) return applyRow();
 
       // Get next version number
       const nextVersionNumber = (existingVersion?.versionNumber ?? 0) + 1;
@@ -577,24 +597,25 @@ export class CollectionsService {
 
   // --- Spec 067: every write goes through the hooks (transforms may change the input, gates may refuse) ---------
 
-  async create(organizationId: string, input: CreateCollectionItemInput): Promise<void> {
+  /** `copyOf`: the stored fields this is a copy of, which may hold what the collection has lost since (spec 079) */
+  async create(organizationId: string, input: CreateCollectionItemInput, copyOf?: Record<string, unknown>): Promise<void> {
     const target = { type: 'collection_item' as const, collection: input.key };
     const checked = await beforeContentWrite('collection_item', 'create', organizationId, target, input);
     const also = statusActions('collection_item', undefined, checked);
     for (const action of also) await beforeContentAction('collection_item', action, organizationId, target, checked);
-    await this.createNow(organizationId, checked);
+    await this.createNow(organizationId, checked, copyOf);
     afterContent('collection_item', ['create', ...also], organizationId, target, checked);
   }
 
-  async update(organizationId: string, collectionKey: string, itemId: number, input: UpdateCollectionItemInput, mode: 'PUT' | 'PATCH'): Promise<void> {
+  async update(organizationId: string, collectionKey: string, itemId: number, input: UpdateCollectionItemInput, mode: 'PUT' | 'PATCH', copyOf?: Record<string, unknown>): Promise<void> {
     const existing = await existingContent(organizationId, 'collection_item', { collection: collectionKey, item: itemId });
     // Nothing there: the write itself answers 404
-    if (!existing) return guarded(() => this.updateNow(organizationId, collectionKey, itemId, input, mode));
+    if (!existing) return guarded(() => this.updateNow(organizationId, collectionKey, itemId, input, mode, copyOf));
     const target = { type: 'collection_item' as const, id: existing.id, collection: collectionKey, item: itemId };
     const checked = await beforeContentWrite('collection_item', 'update', organizationId, target, input);
     const also = statusActions('collection_item', existing.status, checked);
     for (const action of also) await beforeContentAction('collection_item', action, organizationId, target, checked);
-    await guarded(() => this.updateNow(organizationId, collectionKey, itemId, { ...checked, base_version: input.base_version }, mode));
+    await guarded(() => this.updateNow(organizationId, collectionKey, itemId, { ...checked, base_version: input.base_version }, mode, copyOf));
     afterContent('collection_item', ['update', ...also], organizationId, target, checked);
   }
 

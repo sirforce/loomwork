@@ -44,7 +44,7 @@ export async function restoreWithSafety(organizationId: string, original: Loomwo
   if (options.items !== undefined) {
     if (options.mode === 'replace') throw ApiError.validationError({ mode: ['Restoring picked items never replaces the environment. Leave the mode out, or use merge or skip_existing'] });
     pkg = pickFromPackage(checkedPackage(original, options.allowDamaged === true).pkg, options.items);
-    const report = await importPackage(organizationId, pkg, { mode: options.mode ?? 'merge', dryRun: options.dryRun });
+    const report = await importPackage(organizationId, pkg, { mode: options.mode ?? 'merge', dryRun: options.dryRun, checkContent: options.checkContent });
     report.picked = options.items.length;
     return report;
   }
@@ -69,7 +69,7 @@ export async function restoreWithSafety(organizationId: string, original: Loomwo
       }),
     });
   }
-  const report = await importPackage(organizationId, pkg, { mode: options.mode, dryRun: options.dryRun, allowDamaged: options.allowDamaged, replaceText: options.replaceText, password: options.password, optIn: options.optIn, apiBase: options.apiBase });
+  const report = await importPackage(organizationId, pkg, { mode: options.mode, dryRun: options.dryRun, allowDamaged: options.allowDamaged, replaceText: options.replaceText, password: options.password, optIn: options.optIn, apiBase: options.apiBase, checkContent: options.checkContent });
   if (safety) report.safety_backup = { id: safety.id, label: safety.label!, expires_at: safety.expires_at! };
   return report;
 }

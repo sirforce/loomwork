@@ -1,9 +1,9 @@
 /**
  * Content held against its page type or collection (spec 079, 4.5).
  *
- * This tells and enforces nothing: saving and publishing do not call it yet. The rules themselves are in the
- * forms package (`checkContent`), shared with the Admin UI; here is what needs the database: which version to
- * look at, and whether what a reference points at exists.
+ * This tells; `enforce.ts` refuses. The rules themselves are in the forms package (`checkContent`), shared with
+ * the Admin UI; here is what needs the database: which version to look at, and whether what a reference points
+ * at exists.
  *
  * Posts and pages without a type have no schema to be held against.
  */
@@ -12,27 +12,30 @@ import { checkContent, contentReferences, type ContentProblem, type ContentRefer
 import { prisma } from '../../shared/database/client.js';
 
 type Fields = Record<string, unknown>;
-interface Entry {
-  kind: 'page' | 'collection_item';
+export type TypedKind = 'page' | 'collection_item';
+export interface Entry {
+  kind: TypedKind;
   fields: Fields;
+  /** What is saved now, when this is a change to it (see `checkContent`) */
+  stored?: Fields | undefined;
   schema: unknown;
 }
 
 /** Every page has a title, whether its type lists it or not */
-const BUILT_IN = { page: ['title'], collection_item: [] as string[] };
+export const BUILT_IN = { page: ['title'], collection_item: [] as string[] };
 
 /** The problems of each entry, in the order given. At most two queries for the whole batch. */
-export async function problemsOf(organizationId: string, entries: Entry[]): Promise<ContentProblem[][]> {
+export async function problemsOf(organizationId: string, entries: Entry[], client: Pick<Prisma.TransactionClient, 'page' | 'collectionItem'> = prisma): Promise<ContentProblem[][]> {
   const checked = entries.map((e) => {
     const schema = (e.schema ?? {}) as ContentSchema;
-    return { problems: checkContent(e.fields, schema, { builtIn: BUILT_IN[e.kind] }), references: contentReferences(e.fields, schema) };
+    return { problems: checkContent(e.fields, schema, { builtIn: BUILT_IN[e.kind], ...(e.stored && { stored: e.stored }) }), references: contentReferences(e.fields, schema) };
   });
   const slugs = new Set<string>();
   const ids = new Set<number>();
   for (const { references } of checked) for (const r of references) if (r.kind === 'page') slugs.add(r.slug); else if (r.id > 0 && r.id <= 2_147_483_647) ids.add(r.id);
   const [pages, items] = await Promise.all([
-    slugs.size ? prisma.page.findMany({ where: { organizationId, deletedAt: null, slug: { in: [...slugs] } }, select: { slug: true, pageType: { select: { slug: true } } } }) : [],
-    ids.size ? prisma.collectionItem.findMany({ where: { organizationId, deletedAt: null, numericId: { in: [...ids] } }, select: { numericId: true, collection: { select: { key: true } } } }) : [],
+    slugs.size ? client.page.findMany({ where: { organizationId, deletedAt: null, slug: { in: [...slugs] } }, select: { slug: true, pageType: { select: { slug: true } } } }) : [],
+    ids.size ? client.collectionItem.findMany({ where: { organizationId, deletedAt: null, numericId: { in: [...ids] } }, select: { numericId: true, collection: { select: { key: true } } } }) : [],
   ]);
   const typeOf = new Map(pages.map((p) => [p.slug, p.pageType?.slug ?? null]));
   const collectionOf = new Map(items.map((i) => [i.numericId, i.collection.key]));

@@ -93,6 +93,23 @@ describe('checkContent', () => {
   });
 });
 
+describe('checkContent over what is stored already', () => {
+  const old = { title: 'T', gone: { b: 1, a: 2 }, days: [{ name: 'Mon', left: 'x' }] };
+  const left = (fields: Record<string, unknown>) => checkContent(fields, schema, { stored: old }).map((p) => `${p.path}: ${p.code}`);
+
+  it('lets a field pass that the type no longer has, while its value stays as it was', () => {
+    expect(left({ ...old, gone: { a: 2, b: 1 } })).toEqual([]);
+    // Moved with its row
+    expect(left({ ...old, days: [{ name: 'Sun' }, { name: 'Mon', left: 'x' }] })).toEqual([]);
+  });
+
+  it('refuses a new or changed value there, and everything else as before', () => {
+    expect(left({ ...old, gone: 'other' })).toEqual(['gone: unknown_field']);
+    expect(left({ ...old, days: [{ name: 'Mon', left: 'y' }] })).toEqual(['days[0].left: unknown_field']);
+    expect(left({ ...old, title: '', more: 1 })).toEqual(['title: required', 'more: unknown_field']);
+  });
+});
+
 describe('contentReferences', () => {
   it('lists what content points at, with what each field asks for', () => {
     expect(contentReferences({ guide: '/v2/pages/guide/a/', faqs: [3, 4], sections: [{ type: 'hero', fields: { headline: 'h', link: '/v2/pages/x/b/' } }] }, schema)).toEqual([

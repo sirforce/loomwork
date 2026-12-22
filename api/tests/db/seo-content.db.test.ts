@@ -106,7 +106,7 @@ describe('SEO on content (database)', () => {
   });
 
   it('puts seo in collection item meta', async () => {
-    await prisma.collection.create({ data: { organizationId: orgId, key: 'menu', name: 'Menu', schema: { fields: [], seo: { url_pattern: '/menu/{fields.slug}', schema_type: 'Product' } } } });
+    await prisma.collection.create({ data: { organizationId: orgId, key: 'menu', name: 'Menu', schema: { fields: [{ key: 'name', type: 'short_text' }, { key: 'slug', type: 'short_text' }], seo: { url_pattern: '/menu/{fields.slug}', schema_type: 'Product' } } } });
     await collections.create(orgId, { key: 'menu', status: 'published', fields: { name: 'Flat white', slug: 'flat-white' }, seo: { description: 'Velvety.' } });
     await collections.update(orgId, 'menu', 1, { seo: { og_image_alt: 'Cup' } }, 'PATCH');
 

@@ -10,6 +10,7 @@
  */
 import { runWithHookActor } from '../../shared/hooks/context.js';
 import { HookRefusedError } from '../../shared/hooks/runner.js';
+import { ContentRefusedError } from '../content-model/enforce.js';
 import { Prisma } from '@prisma/client';
 import type { ContentType, WorkflowAction, WorkflowDefinition, WorkflowInstance, WorkflowHistory, WorkflowStatus } from '@prisma/client';
 import { prisma } from '../../shared/database/client.js';
@@ -455,8 +456,8 @@ export class WorkflowService {
         await runWithHookActor(actor, () => publishById(organizationId, contentType, contentId, log));
         published = true;
       } catch (error) {
-        // Spec 067: when a gate refused, its message is the reason
-        publishError = error instanceof HookRefusedError ? `The review is approved, but publishing was refused: ${error.message}` : 'The review is approved, but the item could not be published. Publish it from the editor.';
+        // Spec 067, 079: when a gate refused, or the content does not fit its type, the message is the reason
+        publishError = error instanceof HookRefusedError || error instanceof ContentRefusedError ? `The review is approved, but publishing was refused: ${error.message}` : 'The review is approved, but the item could not be published. Publish it from the editor.';
         (log ?? console).error({ err: error, instanceId: updated.id }, 'Workflow approved but publishing failed');
       }
     }

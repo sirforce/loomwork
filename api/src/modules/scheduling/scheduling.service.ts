@@ -1,4 +1,6 @@
+import { publishById } from '../content/by-id.js';
 import { beforeContentAction } from '../content/hooks.js';
+import { assertItemFits, ContentRefusedError } from '../content-model/enforce.js';
 import { requestShareCards } from '../share-cards/request.js';
 import { HookRefusedError } from '../../shared/hooks/runner.js';
 import { prisma } from '../../shared/database/client.js';
@@ -382,9 +384,11 @@ export class SchedulingService {
     // Spec 067: a gate said no. Asking again every minute would not change its answer: the schedule is
     // cancelled and says why, and someone schedules or publishes again once the reason is dealt with.
     const refused = error instanceof HookRefusedError;
+    // Spec 079: nor would asking again mend content that does not fit its type
+    const invalid = error instanceof ContentRefusedError;
     const kind = schedule.contentType.toLowerCase();
 
-    if (missing || refused) {
+    if (missing || refused || invalid) {
       try {
         await prisma.contentSchedule.updateMany({
           where: { id: schedule.id },
@@ -401,7 +405,7 @@ export class SchedulingService {
         outcome: 'failure',
         resourceType: kind,
         resourceId: schedule.contentId,
-        metadata: { scheduleId: schedule.id, scheduleType: schedule.scheduleType, reason: refused ? 'hook_refused' : 'content_not_found', ...(refused && { hook: typeof error.details?.hook === 'string' ? error.details.hook : '', message: error.message.slice(0, 200) }) },
+        metadata: { scheduleId: schedule.id, scheduleType: schedule.scheduleType, reason: refused ? 'hook_refused' : invalid ? 'content_invalid' : 'content_not_found', ...(invalid && { message: error.message.slice(0, 200) }), ...(refused && { hook: typeof error.details?.hook === 'string' ? error.details.hook : '', message: error.message.slice(0, 200) }) },
       });
       return;
     }
@@ -774,9 +778,26 @@ export class SchedulingService {
   }
 
   private async publishContent(organizationId: string, contentType: ContentType, contentId: string): Promise<void> {
+    // Never published: there is no text for visitors yet, only drafts. Switching the item on would show nothing, so
+    // this is a Publish, with its own checks, hooks and events
+    if (await this.neverPublished(organizationId, contentType, contentId)) {
+      await publishById(organizationId, contentType, contentId);
+      return;
+    }
+    await assertItemFits(organizationId, contentType, contentId, 'delivered');
     await beforeContentAction(HOOK_RESOURCE[contentType], 'publish', organizationId, { type: HOOK_RESOURCE[contentType], id: contentId });
     await this.setContentStatus(organizationId, contentType, contentId, { status: 'PUBLISHED', publishedAt: new Date() });
     void requestShareCards(organizationId);
+  }
+
+  private async neverPublished(organizationId: string, contentType: ContentType, contentId: string): Promise<boolean> {
+    const where = { id: contentId, organizationId, deletedAt: null };
+    const select = { versions: { select: { isDraft: true } } };
+    const found =
+      contentType === 'PAGE' ? await prisma.page.findFirst({ where, select })
+      : contentType === 'POST' ? await prisma.post.findFirst({ where, select })
+      : await prisma.collectionItem.findFirst({ where, select });
+    return !!found && found.versions.length > 0 && found.versions.every((v) => v.isDraft);
   }
 
   private async unpublishContent(organizationId: string, contentType: ContentType, contentId: string): Promise<void> {

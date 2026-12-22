@@ -10,6 +10,7 @@ import { createItemSchema, updateItemSchema } from '../collections/collections.s
 import { prisma } from '../../shared/database/client.js';
 import { parseSeoInput } from '../seo/seo-write.js';
 import { hasHookSources } from '../../shared/hooks/runner.js';
+import { assertNothingUnknownAdded } from '../content-model/enforce.js';
 
 /** What a hook may never change: where an item lives, what state it is in, and who may read it (spec 073) */
 const PROTECTED = ['slug', 'page_type', 'key', 'locale', 'status', 'author', 'access'] as const;
@@ -51,12 +52,20 @@ export async function beforeContentWrite<I extends object>(resource: ContentHook
     return input;
   }
   const original = normal;
+  // Spec 079: a field its type does not have would be refused later, and that would fail the person's request
+  // for what a hook did. So a hook's change that adds one is dropped here, like any other bad change
+  const schema = hasHookSources() ? await typeSchemaOf(organizationId, resource, target) : null;
+  const parseChange = (value: unknown) => {
+    const parsed = parse(value);
+    assertNothingUnknownAdded(resource, schema, original.fields, parsed.fields);
+    return parsed;
+  };
   const out = await runBefore({
     event: contentHookEvent(resource, 'before', action),
     organizationId,
     target,
     input: original,
-    check: (candidate) => checkedInput(original, candidate, parse, PROTECTED),
+    check: (candidate) => checkedInput(original, candidate, parseChange, PROTECTED),
   });
   // Unchanged: hand back the caller's own object
   return out === original ? input : (out as I);
@@ -79,6 +88,12 @@ export async function beforeContentAction(
   const locale = write && typeof (write as { locale?: unknown }).locale === 'string' ? (write as { locale: string }).locale : undefined;
   const current = target.id ? await currentContent(organizationId, resource, target.id, locale) : null;
   await runBefore({ event, organizationId, target, extra: { current, ...(write && { input: write }) } });
+}
+
+async function typeSchemaOf(organizationId: string, resource: ContentHookResource, target: ContentTarget): Promise<unknown> {
+  if (resource === 'page' && target.page_type) return (await prisma.pageType.findFirst({ where: { organizationId, slug: target.page_type }, select: { schema: true } }))?.schema ?? null;
+  if (resource === 'collection_item' && target.collection) return (await prisma.collection.findFirst({ where: { organizationId, key: target.collection }, select: { schema: true } }))?.schema ?? null;
+  return null;
 }
 
 /** The newest stored version of an item, in one language (the newest of any when none is given) */

@@ -221,6 +221,17 @@ describe('content workflow (database)', () => {
     expect(seen.statusCode).toBe(200);
   });
 
+  it('says what is wrong when the approved item does not fit its type (spec 079)', async () => {
+    const { pageType } = await prisma.page.findFirstOrThrow({ where: { id: pageId }, select: { pageType: true } });
+    const { fields } = pageType!.schema as { fields: object[] };
+    await prisma.pageType.update({ where: { id: pageType!.id }, data: { schema: { fields: [...fields, { key: 'lead', name: 'Lead', type: 'short_text', required: true }] } } });
+    await call('key', 'POST', `/v2/content/page/${pageId}/workflow/start/`, {});
+    for (let n = 0; n < 2; n++) await call('key', 'POST', `/v2/content/page/${pageId}/workflow/action/`, { action: 'approve' });
+    const res = await call('key', 'POST', `/v2/content/page/${pageId}/workflow/action/`, { action: 'approve' });
+    expect(res.json().data).toMatchObject({ status: 'approved', published: false, publish_error: expect.stringContaining('Lead is required') });
+    expect(await prisma.page.findFirst({ where: { id: pageId } })).toMatchObject({ status: 'DRAFT' });
+  });
+
   it('keeps the approval when publishing fails, and says the item is not live', async () => {
     await call('key', 'POST', `/v2/content/page/${pageId}/workflow/start/`, {});
     await call('key', 'POST', `/v2/content/page/${pageId}/workflow/action/`, { action: 'approve' });

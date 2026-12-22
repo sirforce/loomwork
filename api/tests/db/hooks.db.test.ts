@@ -435,12 +435,13 @@ describe('process hooks (database)', () => {
     });
 
     it('may patch the input, checked like any change; a patch that reaches too far is dropped and the allow stands', async () => {
+      await prisma.pageType.updateMany({ where: { organizationId: fx.env.aDev.id, slug: 'landing-page' }, data: { schema: { fields: [{ key: 'headline', type: 'short_text' }, { key: 'legal', type: 'short_text' }] } } });
       await makeGate({ events: ['content:page:before_create'] });
       answer = () => json({ allow: true, patch: { fields: { legal: 'Terms apply.' } } });
       expect((await createPage('one', 'draft', 'One')).statusCode).toBe(202);
       expect((await page('one'))!.versions[0]!.fields).toEqual({ headline: 'One', legal: 'Terms apply.' });
 
-      for (const [slug, patch] of [['two', { status: 'published' }], ['three', { slug: 'hijacked' }], ['four', { organizationId: fx.env.bDev.id }], ['five', { page_type: 'other' }], ['six', { locale: 'fr' }]] as const) {
+      for (const [slug, patch] of [['two', { status: 'published' }], ['three', { slug: 'hijacked' }], ['four', { organizationId: fx.env.bDev.id }], ['five', { page_type: 'other' }], ['six', { locale: 'fr' }], ['seven', { fields: { not_in_the_type: 1 } }]] as const) {
         answer = () => json({ allow: true, patch });
         expect([slug, (await createPage(slug, 'draft', slug)).statusCode]).toEqual([slug, 202]);
         const made = (await page(slug))!;

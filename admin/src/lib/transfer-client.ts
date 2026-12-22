@@ -108,6 +108,8 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
     if (body.code === 'PACKAGE_DAMAGED' && body.details?.verification) {
       throw new PackageDamagedError(body.message ?? 'This package does not match its checksums.', body.details.verification as VerifyReport);
     }
+    // Spec 079: the message names the problems; `details` is for programs
+    if (body.code === 'CONTENT_INVALID') throw new Error(body.message);
     const details = body.details ? Object.values(body.details).flat().join('; ') : '';
     throw new Error(details || body.error || body.message || `Request failed (${res.status})`);
   }

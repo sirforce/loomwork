@@ -6,6 +6,7 @@
  *
  * (Both features used to set `status` on the row by id alone, without the organization, versions or events.)
  */
+import { assertItemFits } from '../content-model/enforce.js';
 import { accessOf } from '../visitor-access/access.js';
 import type { ContentType } from '@prisma/client';
 import { z } from 'zod';
@@ -87,9 +88,13 @@ function eventData(item: LocatedContent, locale?: string): Record<string, unknow
   return { collection: item.collectionKey, id: item.numericId };
 }
 
+const DB_TYPE = { page: 'PAGE', post: 'POST', collection_item: 'COLLECTION_ITEM' } as const;
+
 async function setStatus(organizationId: string, item: LocatedContent, to: ContentStatusValue, log?: Log): Promise<void> {
   // Each language has its own versions; an item with none yet still changes status once
   const locales = item.locales.length > 0 ? item.locales : [undefined];
+  // Spec 079: all of them before the first goes live
+  if (to === 'published') await assertItemFits(organizationId, DB_TYPE[item.kind], item.id, 'newest');
   for (const locale of locales) {
     const input = { status: to, ...(locale && { locale }) };
     if (item.kind === 'page') await pages.update(organizationId, item.pageType, item.slug, input);
@@ -167,8 +172,8 @@ export function selectorOf(item: LocatedContent): string {
 /**
  * Change fields of an item as a **draft**: the content service merges them into the latest version and writes a
  * new draft version, and what is published stays live until someone publishes. `publish: true` publishes.
- * As with the single-item routes, a page's or collection item's fields are not checked against its type; a
- * post's fields are (it has a fixed set).
+ * As with the single-item routes, a field the type does not have is refused, and so is publishing what does not
+ * fit it (spec 079). A post has a fixed set of fields.
  */
 export async function updateFieldsById(
   organizationId: string, type: ContentType, contentId: string,
@@ -223,8 +228,8 @@ export async function duplicateById(organizationId: string, type: ContentType, c
     const [first, ...rest] = latestPerLocale(await prisma.pageVersion.findMany({ where: { pageId: item.id } }));
     if (!first) throw ApiError.badRequest('This page has no content to copy');
     const slug = await freeSlug(async (s) => !!(await prisma.page.findFirst({ where: { organizationId, slug: s, deletedAt: null }, select: { id: true } })), item.slug);
-    await pages.create(organizationId, { page_type: item.pageType === '*' ? null : item.pageType, slug, status: 'draft', access, fields: first.fields as Record<string, unknown>, locale: first.locale, ...seoOf(first) });
-    for (const v of rest) await pages.update(organizationId, item.pageType, slug, { fields: v.fields as Record<string, unknown>, status: 'draft', locale: v.locale, ...seoOf(v) });
+    await pages.create(organizationId, { page_type: item.pageType === '*' ? null : item.pageType, slug, status: 'draft', access, fields: first.fields as Record<string, unknown>, locale: first.locale, ...seoOf(first) }, undefined, first.fields as Record<string, unknown>);
+    for (const v of rest) await pages.update(organizationId, item.pageType, slug, { fields: v.fields as Record<string, unknown>, status: 'draft', locale: v.locale, ...seoOf(v) }, v.fields as Record<string, unknown>);
     await emitContentEvent(organizationId, 'page', { action: 'created', status: 'draft' }, { slug, page_type: item.pageType }, log);
     return `page:${item.pageType}/${slug}`;
   }
@@ -258,10 +263,10 @@ export async function duplicateById(organizationId: string, type: ContentType, c
   // (Another item created in the same collection at the same instant could be named instead; the copy still exists.)
   const inCollection = { organizationId, collection: { key: item.collectionKey } };
   const before = await prisma.collectionItem.findFirst({ where: inCollection, orderBy: { numericId: 'desc' }, select: { numericId: true } });
-  await collections.create(organizationId, { key: item.collectionKey, status: 'draft', access, fields: first.fields as Record<string, unknown>, locale: first.locale, ...seoOf(first) });
+  await collections.create(organizationId, { key: item.collectionKey, status: 'draft', access, fields: first.fields as Record<string, unknown>, locale: first.locale, ...seoOf(first) }, first.fields as Record<string, unknown>);
   const made = await prisma.collectionItem.findFirst({ where: { ...inCollection, numericId: { gt: before?.numericId ?? 0 } }, orderBy: { numericId: 'asc' }, select: { numericId: true } });
   if (!made) throw ApiError.internal('The copy could not be found after it was made');
-  for (const v of rest) await collections.update(organizationId, item.collectionKey, made.numericId, { fields: v.fields as Record<string, unknown>, status: 'draft', locale: v.locale, ...seoOf(v) }, 'PATCH');
+  for (const v of rest) await collections.update(organizationId, item.collectionKey, made.numericId, { fields: v.fields as Record<string, unknown>, status: 'draft', locale: v.locale, ...seoOf(v) }, 'PATCH', v.fields as Record<string, unknown>);
   await emitContentEvent(organizationId, 'collection_item', { action: 'created', status: 'draft' }, { collection: item.collectionKey }, log);
   return `collection_item:${item.collectionKey}/${made.numericId}`;
 }
@@ -280,10 +285,10 @@ export async function copyLocaleById(organizationId: string, type: ContentType, 
     await posts.update(organizationId, item.slug, { title: v.title, body: v.body ?? undefined, summary: v.summary ?? undefined, featured_image: v.featuredImage, featured_image_alt: v.featuredImageAlt, seo_title: v.seoTitle, meta_description: v.seoDescription, status: 'draft', locale: to } as never);
   } else if (item.kind === 'page') {
     const v = await prisma.pageVersion.findFirstOrThrow({ where: { pageId: item.id, locale: from }, orderBy: { versionNumber: 'desc' } });
-    await pages.update(organizationId, item.pageType, item.slug, { fields: v.fields as Record<string, unknown>, status: 'draft', locale: to } as never);
+    await pages.update(organizationId, item.pageType, item.slug, { fields: v.fields as Record<string, unknown>, status: 'draft', locale: to } as never, v.fields as Record<string, unknown>);
   } else {
     const v = await prisma.collectionItemVersion.findFirstOrThrow({ where: { collectionItemId: item.id, locale: from }, orderBy: { versionNumber: 'desc' } });
-    await collections.update(organizationId, item.collectionKey, item.numericId, { fields: v.fields as Record<string, unknown>, status: 'draft', locale: to } as never, 'PATCH');
+    await collections.update(organizationId, item.collectionKey, item.numericId, { fields: v.fields as Record<string, unknown>, status: 'draft', locale: to } as never, 'PATCH', v.fields as Record<string, unknown>);
   }
   await emitContentEvent(organizationId, item.kind, { action: 'updated', previousStatus: item.status }, eventData(item, to), log);
   return item;

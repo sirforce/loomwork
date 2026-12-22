@@ -64,14 +64,16 @@ describe('references kept and repaired (database)', () => {
   it('a page read as the editor reads it and saved again is unchanged; read the default way it is not', async () => {
     const fields = { headline: 'H', coffees: [11], next: '/v2/pages/guide/press/', sections: [{ type: 'grid', fields: { coffees: [12] } }] };
     await page(org, typeId, 'mine', [{ fields }]);
-    const roundTrip = async (query: string) => {
+    const roundTrip = async (query: string, status = 'published', expected = 202) => {
       const read = await app.inject({ method: 'GET', url: `/v2/pages/guide/mine/?preview=1${query}`, headers: fx.bearer(fx.env.aDev.write) });
-      const res = await app.inject({ method: 'PATCH', url: '/v2/pages/guide/mine/', headers: fx.bearer(fx.env.aDev.write), payload: { status: 'published', fields: { ...read.json().data.fields, headline: `H${query}` } } });
-      expect(res.statusCode, res.body).toBeLessThan(300);
+      const res = await app.inject({ method: 'PATCH', url: '/v2/pages/guide/mine/', headers: fx.bearer(fx.env.aDev.write), payload: { status, fields: { ...read.json().data.fields, headline: `H${query}` } } });
+      expect(res.statusCode, res.body).toBe(expected);
       return (await stored('mine')).at(-1);
     };
     expect(await roundTrip('&levels=1')).toEqual({ ...fields, headline: 'H&levels=1' });
-    const damaged = await roundTrip('');
+    // Refused where it would go live; a draft may still hold anything, as it did before
+    await roundTrip('', 'published', 422);
+    const damaged = await roundTrip('', 'draft');
     expect(damaged.coffees[0]).toMatchObject({ meta: { id: 11 } });
     expect((await repair({ apply: true })).status).toBe(200);
     expect((await stored('mine')).at(-1)).toEqual({ ...fields, headline: 'H' });

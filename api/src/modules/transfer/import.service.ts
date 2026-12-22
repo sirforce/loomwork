@@ -1,3 +1,5 @@
+import { ContentRefusedError, describeProblems } from '../content-model/enforce.js';
+import { problemsOf, type Entry, type TypedKind } from '../content-model/validate.js';
 import { DOC_LABEL, DOC_SLUG, MAX_DOC_DEPTH, MAX_DOC_PAGES, urlPattern } from '../docs/docs.types.js';
 import { generatedPageSlug, placePages } from '../docs/places.js';
 import { accessColumns, accessInputSchema } from '../visitor-access/access.js';
@@ -96,6 +98,11 @@ export interface ImportOptions {
   before?: ((tx: Prisma.TransactionClient) => Promise<void>) | undefined;
   /** Spec 078: runs inside the import's transaction after the content is written (and is rolled back with it) */
   after?: ((tx: Prisma.TransactionClient, tools: ImportTools) => Promise<void>) | undefined;
+  /**
+   * Spec 079: refuse the import when it would put content live that does not fit its type (a preview lists it
+   * among the warnings). Not for putting back a backup, which has to work whatever became of the types.
+   */
+  checkContent?: boolean | undefined;
   /** update_media only: text replacements applied in place to all content (see update-media.service.ts) */
   replaceText?: Array<{ from: string; to: string }> | undefined;
 }
@@ -561,7 +568,7 @@ export async function importPackage(
     // --- Collection item numbers first, so references anywhere can be remapped ---
     const refMaps = new Map<string, Map<number, number>>(); // collection key -> package ref -> numeric id
     const usedRefs = new Set<number>();
-    const itemPlans: Array<{ item: (typeof content.collection_items)[number]; numericId: number; existingId: string | null; origin: { originKey?: string } }> = [];
+    const itemPlans: Array<{ item: (typeof content.collection_items)[number]; numericId: number; existingId: string | null; wasLive: boolean; origin: { originKey?: string } }> = [];
     for (const item of content.collection_items) {
       const col = await collection(item.collection);
       if (!col) {
@@ -605,7 +612,7 @@ export async function importPackage(
       }
       if (!refMaps.has(item.collection)) refMaps.set(item.collection, new Map());
       refMaps.get(item.collection)!.set(item.ref, numericId);
-      itemPlans.push({ item, numericId, existingId: existing?.id ?? null, origin: await keyFor('collectionItem', itemOrigin, existing) });
+      itemPlans.push({ item, numericId, existingId: existing?.id ?? null, wasLive: existing?.status === 'PUBLISHED', origin: await keyFor('collectionItem', itemOrigin, existing) });
     }
     // Spec 078: items that are not in the package but are here already, by their origin key
     for (const [collectionKey, numbers] of Object.entries(options.originRefs ?? {})) {
@@ -623,8 +630,14 @@ export async function importPackage(
       if (map.size) refMaps.set(collectionKey, map);
     }
     const remapAll = (fields: Record<string, unknown>, schema: unknown) => remapFieldReferences(fields, schema, refMaps);
+    /** What this import puts live, to be checked when everything it may refer to is there */
+    const goesLive: Array<Entry & { item: string; locale: string }> = [];
+    const live = (kind: TypedKind, item: string, status: Status | undefined, schema: unknown, versions: Array<{ locale: string; isDraft: boolean; fields: Record<string, unknown> }>) => {
+      if (!options.checkContent || !schema || (status !== 'published' && status !== 'scheduled')) return;
+      for (const v of versions) if (!v.isDraft) goesLive.push({ kind, item, locale: v.locale, schema, fields: v.fields, stored: v.fields });
+    };
 
-    for (const { item, numericId, existingId, origin } of itemPlans) {
+    for (const { item, numericId, existingId, wasLive, origin } of itemPlans) {
       const col = (await collection(item.collection))!;
       const schema = pkg.collections.find((c) => c.key === item.collection)?.schema
         ?? options.remapSchemas?.collections[item.collection]
@@ -637,7 +650,8 @@ export async function importPackage(
       }
       if (existingId) {
         await tx.collectionItem.update({ where: { id: existingId }, data: { ...data, ...origin, deletedAt: null } });
-        await appendVersions(tx, 'collectionItem', existingId, versions.map((v) => ({ locale: v.locale, isDraft: v.is_draft, fields: v.fields, seo: v.seo })));
+        const added = await appendVersions(tx, 'collectionItem', existingId, versions.map((v) => ({ locale: v.locale, isDraft: v.is_draft, fields: v.fields, seo: v.seo })));
+        if (added || !wasLive) live('collection_item', `${item.collection} #${item.ref}`, item.status, schema, versions.map((v) => ({ ...v, isDraft: v.is_draft })));
         report.updated.collection_items++;
       } else {
         await tx.collectionItem.create({
@@ -646,6 +660,7 @@ export async function importPackage(
             versions: { create: numbered(versions).map(([v, n]) => ({ locale: v.locale, versionNumber: n, status: versionStatus(v.is_draft), fields: json(v.fields), isDraft: v.is_draft, ...seoData(v.seo) })) },
           },
         });
+        live('collection_item', `${item.collection} #${item.ref}`, item.status, schema, versions.map((v) => ({ ...v, isDraft: v.is_draft })));
         report.created.collection_items++;
       }
     }
@@ -749,17 +764,22 @@ export async function importPackage(
       // A new doc page keeps the slug it had as a page when that is free here, so that what a backup holds by
       // slug (history, schedules, review notes) finds it again; otherwise it gets one made for this version
       const pageSlug = !doc || (!existing && !(await tx.page.findUnique({ where: { slug_organizationId: { slug: page.slug, organizationId } }, select: { id: true } }))) ? page.slug : generatedPageSlug(doc.docVersionId, doc.docSlug);
+      let written = false;
       await decide('pages', existing,
-        () => tx.page.create({
+        () => {
+          written = true;
+          return tx.page.create({
           data: {
             ...data, organizationId, slug: pageSlug,
             versions: { create: numbered(versions).map(([v, n]) => ({ locale: v.locale, versionNumber: n, status: versionStatus(v.isDraft), title: v.title, fields: json(v.fields), isDraft: v.isDraft, ...seoData(v.seo) })) },
           },
-        }),
+          });
+        },
         async (e) => {
           await tx.page.update({ where: { id: e.id }, data: { ...data, deletedAt: null } });
-          await appendVersions(tx, 'page', e.id, versions);
+          written = (await appendVersions(tx, 'page', e.id, versions)) > 0 || e.status !== 'PUBLISHED';
         });
+      if (written) live('page', `page ${page.page_type ?? '*'}/${page.slug}`, page.status, schema, versions);
     }
 
     for (const place of docParents) {
@@ -883,6 +903,11 @@ export async function importPackage(
       report
     );
     if (options.after) await options.after(tx, { rewrite: (value) => rewriteUrls(value, urlMap), remap: remapAll, report });
+    if (goesLive.length) {
+      const problems = (await problemsOf(organizationId, goesLive, tx)).flatMap((found, i) => found.map((p) => ({ item: goesLive[i]!.item, locale: goesLive[i]!.locale, ...p })));
+      if (problems.length && !dryRun) throw new ContentRefusedError('Nothing was imported, because some published content does not fit its type', problems);
+      if (problems.length) report.warnings.push(`This would be refused, because some published content does not fit its type: ${describeProblems(problems)}`);
+    }
     if (keptCount) report.warnings.push(`${keptCount} item${keptCount === 1 ? '' : 's'} restricted to some visitors kept that restriction: this package says nothing about visitor access.`);
   };
 

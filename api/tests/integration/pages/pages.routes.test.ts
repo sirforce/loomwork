@@ -329,7 +329,7 @@ describe('Pages API Routes', () => {
         id: 'type-1',
         slug: 'case-studies',
         name: 'Case Studies',
-        schema: { fields: [] },
+        schema: { fields: [{ key: 'client', type: 'short_text' }] },
         organizationId: 'org-1',
       } as never);
 

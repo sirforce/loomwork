@@ -1,8 +1,8 @@
 # Spec 079: Content model editor, and page types the API keeps whole
 
-Status: **step 1 (section 4.1, the API fix) is built and merged** (22 December 2026), not deployed. **Step 2 is
-begun** on branch `feat/079-content-validation`: the shared validator, the report and the check without saving are
-built; **nothing is enforced yet**. **Steps 3 to 7 are plan only.** Written 21 December 2026 from a question of Brent's
+Status: **step 1 (section 4.1, the API fix)** and the first part of step 2 (shared validator, report, check without
+saving) are built, merged and deployed (22 December 2026). **The rest of step 2, refusing what does not fit, is built
+and merged**, not deployed. **Steps 3 to 7 are plan only.** Written 21 December 2026 from a question of Brent's
 ("how do page types get created, and is that missing in the API and UI?") and an interview the same day. Every
 decision in section 5 was given or confirmed by Brent then.
 
@@ -127,8 +127,15 @@ Worked out before saving and shown in a preview; the same rules through the API.
 **As built so far** (rules in `packages/forms/src/content.ts`; `api/src/modules/content-model/validate.ts`; tests in
 `packages/forms/tests/content.test.ts` and `api/tests/db/content-validation.db.test.ts`):
 
-- `GET /v2/admin/content-model/report/` and `POST /v2/content/:type/:id/validate/`. Saving and publishing do not
-  call the validator yet.
+- `GET /v2/admin/content-model/report/` and `POST /v2/content/:type/:id/validate/`.
+- **Enforcement** (`api/src/modules/content-model/enforce.ts`; tests in `api/tests/db/content-enforcement.db.test.ts`):
+  the page and collection services check every save, so routes, bulk actions, approvals and the MCP server are covered
+  there; schedules, restored versions, imports and sync have a check of their own. All languages are checked before
+  any is written.
+- An unknown field whose value is stored already and unchanged is let through: a client cannot remove a key, so
+  taking a field out of a type would otherwise lock every item that holds one. Step 3 (retired fields) replaces this.
+- Restoring a backup is not refused. A package import is, unless it says `allow_invalid`.
+- A schedule is checked against what visitors would get: the text published last, or the newest when there is none.
 - What is checked is the newest version per language, because that is what Publish puts live.
 - A `boolean` nobody ticked satisfies `required`. Rich text holding only empty tags does not.
 - `title` is allowed on every page, whether its type lists it or not. Posts and pages without a type are not checked.

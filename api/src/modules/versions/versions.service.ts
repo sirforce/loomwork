@@ -1,3 +1,4 @@
+import { assertFits } from '../content-model/enforce.js';
 import { savedByNow } from './stale.js';
 import { gateContentChange } from '../content/hooks.js';
 import { prisma } from '../../shared/database/client.js';
@@ -139,6 +140,7 @@ export class VersionsService {
       );
     }
 
+    if (request.restore_as === 'published') await this.assertRestorable(organizationId, contentType, contentId, locale, versionToRestore);
     // Spec 067: restoring a version as published puts that content live, so the publish gate is asked first
     if (request.restore_as === 'published') {
       const resource = contentType;
@@ -167,6 +169,18 @@ export class VersionsService {
     }
 
     return { newVersionNumber };
+  }
+
+  /** Spec 079: an old version may not fit its type any more, and may not go live then */
+  private async assertRestorable(organizationId: string, contentType: ContentType, contentId: string, locale: string, version: VersionRecord): Promise<void> {
+    if (contentType === 'post') return;
+    const where = { id: contentId, organizationId };
+    const schema =
+      contentType === 'page'
+        ? (await prisma.page.findFirst({ where, select: { pageType: { select: { schema: true } } } }))?.pageType?.schema
+        : (await prisma.collectionItem.findFirst({ where, select: { collection: { select: { schema: true } } } }))?.collection.schema;
+    const fields = ((version as { fields?: unknown }).fields ?? {}) as Record<string, unknown>;
+    await assertFits(organizationId, contentType, schema, [{ locale, fields, stored: fields }], true);
   }
 
   /**
