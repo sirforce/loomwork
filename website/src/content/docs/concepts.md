@@ -57,7 +57,7 @@ Pages support every field type, including components and repeaters. See [Content
 
 ### Collections
 
-**Collections** hold structured, reusable data: FAQs, team members, locations, menu items. A collection has a key (such as `faq`) and a schema. Items get numeric ids. Collections support the simpler field types (no components or repeaters) and are often referenced from pages.
+**Collections** hold structured, reusable data: FAQs, team members, locations, menu items. A collection has a key (such as `faq`) and a schema. Items get numeric ids. Collections support every field type except components and are often referenced from pages.
 
 ### Blog posts
 

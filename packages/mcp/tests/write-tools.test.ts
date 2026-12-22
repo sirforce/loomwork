@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MODEL, WRITE, connect, json, meta, type Recorded } from './helpers.js';
+import { MODEL, WRITE, connect, json, meta, pageType, type Recorded } from './helpers.js';
 import { checkFields } from '../src/tools/write.js';
 
 const w = { writeToken: WRITE };
@@ -68,6 +68,94 @@ describe('create_page_type', () => {
   });
 });
 
+describe('repeaters and components (spec 079)', () => {
+  const fields = [
+    { key: 'sections', name: 'Sections', type: 'component_picker', components: ['hero'] },
+    { key: 'days', type: 'repeater', fields: [{ key: 'stops', type: 'repeater', fields: [{ key: 'place', type: 'short_text', name: 'Place' }] }] },
+  ];
+  const components = { hero: { name: 'Hero', fields: [{ key: 'title', type: 'short_text', name: 'Title' }] } };
+  const routes = { ...MODEL, 'POST /v2/admin/page-types/': json(201, { data: { id: 'x' } }), 'POST /v2/admin/collections/': json(201, { data: { id: 'c' } }) };
+
+  it('sends nested fields and component definitions whole', async () => {
+    const { call, calls } = await connect(routes, w);
+    const r = await call('create_page_type', { name: 'Trip', slug: 'trip', fields, components });
+    expect(r.isError, r.text).toBe(false);
+    expect(calls.find((c) => c.method === 'POST')!.body).toEqual({ name: 'Trip', slug: 'trip', schema: { fields, components } });
+  });
+
+  it('refuses an unknown property at any depth, naming the field, and sends nothing', async () => {
+    const { call, calls } = await connect(routes, w);
+    const top = await call('create_page_type', { name: 'T', slug: 't', fields: [{ key: 'a', type: 'short_text', colour: 'red' }] });
+    expect(top.isError).toBe(true);
+    expect(top.text).toMatch(/colour/);
+    const nested = await call('create_page_type', { name: 'T', slug: 't', fields: [{ key: 'days', type: 'repeater', fields: [{ key: 'a', type: 'short_text', colour: 'red' }] }] });
+    expect(nested.isError).toBe(true);
+    expect(nested.text).toMatch(/days\.a: .*colour/);
+    const inComponent = await call('create_page_type', { name: 'T', slug: 't', fields: [], components: { hero: { fields: [{ key: 'a', type: 'nope' }] } } });
+    expect(inComponent.isError).toBe(true);
+    expect(inComponent.text).toMatch(/component hero\.a: /);
+    expect(calls.some((c) => c.method === 'POST')).toBe(false);
+  });
+
+  it('checks references at any depth, and that offered components are defined', async () => {
+    const { call, calls } = await connect(routes, w);
+    const r = await call('create_page_type', {
+      name: 'T',
+      slug: 't',
+      fields: [
+        { key: 'sections', type: 'component_picker', components: ['gone'] },
+        { key: 'top', type: 'component', component: 'missing' },
+        { key: 'days', type: 'repeater', fields: [{ key: 'faq', type: 'reference', reference_type: 'collection', collection_key: 'nowhere' }] },
+      ],
+    });
+    expect(r.text).toMatch(/sections: component "gone" is not defined/);
+    expect(r.text).toMatch(/top: component "missing" is not defined/);
+    expect(r.text).toMatch(/days\.faq: collection "nowhere" does not exist/);
+    expect(calls.some((c) => c.method === 'POST')).toBe(false);
+  });
+
+  it('a collection may have a repeater, but no component inside it', async () => {
+    const { call, calls } = await connect(routes, w);
+    const variants = [{ key: 'variants', type: 'repeater', fields: [{ key: 'price', type: 'number', format: 'money' }] }];
+    expect((await call('create_collection', { name: 'P', key: 'products', fields: variants })).isError).toBe(false);
+    expect(calls.find((c) => c.method === 'POST')!.body).toEqual({ name: 'P', key: 'products', schema: { fields: variants } });
+    const bad = await call('create_collection', { name: 'Q', key: 'q', fields: [{ key: 'rows', type: 'repeater', fields: [{ key: 'a', type: 'component' }] }] });
+    expect(bad.isError).toBe(true);
+    expect(bad.text).toMatch(/rows\.a: /);
+  });
+
+  describe('update_page_type', () => {
+    const trip = {
+      ...routes,
+      'GET /v2/admin/page-types/': { data: [pageType('trip', [...fields, { key: 'old', type: 'reference', reference_type: 'collection', collection_key: 'deleted' }], { components })] },
+      'PATCH /v2/admin/page-types/pt_trip': (r: { body: unknown }) => ({ data: r.body }),
+    };
+    const patchOf = (calls: Recorded[]) => calls.find((c) => c.method === 'PATCH')?.body as { schema: Record<string, unknown> } | undefined;
+
+    it('keeps the components when only fields or SEO change', async () => {
+      const seoOnly = await connect(trip, w);
+      expect((await seoOnly.call('update_page_type', { slug: 'trip', seo: { schema_type: 'Trip' } })).isError).toBe(false);
+      expect(patchOf(seoOnly.calls)!.schema.components).toEqual(components);
+      const fieldsOnly = await connect(trip, w);
+      expect((await fieldsOnly.call('update_page_type', { slug: 'trip', fields, confirm: true })).isError).toBe(false);
+      expect(patchOf(fieldsOnly.calls)!.schema).toEqual({ fields, components });
+    });
+
+    it('asks before removing a component, and refuses to remove one still offered', async () => {
+      const { call, calls } = await connect(trip, w);
+      const added = { ...components, quote: { fields: [{ key: 'text', type: 'long_text' }] } };
+      const ok = await call('update_page_type', { slug: 'trip', components: added });
+      expect(ok.isError, ok.text).toBe(false);
+      expect(patchOf(calls)!.schema.components).toEqual(added);
+      const offered = await call('update_page_type', { slug: 'trip', components: {}, confirm: true });
+      expect(offered.text).toMatch(/component "hero" is not defined/);
+      const unasked = await call('update_page_type', { slug: 'trip', components: {}, fields: [{ key: 'days', type: 'short_text' }] });
+      expect(unasked.isError).toBe(true);
+      expect(unasked.text).toMatch(/components "hero"/);
+    });
+  });
+});
+
 describe('update_page_type', () => {
   const routes = { ...MODEL, 'PATCH /v2/admin/page-types/pt_service': (r: { body: unknown }) => ({ data: r.body }) };
 
@@ -113,7 +201,7 @@ describe('create_collection', () => {
       key: 'faqs',
       schema: { fields: [{ key: 'question', type: 'short_text', required: true }] },
     });
-    const bad = await call('create_collection', { name: 'X', key: 'x', fields: [{ key: 'a', type: 'repeater' }] });
+    const bad = await call('create_collection', { name: 'X', key: 'x', fields: [{ key: 'a', type: 'component' }] });
     expect(bad.isError).toBe(true);
     expect((await call('create_collection', { name: 'T', key: 'team', fields: [] })).text).toMatch(/already exists/);
   });

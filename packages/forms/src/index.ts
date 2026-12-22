@@ -42,3 +42,4 @@ export {
   type CommentRule, type Outcome, type OutcomeStyle, type ReviewConfig, type ReviewDecisionRecord, type ReviewMode,
 } from './review.js';
 export * from './seo-variables.js';
+export * from './content.js';

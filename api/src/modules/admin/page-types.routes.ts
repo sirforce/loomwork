@@ -5,54 +5,18 @@ import { z } from 'zod';
 import { prisma } from '../../shared/database/client.js';
 import { adminAuth } from '../../shared/middleware/admin-auth.js';
 import { ApiError } from '../../shared/errors/api-error.js';
-import { changedTemplateProblems, fieldKeysOf, typeSeoConfigSchema } from '../seo/seo.schemas.js';
-
-const fieldDefinitionSchema = z.object({
-  key: z.string().min(1).max(100).regex(/^[a-z][a-z0-9_]*$/),
-  /** What editors see above the field. Left out: the key, made readable. */
-  name: z.string().trim().max(200).optional(),
-  description: z.string().max(1000).optional(),
-  placeholder: z.string().max(200).optional(),
-  type: z.enum([
-    'short_text',
-    'long_text',
-    'wysiwyg',
-    'number',
-    'date',
-    'dropdown',
-    'boolean',
-    'media',
-    'reference',
-    'component',
-    'component_picker',
-    'repeater',
-  ]),
-  required: z.boolean().optional().default(false),
-  default: z.unknown().optional(),
-  multiple: z.boolean().optional().default(false),
-  reference_type: z.enum(['page', 'collection']).optional(),
-  collection_key: z.string().optional(),
-  page_type: z.string().optional(),
-  options: z.array(z.string()).optional(),
-  min: z.number().optional(),
-  max: z.number().optional(),
-});
-
-const schemaDefinitionSchema = z.object({
-  fields: z.array(fieldDefinitionSchema),
-  /** SEO defaults for this type (spec 039) */
-  seo: typeSeoConfigSchema.optional(),
-});
+import { assertReferencesExist, pageTypeSchemaDefinition, problemsByPath } from '../content-model/schema.js';
+import { changedTemplateProblems, fieldKeysOf } from '../seo/seo.schemas.js';
 
 const createPageTypeSchema = z.object({
   name: z.string().min(1).max(255),
   slug: z.string().min(1).max(255).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
-  schema: schemaDefinitionSchema,
+  schema: pageTypeSchemaDefinition,
 });
 
 const updatePageTypeSchema = z.object({
   name: z.string().min(1).max(255).optional(),
-  schema: schemaDefinitionSchema.optional(),
+  schema: pageTypeSchemaDefinition.optional(),
 });
 
 interface PageTypeWithCount {
@@ -206,6 +170,7 @@ export async function pageTypesRoutes(fastify: FastifyInstance): Promise<void> {
           slug: { type: 'string', minLength: 1, maxLength: 255 },
           schema: {
             type: 'object',
+            description: 'fields, components (the blocks its component fields and pickers use, by key) and seo. Kept exactly as sent: an unknown property is refused (400) with its path, and so is a reference to a component, collection or page type that does not exist (422)',
             properties: {
               fields: { type: 'array' },
             },
@@ -236,7 +201,7 @@ export async function pageTypesRoutes(fastify: FastifyInstance): Promise<void> {
 
     if (!validation.success) {
       throw ApiError.badRequest('Invalid request body', {
-        errors: validation.error.flatten().fieldErrors,
+        errors: problemsByPath(validation.error),
       });
     }
 
@@ -250,6 +215,8 @@ export async function pageTypesRoutes(fastify: FastifyInstance): Promise<void> {
     if (existing) {
       throw ApiError.alreadyExists('Page type', 'slug', slug);
     }
+
+    await assertReferencesExist(organizationId, { kind: 'page_type', name: slug }, schema);
 
     // Spec 072: a template this save sets or changes names only variables that exist, and only fields of the type
     const templateErrors = schema ? changedTemplateProblems((schema as { seo?: object }).seo, null, { fields: fieldKeysOf((schema as { fields?: unknown }).fields), oldTitleNames: true }) : {};
@@ -293,7 +260,7 @@ export async function pageTypesRoutes(fastify: FastifyInstance): Promise<void> {
         type: 'object',
         properties: {
           name: { type: 'string', minLength: 1, maxLength: 255 },
-          schema: { type: 'object' },
+          schema: { type: 'object', description: 'Replaces the whole schema: fields, components and seo. Same rules as on create' },
         },
       },
       response: {
@@ -321,7 +288,7 @@ export async function pageTypesRoutes(fastify: FastifyInstance): Promise<void> {
     const validation = updatePageTypeSchema.safeParse(request.body);
     if (!validation.success) {
       throw ApiError.badRequest('Invalid request body', {
-        errors: validation.error.flatten().fieldErrors,
+        errors: problemsByPath(validation.error),
       });
     }
 
@@ -340,6 +307,8 @@ export async function pageTypesRoutes(fastify: FastifyInstance): Promise<void> {
     if (!existing) {
       throw ApiError.notFound('Page type');
     }
+
+    if (schema) await assertReferencesExist(organizationId, { kind: 'page_type', name: existing.slug }, schema, existing.schema);
 
     // Spec 072: a template this save sets or changes names only variables that exist, and only fields of the type
     const templateErrors = schema ? changedTemplateProblems((schema as { seo?: object }).seo, ((existing.schema as { seo?: object } | null)?.seo ?? null), { fields: fieldKeysOf((schema as { fields?: unknown }).fields), oldTitleNames: true }) : {};

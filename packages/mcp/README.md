@@ -79,7 +79,7 @@ above. Clients that speak Streamable HTTP: URL `https://<your-api>/mcp` with the
 | `share_cards_list` | write | Generated share images and their state | `GET /v2/admin/seo/share-cards/` |
 | `share_cards_redraw` | write | Redraw one item's share card, or all of them, in the background | `POST /v2/admin/seo/share-cards/redraw/` |
 | `create_page_type` | write | Create a page type, validated first | `POST /v2/admin/page-types/` |
-| `update_page_type` | write | Rename, replace fields or SEO; removing fields needs `confirm: true` | `PATCH /v2/admin/page-types/:id` |
+| `update_page_type` | write | Rename, replace fields, components or SEO; removing fields or components needs `confirm: true` | `PATCH /v2/admin/page-types/:id` |
 | `create_collection` | write | Create a collection, validated first | `POST /v2/admin/collections/` |
 | `create_draft` | write | Create a page, post or collection item as a draft | `POST /v2/pages/`, `/v2/posts/`, `/v2/content/` |
 | `update_draft` | write | Edit fields, SEO or slug; published items need `confirm: true` | `PATCH` on the item |

@@ -1,13 +1,14 @@
 # AGENTS.md: Loomwork
 
 Instructions for AI coding agents contributing to Loomwork, an open-source, self-hosted, multi-tenant headless
-CMS. `CLAUDE.md` has the full background (architecture, specs, design decisions); this file is the short version.
+CMS. `CLAUDE.md` adds conventions, `.claude/rules/` has the notes on each feature (read the ones for the code you
+change), and `specs/implemented/` has the design decisions.
 
 ## Layout
 
 | Path | What | License |
 |---|---|---|
-| `api/` | CMS API: Fastify 4, Prisma (PostgreSQL), BullMQ on Valkey. Routes in `src/modules/**/**.routes.ts` | AGPL-3.0 |
+| `api/` | CMS API: Fastify 5, Prisma (PostgreSQL), BullMQ on Valkey. Routes in `src/modules/**/**.routes.ts` | AGPL-3.0 |
 | `admin/` | Admin UI: Next.js App Router, BetterAuth, shadcn/ui | AGPL-3.0 |
 | `packages/client`, `packages/dotnet` | TypeScript and .NET delivery clients | MIT |
 | `packages/forms` | Form engine shared by API, Admin UI and sites | MIT |

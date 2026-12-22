@@ -53,6 +53,8 @@ interface RouteCase {
    * `create`: makes something in the caller's own environment and names nothing of another's.
    */
   scope: 'id' | 'list' | 'create';
+  /** False: a POST that only checks, so nothing goes in the audit log */
+  changes?: false;
 }
 
 const NO_SUCH = 'no-such-id-0000000000000';
@@ -71,6 +73,9 @@ const ROUTES: RouteCase[] = [
   { name: 'reassign', method: 'POST', url: (s) => `/v2/content/page/${s.inReview}/workflow/reassign/`, body: () => ({ assign_to_user_id: 'usr_a_owner' }), min: 'ADMIN', ok: 200, scope: 'id' },
   { name: 'notify reviewers', method: 'POST', url: (s) => `/v2/content/page/${s.inReview}/workflow/notify/`, body: () => ({ emails: ['admin@a.test'] }), min: 'EDITOR', ok: 200, scope: 'id' },
   { name: 'cancel workflow', method: 'POST', url: (s) => `/v2/content/page/${s.inReview}/workflow/cancel/`, body: () => ({}), min: 'EDITOR', ok: 200, scope: 'id' },
+  // Content held against its type (spec 079)
+  { name: 'content report', method: 'GET', url: () => '/v2/admin/content-model/report/', min: 'VIEWER', ok: 200, scope: 'list' },
+  { name: 'check an item', method: 'POST', url: (s) => `/v2/content/page/${s.page}/validate/`, body: () => ({}), min: 'EDITOR', ok: 200, scope: 'id', changes: false },
   // Bulk operations
   { name: 'start bulk operation', method: 'POST', url: () => '/v2/bulk/', body: (s) => ({ operation: 'publish', content_type: 'page', content_ids: [s.page] }), min: 'EDITOR', ok: 202, scope: 'create' },
   { name: 'list bulk operations', method: 'GET', url: () => '/v2/bulk/', min: 'VIEWER', ok: 200, scope: 'list' },
@@ -253,7 +258,7 @@ describe('authorization matrix: workflow, bulk operations, preview links', () =>
     });
 
     if (route.method !== 'GET') {
-      it('records who did it in the audit log, with no secrets', async () => {
+      it.skipIf(route.changes === false)('records who did it in the audit log, with no secrets', async () => {
         const res = await send(route, fx.as(HOLDER[route.min], 'aDev')!);
         expect(res.statusCode).toBe(route.ok);
         await getAuditWriter().flush();
@@ -269,11 +274,11 @@ describe('authorization matrix: workflow, bulk operations, preview links', () =>
 
   const patternOf = (r: RouteCase) => r.url({ page: ':contentId', inReview: ':contentId', workflow: ':workflowId', unused: ':workflowId', bulk: ':bulkId', exported: ':bulkId', preview: ':previewId' }).replace('/page/', '/:contentType/');
 
-  it('covers every route of the three groups', () => {
+  it('covers every route of the groups', () => {
     const tested = new Set(ROUTES.map((r) => `${r.method} ${patternOf(r)}`));
     const registered = app.routeInventory
       .flatMap((r) => (Array.isArray(r.method) ? r.method : [r.method]).map((m) => `${m} ${r.url}`))
-      .filter((k) => !k.startsWith('HEAD ') && /\/v2\/(workflows|bulk|preview)|\/v2\/content\/.*\/(workflow|preview)\//.test(k));
+      .filter((k) => !k.startsWith('HEAD ') && /\/v2\/(workflows|bulk|preview|admin\/content-model)|\/v2\/content\/.*\/(workflow|preview|validate)\//.test(k));
     expect([...tested].sort()).toEqual(registered.sort());
   });
 

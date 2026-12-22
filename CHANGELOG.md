@@ -99,6 +99,47 @@ When implementing specifications:
 
 ## [Unreleased]
 
+### Spec 079, step 2 (first part): content checked against its type
+
+Nothing is enforced yet: saving and publishing work as before.
+
+#### Added
+
+- **`GET /v2/admin/content-model/report/`** lists the pages and collection items that do not fit their type, each
+  problem with its path (`sections[2].headline`): empty required fields, number limits, dropdown choices, missing
+  or wrong reference targets, unknown fields and values of the wrong kind. Values are never repeated.
+- **`POST /v2/content/:type/:id/validate/`** checks one item, or a change to it, without saving.
+- `checkContent` and `contentReferences` in `@loomwork-cms/forms`: the rules, for the API and the Admin UI alike.
+
+### Spec 079, step 1: page types the API keeps whole
+
+#### Fixed
+
+- **The page type routes dropped part of a schema.** The fields inside a repeater, the components a picker offers
+  or a component field uses, and the component definitions themselves were removed without a word, while the
+  request succeeded. They are kept now, on create and on update.
+- **MCP tools**: `create_page_type` and `update_page_type` take `components` and nested `fields`;
+  `update_page_type` no longer removes a type's components when it changes something else; `create_collection`
+  takes repeaters, as the API does.
+
+#### Changed
+
+- **An unknown property in a page type or collection schema is refused** (400) with its path
+  (`schema.fields[2].colour`), in the `seo` block too. It was dropped before, or, in a collection's fields, stored.
+- **A reference to a component, collection or page type that does not exist is refused** (422). One the stored
+  type already had is let through.
+- Schemas are stored as sent: `required: false` and `multiple: false` are no longer added.
+- Errors for an invalid type or collection are keyed by the full path, not only by `schema`.
+
+#### Upgrading
+
+- An integration that sends page types or collections may now get a `400` or `422` where the extra property or the
+  missing reference was let through. The error names each one; nothing is saved until it is fixed.
+- A collection that already holds an unknown property keeps working. The next save of its schema is refused until
+  the property is taken out.
+- A page type that was saved through the API or the MCP tools before may lack its nested fields and components.
+  Send its schema again. Types that came in with a package import were never affected.
+
 ### Added
 
 - **The Admin UI works on a phone and a tablet.** Below 1024 px the sidebar is a drawer behind a menu button

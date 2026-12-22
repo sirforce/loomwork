@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Publish the current commit to the public repository (github.com/sirforce/loomwork) as one clean commit:
-# the tracked tree of HEAD, without .claude/ and the paths in scripts/public-exclude.txt, on top of the
-# public history.
+# the tracked tree of HEAD, without .claude/ (except .claude/rules/) and the paths in
+# scripts/public-exclude.txt, on top of the public history.
 #
 #   scripts/publish-public.sh "<message>"
 #
@@ -37,7 +37,7 @@ done < "$ROOT/scripts/public-exclude.txt"
 
 cd "$ROOT"
 git archive HEAD -- . "${EXCLUDES[@]}" | tar -x -C "$WORK"
-rm -rf "$WORK/.claude"
+"$ROOT/scripts/public-claude-dir.sh" "$WORK"
 
 # Refuse to publish when the extracted tree still looks like it contains secrets.
 node "$ROOT/scripts/publish-scan.mjs" "$WORK"

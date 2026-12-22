@@ -5,49 +5,8 @@ import { z } from 'zod';
 import { prisma } from '../../shared/database/client.js';
 import { adminAuth } from '../../shared/middleware/admin-auth.js';
 import { ApiError } from '../../shared/errors/api-error.js';
-import { changedTemplateProblems, fieldKeysOf, typeSeoConfigSchema } from '../seo/seo.schemas.js';
-
-// Collections don't support component or component_picker fields. Repeaters (with nested fields, such as a product's
-// variants, spec 057) are allowed. Extra field properties (e.g. `format: "money"`, `name`) are kept.
-const collectionFieldBase = z
-  .object({
-    key: z.string().min(1).max(100).regex(/^[a-z][a-z0-9_]*$/),
-    type: z.enum([
-      'short_text',
-      'long_text',
-      'wysiwyg',
-      'number',
-      'date',
-      'dropdown',
-      'boolean',
-      'media',
-      'reference',
-      'repeater',
-    ]),
-    required: z.boolean().optional().default(false),
-    default: z.unknown().optional(),
-    multiple: z.boolean().optional().default(false),
-    reference_type: z.enum(['page', 'collection']).optional(),
-    collection_key: z.string().optional(),
-    page_type: z.string().optional(),
-    options: z.array(z.string()).optional(),
-    min: z.number().optional(),
-    max: z.number().optional(),
-    format: z.string().max(50).optional(),
-  })
-  .passthrough();
-
-type CollectionField = z.infer<typeof collectionFieldBase> & { fields?: CollectionField[] };
-
-const collectionFieldSchema: z.ZodType<CollectionField> = collectionFieldBase.extend({
-  fields: z.lazy(() => z.array(collectionFieldSchema)).optional(),
-}) as unknown as z.ZodType<CollectionField>;
-
-export const collectionSchemaDefinition = z.object({
-  fields: z.array(collectionFieldSchema),
-  /** SEO defaults for this type (spec 039) */
-  seo: typeSeoConfigSchema.optional(),
-});
+import { assertReferencesExist, collectionSchemaDefinition, problemsByPath } from '../content-model/schema.js';
+import { changedTemplateProblems, fieldKeysOf } from '../seo/seo.schemas.js';
 
 const createCollectionSchema = z.object({
   name: z.string().min(1).max(255),
@@ -241,7 +200,7 @@ export async function adminCollectionsRoutes(fastify: FastifyInstance): Promise<
 
     if (!validation.success) {
       throw ApiError.badRequest('Invalid request body', {
-        errors: validation.error.flatten().fieldErrors,
+        errors: problemsByPath(validation.error),
       });
     }
 
@@ -255,6 +214,8 @@ export async function adminCollectionsRoutes(fastify: FastifyInstance): Promise<
     if (existing) {
       throw ApiError.alreadyExists('Collection', 'key', key);
     }
+
+    await assertReferencesExist(organizationId, { kind: 'collection', name: key }, schema);
 
     // Spec 072: a template this save sets or changes names only variables that exist, and only fields of the type
     const templateErrors = schema ? changedTemplateProblems((schema as { seo?: object }).seo, null, { fields: fieldKeysOf((schema as { fields?: unknown }).fields), oldTitleNames: true }) : {};
@@ -298,7 +259,7 @@ export async function adminCollectionsRoutes(fastify: FastifyInstance): Promise<
         type: 'object',
         properties: {
           name: { type: 'string', minLength: 1, maxLength: 255 },
-          schema: { type: 'object' },
+          schema: { type: 'object', description: 'Replaces the whole schema: fields and seo. An unknown property is refused (400) with its path, and so is a reference to a collection or page type that does not exist (422)' },
         },
       },
       response: {
@@ -326,7 +287,7 @@ export async function adminCollectionsRoutes(fastify: FastifyInstance): Promise<
     const validation = updateCollectionSchema.safeParse(request.body);
     if (!validation.success) {
       throw ApiError.badRequest('Invalid request body', {
-        errors: validation.error.flatten().fieldErrors,
+        errors: problemsByPath(validation.error),
       });
     }
 
@@ -340,6 +301,8 @@ export async function adminCollectionsRoutes(fastify: FastifyInstance): Promise<
     if (!existing) {
       throw ApiError.notFound('Collection');
     }
+
+    if (schema) await assertReferencesExist(organizationId, { kind: 'collection', name: existing.key }, schema, existing.schema);
 
     // Spec 072: a template this save sets or changes names only variables that exist, and only fields of the type
     const templateErrors = schema ? changedTemplateProblems((schema as { seo?: object }).seo, ((existing.schema as { seo?: object } | null)?.seo ?? null), { fields: fieldKeysOf((schema as { fields?: unknown }).fields), oldTitleNames: true }) : {};

@@ -49,7 +49,7 @@ export const STARTER_RECIPES: Record<Framework, string> = {
 const user = (text: string): GetPromptResult => ({ messages: [{ role: 'user', content: { type: 'text', text } }] });
 
 const FIELD_TYPES_NOTE =
-  'Field types: short_text, long_text, wysiwyg (HTML), number, date, dropdown (options), boolean, media, reference (reference_type page|collection with page_type or collection_key; multiple for lists), and for page types only component, component_picker and repeater. Field keys are lowercase snake_case.';
+  'Field types: short_text, long_text, wysiwyg (HTML), number, date, dropdown (options), boolean, media, reference (reference_type page|collection with page_type or collection_key; multiple for lists), repeater (fields: the fields of each entry), and for page types only component (component: a key of the type\'s components) and component_picker (components: the keys it offers), with the blocks defined in the type\'s components. Field keys are lowercase snake_case.';
 
 /** Parse a definition argument (JSON) and validate it with @loomwork-cms/forms. */
 export function checkFormDefinition(raw: string): { ok: boolean; errors: string[] } {

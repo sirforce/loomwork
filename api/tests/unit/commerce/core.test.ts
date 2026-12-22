@@ -207,7 +207,7 @@ describe('orders', () => {
 
 describe('collection schemas', () => {
   it('accept repeaters with nested fields and keep extra properties such as format', async () => {
-    const { collectionSchemaDefinition } = await import('../../../src/modules/admin/collections.routes.js');
+    const { collectionSchemaDefinition } = await import('../../../src/modules/content-model/schema.js');
     const parsed = collectionSchemaDefinition.parse(CATALOG_COLLECTIONS[1]!.schema) as { fields: Array<{ key: string; name?: string; fields?: Array<{ key: string; format?: string }> }> };
     const variants = parsed.fields.find((f) => f.key === 'variants')!;
     expect(variants.fields!.find((f) => f.key === 'price')!.format).toBe('money');

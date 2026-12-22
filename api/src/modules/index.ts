@@ -14,6 +14,7 @@ import { workflowDefinitionRoutes, contentWorkflowRoutes } from './workflow/inde
 import { contentNotesRoutes } from './notes/notes.routes.js';
 import { contentPresenceRoutes } from './presence/presence.routes.js';
 import { contentDraftRoutes } from './versions/discard-draft.js';
+import { contentValidateRoutes } from './content-model/validate.routes.js';
 import { bulkRoutes } from './bulk/index.js';
 import { contentPreviewRoutes, previewLinkRoutes, previewPublicRoutes } from './preview/index.js';
 import { adminModule } from './admin/index.js';
@@ -47,6 +48,7 @@ export const registerModules: FastifyPluginAsync = async (fastify) => {
     await api.register(contentPreviewRoutes, { prefix: '/content' }); // Spec 051: an item's preview links
   await api.register(contentNotesRoutes, { prefix: '/content' }); // Spec 071: an item's review notes
     await api.register(contentPresenceRoutes, { prefix: '/content' }); // Spec 076: who is editing, and the edit lock
+    await api.register(contentValidateRoutes, { prefix: '/content' }); // Spec 079: check an item against its type
     await api.register(contentDraftRoutes, { prefix: '/content' }); // Discard the draft that waits over a live item
     await api.register(collectionsRoutes, { prefix: '/content' });
     await api.register(workflowDefinitionRoutes, { prefix: '/workflows' });

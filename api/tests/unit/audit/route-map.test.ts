@@ -16,8 +16,8 @@ describe('audit route map (spec 058 §7)', () => {
     const skipped = Object.entries(AUDIT_ROUTES).filter(([, spec]) => spec.skip !== undefined);
     for (const [, spec] of skipped) expect(spec.skip).toMatch(/\w{4,}/);
     // A read-only quote; presence heartbeats and leaves (spec 076), which change nothing and expire by themselves;
-    // and comparing two environments (spec 078), which changes nothing
-    expect(skipped.map(([key]) => key).sort()).toEqual(['DELETE /v2/content/:contentType/:contentId/presence/', 'POST /v2/admin/sync/compare/', 'POST /v2/commerce/quote/', 'POST /v2/content/:contentType/:contentId/presence/']);
+    // comparing two environments (spec 078), and checking an item against its type (spec 079), which change nothing
+    expect(skipped.map(([key]) => key).sort()).toEqual(['DELETE /v2/content/:contentType/:contentId/presence/', 'POST /v2/admin/sync/compare/', 'POST /v2/commerce/quote/', 'POST /v2/content/:contentType/:contentId/presence/', 'POST /v2/content/:contentType/:contentId/validate/']);
   });
 
   it('finds a route with or without its trailing slash, and keeps a skip either way', async () => {

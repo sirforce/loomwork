@@ -11,7 +11,7 @@ your copyright, and your contribution always stays available under its open-sour
 
 ## Ground rules
 
-- **Tests first.** Every change starts with a failing test (see `CLAUDE.md`, "Test-Driven Development").
+- **Tests first.** Every change starts with a failing test (see `CLAUDE.md`, "How to work").
   Database behaviour belongs in `api/tests/db/*.db.test.ts`, which run against a real PostgreSQL test database.
 - **Open source dependencies only**, under permissive licenses (MIT, Apache-2.0, BSD, ISC). `pnpm license:audit`
   must pass; exceptions need a written reason in `scripts/license-exceptions.json`.

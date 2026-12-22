@@ -121,6 +121,12 @@ export function mergeSeo(existing: SeoFields | null | undefined, update: SeoFiel
   return Object.keys(out).length ? (out) : null;
 }
 
+const typeSitemap = z.object({
+  include: z.boolean().optional(),
+  changefreq: z.enum(['always', 'hourly', 'daily', 'weekly', 'monthly', 'yearly', 'never']).optional(),
+  priority: z.number().min(0).max(1).optional(),
+});
+
 const typeSeoConfigSchema = z
   .object({
     url_pattern: z.string().max(255).regex(/^\//, 'Must start with /').nullable(),
@@ -130,19 +136,16 @@ const typeSeoConfigSchema = z
     schema_type: z.string().regex(/^[A-Za-z]+$/).max(100).nullable(),
     json_ld_map: z.record(z.string(), z.string().max(500)).nullable(),
     og_type: z.string().max(50).nullable(),
-    sitemap: z
-      .object({
-        include: z.boolean().optional(),
-        changefreq: z.enum(['always', 'hourly', 'daily', 'weekly', 'monthly', 'yearly', 'never']).optional(),
-        priority: z.number().min(0).max(1).optional(),
-      })
-      .nullable(),
+    sitemap: typeSitemap.nullable(),
     description_field: z.string().max(255).nullable(),
     image_field: z.string().max(255).nullable(),
   })
   .partial();
 
 export { typeSeoConfigSchema };
+
+/** The same for a page type or collection being saved: an unknown property is refused, not dropped (spec 079) */
+export const strictTypeSeoConfigSchema = typeSeoConfigSchema.extend({ sitemap: typeSitemap.strict().nullable().optional() }).strict();
 
 /**
  * Fonts a site theme may use: open-source (SIL OFL) families the starters self-host. Keys are kebab-case

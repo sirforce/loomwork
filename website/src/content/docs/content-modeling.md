@@ -46,9 +46,58 @@ Page types are managed under `/v2/admin/page-types/` and collections under `/v2/
 | `reference` | object or array | ✓ | ✓ | Another page or collection item; `multiple` for a list |
 | `component` | object | ✓ | | A named group of fields |
 | `component_picker` | array | ✓ | | A list of mixed components, in order |
-| `repeater` | array | ✓ | | A repeating group of fields |
+| `repeater` | array | ✓ | ✓ | A repeating group of fields |
 
 Every field can be `required` and can have a `default`.
+
+### Defining fields
+
+A repeater's `fields` are the fields of each entry. A component picker lists the `components` it offers and a component field names its `component`; both are keys of the page type's own `components`:
+
+```json
+{
+  "fields": [
+    { "key": "title", "name": "Title", "type": "short_text", "required": true },
+    { "key": "sections", "name": "Sections", "type": "component_picker", "components": ["hero"] },
+    { "key": "opening_hours", "name": "Opening hours", "type": "repeater", "fields": [
+      { "key": "days", "name": "Days", "type": "short_text" },
+      { "key": "hours", "name": "Hours", "type": "short_text" }
+    ] }
+  ],
+  "components": {
+    "hero": { "name": "Hero", "fields": [{ "key": "headline", "name": "Headline", "type": "short_text" }] }
+  }
+}
+```
+
+Besides `key` and `type`, a field can have `name`, `description`, `placeholder`, `required`, `default`, `multiple`, `options`, `min`, `max`, `maxLength`, `format`, `currency`, `allowedTypes`, `reference_type`, `page_type` and `collection_key`.
+
+The API stores a schema exactly as you send it, or refuses it:
+
+- **An unknown property is refused** (`400`), with its path: `schema.fields[2].colour`. The same goes for the `seo` block.
+- **A reference to something that doesn't exist is refused** (`422`): a component that isn't in `components`, or a `collection_key` or `page_type` that isn't in the environment. If two types refer to each other, create both first, then add the references with `PATCH`. A reference that was already saved doesn't block later changes when its target is deleted.
+
+`PATCH` replaces the whole `schema`, so send everything you want to keep, `components` included.
+
+### Checking content against its type
+
+Content can stop fitting its type: a field becomes required, a choice is removed, or a referenced page is deleted. A report lists every such item:
+
+```bash
+curl "$LOOMWORK_API_URL/v2/admin/content-model/report/" \
+  -H "Authorization: Bearer $LOOMWORK_WRITE_TOKEN"
+# { "data": [{ "type": "page", "id": "…", "page_type": "landing", "slug": "pricing", "locale": "en", "problem_count": 1,
+#     "problems": [{ "path": "sections[2].headline", "code": "required", "message": "Headline is required" }], … }],
+#   "meta": { "count": 1, … }, "summary": { "checked": 120, "refused": 1, "by_problem": { "required": 1 } } }
+```
+
+It checks the newest version of each page and collection item in every language, so a waiting draft is what is checked, not the live text under it. Filter with `page_type` or `collection`. `status=live` (the default) covers published and scheduled items; `draft` and `all` are the other choices.
+
+It finds empty required fields, numbers outside `min` and `max`, dropdown values that aren't offered, references to something that doesn't exist or is of the wrong type, fields the type doesn't have, and values of the wrong kind. An unticked `boolean` counts as an answer. Problems never include the value itself.
+
+To check one item, or a change to it before you save it, send `POST /v2/content/page/$ID/validate/` (or `collection_item`), optionally with `locale` and `fields`. The answer has `valid` and the same `problems`. Nothing is saved.
+
+**Neither one blocks anything.** Items with problems can still be saved and published. Both need a write key. Posts and pages without a type aren't checked.
 
 ## References
 

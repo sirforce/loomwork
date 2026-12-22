@@ -21,27 +21,56 @@ const COLLECTION_FIELD_TYPES = [
   'boolean',
   'media',
   'reference',
+  'repeater',
 ] as const;
-const PAGE_FIELD_TYPES = [...COLLECTION_FIELD_TYPES, 'component', 'component_picker', 'repeater'] as const;
+const PAGE_FIELD_TYPES = [...COLLECTION_FIELD_TYPES, 'component', 'component_picker'] as const;
 
+/**
+ * One field. Unknown properties are refused, never dropped (spec 079). Nested fields are described loosely here,
+ * because not every client reads a schema that contains itself; `checkFields` holds them to the same shape.
+ */
 const fieldShape = (types: readonly [string, ...string[]]) =>
-  z.object({
+  z.strictObject({
     key: z.string().min(1).max(100).regex(FIELD_KEY).describe('Field key: lowercase, starts with a letter, a-z 0-9 _.'),
     type: z.enum(types).describe('Field type.'),
+    name: z.string().max(200).optional().describe('What editors see above the field.'),
+    description: z.string().max(1000).optional().describe('Help text for editors.'),
+    placeholder: z.string().max(200).optional(),
     required: z.boolean().optional(),
     default: z.unknown().optional(),
+    maxLength: z.number().int().positive().optional().describe('Text fields: the most characters.'),
     multiple: z.boolean().optional().describe('Allow several values (media, reference).'),
+    allowedTypes: z.array(z.string()).optional().describe('Media fields: the file types offered.'),
     reference_type: z.enum(['page', 'collection']).optional().describe('Reference fields: what they point to.'),
     page_type: z.string().optional().describe('Reference to pages: the page type slug.'),
     collection_key: z.string().optional().describe('Reference to collection items: the collection key.'),
-    options: z.array(z.string()).optional().describe('Dropdown fields: the choices.'),
+    reference: z.string().optional().describe('Older schemas only; use reference_type.'),
+    options: z.array(z.union([z.string(), z.strictObject({ label: z.string(), value: z.string() })])).optional().describe('Dropdown fields: the choices.'),
     min: z.number().optional(),
     max: z.number().optional(),
+    format: z.string().max(50).optional().describe('Number fields: "money" for an integer in minor units.'),
+    currency: z.string().max(10).optional().describe('Money fields: the default currency code.'),
+    fields: z.array(z.record(z.string(), z.unknown())).optional().describe('Repeater fields: the fields of each entry, shaped like this one.'),
   });
 
-const pageTypeField = fieldShape(PAGE_FIELD_TYPES);
 const collectionField = fieldShape(COLLECTION_FIELD_TYPES);
+const pageTypeField = fieldShape(PAGE_FIELD_TYPES).extend({
+  component: z.string().optional().describe('Component fields: the key of the component in `components`.'),
+  components: z.array(z.string()).optional().describe('Component pickers: the keys of the components it offers.'),
+});
 type FieldInput = z.infer<typeof pageTypeField>;
+
+const componentsArg = z
+  .record(
+    z.string().regex(/^[a-z][a-z0-9_-]*$/),
+    z.strictObject({
+      name: z.string().max(200).optional(),
+      description: z.string().max(1000).optional(),
+      fields: z.array(z.record(z.string(), z.unknown())).describe('The fields of the component, shaped like `fields`.'),
+    })
+  )
+  .describe('The components (blocks) that component fields and pickers of this type use, by key, e.g. { "hero": { "name": "Hero", "fields": [...] } }.');
+type Components = z.infer<typeof componentsArg>;
 
 /** Spec 073: who among a site's visitors may read an item */
 const accessArg = z.object({
@@ -56,34 +85,69 @@ const seoConfig = z
 
 const W = { readOnlyHint: false, openWorldHint: false } as const;
 
-/** Check a field list against the current model before sending it: duplicates, options, references. */
-export function checkFields(
-  fields: FieldInput[],
-  model: { pageTypes: string[]; collections: string[] },
-  self: { kind: 'page_type' | 'collection'; id: string }
-): string[] {
+interface KnownNames {
+  pageTypes: string[];
+  collections: string[];
+  components?: string[];
+}
+
+/** Check a field list, nested fields included, before sending it: shape, duplicates, options, references. */
+export function checkFields(fields: unknown[], model: KnownNames, self: { kind: 'page_type' | 'collection'; id: string }, at = ''): string[] {
   const errors: string[] = [];
   const seen = new Set<string>();
-  for (const f of fields) {
-    if (seen.has(f.key)) errors.push(`duplicate field key "${f.key}"`);
+  const shape = self.kind === 'collection' ? collectionField : pageTypeField;
+  for (const [i, raw] of fields.entries()) {
+    const key = (raw as { key?: unknown } | null)?.key;
+    const name = `${at}${typeof key === 'string' ? key : `[${i}]`}`;
+    const parsed = shape.safeParse(raw);
+    if (!parsed.success) {
+      errors.push(...parsed.error.issues.map((issue) => `${name}: ${issue.path.length ? `${issue.path.join('.')}: ` : ''}${issue.message}`));
+      continue;
+    }
+    const f: FieldInput = parsed.data;
+    if (seen.has(f.key)) errors.push(`duplicate field key "${name}"`);
     seen.add(f.key);
-    if (f.type === 'dropdown' && !f.options?.length) errors.push(`${f.key}: dropdown fields need options`);
+    if (f.type === 'dropdown' && !f.options?.length) errors.push(`${name}: dropdown fields need options`);
     if (f.type === 'reference') {
-      if (!f.reference_type) errors.push(`${f.key}: reference fields need reference_type ("page" or "collection")`);
-      if (f.reference_type === 'page' && f.page_type) {
+      if (!f.reference_type) errors.push(`${name}: reference fields need reference_type ("page" or "collection")`);
+      if (f.reference_type === 'page' && f.page_type && f.page_type !== '*') {
         const ok = model.pageTypes.includes(f.page_type) || (self.kind === 'page_type' && self.id === f.page_type);
-        if (!ok) errors.push(`${f.key}: page type "${f.page_type}" does not exist`);
+        if (!ok) errors.push(`${name}: page type "${f.page_type}" does not exist`);
       }
       if (f.reference_type === 'collection') {
-        if (!f.collection_key) errors.push(`${f.key}: collection references need collection_key`);
+        if (!f.collection_key) errors.push(`${name}: collection references need collection_key`);
         else {
           const ok = model.collections.includes(f.collection_key) || (self.kind === 'collection' && self.id === f.collection_key);
-          if (!ok) errors.push(`${f.key}: collection "${f.collection_key}" does not exist`);
+          if (!ok) errors.push(`${name}: collection "${f.collection_key}" does not exist`);
         }
       }
     }
+    for (const c of [...(f.component ? [f.component] : []), ...(f.components ?? [])]) {
+      if (!model.components?.includes(c)) errors.push(`${name}: component "${c}" is not defined in components`);
+    }
+    if (f.fields) errors.push(...checkFields(f.fields, model, self, `${name}.`));
   }
   return errors;
+}
+
+/** A whole page type: its fields and the fields of its components. */
+function checkPageType(fields: unknown[], components: Components, model: KnownNames, slug: string): string[] {
+  const known = { ...model, components: Object.keys(components) };
+  const self = { kind: 'page_type', id: slug } as const;
+  return [...checkFields(fields, known, self), ...Object.entries(components).flatMap(([key, c]) => checkFields(c.fields, known, self, `component ${key}.`))];
+}
+
+/** What a stored type already points at. Something it names may have been deleted since; keeping it is no mistake. */
+function namedIn(fields: unknown): { pageTypes: string[]; collections: string[] } {
+  const out = { pageTypes: [] as string[], collections: [] as string[] };
+  for (const f of Array.isArray(fields) ? (fields as Array<Partial<FieldInput> | null>) : []) {
+    if (f?.page_type) out.pageTypes.push(f.page_type);
+    if (f?.collection_key) out.collections.push(f.collection_key);
+    const nested = namedIn(f?.fields);
+    out.pageTypes.push(...nested.pageTypes);
+    out.collections.push(...nested.collections);
+  }
+  return out;
 }
 
 async function loadModel(ctx: Context) {
@@ -165,6 +229,7 @@ export function registerWriteTools(server: McpServer, ctx: Context): void {
         name: z.string().min(1).max(255).describe('Display name, e.g. "Service".'),
         slug: z.string().min(1).max(255).regex(SLUG).describe('URL-safe slug, e.g. "service".'),
         fields: z.array(pageTypeField).max(100).describe('The fields, in editor order.'),
+        components: componentsArg.optional(),
         seo: seoConfig,
       },
       annotations: { title: 'Create a page type', ...W, destructiveHint: false, idempotentHint: false },
@@ -173,13 +238,13 @@ export function registerWriteTools(server: McpServer, ctx: Context): void {
       run(async () => {
         const model = await loadModel(ctx);
         if (model.pageTypes.some((t) => t.slug === a.slug)) invalid([`a page type "${a.slug}" already exists; use update_page_type`]);
-        const errors = checkFields(a.fields, names(model), { kind: 'page_type', id: a.slug });
+        const errors = checkPageType(a.fields, a.components ?? {}, names(model), a.slug);
         if (errors.length) invalid(errors);
         const res = await call<{ data: PageTypeSchema }>('/admin/page-types/', {
           method: 'POST',
           key: 'write',
           tool: 'create_page_type',
-          body: { name: a.name, slug: a.slug, schema: { fields: a.fields, ...(a.seo && { seo: a.seo }) } },
+          body: { name: a.name, slug: a.slug, schema: { fields: a.fields, ...(a.components && { components: a.components }), ...(a.seo && { seo: a.seo }) } },
         });
         return { created: res.data };
       }, ctx.maxChars)
@@ -190,14 +255,15 @@ export function registerWriteTools(server: McpServer, ctx: Context): void {
     {
       title: 'Update a page type',
       description:
-        'Renames a page type or replaces its field list and/or SEO settings. `fields`, when given, REPLACES the whole list: include every existing field you keep (get them from describe_content_model). ' +
-        'Removing a field hides its values on existing pages, so when fields would be removed the tool refuses unless confirm is true; ask the user first and name the fields. Validated before sending.',
+        'Renames a page type or replaces its field list, components and/or SEO settings. `fields` and `components`, when given, each REPLACE the whole list: include everything you keep (get it from describe_content_model). What you leave out of the call stays as it is. ' +
+        'Removing a field or component hides its values on existing pages, so when any would be removed the tool refuses unless confirm is true; ask the user first and name the fields. Validated before sending.',
       inputSchema: {
         slug: z.string().min(1).describe('The page type to change.'),
         name: z.string().min(1).max(255).optional().describe('New display name.'),
         fields: z.array(pageTypeField).max(100).optional().describe('The complete new field list.'),
+        components: componentsArg.optional(),
         seo: seoConfig,
-        confirm: z.boolean().optional().describe('Set true only after the user agreed to removing the listed fields.'),
+        confirm: z.boolean().optional().describe('Set true only after the user agreed to removing the listed fields or components.'),
       },
       annotations: { title: 'Update a page type', ...W, destructiveHint: true, idempotentHint: true },
     },
@@ -207,14 +273,25 @@ export function registerWriteTools(server: McpServer, ctx: Context): void {
         const current = model.pageTypes.find((t) => t.slug === a.slug);
         if (!current) throw new ToolInputError(`No page type "${a.slug}". Use describe_content_model to see the page types.`);
         const existing = (current.schema?.fields ?? []) as FieldInput[];
+        const existingComponents = current.schema?.components as Components | undefined;
         const fields = a.fields ?? existing;
-        if (a.fields) {
-          const errors = checkFields(a.fields, names(model), { kind: 'page_type', id: a.slug });
+        const components = a.components ?? existingComponents;
+        if (a.fields || a.components) {
+          const known = names(model);
+          for (const list of [existing, ...Object.values(existingComponents ?? {}).map((c) => c.fields)]) {
+            const stored = namedIn(list);
+            known.pageTypes.push(...stored.pageTypes);
+            known.collections.push(...stored.collections);
+          }
+          const errors = checkPageType(fields, components ?? {}, known, a.slug);
           if (errors.length) invalid(errors);
-          const removed = existing.map((f) => f.key).filter((k) => !a.fields!.some((f) => f.key === k));
-          if (removed.length && a.confirm !== true) {
+          const quoted = (keys: string[]) => keys.map((k) => `"${k}"`).join(', ');
+          const goneFields = existing.map((f) => f.key).filter((k) => !fields.some((f) => f.key === k));
+          const goneComponents = Object.keys(existingComponents ?? {}).filter((k) => !(k in (components ?? {})));
+          if ((goneFields.length || goneComponents.length) && a.confirm !== true) {
+            const what = [goneFields.length && `fields ${quoted(goneFields)}`, goneComponents.length && `components ${quoted(goneComponents)}`].filter(Boolean).join(' and ');
             throw new ToolInputError(
-              `This would remove fields ${removed.map((k) => `"${k}"`).join(', ')} from "${a.slug}" (${current.page_count} pages). ` +
+              `This would remove ${what} from "${a.slug}" (${current.page_count} pages). ` +
                 'Their values stop showing on existing pages. Ask the user; if they agree, call again with confirm: true.'
             );
           }
@@ -226,7 +303,7 @@ export function registerWriteTools(server: McpServer, ctx: Context): void {
           tool: 'update_page_type',
           body: {
             ...(a.name && { name: a.name }),
-            ...((a.fields || a.seo) && { schema: { fields, ...(seo && { seo }) } }),
+            ...((a.fields || a.components || a.seo) && { schema: { fields, ...(components && { components }), ...(seo && { seo }) } }),
           },
         });
         return { updated: res.data };

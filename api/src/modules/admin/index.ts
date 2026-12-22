@@ -12,6 +12,7 @@ import { adminLocalesRoutes } from './locales.routes.js';
 import { webhooksRoutes } from '../webhooks/webhooks.routes.js';
 import { overviewRoutes } from './overview.routes.js';
 import { contentItemsRoutes } from './content-items.routes.js';
+import { contentReportRoutes } from '../content-model/validate.routes.js';
 import { hooksRoutes } from '../hooks/hooks.routes.js';
 import { transferRoutes } from '../transfer/index.js';
 import { adminSeoRoutes, adminRedirectsRoutes } from '../seo/index.js';
@@ -59,6 +60,7 @@ export async function adminModule(fastify: FastifyInstance): Promise<void> {
   await fastify.register(adminCommerceRoutes, { prefix: '/commerce' });
   await fastify.register(overviewRoutes, { prefix: '/overview' });
   await fastify.register(contentItemsRoutes, { prefix: '/content-items' });
+  await fastify.register(contentReportRoutes, { prefix: '/content-model' });
   await fastify.register(hooksRoutes, { prefix: '/hooks' });
   await fastify.register(transferRoutes);
   await fastify.register(syncRoutes); // Spec 078: copy and sync between environments
