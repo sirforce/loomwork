@@ -233,6 +233,20 @@ export interface PackageHistory {
   pages: Array<{ page_type: string | null; slug: string; versions: PackageHistoryVersion[] }>;
   posts: Array<{ slug: string; versions: PackageHistoryVersion[] }>;
   collection_items: Array<{ collection: string; ref: number; versions: PackageHistoryVersion[] }>;
+  /** Spec 079: fields taken out of a page type or collection, and what each version held in them */
+  retired_fields?: PackageRetiredField[];
+}
+
+export interface PackageRetiredField {
+  /** One of the two */
+  page_type?: string;
+  collection?: string;
+  container: string;
+  key: string;
+  definition: unknown;
+  reason: string;
+  retired_at: string;
+  values: Array<{ /** Of a page */ slug?: string; /** Of a collection item */ ref?: number; locale: string; version: number; at: string; value: unknown }>;
 }
 
 /**

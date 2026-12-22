@@ -99,6 +99,21 @@ When implementing specifications:
 
 ## [Unreleased]
 
+### Spec 079, step 3: a type changes together with its content
+
+- **Rename a field's key and its values move with it**, in every version and language: `renames` on
+  `PATCH /v2/admin/page-types/:id` and `/collections/:id`, also for fields inside repeaters and components. SEO settings
+  that name the field and review notes about it follow.
+- **A removed field is retired.** So is one whose type changes to one that cannot hold its values. The values leave the
+  content and are kept: `GET …/retired-fields/`, `POST …/retired-fields/:fieldId/restore/`, and
+  `DELETE …/retired-fields/:fieldId/?confirm=<key>` to delete them for good. Backups include them.
+- **`POST …/:id/preview/`** tells what a change would do, with counts, and which items could no longer be published.
+- Text becomes rich text, and one reference or file a list, without losing the value.
+- The MCP tool `update_page_type` takes `renames`.
+- Fixed: the API reference said that nothing in the content report is enforced.
+- **Upgrading:** there is a migration. Removing a field used to leave its values in the API's answers; they are now
+  retired at once. Restore the field if a site still reads it.
+
 ### Spec 079, step 2: content that does not fit its type is refused
 
 - **Every save** refuses a field that the page type or collection does not have, drafts included. **Whatever goes

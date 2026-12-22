@@ -87,7 +87,7 @@ export function contentReportRoutes(fastify: FastifyInstance): Promise<void> {
       tags: ['Admin'],
       summary: 'Content that does not fit its page type or collection',
       description:
-        'Looks at the newest version of every page with a type and every collection item, in each language, and lists those with an empty required field, a number out of its limits, a choice that is not offered, a reference to something that does not exist, or a field the type does not have. `status=live` (the default) covers published and scheduled items. **Nothing is enforced:** such items can be saved and published. Write key; any role.',
+        'Looks at the newest version of every page with a type and every collection item, in each language, and lists those with an empty required field, a number out of its limits, a choice that is not offered, a reference to something that does not exist, or a field the type does not have. `status=live` (the default) covers published and scheduled items. Such an item stays live as it is, and is refused when it is next published. Write key; any role.',
       security: [{ bearerAuth: [] }],
     },
   }, async (request) => {

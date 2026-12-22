@@ -1,3 +1,6 @@
+import { updateType } from '../content-model/change-type.js';
+import { changesMeta, renamesSchema, typeChangeRoutes } from '../content-model/change-type.routes.js';
+import type { Schema } from '../content-model/groups.js';
 import { countableBy } from '../visitor-access/access.js';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import type { Prisma } from '@prisma/client';
@@ -17,6 +20,7 @@ const createPageTypeSchema = z.object({
 const updatePageTypeSchema = z.object({
   name: z.string().min(1).max(255).optional(),
   schema: pageTypeSchemaDefinition.optional(),
+  renames: renamesSchema.optional(),
 });
 
 interface PageTypeWithCount {
@@ -42,6 +46,8 @@ function formatPageType(pageType: PageTypeWithCount) {
 }
 
 export async function pageTypesRoutes(fastify: FastifyInstance): Promise<void> {
+  typeChangeRoutes(fastify, 'page_type');
+
   /**
    * GET /v2/admin/page-types
    * List all page types
@@ -260,13 +266,15 @@ export async function pageTypesRoutes(fastify: FastifyInstance): Promise<void> {
         type: 'object',
         properties: {
           name: { type: 'string', minLength: 1, maxLength: 255 },
-          schema: { type: 'object', description: 'Replaces the whole schema: fields, components and seo. Same rules as on create' },
+          schema: { type: 'object', description: 'Replaces the whole schema: fields, components and seo. Same rules as on create. A field left out, or given a type that cannot hold its values, is retired: its values leave the content and can be restored. See `renames`, and `/preview/` for what a change would do' },
+          renames: { type: 'object', additionalProperties: { type: 'string' }, description: 'With `schema`: fields whose key changes, by their path in the type as it is (`price`, `days.place`, `components.hero.headline`) and their new key. Their values move with them in every version. Without this, a field with a new key is a field removed and another added' },
         },
       },
       response: {
         200: {
           type: 'object',
           properties: {
+            changes: { type: 'object', additionalProperties: true, description: 'With `schema`: what changed in the content: `renamed`, `retired`, `converted`, `added`, and how many items and versions' },
             data: {
               type: 'object',
               properties: {
@@ -292,46 +300,17 @@ export async function pageTypesRoutes(fastify: FastifyInstance): Promise<void> {
       });
     }
 
-    const { name, schema } = validation.data;
+    const { name, schema, renames } = validation.data;
 
-    // Find existing page type
-    const existing = await prisma.pageType.findFirst({
-      where: { id, organizationId },
-      include: {
-        _count: {
-          select: { pages: true },
-        },
-      },
-    });
-
-    if (!existing) {
-      throw ApiError.notFound('Page type');
-    }
-
-    if (schema) await assertReferencesExist(organizationId, { kind: 'page_type', name: existing.slug }, schema, existing.schema);
-
-    // Spec 072: a template this save sets or changes names only variables that exist, and only fields of the type
-    const templateErrors = schema ? changedTemplateProblems((schema as { seo?: object }).seo, ((existing.schema as { seo?: object } | null)?.seo ?? null), { fields: fieldKeysOf((schema as { fields?: unknown }).fields), oldTitleNames: true }) : {};
-    if (Object.keys(templateErrors).length) {
-      throw ApiError.validationError(Object.fromEntries(Object.entries(templateErrors).map(([k, v]) => [`schema.seo.${k}`, v])));
-    }
-
-    const updateData: Record<string, unknown> = {};
-    if (name !== undefined) updateData.name = name;
-    if (schema !== undefined) updateData.schema = schema;
-
-    const pageType = await prisma.pageType.update({
-      where: { id },
-      data: updateData,
-      include: {
-        _count: {
-          select: { pages: true },
-        },
-      },
-    });
+    if (!(await prisma.pageType.findFirst({ where: { id, organizationId }, select: { id: true } }))) throw ApiError.notFound('Page type');
+    // Spec 079: the content changes with it, all of it or nothing
+    const changes = await updateType('page_type', organizationId, id, { name, schema: schema as Schema | undefined, renames });
+    if (changes) request.auditContext = { ...request.auditContext, metadata: changesMeta(changes) };
+    const pageType = await prisma.pageType.findUniqueOrThrow({ where: { id }, include: { _count: { select: { pages: true } } } });
 
     return {
       data: formatPageType(pageType),
+      ...(changes && { changes }),
     };
   });
 

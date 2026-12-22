@@ -128,7 +128,35 @@ Where nobody is waiting for the answer:
 - **An import or a sync** is refused whole. A dry run lists the problems under `warnings`. `"allow_invalid": true` on `POST /v2/admin/import/` imports the content as it is.
 - **Restoring a backup** is never refused for this.
 
-Content that is live already stays live until someone changes it. If you take a field out of a type, items that still hold a value for it can be saved and published as long as that value isn't changed. The report keeps listing them.
+Content that is live already stays live until someone changes it.
+### Changing a type that has content
+
+`PATCH /v2/admin/page-types/$ID` (or `collections`) takes the content along. Everything happens at once or not at all, in every version and language. See what a change would do first; this changes nothing:
+
+```bash
+curl -X POST "$LOOMWORK_API_URL/v2/admin/page-types/$ID/preview/" \
+  -H "Authorization: Bearer $LOOMWORK_WRITE_TOKEN" -H "Content-Type: application/json" \
+  -d '{ "schema": { "fields": [ … ] }, "renames": { "price": "cost" } }'
+```
+
+The answer counts the items and versions whose values would move, be retired or be converted, and lists the items that could no longer be published as they are.
+
+| Change | What happens to the content |
+|---|---|
+| Label, help text, order, a new field | Nothing |
+| New key, listed in `renames` | The values move to the new key. The type's SEO settings and review notes follow. **Sites that read the old key must change** |
+| Field removed | Its values leave the content and the API's answers, and are kept as a *retired field* |
+| Short text ↔ long text | Nothing |
+| Text → rich text | The text becomes paragraphs that read the same |
+| One reference or media file → several | The value becomes a list |
+| Any other change of type | The old values are retired and the field starts empty |
+| `required`, limits or choices | Nothing, but items that don't fit are refused when they are next published |
+
+`renames` names a field by its path in the type as it is: `price`, `days.place` inside a repeater, `components.hero.headline` in a component. Without it, a field with a new key counts as one removed and another added.
+
+**Retired fields** are listed at `GET /v2/admin/page-types/$ID/retired-fields/`. `POST …/retired-fields/$FIELD_ID/restore/` puts one back with its values, also in content saved since. If its key is in use again, send another `key`. `DELETE …/retired-fields/$FIELD_ID/?confirm=<key>` deletes the values for good. Backups include retired fields; Copy and sync and package exports don't.
+
+An import or a sync that brings a type without one of its fields doesn't retire anything: the values stay in the content, and those items can be saved and published while the value is unchanged.
 
 ## References
 

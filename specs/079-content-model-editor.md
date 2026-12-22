@@ -1,8 +1,9 @@
 # Spec 079: Content model editor, and page types the API keeps whole
 
 Status: **step 1 (section 4.1, the API fix)** and the first part of step 2 (shared validator, report, check without
-saving) are built, merged and deployed (22 December 2026). **The rest of step 2, refusing what does not fit, is built
-and merged**, not deployed. **Steps 3 to 7 are plan only.** Written 21 December 2026 from a question of Brent's
+saving) are built, merged and deployed (22 December 2026). **The rest of step 2, refusing what does not fit, is built,
+merged and deployed** (22 December 2026). **Step 3 (4.4) is built and
+merged** (22 December 2026). **Steps 4 to 7 are plan only.** Written 21 December 2026 from a question of Brent's
 ("how do page types get created, and is that missing in the API and UI?") and an interview the same day. Every
 decision in section 5 was given or confirmed by Brent then.
 
@@ -116,6 +117,22 @@ Worked out before saving and shown in a preview; the same rules through the API.
 | Delete a type or collection | Refused while it has pages or items (as today) |
 | Delete a component | Refused while a type offers it; offered blocks already in content are listed |
 
+**As built** (`change-type.ts`, `change-plan.ts` and `groups.ts` in `api/src/modules/content-model/`; tests in
+`api/tests/db/type-changes.db.test.ts` and `api/tests/unit/content-model/change-plan.test.ts`):
+
+- Retired values leave the content for tables of their own (`RetiredField`, `RetiredValue`), so no read has to
+  hide them and no save can lose them. Complete backups carry them with the version history.
+- Restoring gives each version its own value back. A version saved since gets the value of the version before it;
+  inside a repeater or block, the entry that is otherwise the same gets it.
+- A change is one transaction with the type locked, not a job with progress (section 6): it may take two minutes,
+  as an import may, and is undone whole after that. A save of an item in the very moment of a rename can still
+  land under the old key; the report then lists it as an unknown field.
+- Short text → rich text is allowed too. Text is escaped and becomes paragraphs.
+- A list or component field that has retired fields inside it cannot be removed until they are restored or purged.
+- Published items that change send their webhook events. Hooks do not run, as for imports.
+- **Not yet:** Copy and sync brings the new definition but not the rename: the target's values stay under the old
+  key. To be done with step 4, which changes what a sync carries. Renaming a component's own key is step 4 too.
+
 ### 4.5 The API checks content against its type (decision 5)
 
 - **Unknown fields are refused on every save** (422 with the field names), retired fields included.
@@ -133,7 +150,8 @@ Worked out before saving and shown in a preview; the same rules through the API.
   there; schedules, restored versions, imports and sync have a check of their own. All languages are checked before
   any is written.
 - An unknown field whose value is stored already and unchanged is let through: a client cannot remove a key, so
-  taking a field out of a type would otherwise lock every item that holds one. Step 3 (retired fields) replaces this.
+  taking a field out of a type would otherwise lock every item that holds one. Since step 3 that only happens
+  through an import or a sync, which do not retire fields.
 - Restoring a backup is not refused. A package import is, unless it says `allow_invalid`.
 - A schedule is checked against what visitors would get: the text published last, or the newest when there is none.
 - What is checked is the newest version per language, because that is what Publish puts live.

@@ -175,6 +175,17 @@ describe('update_page_type', () => {
     expect(calls.find((c) => c.method === 'PATCH')!.body).toEqual({ schema: { fields: [{ key: 'title', type: 'short_text' }] } });
   });
 
+  it('renames a field with its values, once the user agreed', async () => {
+    const { call, calls } = await connect(routes, w);
+    const fields = [{ key: 'heading', type: 'short_text' }];
+    const asked = await call('update_page_type', { slug: 'service', fields: fields, renames: { title: 'heading' } });
+    expect(asked.isError).toBe(true);
+    expect(calls.filter((c) => c.method === 'PATCH')).toHaveLength(0);
+    expect((await call('update_page_type', { slug: 'service', renames: { title: 'heading' }, confirm: true })).text).toMatch(/complete new field list/);
+    await call('update_page_type', { slug: 'service', fields: fields, renames: { title: 'heading' }, confirm: true });
+    expect(calls.find((c) => c.method === 'PATCH')!.body).toEqual({ schema: { fields: fields }, renames: { title: 'heading' } });
+  });
+
   it('keeps the fields when only SEO or the name changes', async () => {
     const { call, calls } = await connect(routes, w);
     await call('update_page_type', { slug: 'service', seo: { schema_type: 'Service' } });

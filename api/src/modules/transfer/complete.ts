@@ -112,6 +112,23 @@ export async function exportCompleteSections(organizationId: string): Promise<Co
     })),
   };
 
+  // Spec 079: as history, since it is what these versions held
+  const retired = await prisma.retiredField.findMany({
+    where: { organizationId }, orderBy: [{ retiredAt: 'asc' }, { id: 'asc' }],
+    include: { pageType: { select: { slug: true } }, collection: { select: { key: true } }, values: { orderBy: { id: 'asc' } } },
+  });
+  if (retired.length) {
+    const of = new Map<string, { slug?: string; ref?: number; locale: string; version: number }>();
+    for (const p of pages) for (const v of p.versions) of.set(v.id, { slug: p.slug, locale: v.locale, version: v.versionNumber });
+    for (const i of items) for (const v of i.versions) of.set(v.id, { ref: i.numericId, locale: v.locale, version: v.versionNumber });
+    history.retired_fields = retired.map((r) => ({
+      ...(r.pageType ? { page_type: r.pageType.slug } : { collection: r.collection!.key }),
+      container: r.container, key: r.key, definition: r.definition, reason: r.reason, retired_at: r.retiredAt.toISOString(),
+      // Those of an item in the trash stay behind with it
+      values: r.values.flatMap((v) => { const at = of.get((v.pageVersionId ?? v.itemVersionId)!); return at ? [{ ...at, at: v.at, value: v.value }] : []; }),
+    }));
+  }
+
   const pageById = new Map(pages.map((p) => [p.id, p]));
   const postById = new Map(posts.map((p) => [p.id, p]));
   const itemById = new Map(items.map((i) => [i.id, i]));
@@ -482,6 +499,35 @@ export async function restoreCompleteSections(tx: Tx, organizationId: string, pk
           versions += i.versions.length;
           items++;
         }
+      }
+      // The versions that retired values belonged to were just replaced, so what is here now is the package's
+      if (ctx.replacing.has('pages')) await tx.retiredField.deleteMany({ where: { organizationId, pageTypeId: { not: null } } });
+      if (ctx.replacing.has('collection_items')) await tx.retiredField.deleteMany({ where: { organizationId, collectionId: { not: null } } });
+      for (const r of pkg.history.retired_fields ?? []) {
+        if (!ctx.replacing.has(r.page_type ? 'pages' : 'collection_items')) continue;
+        const owner = r.page_type
+          ? await tx.pageType.findFirst({ where: { organizationId, slug: r.page_type }, select: { id: true } })
+          : await tx.collection.findFirst({ where: { organizationId, key: r.collection ?? '' }, select: { id: true } });
+        if (!owner) continue;
+        const values: Prisma.RetiredValueCreateWithoutFieldInput[] = [];
+        const found = new Map<string, string | null>();
+        for (const v of r.values ?? []) {
+          const name = JSON.stringify([v.slug ?? v.ref, v.locale, v.version]);
+          if (!found.has(name)) {
+            const item = r.page_type ? await findPage(v.slug, r.page_type) : await findItem(r.collection, v.ref);
+            const at = { locale: v.locale, versionNumber: v.version };
+            const version = !item ? null : r.page_type ? await tx.pageVersion.findFirst({ where: { pageId: item.id, ...at }, select: { id: true } }) : await tx.collectionItemVersion.findFirst({ where: { collectionItemId: item.id, ...at }, select: { id: true } });
+            found.set(name, version?.id ?? null);
+          }
+          const id = found.get(name);
+          if (id) values.push({ at: v.at, value: v.value as Prisma.InputJsonValue, ...(r.page_type ? { pageVersion: { connect: { id } } } : { itemVersion: { connect: { id } } }) });
+        }
+        await tx.retiredField.create({
+          data: {
+            organizationId, ...(r.page_type ? { pageTypeId: owner.id } : { collectionId: owner.id }), container: r.container, key: r.key, definition: json(r.definition),
+            reason: r.reason, retiredAt: new Date(r.retired_at), values: { create: values },
+          },
+        });
       }
       sections.push({ name: 'history', outcome: 'restored', detail: `${plural(versions, 'version')} of ${plural(items, 'item')}.` });
     }

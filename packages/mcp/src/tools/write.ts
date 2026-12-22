@@ -256,14 +256,15 @@ export function registerWriteTools(server: McpServer, ctx: Context): void {
       title: 'Update a page type',
       description:
         'Renames a page type or replaces its field list, components and/or SEO settings. `fields` and `components`, when given, each REPLACE the whole list: include everything you keep (get it from describe_content_model). What you leave out of the call stays as it is. ' +
-        'Removing a field or component hides its values on existing pages, so when any would be removed the tool refuses unless confirm is true; ask the user first and name the fields. Validated before sending.',
+        'A removed field is retired: its values leave the pages and the API, and can be restored later. To change a key and keep the values, use renames; sites that read the old key must then change. When fields or components would be removed or renamed the tool refuses unless confirm is true; ask the user first and name them. Validated before sending.',
       inputSchema: {
         slug: z.string().min(1).describe('The page type to change.'),
         name: z.string().min(1).max(255).optional().describe('New display name.'),
         fields: z.array(pageTypeField).max(100).optional().describe('The complete new field list.'),
         components: componentsArg.optional(),
         seo: seoConfig,
-        confirm: z.boolean().optional().describe('Set true only after the user agreed to removing the listed fields or components.'),
+        renames: z.record(z.string(), z.string()).optional().describe('Fields whose key changes: the path in the type as it is ("price", "days.place", "components.hero.headline") → the new key, which `fields` or `components` must already have. The stored values move with them. Without it, a field with a new key counts as one removed and another added.'),
+        confirm: z.boolean().optional().describe('Set true only after the user agreed to removing or renaming the listed fields or components.'),
       },
       annotations: { title: 'Update a page type', ...W, destructiveHint: true, idempotentHint: true },
     },
@@ -286,27 +287,36 @@ export function registerWriteTools(server: McpServer, ctx: Context): void {
           const errors = checkPageType(fields, components ?? {}, known, a.slug);
           if (errors.length) invalid(errors);
           const quoted = (keys: string[]) => keys.map((k) => `"${k}"`).join(', ');
-          const goneFields = existing.map((f) => f.key).filter((k) => !fields.some((f) => f.key === k));
+          const goneFields = existing.map((f) => f.key).filter((k) => !fields.some((f) => f.key === k) && !(k in (a.renames ?? {})));
           const goneComponents = Object.keys(existingComponents ?? {}).filter((k) => !(k in (components ?? {})));
           if ((goneFields.length || goneComponents.length) && a.confirm !== true) {
             const what = [goneFields.length && `fields ${quoted(goneFields)}`, goneComponents.length && `components ${quoted(goneComponents)}`].filter(Boolean).join(' and ');
             throw new ToolInputError(
               `This would remove ${what} from "${a.slug}" (${current.page_count} pages). ` +
-                'Their values stop showing on existing pages. Ask the user; if they agree, call again with confirm: true.'
+                'Their values leave the pages; they are kept and can be restored. Ask the user; if they agree, call again with confirm: true.'
             );
           }
         }
+        const renames = Object.entries(a.renames ?? {});
+        if (renames.length && !(a.fields || a.components)) invalid(['renames needs the complete new field list, in which the fields have their new keys']);
+        if (renames.length && a.confirm !== true) {
+          throw new ToolInputError(
+            `This would rename ${renames.map(([from, to]) => `"${from}" to "${to}"`).join(', ')} in "${a.slug}" and on its ${current.page_count} pages. ` +
+              'Sites that read the old keys have to change. Ask the user; if they agree, call again with confirm: true.'
+          );
+        }
         const seo = a.seo ?? current.schema?.seo;
-        const res = await call<{ data: PageTypeSchema }>(`/admin/page-types/${encodeURIComponent(current.id)}`, {
+        const res = await call<{ data: PageTypeSchema; changes?: unknown }>(`/admin/page-types/${encodeURIComponent(current.id)}`, {
           method: 'PATCH',
           key: 'write',
           tool: 'update_page_type',
           body: {
             ...(a.name && { name: a.name }),
             ...((a.fields || a.components || a.seo) && { schema: { fields, ...(components && { components }), ...(seo && { seo }) } }),
+            ...(renames.length && { renames: a.renames }),
           },
         });
-        return { updated: res.data };
+        return { updated: res.data, ...(res.changes !== undefined && { changes: res.changes }) };
       }, ctx.maxChars)
   );
 

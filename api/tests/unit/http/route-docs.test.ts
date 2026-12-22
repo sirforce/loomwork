@@ -41,8 +41,8 @@ describe('typed shapes in the API reference', () => {
   };
   const body = (key: string) => operation(key).requestBody?.content?.['application/json']?.schema;
 
-  it('documents 84 operations, each of which is a real route', () => {
-    expect(documentedRoutes()).toHaveLength(84);
+  it('documents 92 operations, each of which is a real route', () => {
+    expect(documentedRoutes()).toHaveLength(92);
     for (const key of documentedRoutes()) expect(operation(key), key).toBeTruthy();
   });
 

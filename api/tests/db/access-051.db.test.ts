@@ -34,6 +34,11 @@ interface Seed {
   /** A workflow that was never used */
   unused: string;
   bulk: string;
+  /** A page type and a collection, each with a retired field `gone` */
+  pageType: string;
+  retiredPageField: string;
+  collection: string;
+  retiredItemField: string;
   /** A finished export operation */
   exported: string;
   preview: string;
@@ -76,6 +81,17 @@ const ROUTES: RouteCase[] = [
   // Content held against its type (spec 079)
   { name: 'content report', method: 'GET', url: () => '/v2/admin/content-model/report/', min: 'VIEWER', ok: 200, scope: 'list' },
   { name: 'repair references', method: 'POST', url: () => '/v2/admin/content-model/repair-references/', body: () => ({ apply: true }), min: 'ADMIN', ok: 200, scope: 'list' },
+  // Changing a type with its content (spec 079)
+  ...(['page-types', 'collections'] as const).flatMap((t): RouteCase[] => {
+    const type = (s: Seed) => (t === 'page-types' ? s.pageType : s.collection);
+    const field = (s: Seed) => (t === 'page-types' ? s.retiredPageField : s.retiredItemField);
+    return [
+      { name: `preview a change (${t})`, method: 'POST', url: (s) => `/v2/admin/${t}/${type(s)}/preview/`, body: () => ({ schema: { fields: [] } }), min: 'ADMIN', ok: 200, scope: 'id', changes: false },
+      { name: `list retired fields (${t})`, method: 'GET', url: (s) => `/v2/admin/${t}/${type(s)}/retired-fields/`, min: 'VIEWER', ok: 200, scope: 'id' },
+      { name: `restore a retired field (${t})`, method: 'POST', url: (s) => `/v2/admin/${t}/${type(s)}/retired-fields/${field(s)}/restore/`, body: () => ({}), min: 'ADMIN', ok: 200, scope: 'id' },
+      { name: `purge a retired field (${t})`, method: 'DELETE', url: (s) => `/v2/admin/${t}/${type(s)}/retired-fields/${field(s)}/?confirm=gone`, min: 'ADMIN', ok: 200, scope: 'id' },
+    ];
+  }),
   { name: 'check an item', method: 'POST', url: (s) => `/v2/content/page/${s.page}/validate/`, body: () => ({}), min: 'EDITOR', ok: 200, scope: 'id', changes: false },
   // Bulk operations
   { name: 'start bulk operation', method: 'POST', url: () => '/v2/bulk/', body: (s) => ({ operation: 'publish', content_type: 'page', content_ids: [s.page] }), min: 'EDITOR', ok: 202, scope: 'create' },
@@ -126,7 +142,13 @@ describe('authorization matrix: workflow, bulk operations, preview links', () =>
     const preview = (await post(`/v2/content/page/${page}/preview/`, { access_type: 'public' }, by)).data.id;
     const exported = (await post('/v2/bulk/', { operation: 'export', content_type: 'page', content_ids: [page] })).data.id;
     await bulkService.run(exported);
-    return { page, inReview, workflow, unused, bulk, exported, preview };
+    const model = { schema: { fields: [] }, organizationId: fx.env[env].id };
+    const gone = { organizationId: fx.env[env].id, container: '', key: 'gone', definition: { key: 'gone', type: 'short_text' }, reason: 'removed' };
+    const pageType = (await prisma.pageType.create({ data: { ...model, name: 'Tour', slug: 'tour' } })).id;
+    const collection = (await prisma.collection.create({ data: { ...model, name: 'Boxes', key: 'boxes' } })).id;
+    const retiredPageField = (await prisma.retiredField.create({ data: { ...gone, pageTypeId: pageType } })).id;
+    const retiredItemField = (await prisma.retiredField.create({ data: { ...gone, collectionId: collection } })).id;
+    return { page, inReview, workflow, unused, bulk, exported, preview, pageType, collection, retiredPageField, retiredItemField };
   }
 
   beforeEach(async () => {
@@ -160,7 +182,7 @@ describe('authorization matrix: workflow, bulk operations, preview links', () =>
         for (const id of idsOf(seed)) expect(res.body).not.toContain(id);
       }
       // A write key in the query string is refused, as everywhere else
-      const inQuery = await send(route, {}, seed, `${route.url(seed)}?auth_token=${fx.env.aDev.write}`);
+      const inQuery = await send(route, {}, seed, `${route.url(seed)}${route.url(seed).includes('?') ? '&' : '?'}auth_token=${fx.env.aDev.write}`);
       expect(inQuery.statusCode).toBe(401);
     });
 
@@ -172,7 +194,7 @@ describe('authorization matrix: workflow, bulk operations, preview links', () =>
         expect(res.statusCode).toBe(403);
         expect(res.json()).toMatchObject({ code: 'INSUFFICIENT_PERMISSIONS' });
       }
-      const inQuery = await send(route, {}, seed, `${route.url(seed)}?auth_token=${fx.env.aDev.read}`);
+      const inQuery = await send(route, {}, seed, `${route.url(seed)}${route.url(seed).includes('?') ? '&' : '?'}auth_token=${fx.env.aDev.read}`);
       expect(inQuery.statusCode).toBe(403);
     });
 
@@ -266,20 +288,20 @@ describe('authorization matrix: workflow, bulk operations, preview links', () =>
         const events = await prisma.auditEvent.findMany({ where: { organizationId: fx.env.aDev.id } });
         expect(events).toHaveLength(1);
         expect(events[0]).toMatchObject({ actorType: 'user', actorLabel: fx.people[HOLDER[route.min]].email, outcome: 'success' });
-        expect(events[0]!.action).toMatch(/^(workflow|bulk|preview|content)\./);
+        expect(events[0]!.action).toMatch(/^(workflow|bulk|preview|content|schema)\./);
         const text = JSON.stringify(events);
         for (const secret of [fx.env.aDev.write, 'v1=', 'v2=']) expect(text).not.toContain(secret);
       });
     }
   });
 
-  const patternOf = (r: RouteCase) => r.url({ page: ':contentId', inReview: ':contentId', workflow: ':workflowId', unused: ':workflowId', bulk: ':bulkId', exported: ':bulkId', preview: ':previewId' }).replace('/page/', '/:contentType/');
+  const patternOf = (r: RouteCase) => r.url({ page: ':contentId', inReview: ':contentId', workflow: ':workflowId', unused: ':workflowId', bulk: ':bulkId', exported: ':bulkId', preview: ':previewId', pageType: ':id', collection: ':id', retiredPageField: ':fieldId', retiredItemField: ':fieldId' }).split('?')[0]!.replace('/page/', '/:contentType/');
 
   it('covers every route of the groups', () => {
     const tested = new Set(ROUTES.map((r) => `${r.method} ${patternOf(r)}`));
     const registered = app.routeInventory
       .flatMap((r) => (Array.isArray(r.method) ? r.method : [r.method]).map((m) => `${m} ${r.url}`))
-      .filter((k) => !k.startsWith('HEAD ') && /\/v2\/(workflows|bulk|preview|admin\/content-model)|\/v2\/content\/.*\/(workflow|preview|validate)\//.test(k));
+      .filter((k) => !k.startsWith('HEAD ') && /\/v2\/(workflows|bulk|preview|admin\/content-model|admin\/(page-types|collections)\/:id\/)|\/v2\/content\/.*\/(workflow|preview|validate)\//.test(k));
     expect([...tested].sort()).toEqual(registered.sort());
   });
 
@@ -293,6 +315,8 @@ describe('authorization matrix: workflow, bulk operations, preview links', () =>
       history: await prisma.workflowHistory.count({ where: { instance: where } }),
       bulk: await prisma.bulkOperation.findMany({ where, orderBy: { id: 'asc' } }),
       links: await prisma.previewLink.findMany({ where, orderBy: { id: 'asc' } }),
+      types: await prisma.pageType.findMany({ where, orderBy: { id: 'asc' }, select: { id: true, schema: true } }),
+      retired: await prisma.retiredField.findMany({ where, orderBy: { id: 'asc' } }),
       views: await prisma.previewView.count({ where: { previewLink: where } }),
       pages: (await prisma.page.findMany({ where, orderBy: { id: 'asc' } })).map((p) => [p.id, p.status, p.deletedAt]),
     };

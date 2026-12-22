@@ -33,6 +33,7 @@ model Organization {
   // Relations
   users               User[]
   apiTokens           ApiToken[]
+  retiredFields       RetiredField[]
   pageTypes           PageType[]
   pages               Page[]
   collections         Collection[]
@@ -127,11 +128,55 @@ model PageType {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  pages        Page[]
+  organization  Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  pages         Page[]
+  retiredFields RetiredField[]
 
   @@unique([slug, organizationId])
   @@index([organizationId])
+}
+
+/// A field taken out of a page type or collection (spec 079): its definition, and what content held in it.
+/// The values are here and not in the content, so that nothing which reads or saves content meets them.
+model RetiredField {
+  id             String   @id @default(cuid())
+  organizationId String
+  pageTypeId     String?
+  collectionId   String?
+  /// Where it was: "" for the type's own fields, "days.stops" inside repeaters, "components.hero" in a block
+  container      String
+  key            String
+  definition     Json
+  reason         String // removed | type_changed
+  retiredBy      Json? // A stored actor
+  retiredAt      DateTime @default(now())
+
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  pageType     PageType?      @relation(fields: [pageTypeId], references: [id], onDelete: Cascade)
+  collection   Collection?    @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  values       RetiredValue[]
+
+  @@index([organizationId])
+  @@index([pageTypeId])
+  @@index([collectionId])
+}
+
+model RetiredValue {
+  id             String  @id @default(cuid())
+  retiredFieldId String
+  pageVersionId  String?
+  itemVersionId  String?
+  /// The group of fields it was in: "" or "days[1].stops[0]."
+  at             String
+  value          Json
+
+  field       RetiredField           @relation(fields: [retiredFieldId], references: [id], onDelete: Cascade)
+  pageVersion PageVersion?           @relation(fields: [pageVersionId], references: [id], onDelete: Cascade)
+  itemVersion CollectionItemVersion? @relation(fields: [itemVersionId], references: [id], onDelete: Cascade)
+
+  @@index([retiredFieldId])
+  @@index([pageVersionId])
+  @@index([itemVersionId])
 }
 
 model Page {
@@ -187,7 +232,8 @@ model PageVersion {
   savedBy       Json? // Who saved this version (spec 076): a stored actor; null before then
   createdAt     DateTime      @default(now())
 
-  page Page @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  page          Page           @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  retiredValues RetiredValue[]
 
   @@unique([pageId, locale, versionNumber])
   @@index([pageId, locale, isDraft])
@@ -225,8 +271,9 @@ model Collection {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  items        CollectionItem[]
+  organization  Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  items         CollectionItem[]
+  retiredFields RetiredField[]
 
   @@unique([key, organizationId])
   @@index([organizationId])
@@ -275,6 +322,7 @@ model CollectionItemVersion {
   createdAt        DateTime      @default(now())
 
   collectionItem CollectionItem @relation(fields: [collectionItemId], references: [id], onDelete: Cascade)
+  retiredValues  RetiredValue[]
 
   @@unique([collectionItemId, locale, versionNumber])
   @@index([collectionItemId, locale, isDraft])
