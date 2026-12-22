@@ -75,6 +75,7 @@ const ROUTES: RouteCase[] = [
   { name: 'cancel workflow', method: 'POST', url: (s) => `/v2/content/page/${s.inReview}/workflow/cancel/`, body: () => ({}), min: 'EDITOR', ok: 200, scope: 'id' },
   // Content held against its type (spec 079)
   { name: 'content report', method: 'GET', url: () => '/v2/admin/content-model/report/', min: 'VIEWER', ok: 200, scope: 'list' },
+  { name: 'repair references', method: 'POST', url: () => '/v2/admin/content-model/repair-references/', body: () => ({ apply: true }), min: 'ADMIN', ok: 200, scope: 'list' },
   { name: 'check an item', method: 'POST', url: (s) => `/v2/content/page/${s.page}/validate/`, body: () => ({}), min: 'EDITOR', ok: 200, scope: 'id', changes: false },
   // Bulk operations
   { name: 'start bulk operation', method: 'POST', url: () => '/v2/bulk/', body: (s) => ({ operation: 'publish', content_type: 'page', content_ids: [s.page] }), min: 'EDITOR', ok: 202, scope: 'create' },
@@ -265,7 +266,7 @@ describe('authorization matrix: workflow, bulk operations, preview links', () =>
         const events = await prisma.auditEvent.findMany({ where: { organizationId: fx.env.aDev.id } });
         expect(events).toHaveLength(1);
         expect(events[0]).toMatchObject({ actorType: 'user', actorLabel: fx.people[HOLDER[route.min]].email, outcome: 'success' });
-        expect(events[0]!.action).toMatch(/^(workflow|bulk|preview)\./);
+        expect(events[0]!.action).toMatch(/^(workflow|bulk|preview|content)\./);
         const text = JSON.stringify(events);
         for (const secret of [fx.env.aDev.write, 'v1=', 'v2=']) expect(text).not.toContain(secret);
       });

@@ -135,6 +135,10 @@ Worked out before saving and shown in a preview; the same rules through the API.
 - A component left out altogether is only a problem when the component field itself is required.
 - `maxLength` and `allowedTypes` are not checked: this section does not name them.
 - The eight sample packages have no findings; a test imports each and runs the report.
+- **Found on production with the report** (22 December 2026): 5 of 565 live items held copies of content where
+  references belong, written by the Admin UI's editors. The editors are fixed, and
+  `POST /v2/admin/content-model/repair-references/` puts the references back (`repair-references.ts`). It has to
+  run on production before publishing is refused for such items.
 - One validator in `packages/forms`-style shared code, used by the API and the Admin UI's form, so the two can
   never disagree.
 

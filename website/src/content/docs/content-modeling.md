@@ -97,7 +97,16 @@ It finds empty required fields, numbers outside `min` and `max`, dropdown values
 
 To check one item, or a change to it before you save it, send `POST /v2/content/page/$ID/validate/` (or `collection_item`), optionally with `locale` and `fields`. The answer has `valid` and the same `problems`. Nothing is saved.
 
-**Neither one blocks anything.** Items with problems can still be saved and published. Both need a write key. Posts and pages without a type aren't checked.
+If a problem says that a field "is not a reference", it may hold a copy of the content instead. That happens when a client reads content with its references expanded (the default) and saves it back; the Admin UI did this before 22 December 2026. When you read content to change it, add `levels=1`. To put the references back, with an Admin role:
+
+```bash
+curl -X POST "$LOOMWORK_API_URL/v2/admin/content-model/repair-references/" \
+  -H "Authorization: Bearer $LOOMWORK_WRITE_TOKEN" -H "Content-Type: application/json" -d '{}'
+```
+
+That lists what would change. Send `{"apply": true}` to change it. Every version is corrected in place, so drafts stay drafts. A copy is only replaced when it is certain what it was made of; the rest are listed as `unresolved`. Run it in each environment that has copies.
+
+**Neither check blocks anything.** Items with problems can still be saved and published. Both need a write key. Posts and pages without a type aren't checked.
 
 ## References
 

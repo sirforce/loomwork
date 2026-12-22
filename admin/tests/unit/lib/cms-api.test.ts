@@ -179,7 +179,7 @@ describe('cmsApi editors (drafts and the post contract)', () => {
   it('reads a page in preview too', async () => {
     fetchMock.mockResolvedValueOnce(json({ data: { slug: 'home' } }));
     await cmsApi.getPage('landing', 'home');
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/cms/pages/landing/home/?preview=1');
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/cms/pages/landing/home/?preview=1&levels=1');
   });
 
   it('creates a post with the fields the API accepts: author, categories, tags', async () => {

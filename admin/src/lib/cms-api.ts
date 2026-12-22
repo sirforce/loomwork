@@ -366,10 +366,14 @@ class CMSApiClient {
   }
 
   /** The editor's view of a page: the latest version, draft or not (preview uses the write key). */
+  /**
+   * A page as the editor holds it. `levels=1`: references stay references. Without it the API puts the content
+   * behind them in their place, and the next save would store that copy.
+   */
   async getPage(pageType: string, slug: string): Promise<Page> {
     const path =
       pageType === '*' ? `/pages/*/${slug}/` : `/pages/${pageType}/${slug}/`;
-    const response = await this.request<{ data: Page }>(`${path}?preview=1`);
+    const response = await this.request<{ data: Page }>(`${path}?preview=1&levels=1`);
     return response.data;
   }
 
@@ -530,9 +534,9 @@ class CMSApiClient {
     itemId: number
   ): Promise<CollectionItem> {
     // The CMS API has no single-item read route, so page through the list. The editor's view: drafts too,
-    // and the newest version of each item (preview uses the write key).
+    // and the newest version of each item (preview uses the write key), references as stored (see getPage).
     for (let page: number | null = 1; page; ) {
-      const res = await this.listCollectionItems(collectionKey, { page, page_size: 100, preview: 1 });
+      const res = await this.listCollectionItems(collectionKey, { page, page_size: 100, preview: 1, levels: 1 });
       const item = res.data.find((i) => i.meta.id === itemId);
       if (item) return item;
       page = res.meta.next_page;

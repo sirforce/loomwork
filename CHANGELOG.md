@@ -99,6 +99,25 @@ When implementing specifications:
 
 ## [Unreleased]
 
+### References the editors overwrote with copies
+
+#### Fixed
+
+- **Saving in the page and collection item editors replaced references with copies of the content behind them.**
+  The editors read content with references expanded and saved it back that way, so a page kept showing the text a
+  linked item had that day, drafts and members-only items included. They read references as stored now.
+
+#### Added
+
+- **`POST /v2/admin/content-model/repair-references/`** finds such copies in every version of the environment's
+  pages and collection items and puts the references back. Without `{"apply": true}` it only says what it would do.
+  A copy whose original is not certain is listed and left alone.
+
+#### Upgrading
+
+- If content was edited in the Admin UI before this version, run the repair once in each environment.
+- An integration that reads content, changes it and saves it back must read with `levels=1`.
+
 ### Spec 079, step 2 (first part): content checked against its type
 
 Nothing is enforced yet: saving and publishing work as before.

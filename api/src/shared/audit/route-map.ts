@@ -200,6 +200,8 @@ export const AUDIT_ROUTES: Record<string, AuditRouteSpec> = {
   'POST /v2/admin/export/': r('data.exported', 'package'),
   'POST /v2/admin/import/': r('data.imported', 'package'),
   // Spec 078: copy and sync between environments. Counts and environment names; never content
+  // Spec 079: counts only; never content
+  'POST /v2/admin/content-model/repair-references/': r('content.references.repaired', 'environment'),
   'POST /v2/admin/sync/compare/': r('environment.compared', 'environment', undefined, { skip: 'a comparison: changes nothing' }),
   'POST /v2/admin/sync/package/': r('environment.sync.packaged', 'environment'),
   'POST /v2/admin/sync/run/': r('environment.synced', 'environment'),

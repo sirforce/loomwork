@@ -7,6 +7,7 @@ import { actorWith, parsed } from '../../shared/actor/route.js';
 import { accepts, bool, data, documentRoutes, int, list, nullable, obj, oneOf, str } from '../../shared/http/route-docs.js';
 import { contentTypeName, parseContentType, requireContent } from '../content/by-id.js';
 import { checkItem, contentReport } from './validate.js';
+import { repairReferences } from './repair-references.js';
 
 const name = z.string().trim().min(1).max(255);
 const reportQuery = z
@@ -22,6 +23,7 @@ const reportQuery = z
 const validateBody = z
   .object({ locale: z.string().regex(/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/).optional(), fields: z.record(z.string(), z.unknown()).optional() })
   .strict();
+const repairBody = z.object({ apply: z.boolean().default(false) }).strict();
 
 const problem = obj({
   path: { ...str, description: 'Where in the fields: `days[1].stops[0].place`' },
@@ -49,6 +51,28 @@ documentRoutes({
       }),
     },
   },
+  'POST /v2/admin/content-model/repair-references/': {
+    body: accepts(repairBody),
+    response: {
+      200: data(
+        obj({
+          applied: { ...bool, description: 'False: this is what would change' },
+          items: { ...int, description: 'Items holding copies' },
+          versions: { ...int, description: 'Versions rewritten' },
+          references: { ...int, description: 'Copies turned back into references, over all versions' },
+          unresolved: { ...int, description: 'Copies left as they are: what they were made of could not be told' },
+          changes: list(
+            obj({
+              type: oneOf('page', 'collection_item'), id: str, 'page_type?': nullable(str), 'slug?': str, 'collection?': str, 'item?': int,
+              status: oneOf('draft', 'published', 'scheduled', 'archived'), versions: int,
+              references: list(obj({ locale: str, path: str, to: { type: ['string', 'integer'], description: 'The reference: a page path or an item id' } })),
+              unresolved: list(obj({ locale: str, path: str })),
+            }),
+          ),
+        })
+      ),
+    },
+  },
   'POST /v2/content/:contentType/:contentId/validate/': {
     body: accepts(validateBody),
     response: { 200: data(obj({ valid: bool, locale: str, problems: list(problem) })) },
@@ -69,6 +93,22 @@ export function contentReportRoutes(fastify: FastifyInstance): Promise<void> {
   }, async (request) => {
     actorWith(request, 'VIEWER', 'reading content');
     return contentReport(request.organization!.id, parsed(reportQuery, request.query, 'query'));
+  });
+
+  fastify.post('/repair-references/', {
+    preHandler: adminAuth(),
+    schema: {
+      tags: ['Admin'],
+      summary: 'Turn copies of content back into references',
+      description:
+        'A client that reads content with references expanded (the default, `levels=2`) and saves it back stores a copy of the content where a reference was; the Admin UI did this before December 2026. This finds such copies in every version of every page and collection item and puts the reference back. A copy is only replaced when the page or item it was made of is certain; the others are listed under `unresolved` and left alone. Without `apply: true` nothing is changed. Versions are corrected in place, so a waiting draft stays a draft. At most 500 items are listed; the counts cover all. Admin role.',
+      security: [{ bearerAuth: [] }],
+    },
+  }, async (request) => {
+    actorWith(request, 'ADMIN', 'repairing references');
+    const { changes, ...counts } = await repairReferences(request.organization!.id, parsed(repairBody, request.body).apply);
+    request.auditContext = { ...request.auditContext, metadata: counts };
+    return { data: { ...counts, changes: changes.slice(0, 500) } };
   });
   return Promise.resolve();
 }
