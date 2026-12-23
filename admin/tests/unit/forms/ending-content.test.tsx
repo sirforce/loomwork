@@ -141,8 +141,7 @@ describe('EndingInspector (spec 080)', () => {
     const url = screen.getByLabelText('Button URL or path') as HTMLInputElement;
     expect(url.value).toBe('/work?from={name}');
     expect(url.getAttribute('inputmode')).toBe('url');
-    expect(screen.getByLabelText('Redirect to').getAttribute('type')).toBe('url');
-    expect(screen.queryByText('Not shown: the respondent is sent to the address below.')).toBeNull();
+    expect(screen.queryByText('Not shown: the respondent is sent to the address above.')).toBeNull();
   });
 
   it('edits the button, and removes it when both parts are empty', () => {
@@ -184,7 +183,8 @@ describe('EndingInspector (spec 080)', () => {
 
   it('says that content and button are not shown with a redirect', () => {
     inspector({ ...rich, redirect_url: 'https://site.example/thanks' });
-    expect(screen.getAllByText('Not shown: the respondent is sent to the address below.')).toHaveLength(2);
+    expect(screen.getAllByText('Not shown: the respondent is sent to the address above.')).toHaveLength(2);
+    expect(screen.getByLabelText('Redirect to').getAttribute('type')).toBe('url');
   });
 
   it('shows problems of stored content by name', () => {

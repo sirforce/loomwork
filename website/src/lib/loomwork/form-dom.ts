@@ -8,6 +8,7 @@
 import type { FormEnding } from '@loomwork-cms/client';
 import type { Field } from '@loomwork-cms/forms';
 import { endingInnerHtml, flashState, formHtml, type FormHtmlOptions } from './form-html';
+import { storeResult } from './form-result';
 import {
   alertMessage,
   calculations,
@@ -286,6 +287,12 @@ export function mountForm(root: HTMLElement, initial: SiteForm, opts: MountOptio
         const ending = endingView(state, body.ending);
         if (ending.redirect_url && /^https?:\/\//i.test(ending.redirect_url)) {
           location.assign(ending.redirect_url);
+          return;
+        }
+        // an ending for a page of the site (spec 080 step 2): kept for this visit, shown there once. Where it
+        // cannot be kept (no session storage), it is shown here, with a link to the page
+        if (ending.page && storeResult(ending, ending.page)) {
+          location.assign(ending.page.path);
           return;
         }
         const formEl = q('form');

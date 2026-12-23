@@ -161,6 +161,13 @@ describe('createClient', () => {
     const button: { label: string; url: string } | null | undefined = res.ending?.button;
     expect(html).toBe('<p>Hello <strong>Ada</strong></p>');
     expect(button).toEqual({ label: 'See our work', url: '/work' });
+    fetchMock.mockResolvedValueOnce(json({ data: { received: true, ending: { ...ending, page: { path: '/thank-you', title: 'Thank you' } } } }, 202));
+    const onPage = await client().forms.submit('contact', { answers: { name: 'Ada' } });
+    const page: { path: string; title: string } | null | undefined = onPage.ending?.page;
+    expect(page).toEqual({ path: '/thank-you', title: 'Thank you' });
+    expect(res.ending?.page).toBeUndefined();
+    const withPage: import('../src/index.js').FormEndingDefinition = { id: 'e', page: '/v2/pages/landing-page/thank-you/' };
+    expect(withPage.page).toContain('/v2/pages/');
     const inDefinition: import('../src/index.js').FormEndingDefinition = { id: 'e', body: '<p>Hello {name}</p>', button: { label: 'Go', url: '/work' } };
     expect(inDefinition.body).toContain('{name}');
   });

@@ -4,6 +4,7 @@
  * submit). Every value from the definition is escaped.
  */
 import { ADDRESS_PARTS, sanitizeEndingBody, type Field, type FormDefinition } from '@loomwork-cms/forms';
+import { endingPage } from './form-result';
 import { endingButton, FILE_BLOCKED, FILE_DEMO_BLOCKED, FILE_DEMO_NOTE, FILE_NOTE, hasControl, initialState, isOutbound, layoutSteps, progress, type FormState, type SiteForm } from './forms';
 import { defaultReturnPath, nativeStateValue, RETURN_FIELD, STATE_FIELD, type FormFlash } from './form-native';
 
@@ -180,14 +181,18 @@ export function flashState(form: SiteForm, flash?: FormFlash | null): FormState 
  * shared allowlist, with no dependencies, safe in the browser. The server has passed it through the site's own
  * sanitizer already (`safeEnding`). Its headings are h3 and h4, under the title's h2. A link or button that leaves
  * the site gets rel="noopener noreferrer"; the button is refused unless it is http(s) or a path on this site.
+ * An ending that belongs on a page of the site (spec 080 step 2) and is shown in place all the same (no JavaScript,
+ * or no session storage) ends with a link to that page.
  */
-export function endingInnerHtml(ending?: { title?: string; message?: string; body_html?: string | null; button?: unknown } | null): string {
+export function endingInnerHtml(ending?: { title?: string; message?: string; body_html?: string | null; button?: unknown; page?: unknown } | null): string {
   const button = endingButton(ending?.button);
   const body = typeof ending?.body_html === 'string' ? sanitizeEndingBody(ending.body_html).trim() : '';
+  const page = endingPage(ending?.page);
   return [
     `<h2 data-lw-ending-title>${esc(ending?.title ?? '')}</h2>`,
     body ? `<div class="lw-ending__body" data-lw-ending-body>${body}</div>` : `<p data-lw-ending-message>${esc(ending?.message ?? '')}</p>`,
     button ? `<p class="lw-ending__actions"><a class="button button--primary" data-lw-ending-button href="${esc(button.url)}"${isOutbound(button.url) ? ' rel="noopener noreferrer"' : ''}>${esc(button.label)}</a></p>` : '',
+    page ? `<p class="lw-ending__continue"><a data-lw-ending-continue href="${esc(page.path)}">${page.title ? `Continue to ${esc(page.title)}` : 'Continue'}</a></p>` : '',
   ].join('');
 }
 

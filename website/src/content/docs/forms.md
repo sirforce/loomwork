@@ -57,8 +57,8 @@ of the public form; editors fill it in the inbox.
   numbers, `+ - * /`, parentheses, and `min`, `max`, `round`, `abs`, `ceil` and `floor`. Empty answers count as 0.
 - **Scoring.** Choice options can carry a `score`; number fields can add their value. The total is `$score`, usable in
   conditions, the pipeline and the inbox.
-- **Endings.** A form can have up to 20 endings, each with a title, content, a button, a plain-text message, an
-  optional redirect URL and a condition. The respondent sees the ending a jump chose, else the first ending whose
+- **Endings.** A form can have up to 20 endings, each with a title, content, a button, a plain-text message, what
+  happens after sending (the ending in place, a page of the site, or another address) and a condition. The respondent sees the ending a jump chose, else the first ending whose
   condition passes, else the first ending without a condition.
 
 Ending titles, content, messages and emails can use merge tags: `{field}`, `{field:label}`, `{all_fields}`,
@@ -66,7 +66,8 @@ Ending titles, content, messages and emails can use merge tags: `{field}`, `{fie
 
 #### What an ending shows
 
-An ending is shown in place of the form: the title, then the content, then the button.
+An ending is shown in place of the form, or at the top of a page of the site: the title, then the content, then the
+button.
 
 - **Content** (`body`) is rich text of at most 10,000 characters. It may hold only `p`, `br`, `strong`, `b`, `em`,
   `i`, `u`, `a` (with `href`), `ul`, `ol`, `li`, `h3`, `h4` and `blockquote`. A link goes to an `http(s)://`,
@@ -80,12 +81,19 @@ An ending is shown in place of the form: the title, then the content, then the b
   allowed in the path or the query: one in the scheme or the host is refused.
 - **Plain-text message** (`message`) is shown where rich content cannot be: in emails, and on sites that have not
   been updated. A site that knows the content shows it instead of the message.
+- **Page** (`page`) sends the respondent to a page of the site, where the ending is shown at the top, once: a reload
+  or a shared link shows the page without it, and nothing of the form is ever put in the address. `page` names the
+  page as a reference field in content does, `/v2/pages/<page type>/<slug>/` (`*` for a single page), so it travels in
+  packages, backups and Copy and sync. A page that is missing or not published does not stop a save or a publish: it
+  is listed in the form's `validation.warnings`, and the ending is shown in place until the page is live. An ending
+  cannot have both `page` and `redirect_url`.
 - **Redirect URL** (`redirect_url`) wins: with one, the respondent leaves for that address and sees no title,
   content or button. A redirect address with a merge tag in its host follows what the visitor sends, so keep merge
   tags to the path and the query there too.
 
-The builder's ending editor has a small rich-text editor for the content, the button's label and address, and a
-preview of the ending with sample values. `@loomwork-cms/forms` exports the same rule the API applies,
+The builder's ending editor leads with **After sending** ("Show this ending here", "Go to a page of this site" with
+a page picker, "Go to another address"), and has a small rich-text editor for the content, the button's label and
+address, and a preview of the ending with sample values that says where the respondent lands. `@loomwork-cms/forms` exports the same rule the API applies,
 `endingBodyProblems(html)` and `sanitizeEndingBody(html)`, for sites and scripts.
 
 Limits per form: 200 fields, 50 steps, 20 endings, 200 options per field, conditions nested 4 deep.
@@ -529,7 +537,8 @@ success is `202`:
   "id": "end-general", "title": "Thanks, Ada", "message": "We will reply within two working days.",
   "redirect_url": null,
   "body_html": "<p>We will reply to <strong>ada@example.com</strong> within two working days.</p>",
-  "button": { "label": "See our work", "url": "/work" }
+  "button": { "label": "See our work", "url": "/work" },
+  "page": { "path": "/thank-you", "title": "Thank you" }
 } } }
 ```
 
@@ -537,7 +546,13 @@ success is `202`:
 once more; it is `null` when the ending has no content. `button` is `null` when the ending has none. Show the title,
 then `body_html` when there is one (otherwise `message`), then the button, unless `redirect_url` is set. Pass
 `body_html` through your site's own HTML sanitizer before putting it on the page, like any rich text from the CMS;
-`title`, `message` and the button's `label` are plain text. An ending answered for a submission that was not stored
+`title`, `message` and the button's `label` are plain text. `page` is set when the ending goes to a page of the site: `path` is the page's address as the site's SEO settings
+give it (the page type's URL pattern, in the site's default language), always a path that starts with one `/`, and
+`title` is the page's title (empty for a members-only page). Go to `path` and show the ending there once; follow it
+only when it starts with one `/` and not with `//` or `/\` (`isEndingPagePath` in `@loomwork-cms/forms`). `page` is
+`null` when the ending names none, when the page is not there or not published, when its address cannot be worked
+out, or when `redirect_url` is set: show the ending in place then. A slug that was renamed is followed through the
+site's redirects. An ending answered for a submission that was not stored
 (the honeypot was filled in, or the email had already answered) has the same properties.
 
 | Status | Code | Meaning |

@@ -116,6 +116,13 @@ framework-neutral renderer in `src/lib/loomwork/`:
   the page (`endingInnerHtml` in `form-html.ts`, on the server and in the browser) it goes through
   `sanitizeEndingBody` of `@loomwork-cms/forms` again, the allowlist the API uses. Without JavaScript the same
   ending shows after the post, carried in the signed result cookie (`form-native.ts`).
+- An ending can belong on a page of the site (`ending.page` in the API's response). The form then
+  keeps the rendered ending (title, rich text, button; no answers) in `sessionStorage` and goes to
+  that page, where it is shown once as a status panel at the top of the content and removed from
+  storage as it is read (`form-result.ts`, `form-result-dom.ts`; `src/components/FormResult.astro` in `Base.astro` starts
+  it on every page and fetches the reader only when a result is waiting). The server never renders
+  a result, so pages stay cacheable; a reload shows the page without it. Without JavaScript, or
+  without session storage, the ending is shown in place with a "Continue to …" link to the page.
 - If the CMS has no published `contact` form (or predates the form builder), a built-in form
   (name, email, message) is used and sent with the plain contact body.
 

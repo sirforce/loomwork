@@ -6,6 +6,8 @@ import {
   endingButtonProblems,
   isEndingHref,
   isEndingButtonUrl,
+  isEndingPagePath,
+  parseEndingPage,
   validateDefinition,
   ENDING_BODY_MAX,
   ENDING_BODY_TAGS,
@@ -379,5 +381,78 @@ describe('validateDefinition: endings with content', () => {
       'ending end-a: button url must be an http(s) URL or a path that starts with one /',
     ]);
     expect(validateDefinition(def({ button: 'x' })).errors).toEqual(['ending end-a: button must have a label and a url']);
+  });
+});
+
+describe('an ending on a page (spec 080, step 2)', () => {
+  const def = (ending: Record<string, unknown>): FormDefinition =>
+    ({ fields: [{ key: 'name', type: 'short_text' }], endings: [{ id: 'end-a', ...ending }] }) as unknown as FormDefinition;
+  const SHAPE = 'ending end-a: page must be a reference to a page, /v2/pages/<page type>/<slug>/';
+
+  it('reads a reference the way a reference field writes it', () => {
+    expect(parseEndingPage('/v2/pages/landing-page/thank-you/')).toEqual({ page_type: 'landing-page', slug: 'thank-you' });
+    expect(parseEndingPage('/v2/pages/*/thanks/')).toEqual({ page_type: '*', slug: 'thanks' });
+    expect(parseEndingPage('/v2/pages/landing_page/a1/')).toEqual({ page_type: 'landing_page', slug: 'a1' });
+    expect(validateDefinition(def({ title: 'T', body: '<p>b</p>', button: { label: 'Go', url: '/a' }, page: '/v2/pages/landing-page/thank-you/' }))).toEqual({ ok: true, errors: [] });
+  });
+
+  it('refuses what is not of that form', () => {
+    const bad: unknown[] = [
+      '',
+      '/thank-you',
+      'thank-you',
+      '/v2/pages/landing-page/thank-you',
+      '/v2/pages/landing-page/',
+      '/v2/pages//thank-you/',
+      '/v2/pages/landing-page/../',
+      '/v2/pages/../thank-you/',
+      '/v2/pages/landing-page/..%2f..%2fadmin/',
+      '/v2/pages/landing-page/a/../b/',
+      '/v2/pages/landing-page/thank-you/?x=1',
+      '/v2/pages/landing-page/thank-you?x=1/',
+      '/v2/pages/landing-page/thank-you/#top',
+      '/v2/pages/landing-page/thank you/',
+      '/v2/pages/landing-page/thank-you/\n',
+      ' /v2/pages/landing-page/thank-you/',
+      '/v2/pages/landing-page/{name}/',
+      '/v2/pages/landing-page/thank-you/extra/',
+      '/v2/posts/thank-you/',
+      '/v2/collections/faq/3/',
+      'https://evil.example/v2/pages/landing-page/thank-you/',
+      '//evil.example/v2/pages/landing-page/thank-you/',
+      '/\\evil.example/v2/pages/a/b/',
+      '/v2/pages/landing-page/<script>/',
+      '/v2/pages/**/a/',
+      `/v2/pages/a/${'b'.repeat(256)}/`,
+      'javascript:alert(1)',
+      42,
+      null,
+      { path: '/a' },
+    ];
+    for (const page of bad) {
+      expect(parseEndingPage(page as string), JSON.stringify(page)).toBeNull();
+      expect(validateDefinition(def({ page })).errors, JSON.stringify(page)).toEqual([SHAPE]);
+    }
+  });
+
+  it('refuses a page together with a redirect', () => {
+    expect(validateDefinition(def({ page: '/v2/pages/landing-page/thank-you/', redirect_url: 'https://site.example/thanks' })).errors).toEqual([
+      'ending end-a: page and redirect_url cannot both be set: an ending goes to a page or to another address',
+    ]);
+  });
+
+  it('says which path a site may follow', () => {
+    for (const ok of ['/', '/thank-you', '/fr/merci', '/a/b/c?x=1#y', `/${'a'.repeat(1999)}`]) expect(isEndingPagePath(ok), ok).toBe(true);
+    for (const bad of ['', 'thank-you', '//evil.example', '/\\evil.example', 'https://evil.example/', 'javascript:alert(1)', '/a b', '/a\tb', '/a\nb', ' /a', '/a ', '/a\u0000b', '/a\u2028b', `/${'a'.repeat(2000)}`, 42, null, undefined]) {
+      expect(isEndingPagePath(bad as string), JSON.stringify(bad)).toBe(false);
+    }
+  });
+
+  it('is quick on a long hostile reference', () => {
+    const started = Date.now();
+    expect(parseEndingPage(`/v2/pages/${'a-'.repeat(50_000)}/b/`)).toBeNull();
+    expect(parseEndingPage(`/v2/pages/a/${'a-'.repeat(50_000)}!/`)).toBeNull();
+    expect(isEndingPagePath('/'.repeat(100_000))).toBe(false);
+    expect(Date.now() - started).toBeLessThan(500);
   });
 });

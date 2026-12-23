@@ -305,5 +305,96 @@ public sealed partial class FormEndingTests
         Assert.Contains("class=\"demo-note\"", ending);
     }
 
+    // ---------------------------------------------------------------- step 2: an ending on a page of the site
+
+    private static string AnswerWithPage(object? page, string? redirect = null) => JsonSerializer.Serialize(new
+    {
+        data = new { received = true, ending = new { id = "e", title = "Thanks, Ada", message = "We will reply.", redirect_url = redirect, body_html = "<p>Rich</p>", button = new { label = "Go", url = "/work" }, page } },
+    });
+
+    [Theory]
+    [InlineData("/", true)]
+    [InlineData("/thank-you", true)]
+    [InlineData("/fr/merci/", true)]
+    [InlineData("/a?b=c#d", true)]
+    [InlineData("//evil.example", false)]
+    [InlineData("/\\evil.example", false)]
+    [InlineData("https://evil.example/", false)]
+    [InlineData("javascript:alert(1)", false)]
+    [InlineData("/thank\nyou", false)]
+    [InlineData("/thank you", false)]
+    [InlineData("/a\tb", false)]
+    [InlineData("thank-you", false)]
+    [InlineData(" /thank-you", false)]
+    [InlineData("", false)]
+    [InlineData(null, false)]
+    public void A_page_path_starts_with_one_slash_and_holds_no_whitespace(string? path, bool ok)
+    {
+        Assert.Equal(ok, SafeHtml.IsEndingPagePath(path));
+        Assert.Equal(ok, EndingExtras.From(null, null, null, path is null ? null : new EndingPage(path, "T"))?.Page is not null);
+    }
+
+    [Fact]
+    public void A_page_path_of_more_than_two_thousand_characters_is_refused() =>
+        Assert.False(SafeHtml.IsEndingPagePath("/" + new string('a', 2000)));
+
+    [Fact]
+    public void The_ending_in_place_ends_with_a_link_to_its_page()
+    {
+        var html = EndingExtras.Html("M", new EndingExtras("<p>Rich</p>", new EndingButton("Go", "/work"), new EndingPage("/a?b=1&c=2", "Fish & <chips>")), (_, url) => url!);
+        Assert.EndsWith("<p class=\"lw-ending__continue\"><a data-lw-ending-continue href=\"/a?b=1&amp;c=2\">Continue to Fish &amp; &lt;chips&gt;</a></p>", html);
+        Assert.EndsWith("<a data-lw-ending-continue href=\"/a\">Continue</a></p>", EndingExtras.Html("M", new EndingExtras(null, null, new EndingPage("/a", "")), (_, url) => url!));
+        // checked again where it is written
+        Assert.Equal("<p>M</p>", EndingExtras.Html("M", new EndingExtras(null, null, new EndingPage("//evil.example", "T")), (_, url) => url!));
+    }
+
+    [Fact]
+    public async Task After_the_post_the_ending_is_shown_in_place_with_a_link_to_its_page()
+    {
+        await using var site = new StubSite();
+        site.Api.OnSubmit = _ => (202, AnswerWithPage(new { path = "/thank-you", title = "Thank you" }));
+        var (res, page) = await Send(site);
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        var ending = EndingOf(page);
+        Assert.Contains("<h2>Thanks, Ada</h2><div class=\"lw-ending__body prose\" data-lw-ending-body><p>Rich</p></div>", ending);
+        Assert.Contains("<p class=\"lw-ending__continue\"><a data-lw-ending-continue href=\"/thank-you\">Continue to Thank you</a></p>", ending);
+        // nothing is carried to the page: no cookie is set for it
+        Assert.False(res.Headers.TryGetValues("Set-Cookie", out var cookies) && cookies.Any(c => c.Contains("thank-you", StringComparison.OrdinalIgnoreCase)));
+    }
+
+    [Theory]
+    [InlineData("//evil.example")]
+    [InlineData("/\\evil.example")]
+    [InlineData("https://evil.example/")]
+    [InlineData("javascript:alert(1)")]
+    [InlineData("/thank\nyou")]
+    public async Task A_page_that_may_not_be_followed_is_not_linked(string path)
+    {
+        await using var site = new StubSite();
+        site.Api.OnSubmit = _ => (202, AnswerWithPage(new { path, title = "T" }));
+        var (_, page) = await Send(site);
+        var ending = EndingOf(page);
+        Assert.DoesNotContain("lw-ending__continue", ending);
+        Assert.DoesNotContain("evil.example", ending);
+        Assert.Contains("<p>Rich</p>", ending);
+    }
+
+    [Theory]
+    [InlineData("""{ "data": { "received": true, "ending": { "id": "e", "title": "T", "message": "M", "redirect_url": null, "body_html": "<p>Rich</p>", "button": null, "page": null } } }""")]
+    [InlineData("""{ "data": { "received": true, "ending": { "id": "e", "title": "T", "message": "M", "redirect_url": null, "body_html": "<p>Rich</p>", "button": null } } }""")]
+    [InlineData("""{ "data": { "received": true, "ending": { "id": "e", "title": "T", "message": "M", "redirect_url": null, "body_html": "<p>Rich</p>", "button": null, "page": { "title": "T" } } } }""")]
+    public async Task A_null_page_or_an_older_api_gives_no_page(string json) =>
+        Assert.Null((await Submit(json)).EndingExtras!.Page);
+
+    [Fact]
+    public async Task A_redirect_still_wins_over_a_page()
+    {
+        await using var site = new StubSite();
+        site.Api.OnSubmit = _ => (202, AnswerWithPage(new { path = "/thank-you", title = "Thank you" }, "https://example.org/thanks"));
+        var (res, _) = await Send(site);
+        Assert.Equal(HttpStatusCode.Redirect, res.StatusCode);
+        Assert.Equal("https://example.org/thanks", res.Headers.Location!.ToString());
+    }
+
     [GeneratedRegex("<input type=\"hidden\" name=\"([^\"]+)\" value=\"([^\"]*)\"")] private static partial Regex HiddenInput();
 }

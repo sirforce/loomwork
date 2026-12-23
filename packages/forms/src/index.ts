@@ -28,6 +28,7 @@ export { renderTemplate, displayValue, type TemplateData } from './template.js';
 export {
   endingBodyProblems, sanitizeEndingBody, endingButtonProblems, isEndingHref, isEndingButtonUrl,
   ENDING_BODY_TAGS, ENDING_BODY_MAX, ENDING_BUTTON_LABEL_MAX, ENDING_BUTTON_URL_MAX, type EndingButton,
+  endingPageProblems, parseEndingPage, isEndingPagePath, type EndingPage,
 } from './ending.js';
 export { validateDefinition, validateCondition, LIMITS } from './definition.js';
 export {

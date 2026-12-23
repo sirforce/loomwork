@@ -4,6 +4,7 @@ import '@/styles/theme.css';
 import '@/lib/loomwork/banners.css';
 import '@/lib/loomwork/social.css';
 import { Analytics } from '@/components/Analytics';
+import { FormResult } from '@/components/FormResult';
 import { Lightbox } from '@/components/Lightbox';
 import { PreviewBanner } from '@/components/Layout';
 import { getIndex, isPreview } from '@/lib/cms';
@@ -86,6 +87,7 @@ export default async function RootLayout({ children, params }: { children: React
         {children}
         <Analytics />
         <Lightbox />
+        <FormResult />
       </body>
     </html>
   );

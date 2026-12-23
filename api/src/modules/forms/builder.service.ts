@@ -15,6 +15,7 @@ import { validatePipeline, type PipelineStep } from './pipeline.js';
 import { FORM_TEMPLATES, templateByKey } from './templates.js';
 import { emitFormWebhook } from './form-events.js';
 import { stableJson } from './definition.js';
+import { endingPageWarnings } from './ending-page.js';
 import { assertEnvironmentAdmin, type Decider } from './review.service.js';
 
 export const FORM_EXPORT_FORMAT = 'loomwork-form';
@@ -92,6 +93,16 @@ export function formatForm(f: Form, opts: { full?: boolean } = { full: true }) {
   return { ...base, definition: def, settings: settingsOf(f.settings), validation: { ok: v.ok, errors: v.errors } };
 }
 
+/**
+ * A form in full, with what its owner should know but that stops nothing (spec 080, step 2): `validation.warnings`.
+ * Today: an ending whose page is missing or not published.
+ */
+export async function formatFormFull(f: Form) {
+  const formatted = formatForm(f);
+  const warnings = await endingPageWarnings(f.organizationId, defOf(f));
+  return { ...formatted, validation: { ...(formatted as { validation: { ok: boolean; errors: string[] } }).validation, warnings } };
+}
+
 export async function getFormOrThrow(organizationId: string, id: string): Promise<Form> {
   const form = await prisma.form.findFirst({ where: { id, organizationId } });
   if (!form) throw ApiError.notFound('Form', id);
@@ -134,7 +145,7 @@ export async function createForm(organizationId: string, body: unknown) {
       settings: settings as Prisma.InputJsonValue,
     },
   });
-  return formatForm(form);
+  return formatFormFull(form);
 }
 
 /** A pipeline's steps as plain text, to see whether a save changes them */
@@ -169,7 +180,7 @@ export async function updateForm(organizationId: string, id: string, body: unkno
       ...(settings && { settings: settings as Prisma.InputJsonValue }),
     },
   });
-  return formatForm(updated);
+  return formatFormFull(updated);
 }
 
 export async function deleteForm(organizationId: string, id: string) {
@@ -194,14 +205,14 @@ export async function publishForm(organizationId: string, id: string, actor = 's
   if (!unchanged) await prisma.formVersion.create({ data: { formId: id, version, definition: def as unknown as Prisma.InputJsonValue } });
   const updated = await prisma.form.update({ where: { id }, data: { status: 'published', publishedVersion: version } });
   await emitFormWebhook(organizationId, 'form.published', updated, null, { field: 'published_version', from: form.publishedVersion, to: version }, actor);
-  return { ...formatForm(updated), version };
+  return { ...(await formatFormFull(updated)), version };
 }
 
 export async function closeForm(organizationId: string, id: string, actor = 'system') {
   const form = await getFormOrThrow(organizationId, id);
   const updated = await prisma.form.update({ where: { id }, data: { status: 'closed' } });
   if (form.status !== 'closed') await emitFormWebhook(organizationId, 'form.closed', updated, null, { field: 'status', from: form.status, to: 'closed' }, actor);
-  return formatForm(updated);
+  return formatFormFull(updated);
 }
 
 export async function listVersions(organizationId: string, id: string) {
@@ -238,7 +249,7 @@ export async function duplicateForm(organizationId: string, id: string, body: un
       settings: form.settings as Prisma.InputJsonValue,
     },
   });
-  return formatForm(copy);
+  return formatFormFull(copy);
 }
 
 export async function exportForm(organizationId: string, id: string) {

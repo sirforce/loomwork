@@ -61,6 +61,12 @@ but the allowlist whatever the input was; applying it twice changes nothing more
 without a DOM, so they run anywhere and stay quick on hostile input. The API fills merge tags in HTML-escaped and
 answers the result as `ending.body_html`; a site still passes that through its own sanitizer.
 
+An ending can also send the respondent to a page of the site (`page`, a reference such as
+`/v2/pages/landing-page/thank-you/`). The API answers that page's address as `ending.page.path`; before a site goes
+there it checks the path with `isEndingPagePath(path)` (one leading `/`, not `//` or `/\\`, no whitespace or control
+characters, at most 2,000 characters) and shows the ending in place when the check fails. `parseEndingPage(page)`
+reads the reference; `EndingPage` is the type of `{ path, title }`.
+
 ## Checking content against its type
 
 The same package holds the rules the API uses to check a page or collection item against its page type or

@@ -1,0 +1,13 @@
+---
+/**
+ * Shows a form's ending on the page it was sent to (spec 080 step 2, src/lib/loomwork/form-result.ts). The form
+ * keeps the ending in sessionStorage and goes to the page; this runs on every page load, and only when an entry is
+ * waiting does it fetch the reader, which shows the result at the top of <main> and removes it from storage.
+ * Nothing is rendered on the server, so prerendered and cached pages stay as they are.
+ */
+---
+
+<script>
+  import { mountFormResult } from '@/lib/loomwork/form-result';
+  mountFormResult();
+</script>

@@ -21,7 +21,8 @@ import { closedState, publicSettings, settingsOf, turnstileEnabled } from './set
 import { answerText, publicDefinition, respondentEmail, respondentName } from './definition.js';
 import { hashResumeToken, newResumeToken, signStartedToken, verifyStartedToken, formsTokenSecret } from './tokens.js';
 import { spamReason } from './spam.js';
-import { renderEnding, type PublicEnding } from './merge.js';
+import { renderEnding, type AnsweredEnding } from './merge.js';
+import { resolveEndingPage } from './ending-page.js';
 import { startPipeline, recordEvent, runnerIo, runPipelineNow } from './runner.js';
 import type { PipelineState } from './pipeline.js';
 import { sendEmail } from './resend.js';
@@ -179,7 +180,7 @@ export async function submitAnswers(
   rawBody: unknown,
   ctx: SubmitContext,
   now = new Date()
-): Promise<{ received: true; ending: PublicEnding }> {
+): Promise<{ received: true; ending: AnsweredEnding }> {
   const { form, definition, version } = found;
   const settings = settingsOf(form.settings);
   const parsed = answersSchema.safeParse(rawBody ?? {});
@@ -220,11 +221,16 @@ export async function submitAnswers(
   }
 
   const data = (answers: Answers, s = 0) => ({ answers, hidden, score: s, formName: form.name });
-  const endingOf = (answers: Answers, s: number) =>
-    renderEnding(endingFor(pubDef, answers, hidden), pubDef, data(answers, s), settings.confirmation?.redirect_url);
+  // Every path that answers an ending answers it whole, page included, so that none can be told from another.
+  // A respondent who is redirected goes nowhere else: no page then.
+  const endingOf = async (answers: Answers, s: number): Promise<AnsweredEnding> => {
+    const chosen = endingFor(pubDef, answers, hidden);
+    const rendered = renderEnding(chosen, pubDef, data(answers, s), settings.confirmation?.redirect_url);
+    return { ...rendered, page: rendered.redirect_url ? null : await resolveEndingPage(organizationId, chosen.page) };
+  };
 
   // Honeypot: accepted, never stored or processed
-  if (body.website && body.website.trim()) return { received: true, ending: endingOf({}, 0) };
+  if (body.website && body.website.trim()) return { received: true, ending: await endingOf({}, 0) };
 
   const draft = body.resume_token
     ? await prisma.formDraft.findUnique({ where: { tokenHash: hashResumeToken(body.resume_token) } })
@@ -262,7 +268,7 @@ export async function submitAnswers(
   // One response per email: same ending as a success so the visitor learns nothing (L9)
   if (settings.limits?.one_per_email && email && !resubmitted) {
     const dup = await prisma.formSubmission.findFirst({ where: { formId: form.id, email, spam: false, partial: false }, select: { id: true } });
-    if (dup) return { received: true, ending: endingOf(answers, total) };
+    if (dup) return { received: true, ending: await endingOf(answers, total) };
   }
 
   // Started token is required for builder forms (L1): missing, forged or expired → spam, normal ending
@@ -320,7 +326,7 @@ export async function submitAnswers(
     });
     const fresh = await prisma.formSubmission.findUnique({ where: { id: resubmitted.id } });
     if (fresh) await emitFormWebhook(organizationId, 'form.submission.updated', form, fresh, null, RESPONDENT_ACTOR);
-    return { received: true, ending: endingOf(answers, total) };
+    return { received: true, ending: await endingOf(answers, total) };
   }
 
   const row = {
@@ -375,7 +381,7 @@ export async function submitAnswers(
     afterSubmissionCreate(organizationId, form, { id: saved.id, status: fresh?.status ?? saved.status }, answers, hidden);
   }
 
-  return { received: true, ending: endingOf(answers, total) };
+  return { received: true, ending: await endingOf(answers, total) };
 }
 
 // =============================================================================

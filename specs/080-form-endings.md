@@ -1,6 +1,6 @@
 # Spec 080: Form endings with content, and endings on a page
 
-Status: **step 1 is being built** (23 December 2026). Step 2 is planned and not started. Written 23 December 2026 from
+Status: **steps 1 and 2 are built and deployed** (23 December 2026). Left for later: see 3.5 and 4.5. Written 23 December 2026 from
 a question of Brent's ("allow creating and showing a form submission complete page, using form data if desired, as
 part of or an alternative to the redirect URL") and the recommendation he chose: richer endings first, then endings on
 a page of the site, and no pages made automatically.
@@ -117,18 +117,96 @@ Images, embeds and tables in an ending; several buttons; an ending per language 
 - **The builder** holds content that has a problem back from the draft and says so under the editor, so a draft
   never fails to save because of it. Its preview builds the page from the sanitized content element by element.
 
-## 4. Step 2: an ending on a page of the site (planned)
+## 4. Step 2: an ending on a page of the site
 
-- "After sending" becomes one choice per ending: **show this ending here** (step 1), **go to a page of this site**, or
-  **go to a URL** (today's redirect).
-- The page is chosen from the environment's pages and stored as a reference, so a renamed slug follows. Nothing is
-  made automatically: a page per ending would tie a form's life to content (orphans when a form is deleted, a page
-  type the system would have to guess, publishing and sync of something nobody asked for). A "Create a page for this
-  ending" button can come later.
-- The page shows the ending's content through a **form result** block that an editor places on it. The site carries
-  the rendered ending to that page in a short-lived, server-side flash, as the starters already do for errors without
-  JavaScript. No answer is ever put in a URL: names and addresses would end up in history, logs, analytics and caches.
-- The result is shown once. A reload or a shared link shows the page without it.
+Built 23 December 2026, after step 1 went live the same day.
+
+### 4.1 The definition
+
+An ending gains one optional property:
+
+```jsonc
+{ "id": "end-general", "title": "Thanks, {name}", "body": "<p>…</p>", "button": { … },
+  "page": "/v2/pages/landing-page/thank-you/" }
+```
+
+- **`page`** names a page of the environment the way a reference field in content does: `/v2/pages/<page type>/<slug>/`.
+  That form travels in packages, backups and Copy and sync, where an id would not.
+- "After sending" is one choice per ending: **show the ending here** (none of the two), **go to a page** (`page`), or
+  **go to a URL** (`redirect_url`). An ending with both `page` and `redirect_url` is refused when the form is saved.
+- A page that does not exist, or is not published, is reported with the form's other problems and does not stop a
+  save or a publish: pages come and go after a form is published, and the form must keep working. The respondent then
+  sees the ending in place (4.2).
+
+### 4.2 The API
+
+The answer to a submission gains `ending.page`:
+
+```jsonc
+"ending": { "id": "…", "title": "…", "message": "…", "redirect_url": null, "body_html": "…", "button": { … },
+            "page": { "path": "/thank-you", "title": "Thank you" } }
+```
+
+- `path` is the page's address on the site, as the site's SEO settings give it (the page type's URL pattern, with the
+  locale prefix of the submission's language where the site uses one): always a path that starts with one `/`.
+- `page` is `null` when the ending names none, when the page is not there or not published in that language, or when
+  its address cannot be worked out. A slug that was renamed is followed through the site's redirects.
+- Nothing of the respondent is in `path`. Title, content and button are answered as in step 1: the site shows them on
+  that page.
+- The public form definition carries `page` as stored.
+
+### 4.3 The builder
+
+- The ending editor leads with **After sending**: "Show this ending here", "Go to a page of this site", "Go to another
+  address". The second shows a page picker (search by title or slug, the page type beside each, a mark on pages that
+  are not published); the third the URL input that exists.
+- With "Go to a page", Title, Content and Button stay: help says "Shown at the top of that page, once."
+- The preview says where the respondent lands.
+
+### 4.4 Sites
+
+- **With JavaScript:** after a successful submit with `ending.page`, the site keeps the rendered ending (title,
+  `body_html`, button: nothing else) for that one visit in the browser's `sessionStorage`, goes to `page.path`, shows
+  it there as a result panel at the top of the page's content (`role="status"`, focused, dismissible), and removes it
+  from storage as it is read. A reload, another tab or a shared link shows the page without it. The body goes through
+  `sanitizeEndingBody` again where it is put on the page. Pages stay cacheable: the server never renders the result.
+- **Without JavaScript:** the ending is shown in place, as in step 1, with a link to the page ("Continue to
+  <title>"). ASP.NET Core, which has no script for forms, may carry the result to the page in a signed, HttpOnly,
+  short-lived cookie scoped to that path instead, provided a response that holds a result is never cached or shared.
+- `page.path` is only followed when it starts with one `/` and is not `//` or `/\`. Otherwise the ending is shown in
+  place.
+- Nothing of the form is ever put in a URL.
+- A page does not need a block for this. A "form result" block that an editor can place where the result should
+  appear is left for later.
+
+### 4.5 Not in step 2
+
+Making the page from the builder; the placeable result block; a result that survives a reload.
+
+### 4.6 As built (the engine, the API and the builder; 23 December 2026)
+
+- **The reference.** `page` is read with the pattern content uses for a page reference (`PAGE_PATH`, now exported
+  from `@loomwork-cms/forms`), and each part must be letters and digits joined by `-` or `_` (`*` for the type of a
+  single page), at most 255 characters: so no host, query, fragment, `..`, variable or space. A `page` of another
+  shape, and `page` with `redirect_url`, are reported with the draft's problems and refused on publish.
+- **The language.** A submission does not say which language its page was in, so the page is looked for, and its
+  address given, in the site's default language. A page that is only published in another language answers `null`.
+- **The address** is `itemPath` with the page type's URL pattern (`typeConfigFor`, `/{slug}` when the type has
+  none) over the page's SEO subject (`pageSubject`), the pieces the SEO module makes a canonical URL from. An address
+  that is not a path a site may follow (`isEndingPagePath`), or that holds a backslash, answers `null`. Doc pages
+  have no address as a page and answer `null`.
+- **A renamed slug.** When no published page has the stored slug, the redirects of the site are followed from the
+  old address (up to five, without counting a hit), and the page is answered only when a published page of the same
+  type has exactly the address a redirect leads to. A redirect to another host, to an address with no such page, a
+  `410` or a loop answers `null`.
+- **A members-only page** is answered with its path and an empty `title`.
+- **With a redirect,** `page` is `null`: the form's own confirmation address still wins over every ending.
+- **Warnings.** The API had errors only. A form in full now answers `validation: { ok, errors, warnings }`;
+  `warnings` holds one line per ending whose page is not there to be shown, the same line whatever the reason, so a
+  page of another environment cannot be told from one that is nowhere. `ok` and publishing do not look at them.
+- **The builder** marks a chosen page that is not published or not found from its own list of pages. "Not shown:
+  the respondent is sent to the address below" of 3.3 reads "above": the address input is now under "After sending",
+  at the top.
 
 ## 5. Decisions
 

@@ -96,3 +96,58 @@ test('an ending with content and a button reaches the respondent, with their ans
   expect(ending.title).toBe('Thanks, Ada <b>Bold</b>');
   expect(ending.button).toEqual({ label: 'See pricing', url: '/pricing' });
 });
+
+test('an ending can send the respondent to a page of the site, and falls back when the page is gone', async ({ page, request }) => {
+  test.setTimeout(120_000);
+  const { tenantId, environmentId } = await useEnvironment(page, 'Development');
+  const H = { 'X-Loomwork-Environment': environmentId };
+  const tag = Date.now().toString(36);
+  const key = `ending-page-${tag}`;
+  const slug = `thanks-${tag}`;
+  // A published single page to land on
+  const made = await page.request.post('/api/cms/pages/', { headers: H, data: { page_type: null, slug, status: 'published', fields: { title: 'Thank you page' } } });
+  expect(made.status(), await made.text()).toBeLessThan(300);
+
+  const form = await page.request.post('/api/forms', {
+    headers: H,
+    data: { key, name: 'Ending page test', definition: { fields: [{ key: 'name', type: 'short_text', label: 'Your name', required: true }, { key: 'email', type: 'email', label: 'Email', required: true }], endings: [{ id: 'end', title: 'Thanks, {name}', message: 'Plain.' }] } },
+  });
+  expect(form.status(), await form.text()).toBe(201);
+  const formId = (await form.json()).data.id as string;
+
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(`/content/forms/${formId}`);
+  await page.getByRole('list', { name: 'Endings' }).locator('button[aria-pressed]').first().click();
+  const props = page.getByRole('complementary', { name: 'Properties' });
+  const after = props.getByRole('radiogroup', { name: /after sending/i });
+  await expect(after).toBeVisible();
+  await after.getByRole('radio', { name: /go to a page/i }).click();
+  await props.getByRole('button', { name: 'Choose a page' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Search pages').fill(slug);
+  await dialog.getByText('Thank you page').first().click();
+  await expect(props.getByText('Thank you page').first()).toBeVisible();
+  await expect(props.getByRole('region', { name: /preview/i })).toContainText(/goes to the page/i);
+  await shot(page, 'ending-page');
+  await expect(page.getByText(/draft saved|up to date/i).first()).toBeVisible({ timeout: 20_000 });
+  await page.waitForTimeout(1500);
+
+  expect((await page.request.post(`/api/forms/${formId}/publish`, { headers: H, data: {} })).ok()).toBeTruthy();
+  const issued = await page.request.post(`/api/tenants/${tenantId}/environments/${environmentId}/api-keys`, { data: { name: `e2e ending page ${tag}`, type: 'READ', expiresInDays: 1 } });
+  const auth = { Authorization: `Bearer ${(await issued.json()).key as string}` };
+  const send = async () => {
+    const started = (await (await request.get(`${API}/v2/forms/${key}/`, { headers: auth })).json()).data.started_token as string;
+    await page.waitForTimeout(4000);
+    const res = await request.post(`${API}/v2/forms/${key}/submissions/`, { headers: auth, data: { answers: { name: 'Ada', email: `ada-${Date.now()}@example.com` }, started_token: started } });
+    expect(res.ok(), await res.text()).toBeTruthy();
+    return (await res.json()).data.ending as { title: string; page: { path: string; title: string } | null };
+  };
+  const ending = await send();
+  expect(ending.title).toBe('Thanks, Ada');
+  expect(ending.page).toEqual({ path: expect.stringMatching(new RegExp(`^/[^/].*${slug}$|^/${slug}$`)), title: 'Thank you page' });
+
+  // The page is unpublished afterwards: the form keeps working and the ending is shown in place
+  const gone = await page.request.patch(`/api/cms/pages/*/${slug}/`, { headers: H, data: { status: 'draft' } });
+  expect(gone.status(), await gone.text()).toBeLessThan(300);
+  expect((await send()).page).toBeNull();
+});

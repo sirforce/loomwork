@@ -8,6 +8,8 @@
  * itself and escapes everything else, so however a browser would have read the input, the output is plain.
  */
 
+import { PAGE_PATH } from './content.js';
+
 /** The tags an ending's content may hold. Only `a` takes an attribute, `href`. */
 export const ENDING_BODY_TAGS = ['p', 'br', 'strong', 'b', 'em', 'i', 'u', 'a', 'ul', 'ol', 'li', 'h3', 'h4', 'blockquote'] as const;
 export const ENDING_BODY_MAX = 10000;
@@ -21,6 +23,14 @@ export interface EndingButton {
   url: string;
 }
 
+/** The page an ending sends the respondent to, as the API answers it (spec 080, step 2). */
+export interface EndingPage {
+  /** The page's address on the site: a path that starts with one `/`. */
+  path: string;
+  /** The page's title, for a link to it ("Continue to …"). Empty when it may not be told. */
+  title: string;
+}
+
 const ALLOWED = new Set<string>(ENDING_BODY_TAGS);
 /** Tags whose content is not text for a reader: dropped with what they hold. */
 const DROPPED_WITH_CONTENT = new Set(['script', 'style']);
@@ -29,6 +39,9 @@ const NAME_SHOWN = 30;
 const NAMED: Record<string, string> = { amp: '&', AMP: '&', lt: '<', LT: '<', gt: '>', GT: '>', quot: '"', QUOT: '"', apos: "'", sol: '/', excl: '!', quest: '?' };
 const HREF_NAMED: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
 const ESCAPED: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+/** A page type or a slug: letters and digits, joined by `-` or `_` */
+const NAME_PART = /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/i;
+const NAME_PART_MAX = 255;
 const MERGE_TAG = /\{([a-z_$][a-z0-9_.]*)(?::(label))?\}/gi;
 
 const isSpace = (c: number) => c === 32 || c === 9 || c === 10 || c === 13 || c === 12;
@@ -411,4 +424,34 @@ export function endingButtonProblems(button: unknown): string[] {
   }
   for (const key of Object.keys(rest)) problems.push(`button has an unknown property "${shown(key)}"`);
   return problems;
+}
+
+/**
+ * An ending's `page`: the reference a reference field in content writes, `/v2/pages/<page type>/<slug>/` (`*` for a
+ * single page), with nothing else in it: no host, no query, no `..`, no variable. Null when it is anything else.
+ */
+export function parseEndingPage(page: unknown): { page_type: string; slug: string } | null {
+  if (typeof page !== 'string' || page.length > 2 * NAME_PART_MAX + 12) return null;
+  const match = PAGE_PATH.exec(page);
+  if (!match) return null;
+  const [, type, slug] = match as unknown as [string, string, string];
+  if (type.length > NAME_PART_MAX || slug.length > NAME_PART_MAX) return null;
+  if ((type !== '*' && !NAME_PART.test(type)) || !NAME_PART.test(slug)) return null;
+  return { page_type: type, slug };
+}
+
+/** What stops this value from being saved as an ending's `page`. Empty when it is fine. */
+export function endingPageProblems(page: unknown): string[] {
+  return parseEndingPage(page) ? [] : ['page must be a reference to a page, /v2/pages/<page type>/<slug>/'];
+}
+
+/**
+ * Whether a site may go to this path after a submission (`ending.page.path`): it starts with one `/` (not `//`
+ * or `/\`), holds no whitespace or control character, and is at most 2,000 characters. Otherwise the ending is
+ * shown in place.
+ */
+export function isEndingPagePath(path: string): boolean {
+  if (typeof path !== 'string' || path.length === 0 || path.length > ENDING_BUTTON_URL_MAX) return false;
+  if (path.charCodeAt(0) !== 47 || path.charCodeAt(1) === 47 || path.charCodeAt(1) === 92) return false;
+  return !/[\s\u0000-\u0020\u007f-\u009f]/.test(path);
 }

@@ -19,6 +19,7 @@ import { ConditionBuilder } from '../condition-builder';
 import { TemplateInput } from '../merge-tag-picker';
 import { FieldRow, Kbd, NativeSelect, Textarea } from '../ui';
 import { EndingContentEditor } from './ending-content-editor';
+import { EndingPagePicker, endingPageDetail, useEndingPages } from './ending-page-picker';
 import { EndingView, sampleAnswers } from './ending-view';
 import { fieldIcon } from './field-icons';
 import { savePreset } from './palette';
@@ -653,14 +654,35 @@ export function StepInspector({ id, definition, dispatch, problems }: { id: stri
   );
 }
 
-const NOT_SHOWN = 'Not shown: the respondent is sent to the address below.';
+const NOT_SHOWN = 'Not shown: the respondent is sent to the address above.';
+const ON_PAGE = 'Shown at the top of that page, once.';
+
+type AfterSending = 'here' | 'page' | 'url';
+const AFTER_SENDING: Array<{ id: AfterSending; title: string; text: string }> = [
+  { id: 'here', title: 'Show this ending here', text: 'In place of the form.' },
+  { id: 'page', title: 'Go to a page of this site', text: 'The ending is shown at the top of that page, once.' },
+  { id: 'url', title: 'Go to another address', text: 'The respondent leaves and sees no ending.' },
+];
 
 export function EndingInspector({ id, definition, dispatch, problems }: { id: string; definition: FormDefinition; dispatch: (a: BuilderAction) => void; problems?: string[] | undefined }) {
   const ending = definition.endings?.find((e) => e.id === id);
   // Sample values for the preview (spec 080): an answer for every question
   const sample = useMemo(() => ({ answers: sampleAnswers(definition), hidden: {}, score: 0, formName: 'Your form' }), [definition]);
+  // What was chosen under "After sending" before there is a page or an address to store (per ending)
+  const [picked, setPicked] = useState<{ id: string; mode: AfterSending } | null>(null);
+  // What is stored says which choice it is; with nothing stored, the choice made here
+  const after: AfterSending = ending?.redirect_url !== undefined ? 'url' : ending?.page !== undefined ? 'page' : picked?.id === id ? picked.mode : 'here';
+  const pages = useEndingPages(after === 'page');
   if (!ending) return null;
   const set = (patch: Partial<Omit<Ending, 'id'>>, coalesce = true) => dispatch({ type: 'updateEnding', id, patch, coalesce });
+  // Switching clears what belonged to the other choice, as one step that undo brings back
+  const choose = (mode: AfterSending) => {
+    if (mode === after) return;
+    setPicked({ id, mode });
+    if (ending.page !== undefined || ending.redirect_url !== undefined) set({ page: undefined, redirect_url: undefined }, false);
+  };
+  const pageDetail = ending.page === undefined ? null : endingPageDetail(ending.page);
+  const pageTitle = pages.options?.find((o) => o.value === ending.page)?.title;
   const urlError = ending.redirect_url && !/^https?:\/\/[^\s]+$/i.test(ending.redirect_url) ? 'Use an http(s) URL' : undefined;
   const redirects = Boolean(ending.redirect_url);
   const button = ending.button;
@@ -673,7 +695,7 @@ export function EndingInspector({ id, definition, dispatch, problems }: { id: st
   const labelError = buttonProblems.some((p) => p.startsWith('button label must be 1')) ? 'A button needs a label of 1 to 60 characters' : buttonProblems.some((p) => p.startsWith('button label')) ? 'Use one line of plain text' : undefined;
   const buttonUrlError = buttonProblems.some((p) => p.includes('at most 2,000')) ? 'Use at most 2,000 characters' : buttonProblems.some((p) => p.includes('not in its scheme or host')) ? 'A merge tag can only be in the path or the query, not in the host' : buttonProblems.some((p) => p.startsWith('button url')) ? 'Use an http(s) URL or a path that starts with one /' : undefined;
   // Said next to the control it is about, so not again in the list above
-  const other = (problems ?? []).filter((p) => !p.startsWith('body: ') && !p.startsWith('button '));
+  const other = (problems ?? []).filter((p) => !p.startsWith('body: ') && !p.startsWith('button ') && !p.startsWith('page must be'));
   return (
     <div className="space-y-4 p-4">
       <div className="flex items-center gap-2">
@@ -689,11 +711,35 @@ export function EndingInspector({ id, definition, dispatch, problems }: { id: st
           ))}
         </div>
       ) : null}
-      <TemplateInput id={`end-${id}-title`} label="Title" value={ending.title ?? ''} onChange={(v) => set({ title: v || undefined })} definition={definition} />
+      <fieldset className="space-y-2">
+        <legend className="mb-2 text-sm font-semibold">After sending</legend>
+        <div className="grid gap-2" role="radiogroup" aria-label="After sending">
+          {AFTER_SENDING.map((o) => (
+            <button
+              key={o.id}
+              type="button"
+              role="radio"
+              aria-checked={after === o.id}
+              onClick={() => choose(o.id)}
+              className={cn('min-h-[44px] rounded-lg border px-3 py-2 text-left hover:bg-accent', after === o.id && 'border-primary bg-accent')}
+            >
+              <span className="block text-sm font-medium">{o.title}</span>
+              <span className="block text-xs text-muted-foreground">{o.text}</span>
+            </button>
+          ))}
+        </div>
+        {after === 'page' && <EndingPagePicker id={`end-${id}-page`} value={ending.page} onChange={(page) => set({ page, redirect_url: undefined }, false)} pages={pages} />}
+        {after === 'url' && (
+          <FieldRow id={`end-${id}-url`} label="Redirect to" help="The respondent leaves for this address and sees no title, content or button. Merge tags are URL-encoded here." error={urlError}>
+            <Input type="url" inputMode="url" value={ending.redirect_url ?? ''} onChange={(e) => set({ redirect_url: e.target.value || undefined, page: undefined })} placeholder="https://example.com/thanks" className="h-11" />
+          </FieldRow>
+        )}
+      </fieldset>
+      <TemplateInput id={`end-${id}-title`} label="Title" value={ending.title ?? ''} onChange={(v) => set({ title: v || undefined })} definition={definition} {...(after === 'page' && { help: ON_PAGE })} />
       <div className="space-y-1.5">
         {/* One editor per ending: its undo history and its link box belong to that ending */}
         <EndingContentEditor key={id} id={`end-${id}-body`} value={ending.body ?? ''} onChange={(html) => set({ body: html || undefined })} definition={definition} />
-        <p className="text-xs text-muted-foreground">{redirects ? NOT_SHOWN : 'Shown under the title, in place of the plain-text message. Merge tags are filled in with what the respondent answered.'}</p>
+        <p className="text-xs text-muted-foreground">{redirects ? NOT_SHOWN : after === 'page' ? ON_PAGE : 'Shown under the title, in place of the plain-text message. Merge tags are filled in with what the respondent answered.'}</p>
       </div>
       <TemplateInput
         id={`end-${id}-msg`}
@@ -706,20 +752,28 @@ export function EndingInspector({ id, definition, dispatch, problems }: { id: st
       />
       <fieldset className="space-y-3">
         <legend className="text-sm font-semibold">Button</legend>
-        <p className="text-xs text-muted-foreground">{redirects ? NOT_SHOWN : 'Optional. One button under the content.'}</p>
+        <p className="text-xs text-muted-foreground">{redirects ? NOT_SHOWN : after === 'page' ? ON_PAGE : 'Optional. One button under the content.'}</p>
         <TemplateInput id={`end-${id}-button-label`} label="Button label" value={button?.label ?? ''} onChange={(v) => setButton({ label: v })} definition={definition} placeholder="See our work" error={labelError} />
         <FieldRow id={`end-${id}-button-url`} label="Button URL or path" help="A full http(s) URL, or a path on your site such as /work. Merge tags are URL-encoded, and only allowed after the host." error={buttonUrlError}>
           <Input type="text" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={2000} value={button?.url ?? ''} onChange={(e) => setButton({ url: e.target.value })} placeholder="/work" className="h-11" />
         </FieldRow>
       </fieldset>
-      <FieldRow id={`end-${id}-url`} label="Redirect to" help="Optional. The respondent leaves for this address and sees no title, content or button. Merge tags are URL-encoded here." error={urlError}>
-        <Input type="url" inputMode="url" value={ending.redirect_url ?? ''} onChange={(e) => set({ redirect_url: e.target.value || undefined })} placeholder="https://example.com/thanks" className="h-11" />
-      </FieldRow>
       <section aria-label="Preview of this ending" className="space-y-2">
         <h3 className="text-sm font-semibold">Preview</h3>
         <p className="text-xs text-muted-foreground">As a site shows it, with sample values for the merge tags.</p>
+        {!redirects && (
+          <p className="text-xs font-medium">
+            {after !== 'page' || ending.page === undefined ? (
+              'Shown in place of the form.'
+            ) : (
+              <>
+                The respondent goes to the page <span className="font-semibold">{pageTitle ?? pageDetail ?? 'that was chosen'}</span> and sees this at the top of it, once.
+              </>
+            )}
+          </p>
+        )}
         <div className="rounded-lg border bg-card p-4 text-card-foreground">
-          <EndingView ending={ending} definition={definition} data={sample} />
+          <EndingView ending={ending} definition={definition} data={sample} landing={false} />
         </div>
       </section>
       <div className="space-y-2">

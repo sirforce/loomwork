@@ -201,7 +201,14 @@ public sealed record FormEndingButton(string Label, string Url);
 /// content (p, br, strong, b, em, i, u, a, ul, ol, li, h3, h4, blockquote) with values already HTML-escaped: show it
 /// instead of <see cref="Message"/> when there is one, through your own HTML sanitizer like any rich text from the CMS.
 /// </summary>
-public sealed record FormEnding(string Id, string? Title, string? Message, string? RedirectUrl, string? BodyHtml = null, FormEndingButton? Button = null);
+public sealed record FormEnding(string Id, string? Title, string? Message, string? RedirectUrl, string? BodyHtml = null, FormEndingButton? Button = null, FormEndingPage? Page = null);
+
+/// <summary>
+/// The page of the site a respondent goes to after sending (<see cref="FormEnding.Page"/>), where the ending is shown
+/// once. <see cref="Path"/> starts with one <c>/</c>: follow it only when it does, and not when it starts with
+/// <c>//</c> or <c>/\</c>. <see cref="Title"/> is empty for a members-only page.
+/// </summary>
+public sealed record FormEndingPage(string Path, string Title);
 
 public sealed record FormReceipt(bool Received, FormEnding? Ending = null);
 

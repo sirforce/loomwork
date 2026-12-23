@@ -27,6 +27,7 @@ import {
 
 export type { Answers, Ending, Field, FormDefinition, Hidden, Step };
 import type { NativeForm } from './form-native';
+import { endingPage, type EndingPage } from './form-result';
 import { safeUrl } from './url';
 import { visitorIp, type VisitorIpEnv } from './visitor-ip';
 
@@ -62,6 +63,8 @@ export interface ApiEnding {
   /** The ending's rich text with the variables filled in. Sanitized again by the site (`safeEnding`, `endingBodyHtml`). */
   body_html?: string | null;
   button?: EndingButton | null;
+  /** Spec 080 step 2: a page of this site to show the ending on. Absent from an older API; checked by `endingPage`. */
+  page?: EndingPage | null;
 }
 
 /** What a site shows in place of the form. `body_html` is sanitized HTML, never the definition's raw `body`. */
@@ -72,6 +75,8 @@ export interface EndingView {
   body_html: string | null;
   button: EndingButton | null;
   redirect_url?: string;
+  /** Spec 080 step 2: a page of this site to show the ending on (checked: a path that starts with one `/`). */
+  page?: EndingPage;
 }
 
 export const FORM_KEY = /^[a-z0-9][a-z0-9-]{0,39}$/;
@@ -311,7 +316,8 @@ export function withServerErrors(def: FormDefinition, state: FormState, fromServ
 /** The ending to show: from the API's response, else the engine's choice. */
 export function endingToShow(def: FormDefinition, state: FormState, fromApi?: ApiEnding | null): Ending {
   if (fromApi && (fromApi.title || fromApi.message)) {
-    const { redirect_url, ...rest } = fromApi;
+    // title, message and redirect only: the rendered body, button and page are read by `endingView`
+    const { redirect_url, body_html: _body, button: _button, page: _page, ...rest } = fromApi;
     return { id: fromApi.id ?? 'end', ...rest, ...(redirect_url && { redirect_url }) } as Ending;
   }
   return endingFor(def, state.answers, state.hidden);
@@ -366,6 +372,8 @@ export function safeEnding(ending: ApiEnding | null | undefined, html?: (dirty: 
     const checked = endingButton(ending.button);
     out.button = checked && button ? endingButton(button(checked)) : checked;
   }
+  // step 2: a page that may not be followed is answered as none, so the ending shows in place
+  if ('page' in ending) out.page = endingPage(ending.page);
   return out;
 }
 
@@ -393,12 +401,14 @@ export function endingBodyHtml(html: unknown): string {
 export function endingView(def: FormDefinition, state: FormState, fromApi?: ApiEnding | null): EndingView {
   const e = endingToShow(def, state, fromApi);
   const body = typeof fromApi?.body_html === 'string' ? fromApi.body_html.trim() : '';
+  const page = endingPage(fromApi?.page);
   return {
     title: e.title ?? 'Thank you',
     message: e.message ?? '',
     body_html: body || null,
     button: endingButton(fromApi?.button),
     ...(e.redirect_url && { redirect_url: e.redirect_url }),
+    ...(page && { page }),
   };
 }
 

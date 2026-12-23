@@ -5,6 +5,7 @@ import {
   renderTemplate,
   sanitizeEndingBody,
   type Ending,
+  type EndingPage,
   type FormDefinition,
   type TemplateData,
 } from '@loomwork-cms/forms';
@@ -76,6 +77,12 @@ export function renderEndingButton(button: Ending['button'] | undefined, def: Fo
   // Also the characters encodeURIComponent leaves alone: a quote in an address is one careless attribute away from markup
   const url = button.url.replace(TAG, (tag) => encoded(tag, def, data).replace(/['()!*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`));
   return label && isEndingButtonUrl(url) ? { label, url } : null;
+}
+
+/** The ending as a submission is answered: with the page it goes to (spec 080, step 2; see ending-page.ts). */
+export interface AnsweredEnding extends PublicEnding {
+  /** Where the site takes the respondent, or null: show the ending in place. */
+  page: EndingPage | null;
 }
 
 export function renderEnding(ending: Ending, def: FormDefinition, data: TemplateData, redirectOverride?: string): PublicEnding {

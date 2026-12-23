@@ -371,6 +371,7 @@ main:focus { outline: none; }
 .lw-ending__body h3, .lw-ending__body h4 { margin-top: 1.2em; }
 .lw-ending__body > :first-child { margin-top: 0; }
 .lw-ending__actions { margin: 1.25rem 0; }
+.lw-ending__continue { margin: 1.25rem 0; }
 .contact__form .lw-form button { margin-top: 0; }
 .cf-turnstile { min-height: 65px; }
 

@@ -7,7 +7,8 @@
  *   node tests/fixtures/cms-server.mjs [--port 4400]
  *   LOOMWORK_API_URL=http://127.0.0.1:4400 LOOMWORK_READ_TOKEN=<printed token> pnpm --filter website dev
  *
- * In tests, `startFixtureCms()` also lets a test take the CMS down, edit a page and see form submissions.
+ * In tests, `startFixtureCms()` also lets a test take the CMS down, edit a page, see form submissions and choose
+ * the ending a form's submissions are answered with.
  * Not a complete API: only what the website reads.
  */
 import { createServer } from 'node:http';
@@ -75,13 +76,13 @@ const paginate = (all, url) => {
   return { meta: { count: all.length, previous_page: page > 1 ? page - 1 : null, next_page: page * size < all.length ? page + 1 : null }, data };
 };
 
-/** Start the fixture. Resolves to `{ url, token, state, close, setDown, patchPage, requests }`. */
+/** Start the fixture. Resolves to `{ url, token, state, close, setDown, patchPage, setEnding, requests }`. */
 export async function startFixtureCms({ port = 4400, host = '127.0.0.1', token = FIXTURE_TOKEN, slug = 'loomwork-site' } = {}) {
   const origin = `http://${host}:${port}`;
   const { pkg, errors } = buildPack(slug, { inlineMedia: false });
   if (errors.length) throw new Error(`samples/${slug} does not build: ${errors.join('; ')}`);
   const content = contentFrom(pkg, slug, origin);
-  const state = { down: false, submissions: [], events: [], requests: 0 };
+  const state = { down: false, submissions: [], events: [], requests: 0, endings: {} };
 
   const send = (res, status, body, headers = {}) => {
     res.writeHead(status, { 'content-type': 'application/json', ...headers });
@@ -127,6 +128,11 @@ export async function startFixtureCms({ port = 4400, host = '127.0.0.1', token =
       const post = content.posts.find((x) => x.slug === m[1]);
       return post ? send(res, 200, { data: post }) : notFound(res);
     }
+    // The content model and the media list, which the Nuxt and SvelteKit starters read before any page (the
+    // website does not): enough for tests/browser/ending-page.mjs to run those starters against this fixture.
+    if (req.method === 'GET' && p === '/v2/admin/page-types/') return send(res, 200, { data: pkg.page_types ?? [] });
+    if (req.method === 'GET' && p === '/v2/admin/collections/') return send(res, 200, { data: pkg.collections ?? [] });
+    if (req.method === 'GET' && p === '/v2/media/') return send(res, 200, { meta: { count: 0, previous_page: null, next_page: null }, data: [] });
     if (req.method === 'GET' && p === '/v2/seo/site/') return send(res, 200, { data: content.site });
     if (req.method === 'GET' && p === '/v2/seo/redirects/') return send(res, 200, { data: content.redirects });
     if (req.method === 'GET' && (m = /^\/v2\/forms\/([^/]+)\/$/.exec(p))) {
@@ -141,7 +147,8 @@ export async function startFixtureCms({ port = 4400, host = '127.0.0.1', token =
         return send(res, 202, { data: { ok: true } });
       }
       state.submissions.push({ form: m[1], body, forwardedFor: req.headers['x-forwarded-for'] ?? null, visitorUserAgent: req.headers['x-loomwork-visitor-user-agent'] ?? null });
-      const ending = content.forms[m[1]].definition.endings?.[0] ?? null;
+      // the ending a test set for this form (`setEnding`), else the definition's first one as it is
+      const ending = state.endings[m[1]] ?? content.forms[m[1]].definition.endings?.[0] ?? null;
       return send(res, 202, { data: { received: true, ending } });
     }
     return notFound(res);
@@ -161,6 +168,14 @@ export async function startFixtureCms({ port = 4400, host = '127.0.0.1', token =
       const page = content.pages.find((x) => x.page_type === type && x.slug === pageSlug);
       if (!page) throw new Error(`no page ${type}/${pageSlug}`);
       Object.assign(page.fields, fields);
+    },
+    /**
+     * What the next submissions of a form are answered with, as the API renders an ending (spec 080: `body_html`,
+     * `button`, `page`); null goes back to the definition's first ending.
+     */
+    setEnding: (formKey, ending) => {
+      if (ending) state.endings[formKey] = ending;
+      else delete state.endings[formKey];
     },
     close: () => new Promise((resolve) => server.close(() => resolve())),
   };

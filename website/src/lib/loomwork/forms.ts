@@ -21,6 +21,7 @@ import {
   type Step,
 } from '@loomwork-cms/forms';
 import type { FormAnswersSubmission, FormEnding, FormEndingButton, FormReceipt, FormSubmission } from '@loomwork-cms/client';
+import { endingPage, type EndingPage } from './form-result';
 import { safeUrl } from './urls';
 import { visitorForwardHeaders, type VisitorIpOptions } from './visitor-ip';
 
@@ -249,8 +250,8 @@ export function withServerErrors(s: FormState, fromServer: Record<string, string
 /** The ending to show: the API's, else the engine's choice (legacy forms get their own). */
 export function endingToShow(s: FormState, fromApi?: Partial<FormEnding> | null): Ending {
   if (fromApi && (fromApi.title || fromApi.message)) {
-    // title, message and redirect only: the rendered body and button are read by `endingView`
-    const { redirect_url, body_html: _body, button: _button, ...rest } = fromApi;
+    // title, message and redirect only: the rendered body, button and page are read by `endingView`
+    const { redirect_url, body_html: _body, button: _button, page: _page, ...rest } = fromApi;
     return { ...rest, id: fromApi.id ?? 'api', ...(redirect_url && { redirect_url }) };
   }
   return endingFor(s.def, s.answers, s.hidden);
@@ -274,6 +275,8 @@ export interface EndingView {
   body_html: string | null;
   button: EndingButton | null;
   redirect_url?: string;
+  /** Spec 080 step 2: a page of this site to show the ending on (checked: a path that starts with one `/`). */
+  page?: EndingPage;
 }
 
 /** A link in an ending that leaves the site (http or https): it gets rel="noopener noreferrer". */
@@ -304,6 +307,8 @@ export function safeEnding<T extends object>(ending: T | null | undefined, html?
     const checked = endingButton(e.button);
     out.button = checked && button ? endingButton(button(checked)) : checked;
   }
+  // step 2: a page that may not be followed is answered as none, so the ending shows in place
+  if ('page' in e) out.page = endingPage((e as { page?: unknown }).page);
   return out as T;
 }
 
@@ -315,12 +320,14 @@ export function safeEnding<T extends object>(ending: T | null | undefined, html?
 export function endingView(s: FormState, fromApi?: Partial<FormEnding> | null): EndingView {
   const e = endingToShow(s, fromApi);
   const body = typeof fromApi?.body_html === 'string' ? fromApi.body_html.trim() : '';
+  const page = endingPage(fromApi?.page);
   return {
     title: e.title ?? 'Thank you',
     message: e.message ?? '',
     body_html: body || null,
     button: endingButton(fromApi?.button),
     ...(e.redirect_url && { redirect_url: e.redirect_url }),
+    ...(page && { page }),
   };
 }
 

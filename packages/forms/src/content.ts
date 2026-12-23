@@ -48,7 +48,8 @@ type Values = Record<string, unknown>;
 const isObject = (v: unknown): v is Values => typeof v === 'object' && v !== null && !Array.isArray(v);
 const own = <T>(record: Record<string, T> | undefined, key: string): T | undefined => (record && Object.prototype.hasOwnProperty.call(record, key) ? record[key] : undefined);
 
-const PAGE_PATH = /^\/v2\/pages\/([^/]+)\/([^/]+)\/$/;
+/** How content names a page: `/v2/pages/<page type>/<slug>/` (a single page's type is `*`). An ending's `page` is read with it too. */
+export const PAGE_PATH = /^\/v2\/pages\/([^/]+)\/([^/]+)\/$/;
 /** Longer markup than this is not an empty editor. It also bounds the work below */
 const EMPTY_HTML_MAX = 500;
 

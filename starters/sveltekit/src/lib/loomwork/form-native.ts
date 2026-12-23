@@ -17,6 +17,7 @@
  * works). Framework-neutral and free of Node APIs (Web Crypto only).
  */
 import { stepsFor, type Answers, type Field, type Hidden } from '@loomwork-cms/forms';
+import type { EndingPage } from './form-result';
 import {
   advance,
   alertMessage,
@@ -50,8 +51,9 @@ export interface FormFlash {
   /**
    * The ending. `body_html` (spec 080) is HTML that `handleNativeSubmit` sanitized before signing it; the form
    * component passes it through the shared allowlist once more where it is put on the page (`endingBodyHtml`).
+   * `page` (step 2): without JavaScript the ending is shown in place, followed by a link to that page.
    */
-  ending?: { title?: string; message?: string; body_html?: string; button?: EndingButton };
+  ending?: { title?: string; message?: string; body_html?: string; button?: EndingButton; page?: EndingPage };
 }
 
 /** What a rendered form needs for a submit without JavaScript (set by the page's server, see `withNative`). */
@@ -419,7 +421,7 @@ export async function handleNativeSubmit(api: FormsApi, key: string, body: URLSe
     // `res.body.ending` has been through `safeEnding` in submitForm: what is signed here is rendered as it is later
     const ending = endingView(form.definition, r.state, res.body.ending);
     if (ending.redirect_url && /^https?:\/\//i.test(ending.redirect_url)) return { status: 303, location: ending.redirect_url, cookies: flashCookies(key, back, [], secure) };
-    return done({ ending: { title: ending.title, ...(ending.message && { message: ending.message }), ...(ending.body_html && { body_html: ending.body_html }), ...(ending.button && { button: ending.button }) } });
+    return done({ ending: { title: ending.title, ...(ending.message && { message: ending.message }), ...(ending.body_html && { body_html: ending.body_html }), ...(ending.button && { button: ending.button }), ...(ending.page && { page: ending.page }) } });
   }
   if (res.body.errors && Object.keys(res.body.errors).length) {
     const shown = withServerErrors(form.definition, r.state, res.body.errors).state;

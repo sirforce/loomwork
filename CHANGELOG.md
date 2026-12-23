@@ -99,6 +99,30 @@ When implementing specifications:
 
 ## [Unreleased]
 
+### Spec 080, step 2: an ending on a page
+
+- **Endings:** an ending can send the respondent to a page of the site, where its title, content and button are
+  shown at the top, once. `page` names the page as a reference field does, `/v2/pages/<page type>/<slug>/`. An ending
+  with both `page` and `redirect_url` is refused.
+- **Form engine (`@loomwork-cms/forms`):** `Ending` gains `page`; new `parseEndingPage(page)`,
+  `endingPageProblems(page)`, `isEndingPagePath(path)` (the check a site makes before it follows a path), the type
+  `EndingPage` and the exported `PAGE_PATH`. `validateDefinition` checks the shape of `page`.
+- **API:** the answer to a submission gains `ending.page`, `{ path, title }` or `null`, on every path that answers
+  an ending. The page is looked for in the form's environment, published, in the site's default language; `path`
+  comes from the page type's URL pattern as the SEO settings give it, and a renamed slug is followed through the
+  site's redirects to the page that lives there. A members-only page is answered with an empty title. The public form
+  definition carries `page`. A form in full now has `validation.warnings` beside `validation.errors`: an ending whose
+  page is missing or not published is a warning and stops neither a save nor a publish.
+- **Form builder:** the ending editor leads with "After sending": show the ending here, go to a page of this site
+  (a page picker with search by title or slug, the page type beside each page and a mark on pages that are not
+  published), or go to another address. Switching clears what belonged to the other choice, as one step that undo
+  brings back. The preview says where the respondent lands.
+- **Clients:** `FormEnding.page` and the types `FormEndingPage` in `@loomwork-cms/client` and the .NET client;
+  `FormEndingDefinition.page`.
+- **Guide:** "Forms" describes the page option and the new answer.
+- Fixed (Next.js and Astro starters, www): after a form was sent, its fields stayed on the page above the ending.
+- A link in an ending whose address was refused is shown as plain text, not as a link that goes nowhere.
+
 ### Spec 080, step 1: form endings with content
 
 - **Endings:** an ending can have rich content (`body`) and one button (`button: { label, url }`) beside its title

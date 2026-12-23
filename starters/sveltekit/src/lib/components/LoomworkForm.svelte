@@ -30,6 +30,7 @@
     type EndingView,
     type FormPayload,
   } from '#lib/loomwork/forms';
+  import { endingPage, storeResult } from '#lib/loomwork/form-result';
   import { flashState, nativeStateValue, RETURN_FIELD, STATE_FIELD } from '#lib/loomwork/form-native';
   import FormField from './FormField.svelte';
 
@@ -62,7 +63,8 @@
   let ending: EndingView | null = $state(
     untrack(() => {
       const e = form.native?.flash?.ending;
-      return e ? { title: e.title ?? 'Thank you', message: e.message ?? '', body_html: e.body_html ?? null, button: endingButton(e.button) } : null;
+      const page = endingPage(e?.page);
+      return e ? { title: e.title ?? 'Thank you', message: e.message ?? '', body_html: e.body_html ?? null, button: endingButton(e.button), ...(page && { page }) } : null;
     })
   );
   const endingBody = $derived(endingBodyHtml(ending?.body_html));
@@ -167,9 +169,17 @@
     if (res.ok) {
       track('form_submit');
       // this site's own route answers: it has sanitized the ending's rich text and checked its button
-      ending = endingView(def, fs, res.ending);
-      const url = ending.redirect_url;
-      if (url && /^https?:\/\//i.test(url)) location.assign(url);
+      const shown = endingView(def, fs, res.ending);
+      const url = shown.redirect_url;
+      const leaving = !!url && /^https?:\/\//i.test(url);
+      // an ending for a page of the site (spec 080 step 2): kept for this visit and shown there once. Where it
+      // cannot be kept (no session storage), it is shown here, with a link to the page
+      if (!leaving && shown.page && storeResult(shown, shown.page)) {
+        location.assign(shown.page.path);
+        return;
+      }
+      ending = shown;
+      if (leaving) location.assign(url);
       await tick();
       root?.querySelector<HTMLElement>('.form-ending')?.focus();
       return;
@@ -205,6 +215,11 @@
       {#if ending.button}
         <p class="form-ending__actions">
           <a class="button" data-lw-ending-button href={ending.button.url} rel={isOutbound(ending.button.url) ? 'noopener noreferrer' : undefined}>{ending.button.label}</a>
+        </p>
+      {/if}
+      {#if ending.page}
+        <p class="form-ending__continue">
+          <a data-lw-ending-continue href={ending.page.path}>{ending.page.title ? `Continue to ${ending.page.title}` : 'Continue'}</a>
         </p>
       {/if}
     </div>

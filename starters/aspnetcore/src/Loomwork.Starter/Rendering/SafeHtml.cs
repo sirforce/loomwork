@@ -78,6 +78,15 @@ public static class SafeHtml
         url is { Length: > 0 and <= 2000 } && url[0] == '/' && !(url.Length > 1 && url[1] == '/') &&
         !url.Any(c => c == '\\' || char.IsControl(c));
 
+    /// <summary>
+    /// Whether the site may send a respondent to this path after a submission (<c>ending.page.path</c>, spec 080
+    /// step 2): it starts with one slash (not <c>//</c> or <c>/\</c>), holds no whitespace or control character and
+    /// is at most 2,000 characters. The same rule as <c>isEndingPagePath</c> of the form engine.
+    /// </summary>
+    public static bool IsEndingPagePath(string? path) =>
+        path is { Length: > 0 and <= 2000 } && path[0] == '/' && !(path.Length > 1 && path[1] is '/' or '\\') &&
+        !path.Any(c => c <= ' ' || char.IsWhiteSpace(c) || (c >= '\u007f' && c <= '\u009f'));
+
     private static bool IsContactUrl(string url) =>
         (url.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase) || url.StartsWith("tel:", StringComparison.OrdinalIgnoreCase)) &&
         !url.Any(c => c == '\\' || char.IsControl(c));

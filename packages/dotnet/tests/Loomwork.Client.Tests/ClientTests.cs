@@ -201,7 +201,7 @@ public class ClientTests
     public async Task Reads_the_rich_content_and_the_button_of_an_ending()
     {
         var handler = new StubHandler(_ => StubHandler.Json(
-            """{"data":{"received":true,"ending":{"id":"e","title":"Thanks","message":"m","redirect_url":null,"body_html":"<p>Hello <strong>Ada</strong></p>","button":{"label":"See our work","url":"/work"}}}}""",
+            """{"data":{"received":true,"ending":{"id":"e","title":"Thanks","message":"m","redirect_url":null,"body_html":"<p>Hello <strong>Ada</strong></p>","button":{"label":"See our work","url":"/work"},"page":{"path":"/thank-you","title":"Thank you"}}}}""",
             HttpStatusCode.Accepted));
         var client = new LoomworkClient(new HttpClient(handler), new LoomworkOptions { BaseUrl = "https://cms.example/", Token = Token });
 
@@ -210,6 +210,10 @@ public class ClientTests
         Assert.Equal("<p>Hello <strong>Ada</strong></p>", receipt.Ending!.BodyHtml);
         Assert.Equal(new FormEndingButton("See our work", "/work"), receipt.Ending.Button);
         Assert.Equal("m", receipt.Ending.Message);
+        Assert.Equal(new FormEndingPage("/thank-you", "Thank you"), receipt.Ending.Page);
+        // Calls written before the page existed still compile
+        Assert.Null(new FormEnding("e", "T", "m", null).Page);
+        Assert.Null(new FormEnding("e", "T", "m", null, "<p>b</p>", new FormEndingButton("Go", "/a")).Page);
     }
 
     [Fact]
@@ -237,6 +241,7 @@ public class ClientTests
         Assert.Equal("e", receipt.Ending!.Id);
         Assert.Null(receipt.Ending.BodyHtml);
         Assert.Null(receipt.Ending.Button);
+        Assert.Null(receipt.Ending.Page);
         Assert.Contains("\"answers\":{\"name\":\"Ada\"}", bodies[1]);
         Assert.Contains("\"started_token\":\"s\"", bodies[1]);
 

@@ -94,7 +94,12 @@ is cleaned once more on this site (`sanitizeEndingHtml` in `shared/loomwork/sani
 heading levels and quotes only) and the button must lead to an http(s) address or a path of the site. Where the
 rich text is put on the page, `LoomworkForm` passes it through `sanitizeEndingBody` of `@loomwork-cms/forms` again (the
 allowlist the API uses) and renders its `h3`/`h4` as `h4`/`h5`, under the ending's `h3` title (`endingBodyHtml` in
-`forms.ts`). Without
+`forms.ts`). An ending can belong on a page of the site (`ending.page` in the API's response): the form then keeps the
+rendered ending (title, rich text, button; no answers) in `sessionStorage` and goes to that page, where it is shown once as a
+status panel at the top of the content and removed from storage as it is read (`form-result.ts` and `form-result-dom.ts` in
+`shared/loomwork`; the client plugin `app/plugins/form-result.client.ts` starts it on every page and fetches the reader only when a result is
+waiting). The server never renders a result, so cached pages stay as they are; without session storage the ending is shown
+in place with a "Continue to …" link to the page. Without
 JavaScript the same ending shows after the post. The browser posts to this site's own route (`/api/forms/<key>/submit`, `server/api/forms/[key]/submit.post.ts`), which calls
 `client.forms.submit()` with the server-held key, so no key reaches the browser; `422` field errors map back to fields,
 and `403 TURNSTILE_FAILED`, `409 FORM_CLOSED` and `429` become friendly messages. `view` and `start` funnel events go

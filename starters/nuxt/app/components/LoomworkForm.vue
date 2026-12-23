@@ -30,6 +30,7 @@ import {
   type EndingView,
   type FormPayload,
 } from '../../shared/loomwork/forms';
+import { endingPage, storeResult } from '../../shared/loomwork/form-result';
 import { flashState, nativeStateValue, RETURN_FIELD, STATE_FIELD } from '../../shared/loomwork/form-native';
 import FormField from './FormField.vue';
 
@@ -59,7 +60,7 @@ const flashEnding = props.form.native?.flash?.ending;
 // The ending's rich text (`body_html`) comes from this site's server, which passes it through `sanitizeEndingHtml`:
 // in the signed flash after a submit without JavaScript, or in the route's answer. `endingBody` is what v-html
 // receives: the shared allowlist applied once more, right at the sink, whatever the route did.
-const ending = ref<EndingView | null>(flashEnding ? { title: flashEnding.title ?? 'Thank you', message: flashEnding.message ?? '', body_html: flashEnding.body_html ?? null, button: endingButton(flashEnding.button) } : null);
+const ending = ref<EndingView | null>(flashEnding ? { title: flashEnding.title ?? 'Thank you', message: flashEnding.message ?? '', body_html: flashEnding.body_html ?? null, button: endingButton(flashEnding.button), ...(endingPage(flashEnding.page) && { page: endingPage(flashEnding.page)! }) } : null);
 const endingBody = computed(() => endingBodyHtml(ending.value?.body_html));
 // Back works only with the script; until then the form steps forward through the server
 const mounted = ref(false);
@@ -165,11 +166,19 @@ async function onSubmit() {
   if (res.ok) {
     track('form_submit');
     // this site's own route answers: it has sanitized the ending's rich text and checked its button
-    ending.value = endingView(def.value, state.value, res.ending);
+    const shown = endingView(def.value, state.value, res.ending);
+    const url = shown.redirect_url;
+    const leaving = !!url && /^https?:\/\//i.test(url);
+    // an ending for a page of the site (spec 080 step 2): kept for this visit and shown there once. Where it cannot
+    // be kept (no session storage), it is shown here, with a link to the page
+    if (!leaving && shown.page && storeResult(shown, shown.page)) {
+      location.assign(shown.page.path);
+      return;
+    }
+    ending.value = shown;
     widget?.remove();
     widget = undefined;
-    const url = ending.value.redirect_url;
-    if (url && /^https?:\/\//i.test(url)) location.assign(url);
+    if (leaving) location.assign(url);
     await nextTick();
     root.value?.querySelector<HTMLElement>('.form-ending')?.focus();
     return;
@@ -202,6 +211,9 @@ async function onSubmit() {
       <p v-else-if="ending.message" class="pre-line">{{ ending.message }}</p>
       <p v-if="ending.button" class="form-ending__actions">
         <a class="button" data-lw-ending-button :href="ending.button.url" :rel="isOutbound(ending.button.url) ? 'noopener noreferrer' : undefined">{{ ending.button.label }}</a>
+      </p>
+      <p v-if="ending.page" class="form-ending__continue">
+        <a data-lw-ending-continue :href="ending.page.path">{{ ending.page.title ? `Continue to ${ending.page.title}` : 'Continue' }}</a>
       </p>
     </div>
     <form v-else class="contact-form" method="post" :action="submitPath(form.key)" novalidate :aria-labelledby="heading ? headingId : undefined" :aria-label="heading ? undefined : form.name" @submit.prevent="onSubmit">

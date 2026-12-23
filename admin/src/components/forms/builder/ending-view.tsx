@@ -15,6 +15,7 @@ import {
   endingButtonProblems,
   isEndingButtonUrl,
   isEndingHref,
+  parseEndingPage,
   renderTemplate,
   sanitizeEndingBody,
   type Answers,
@@ -144,9 +145,12 @@ interface Props {
   className?: string;
   /** Links are shown, not followed (the builder is not the site). Default true. */
   inert?: boolean;
+  /** Say under the ending which page it is shown on, when it goes to one. Default true. */
+  landing?: boolean;
 }
 
-export function EndingView({ ending, definition: def, data, className, inert = true }: Props) {
+export function EndingView({ ending, definition: def, data, className, inert = true, landing = true }: Props) {
+  const page = landing && !ending.redirect_url ? parseEndingPage(ending.page) : null;
   const html = useMemo(() => (typeof ending.body === 'string' && ending.body ? endingBodyHtml(ending.body, def, data) : ''), [ending.body, def, data]);
   const content = useMemo(() => toElements(html), [html]);
   const button = endingButton(ending.button, def, data);
@@ -176,6 +180,11 @@ export function EndingView({ ending, definition: def, data, className, inert = t
         <a href={button.url} {...(/^https?:/i.test(button.url) && { rel: 'noopener noreferrer' })} className="mt-5 inline-flex h-11 items-center justify-center rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
           {button.label}
         </a>
+      )}
+      {page && (
+        <p className="mt-5 text-xs text-muted-foreground">
+          Shown at the top of the page <span className="font-mono text-foreground">{`${page.page_type === '*' ? 'single page' : page.page_type} / ${page.slug}`}</span>, once.
+        </p>
       )}
     </div>
   );

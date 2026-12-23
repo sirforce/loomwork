@@ -110,6 +110,7 @@ describe('Form endings with content (database)', () => {
           body_html:
             '<p>We will reply to <strong>ada@example.com</strong> within two working days.</p><ul><li>Hello Ada</li></ul><p><a href="https://example.com/next" rel="noopener noreferrer">Next</a></p>',
           button: { label: 'See our work, Ada', url: '/work?from=Ada' },
+          page: null,
         },
       },
     });
@@ -118,7 +119,7 @@ describe('Form endings with content (database)', () => {
   it('answers null for both when an ending has neither', async () => {
     const form = await publishedForm(definition([{ id: 'plain', title: 'Thanks', message: 'Bye' }]));
     const res = await pub.submit('contact-us', { answers: { name: 'Ada', email: 'ada@example.com' }, started_token: started(form.id) });
-    expect(res.body.data.ending).toEqual({ id: 'plain', title: 'Thanks', message: 'Bye', redirect_url: null, body_html: null, button: null });
+    expect(res.body.data.ending).toEqual({ id: 'plain', title: 'Thanks', message: 'Bye', redirect_url: null, body_html: null, button: null, page: null });
   });
 
   it("escapes a respondent's markup in body_html and encodes it in the button's address", async () => {
@@ -146,6 +147,7 @@ describe('Form endings with content (database)', () => {
       redirect_url: null,
       body_html: '<p>We will reply to <strong></strong> within two working days.</p><ul><li>Hello </li></ul><p><a href="https://example.com/next" rel="noopener noreferrer">Next</a></p>',
       button: { label: 'See our work,', url: '/work?from=' },
+      page: null,
     };
     const filled = { ...empty, title: 'Thanks, Ada', body_html: empty.body_html.replace('<strong></strong>', '<strong>ada@example.com</strong>').replace('Hello ', 'Hello Ada'), button: { label: 'See our work, Ada', url: '/work?from=Ada' } };
     const answers = { name: 'Ada', email: 'ada@example.com' };
@@ -212,7 +214,7 @@ describe('Form endings with content (database)', () => {
     it('refuses content outside the allowlist with 422, naming the ending and the tag or attribute, on create, update and import', async () => {
       const good = await admin.post('/', { key: 'contact-us', name: 'Contact us', definition: definition() });
       expect(good.status).toBe(201);
-      expect(good.body.data.validation).toEqual({ ok: true, errors: [] });
+      expect(good.body.data.validation).toEqual({ ok: true, errors: [], warnings: [] });
       const id = good.body.data.id as string;
 
       for (const [what, body, message] of hostile) {
@@ -258,7 +260,7 @@ describe('Form endings with content (database)', () => {
       for (const [button, message] of cases) {
         const saved = await admin.patch(`/${id}/`, { definition: definition([ending({ button })]) });
         expect(saved.status, message).toBe(200);
-        expect(saved.body.data.validation, message).toEqual({ ok: false, errors: [message] });
+        expect(saved.body.data.validation, message).toEqual({ ok: false, errors: [message], warnings: [] });
         const published = await admin.post(`/${id}/publish/`);
         expect(published.status, message).toBe(422);
         expect(published.body.details.errors.definition, message).toEqual([message]);

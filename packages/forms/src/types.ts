@@ -135,6 +135,12 @@ export interface Ending {
   body?: string;
   /** One button under the content (spec 080); checked by `endingButtonProblems`. */
   button?: { label: string; url: string };
+  /**
+   * Go to a page of the site after sending (spec 080, step 2): `/v2/pages/<page type>/<slug>/`, as a reference
+   * field in content names a page. The site shows the title, content and button on that page, once. Not together
+   * with `redirect_url`.
+   */
+  page?: string;
   /** With one, the respondent leaves the site and sees neither the content nor the button. */
   redirect_url?: string;
   when?: Condition;

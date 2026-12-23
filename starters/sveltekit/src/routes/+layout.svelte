@@ -16,6 +16,7 @@
   import ConsentBanner from '#lib/components/ConsentBanner.svelte';
   import ThemeHead from '#lib/components/ThemeHead.svelte';
   import { analyticsHead, analyticsProviders, needsConsent, type HeadScript } from '#lib/loomwork/analytics';
+  import { clearFormResult, mountFormResult } from '#lib/loomwork/form-result';
   import { mountLightbox, scanLightbox } from '#lib/loomwork/lightbox';
 
   let { data, children } = $props();
@@ -43,6 +44,14 @@
     window.addEventListener('lw:share', (e) => track('share', { ...((e as CustomEvent<Record<string, unknown>>).detail ?? {}) }));
   });
   onMount(() => mountLightbox());
+  // A form's ending on the page it was sent to (spec 080 step 2): the form goes there with a full load, so once
+  // per load is enough. Only when an entry is waiting in sessionStorage is the reader fetched.
+  onMount(() => mountFormResult());
+  // The panel belongs to the page the respondent landed on. SvelteKit keeps the same <main> element from one page
+  // to the next, so a client-side navigation has to take the panel away.
+  afterNavigate((navigation) => {
+    if (navigation.type !== 'enter') clearFormResult();
+  });
   afterNavigate(() => {
     scanLightbox();
     if (first) return void (first = false);

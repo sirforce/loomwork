@@ -18,6 +18,7 @@
  */
 import type { FormEnding } from '@loomwork-cms/client';
 import type { Answers, Field, FormDefinition, Hidden } from '@loomwork-cms/forms';
+import type { EndingPage } from './form-result';
 import {
   alertMessage,
   endingView,
@@ -45,9 +46,10 @@ export interface FormFlash {
   message?: string;
   /**
    * The ending. `body_html` (spec 080) is HTML that `handleNativeSubmit` sanitized before signing it; `formHtml`
-   * passes it through the shared allowlist once more where it is put on the page.
+   * passes it through the shared allowlist once more where it is put on the page. `page` (step 2): without
+   * JavaScript the ending is shown in place, followed by a link to that page.
    */
-  ending?: { title?: string; message?: string; body_html?: string; button?: EndingButton };
+  ending?: { title?: string; message?: string; body_html?: string; button?: EndingButton; page?: EndingPage };
 }
 
 /** The state the form markup carries for a submit without JavaScript (`_lw_state`). */
@@ -374,7 +376,7 @@ export async function handleNativeSubmit(client: FormsClient, key: string, body:
     if (ending.redirect_url && /^https?:\/\//i.test(ending.redirect_url)) {
       return { status: 303, location: ending.redirect_url, cookies: flashCookies(key, back, [], secure) };
     }
-    return done({ ending: { title: ending.title, message: ending.message, ...(ending.body_html && { body_html: ending.body_html }), ...(ending.button && { button: ending.button }) } }, 'ending');
+    return done({ ending: { title: ending.title, message: ending.message, ...(ending.body_html && { body_html: ending.body_html }), ...(ending.button && { button: ending.button }), ...(ending.page && { page: ending.page }) } }, 'ending');
   }
   if (result.status === 422 && b.errors && Object.keys(b.errors).length) {
     const shown = withServerErrors(state, b.errors);

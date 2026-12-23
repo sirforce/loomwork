@@ -232,7 +232,10 @@ with a message that it can't be sent from the site, so keep file fields optional
   The ending the API returns is shown in the response to the post (or followed, when it has an http(s)
   `redirect_url`): its title, then its rich content (`body_html`; the plain `message` when there is none), then its
   button. The content is cleaned again by `SafeHtml.SanitizeEnding` (text, links, lists, `h3`/`h4` and quotes only)
-  and the button must lead to an http(s) address or a path of the site (`Forms/EndingExtras.cs`). The page records
+  and the button must lead to an http(s) address or a path of the site (`Forms/EndingExtras.cs`). An ending that
+  belongs on a page of the site (`ending.page`) is shown here too, followed by a "Continue to …" link to that page:
+  this starter has no script for forms, and carrying the result to an output-cached page is not worth the risk of a
+  cached response holding one. The page records
   `view` and `start` events with the CMS.
 - **No published `contact` form:** a built-in name, email and message form (plus a topic list from the contact page's
   `form_topics`) is sent with the plain `FormSubmission` body.

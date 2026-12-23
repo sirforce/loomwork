@@ -138,6 +138,12 @@ const nodes = [
       new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
       mountLightbox();
     </script>
+    <script>
+      // A form's ending on the page it was sent to (spec 080 step 2, src/lib/loomwork/form-result.ts): only when an
+      // entry is waiting in sessionStorage is the reader fetched; it shows the result at the top of <main>, once.
+      import { mountFormResult } from '../lib/loomwork/form-result';
+      mountFormResult();
+    </script>
     <script is:inline>
       // Copy buttons on code blocks (progressive enhancement; no framework).
       document.querySelectorAll('pre').forEach((pre) => {

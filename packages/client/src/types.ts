@@ -518,6 +518,19 @@ export interface FormEnding {
    */
   body_html?: string | null;
   button?: FormEndingButton | null;
+  /**
+   * The page of the site the respondent goes to, with the ending shown there once; null or absent: show the
+   * ending in place. Follow `path` only when it starts with one `/` and not with `//` or `/\\`
+   * (`isEndingPagePath` of `@loomwork-cms/forms`).
+   */
+  page?: FormEndingPage | null;
+}
+
+export interface FormEndingPage {
+  /** The page's address on the site: a path that starts with one `/`. */
+  path: string;
+  /** The page's title, for a link to it. Empty for a members-only page. */
+  title: string;
 }
 
 /** An ending as a form's definition carries it (`PublicForm.definition.endings`): variables not filled in yet. */
@@ -528,6 +541,8 @@ export interface FormEndingDefinition {
   /** Rich content with merge variables as written, e.g. `<p>Thanks, {name}</p>`. */
   body?: string;
   button?: FormEndingButton;
+  /** A reference to a page, `/v2/pages/<page type>/<slug>/`: the respondent goes there after sending. */
+  page?: string;
   redirect_url?: string;
   when?: unknown;
 }
