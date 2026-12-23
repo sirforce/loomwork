@@ -213,7 +213,8 @@ same behaviour as the JavaScript starters' `lightbox.ts`), loaded as an external
 Forms render on the server, one step at a time, with native, accessible controls for every field type: text, email,
 phone, URL, number, date, time, single and multiple choice, dropdown, yes/no, rating, NPS, scale, consent, name,
 address, read-only calculations, hidden fields filled from the query string (`?utm_source=…`), and statements,
-headings and sections. File fields show a note that uploads aren't available.
+headings and sections. File fields show a note that uploads aren't available. A required file field stops the form
+with a message that it can't be sent from the site, so keep file fields optional.
 
 - **Engine:** `Forms/` is a C# port of the TypeScript engine in `packages/forms` (conditions with every operator,
   `all`/`any` nesting, `$score` and `$hidden.*`; cascading `show_if`; steps and forward jumps; scoring; safe

@@ -148,6 +148,46 @@ export function progress(s: FormState): { current: number; total: number } {
   return { current, total: Math.max(path.length, current) };
 }
 
+/** The note where a file upload would go: the site has no upload path. */
+export const FILE_NOTE = 'File uploads are not available on this site.';
+/** The note, and the error, of a required file field: nobody can answer it here, so the form cannot be sent. */
+export const FILE_BLOCKED = 'This form asks for a file, and this site cannot take files. It cannot be sent from here.';
+
+const NO_CONTROL = new Set(['hidden', 'calculation', 'heading', 'section', 'statement', 'file']);
+
+/** Does the page render a control for this field, which an error can be shown at and focus can move to? */
+export function hasControl(f: Field | undefined): boolean {
+  return !!f && !f.admin_only && !NO_CONTROL.has(f.type);
+}
+
+/** Errors as this site shows them: one on a file field means the form cannot be sent here, and says so. */
+function siteErrors(def: FormDefinition, errors: Record<string, string>): Record<string, string> {
+  const files = new Set(def.fields.filter((f) => f.type === 'file').map((f) => f.key));
+  return Object.fromEntries(Object.entries(errors).map(([k, m]) => [k, files.has(k) ? FILE_BLOCKED : m]));
+}
+
+const sentence = (s: string) => (/[.!?…]$/.test(s.trim()) ? s.trim() : `${s.trim()}.`);
+
+/**
+ * What the form's alert says about these errors. Errors on fields with a control are shown at the field, so they
+ * only get `lead` ("Please correct the highlighted answers."). Errors on fields without one (a file field, a hidden
+ * or calculated field, a key the form does not have) can be shown nowhere else, so they are always put in words
+ * here. With no errors at all, `lead` alone.
+ */
+export function alertMessage(def: FormDefinition, errors: Record<string, string>, lead = ''): string {
+  const byKey = new Map(def.fields.map((f) => [f.key, f]));
+  const keys = Object.keys(errors);
+  if (!keys.length) return lead;
+  const out: string[] = [];
+  if (lead && keys.some((k) => hasControl(byKey.get(k)))) out.push(lead);
+  if (keys.some((k) => byKey.get(k)?.type === 'file')) out.push(FILE_BLOCKED);
+  for (const k of keys) {
+    const f = byKey.get(k);
+    if (!hasControl(f) && f?.type !== 'file') out.push(sentence(`${f?.label ?? k}: ${errors[k]}`));
+  }
+  return out.join(' ');
+}
+
 export function setAnswer(s: FormState, key: string, value: unknown): FormState {
   const errors = { ...s.errors };
   delete errors[key];
@@ -157,7 +197,8 @@ export function setAnswer(s: FormState, key: string, value: unknown): FormState 
 /** Next: validate the step; on success follow jump rules (`next`), or report that the form is ready to submit. */
 export function goNext(s: FormState): { state: FormState; done: boolean } {
   const step = currentStep(s);
-  const errors = validateStep(s.def, step, s.answers, s.hidden);
+  // a required file field has no control to answer it with: it blocks, with a message that says why
+  const errors = siteErrors(s.def, validateStep(s.def, step, s.answers, s.hidden));
   if (Object.keys(errors).length) return { state: { ...s, errors }, done: false };
   const next = nextStep(s.def, step, s.answers, s.hidden);
   if (next.type === 'end' || s.history.includes(next.id)) return { state: { ...s, errors: {} }, done: true };
@@ -180,7 +221,8 @@ export function calculations(s: FormState): Record<string, unknown> {
  * Show errors the server returned: go back to the first step on the path with an error (the history is cut
  * there, so Next works again from that point).
  */
-export function withServerErrors(s: FormState, errors: Record<string, string>): FormState {
+export function withServerErrors(s: FormState, fromServer: Record<string, string>): FormState {
+  const errors = siteErrors(s.def, fromServer);
   const path = pathFor(s.def, s.answers, s.hidden).steps;
   const stepWithError = path.find((id) => stepById(s.def, id)?.fields.some((k) => errors[k]));
   if (!stepWithError) return { ...s, errors };

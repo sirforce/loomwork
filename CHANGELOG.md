@@ -125,6 +125,11 @@ When implementing specifications:
 - Fields can be nested 10 levels deep at most (400).
 - Clients: `schema.components()` (TypeScript) and `Schema.ComponentsAsync()` (.NET); `version` and `updated_at` on
   page type and collection schemas. `@loomwork-cms/forms` documents `checkContent`.
+- Starters: a form with a required file field said nothing when Send was pressed (the starters do not take files
+  yet). The field now shows its required mark and says the form cannot be sent from that site; an optional file field
+  never holds a form up.
+- `pnpm showcase:reset` makes a backup with the media first, and resets the installation's own site only when named
+  with `--own-site`.
 - Sample packs carry origin keys: importing one again adds nothing. An environment filled from an older pack gets its
   media once more on the first import of a new pack; use Replace for that one import.
 - `create-loomwork-site`: generated Next.js and Astro sites keep their font step; all eight sample sets can be chosen;

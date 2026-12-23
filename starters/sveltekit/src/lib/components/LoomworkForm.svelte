@@ -9,6 +9,7 @@
   import { onDestroy, onMount, tick, untrack } from 'svelte';
   import {
     advance,
+    alertMessage,
     answer,
     back,
     calculations,
@@ -105,11 +106,11 @@
 
   async function focusField(key: string) {
     await tick();
-    root
-      ?.querySelector<HTMLElement>(
-        `[data-field="${key}"] input:not([type=hidden]), [data-field="${key}"] select, [data-field="${key}"] textarea, [data-field="${key}"] fieldset`
-      )
-      ?.focus();
+    const el = root?.querySelector<HTMLElement>(
+      `[data-field="${key}"] input:not([type=hidden]), [data-field="${key}"] select, [data-field="${key}"] textarea, [data-field="${key}"] fieldset`
+    );
+    // a field without a control (a file field): the message above the form says what is wrong
+    (el ?? root?.querySelector<HTMLElement>('.form-message'))?.focus();
   }
 
   async function focusStep() {
@@ -129,7 +130,11 @@
     message = '';
     const r = advance(def, fs);
     fs = r.state;
-    if (r.type === 'invalid') return focusField(r.focus);
+    if (r.type === 'invalid') {
+      // errors show at their fields; one without a control (a required file field) is said above the form
+      message = alertMessage(def, r.state.errors);
+      return focusField(r.focus);
+    }
     if (r.type === 'step') return focusStep();
     if (useTurnstile && !token) {
       message = 'Please complete the spam check before sending.';
@@ -164,6 +169,7 @@
     if (res.errors && Object.keys(res.errors).length) {
       const moved = withServerErrors(def, fs, res.errors);
       fs = moved.state;
+      message = alertMessage(def, moved.state.errors, res.message);
       if (moved.focus) return focusField(moved.focus);
     }
     await tick();

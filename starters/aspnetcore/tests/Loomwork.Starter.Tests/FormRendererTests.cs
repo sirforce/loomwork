@@ -105,6 +105,65 @@ public sealed class FormRendererTests
         Assert.Contains("role=\"radiogroup\" aria-describedby=\"f-one-error\" aria-invalid=\"true\"", html);
     }
 
+    private static readonly FormDef Apply = FormDef.Parse("""
+    { "layout": "single", "fields": [
+        { "key": "email", "type": "email", "label": "Email", "required": true },
+        { "key": "resume", "type": "file", "label": "Resume", "required": true },
+        { "key": "ref", "type": "hidden", "source": "query" } ] }
+    """);
+
+    private static string RenderApply(IReadOnlyDictionary<string, string>? errors = null, string? message = null) =>
+        FormRenderer.Render(Apply, FormEngine.StepsFor(Apply)[0], new JsonObject(), null, errors ?? new Dictionary<string, string>(),
+            Opts() with { Message = message });
+
+    [Fact]
+    public void An_optional_file_field_shows_the_plain_note_and_no_required_mark()
+    {
+        var html = Render();
+        Assert.Contains("<p class=\"lw-form__label\" id=\"f-cv\" tabindex=\"-1\">CV</p>", html);
+        Assert.Contains("File uploads aren't available on this site. You can add a link in another field instead.", html);
+        Assert.DoesNotContain("cannot take files", html);
+    }
+
+    [Fact]
+    public void A_required_file_field_shows_the_required_mark_and_says_the_form_cannot_be_sent_here()
+    {
+        var html = RenderApply();
+        Assert.Contains("<p class=\"lw-form__label\" id=\"f-resume\" tabindex=\"-1\">Resume <span class=\"lw-form__req\" aria-hidden=\"true\">*</span></p>", html);
+        Assert.Contains($"<p class=\"lw-form__note\">{FormRenderer.FileBlocked}</p>", html);
+        Assert.DoesNotContain("File uploads aren't available", html);
+        Assert.DoesNotContain("lw-form__errors", html);
+    }
+
+    [Fact]
+    public void A_refused_required_file_field_is_in_the_summary_and_is_the_error_at_the_field()
+    {
+        var errors = FormRenderer.SiteErrors(Apply, FormEngine.ValidateStep(Apply, "all", new JsonObject { ["email"] = "ada@example.com" }));
+        Assert.Equal(new Dictionary<string, string> { ["resume"] = FormRenderer.FileBlocked }, errors);
+        var html = RenderApply(errors);
+        Assert.Contains("role=\"alert\" tabindex=\"-1\" autofocus><h2>There is a problem</h2>", html);
+        Assert.Contains($"<li><a href=\"#f-resume\">Resume: {FormRenderer.FileBlocked}</a></li>", html);
+        Assert.Contains($"<p class=\"lw-form__error\" id=\"f-resume-error\"><span class=\"visually-hidden\">Error: </span>{FormRenderer.FileBlocked}</p>", html);
+        Assert.DoesNotContain("lw-form__note", html);
+    }
+
+    [Fact]
+    public void An_optional_file_field_gives_no_error()
+    {
+        var optional = Apply with { Fields = Apply.Fields.Select(f => f.Type == "file" ? f with { Required = false } : f).ToList() };
+        Assert.Empty(FormEngine.ValidateStep(optional, "all", new JsonObject { ["email"] = "ada@example.com" }));
+    }
+
+    [Fact]
+    public void Errors_for_fields_without_a_control_are_listed_in_the_summary_without_a_link()
+    {
+        var html = RenderApply(new Dictionary<string, string> { ["email"] = "Use a work email address", ["ref"] = "Too long", ["gone"] = "Not a field" });
+        Assert.Contains("<h2>There are 3 problems</h2>", html);
+        Assert.Contains("<li><a href=\"#f-email\">Email: Use a work email address</a></li>", html);
+        Assert.Contains("<li>Ref: Too long</li>", html);
+        Assert.Contains("<li>Gone: Not a field</li>", html);
+    }
+
     [Fact]
     public void Shows_progress_back_turnstile_and_the_demo_note_when_asked()
     {

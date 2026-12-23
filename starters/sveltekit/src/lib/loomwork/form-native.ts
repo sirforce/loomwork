@@ -17,6 +17,7 @@
 import { stepsFor, type Answers, type Field, type Hidden } from '@loomwork-cms/forms';
 import {
   advance,
+  alertMessage,
   choicesFor,
   controlFor,
   endingToShow,
@@ -349,7 +350,7 @@ export async function handleNativeSubmit(api: FormsApi, key: string, body: URLSe
   if (form.settings.closed) return done({ message: form.settings.closed_message || 'This form is closed and no longer accepts responses.' });
   const { state: read, started_token } = nativeState(form, body);
   const r = advance(form.definition, read);
-  if (r.type === 'invalid') return done(keep(r.state, 'Please check the highlighted fields.'));
+  if (r.type === 'invalid') return done(keep(r.state, alertMessage(form.definition, r.state.errors, 'Please check the highlighted fields.')));
   if (r.type === 'step') return done(keep(r.state));
   const turnstile = body.get('cf-turnstile-response');
   const res = await submitForm(
@@ -369,7 +370,10 @@ export async function handleNativeSubmit(api: FormsApi, key: string, body: URLSe
     if (ending.redirect_url && /^https?:\/\//i.test(ending.redirect_url)) return { status: 303, location: ending.redirect_url, cookies: flashCookies(key, back, [], secure) };
     return done({ ending: { title: ending.title ?? 'Thank you', ...(ending.message && { message: ending.message }) } });
   }
-  if (res.body.errors && Object.keys(res.body.errors).length) return done(keep(withServerErrors(form.definition, r.state, res.body.errors).state, res.body.message));
+  if (res.body.errors && Object.keys(res.body.errors).length) {
+    const shown = withServerErrors(form.definition, r.state, res.body.errors).state;
+    return done(keep(shown, alertMessage(form.definition, shown.errors, res.body.message)));
+  }
   return done(keep(r.state, res.body.code === 'TURNSTILE_FAILED' && !turnstile ? NEEDS_SCRIPT : res.body.message, {}));
 }
 

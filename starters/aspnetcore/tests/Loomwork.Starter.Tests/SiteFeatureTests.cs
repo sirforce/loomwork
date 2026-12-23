@@ -10,6 +10,8 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Http;
 
+using Loomwork.Starter.Forms;
+
 namespace Loomwork.Starter.Tests;
 
 /// <summary>A fake Loomwork API: site settings, empty content, forms, and recorded form posts.</summary>
@@ -213,6 +215,62 @@ public sealed partial class SiteFeatureTests
         Assert.Contains("Step 1 of", res);
         Assert.Contains("<a href=\"#f-email\">Email: Use a work email address</a>", res);
         Assert.Contains("Please check the highlighted answers.", res);
+    }
+
+    private static string Application(bool required) => $$"""
+    { "data": { "key": "apply", "name": "Apply", "started_token": "st-1",
+      "settings": { "turnstile": false, "closed": false, "closed_message": null, "save_and_continue": false },
+      "definition": { "layout": "single", "fields": [
+          { "key": "email", "type": "email", "label": "Email", "required": true },
+          { "key": "resume", "type": "file", "label": "Resume", "required": {{(required ? "true" : "false")}} },
+          { "key": "ref", "type": "hidden", "source": "query" } ] } } }
+    """;
+
+    [Fact]
+    public async Task A_required_file_field_stops_the_form_with_a_message_and_nothing_is_sent()
+    {
+        await using var site = new StubSite(Demo);
+        site.Api.Forms["apply"] = Application(required: true);
+        var client = site.Client();
+        var page = await client.GetStringAsync("/forms/apply");
+        Assert.Contains("Resume <span class=\"lw-form__req\" aria-hidden=\"true\">*</span>", page);
+        Assert.Contains(FormRenderer.FileBlocked, page);
+
+        var res = await Post(client, "/forms/apply", page, ("f.email", "ada@example.com"), ("action", "next"));
+        Assert.Contains($"<a href=\"#f-resume\">Resume: {FormRenderer.FileBlocked}</a>", res);
+        Assert.Contains("id=\"f-resume-error\"", res);
+        Assert.Contains("value=\"ada@example.com\"", res);
+        Assert.DoesNotContain("Please check the highlighted answers.", res);
+        Assert.Empty(site.Api.Submissions);
+    }
+
+    [Fact]
+    public async Task An_optional_file_field_never_blocks()
+    {
+        await using var site = new StubSite(Demo);
+        site.Api.Forms["apply"] = Application(required: false);
+        var client = site.Client();
+        var page = await client.GetStringAsync("/forms/apply");
+        Assert.Contains("File uploads aren't available on this site", page);
+        var done = await Post(client, "/forms/apply", page, ("f.email", "ada@example.com"), ("action", "next"));
+        var sent = Assert.Single(site.Api.Submissions);
+        Assert.Equal("""{"email":"ada@example.com"}""", sent["answers"]!.ToJsonString());
+        Assert.Contains("Thanks!", done);
+    }
+
+    [Fact]
+    public async Task Api_errors_for_fields_without_a_control_are_always_shown()
+    {
+        await using var site = new StubSite(Demo);
+        site.Api.Forms["apply"] = Application(required: false);
+        site.Api.OnSubmit = _ => (422, """{ "code": "VALIDATION_ERROR", "message": "Invalid", "details": { "errors": { "resume": ["This field is required"], "ref": ["Too long"] } } }""");
+        var client = site.Client();
+        var page = await client.GetStringAsync("/forms/apply");
+        var res = await Post(client, "/forms/apply", page, ("f.email", "ada@example.com"), ("action", "next"));
+        Assert.Contains("There are 2 problems", res);
+        Assert.Contains($"<a href=\"#f-resume\">Resume: {FormRenderer.FileBlocked}</a>", res);
+        Assert.Contains("<li>Ref: Too long</li>", res);
+        Assert.DoesNotContain("Please check the highlighted answers.", res);
     }
 
     [Theory]

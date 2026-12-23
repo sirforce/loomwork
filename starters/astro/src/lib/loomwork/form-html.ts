@@ -4,7 +4,7 @@
  * submit). Every value from the definition is escaped.
  */
 import { ADDRESS_PARTS, type Field, type FormDefinition } from '@loomwork-cms/forms';
-import { initialState, layoutSteps, progress, type FormState, type SiteForm } from './forms';
+import { FILE_BLOCKED, FILE_NOTE, hasControl, initialState, layoutSteps, progress, type FormState, type SiteForm } from './forms';
 import { defaultReturnPath, nativeStateValue, RETURN_FIELD, STATE_FIELD, type FormFlash } from './form-native';
 
 const ESC: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -29,7 +29,7 @@ export interface FormHtmlOptions {
   /** Prefix for element ids, unique per page. */
   idPrefix?: string;
   submitLabel?: string;
-  /** The text shown where a file upload would go (demo sites have no upload path). */
+  /** The text shown where a file upload would go (the site has no upload path). A required file field says more. */
   fileNote?: string;
   /** Where the form posts without JavaScript (default `/api/forms/<key>`). */
   action?: string;
@@ -100,8 +100,12 @@ export function fieldHtml(f: Field, opts: FormHtmlOptions = {}, value: unknown =
       return '';
     case 'calculation':
       return `<p class="lw-label" id="${id}-label">${label}</p><output class="lw-output" id="${id}" data-lw-calc="${esc(f.key)}" aria-labelledby="${id}-label" aria-live="polite">–</output>${f.help ? `<p class="lw-help">${esc(f.help)}</p>` : ''}`;
-    case 'file':
-      return `<p class="lw-label">${label}</p><p class="lw-note" id="${id}-note">${esc(opts.fileNote ?? 'File uploads are not available on this site.')}</p>`;
+    case 'file': {
+      // No control: the note says why. A required one can't be answered, so the form can't be sent from here; when
+      // Send is refused for it, the error takes the note's place (form-dom.ts does the same in the browser).
+      const note = f.required ? FILE_BLOCKED : opts.fileNote ?? FILE_NOTE;
+      return `<p class="lw-label" id="${id}" tabindex="-1">${label}${req(f)}</p><p class="lw-note" id="${id}-note"${error ? ' hidden' : ''}>${esc(note)}</p><p class="lw-error" id="${id}-error"${error ? `>${esc(error)}` : ' hidden>'}</p>`;
+    }
     case 'long_text':
       return `<label class="lw-label" for="${id}">${label}${req(f)}</label><textarea id="${id}" name="${esc(f.key)}" rows="5" data-lw-input="${esc(f.key)}"${attr('required', f.required)}${attr('placeholder', f.placeholder)}${attr('maxlength', f.validation?.max_length)}${invalid(error)} aria-describedby="${described(id, f)}">${esc(text)}</textarea>${helpAndError(id, f, error)}`;
     case 'single_choice':
@@ -192,7 +196,8 @@ export function formHtml(form: SiteForm, opts: FormHtmlOptions = {}): string {
   const { current: n, total } = multi ? progress(state) : { current: 1, total: 1 };
   const last = !multi || n >= total;
   const errorLinks = Object.entries(state.errors)
-    .filter(([k]) => byKey.has(k))
+    // errors of fields without a control are in the message (`alertMessage`): there is nothing to link to
+    .filter(([k]) => hasControl(byKey.get(k)))
     .map(([k, m]) => `<li><a href="#${p}-${esc(k)}">${esc(byKey.get(k)!.label ?? k)}: ${esc(m)}</a></li>`)
     .join('');
   const alert = flash?.message ? `${esc(flash.message)}${errorLinks ? `<ul class="lw-alert__list">${errorLinks}</ul>` : ''}` : '';

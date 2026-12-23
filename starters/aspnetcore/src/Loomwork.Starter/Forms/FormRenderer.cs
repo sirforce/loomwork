@@ -37,7 +37,23 @@ public static class FormRenderer
     public const string StateField = "__state";
     public const string FieldPrefix = "f.";
 
+    /// <summary>
+    /// The note, and the error, of a required file field: this site cannot take files, so nobody can answer it here
+    /// and the form cannot be sent.
+    /// </summary>
+    public const string FileBlocked = "This form asks for a file, and this site cannot take files. It cannot be sent from here.";
+
     public static string Id(string key) => "f-" + key;
+
+    /// <summary>Does <see cref="Render"/> put something on the page for this field that an error can link to?</summary>
+    private static bool HasAnchor(FormField f) => f.Type is not ("hidden" or "heading" or "section" or "statement");
+
+    /// <summary>Does this field have a control a visitor can correct? (A file field has only a note.)</summary>
+    public static bool HasControl(FormField? f) => f is not null && HasAnchor(f) && f.Type is not ("file" or "calculation");
+
+    /// <summary>Errors as this site shows them: one on a file field means the form cannot be sent here, and says so.</summary>
+    public static IReadOnlyDictionary<string, string> SiteErrors(FormDef def, IReadOnlyDictionary<string, string> errors) =>
+        errors.ToDictionary(kv => kv.Key, kv => def.Field(kv.Key)?.Type == "file" ? FileBlocked : kv.Value);
 
     /// <summary>The id of the element an error links to: the input, or the first control of a group.</summary>
     public static string FocusId(FormField f) => f.Type switch
@@ -93,15 +109,22 @@ public static class FormRenderer
         if (step.Title is { } title) sb.Append($"<h2 class=\"lw-form__step-title\">{Html.E(title)}</h2>");
         if (step.Description is { } desc) sb.Append($"<p class=\"lw-form__step-desc\">{Html.E(desc)}</p>");
 
-        var shownErrors = fields.Where(f => errors.ContainsKey(f.Key)).ToList();
-        if (shownErrors.Count > 0 || o.Message is not null)
+        // Errors of fields on this step link to the field. Any other error (a hidden field, a field of another step, a
+        // key the form doesn't have) can be shown nowhere else, so it is listed too, without a link.
+        var shownErrors = fields.Where(f => HasAnchor(f) && errors.ContainsKey(f.Key)).ToList();
+        var shownKeys = shownErrors.Select(f => f.Key).ToHashSet();
+        var otherErrors = errors.Where(kv => !shownKeys.Contains(kv.Key)).ToList();
+        var problems = shownErrors.Count + otherErrors.Count;
+        if (problems > 0 || o.Message is not null)
         {
             sb.Append("<div class=\"lw-form__errors\" id=\"form-errors\" role=\"alert\" tabindex=\"-1\" autofocus>");
-            if (shownErrors.Count > 0)
+            if (problems > 0)
             {
-                sb.Append($"<h2>{(shownErrors.Count == 1 ? "There is a problem" : $"There are {shownErrors.Count} problems")}</h2><ul>");
+                sb.Append($"<h2>{(problems == 1 ? "There is a problem" : $"There are {problems} problems")}</h2><ul>");
                 foreach (var f in shownErrors)
                     sb.Append($"<li><a href=\"#{FocusId(f)}\">{Html.E(LabelOf(f))}: {Html.E(errors[f.Key])}</a></li>");
+                foreach (var (key, text) in otherErrors)
+                    sb.Append($"<li>{Html.E(def.Field(key) is { } f ? LabelOf(f) : Html.Humanize(key))}: {Html.E(text)}</li>");
                 sb.Append("</ul>");
             }
             if (o.Message is not null) sb.Append($"<p>{Html.E(o.Message)}</p>");
@@ -267,9 +290,14 @@ public static class FormRenderer
                 break;
             }
             case "file":
-                sb.Append($"<p class=\"lw-form__label\" id=\"{id}\">{label}</p>{help}{err}");
-                sb.Append("<p class=\"lw-form__note\">File uploads aren't available on this site" + (o.Demo ? " (it's a demo)" : "") +
-                          ". You can add a link in another field instead.</p>");
+                // No control: the note says why. A required one can't be answered, so the form can't be sent from here;
+                // when Send is refused for it, the error says so in the note's place.
+                sb.Append($"<p class=\"lw-form__label\" id=\"{id}\" tabindex=\"-1\">{label}{req}</p>{help}{err}");
+                if (error is not null) break;
+                sb.Append(f.Required
+                    ? $"<p class=\"lw-form__note\">{Html.E(FileBlocked)}</p>"
+                    : "<p class=\"lw-form__note\">File uploads aren't available on this site" + (o.Demo ? " (it's a demo)" : "") +
+                      ". You can add a link in another field instead.</p>");
                 break;
             default:
                 sb.Append($"<label for=\"{id}\">{label}{req}</label>{help}{err}");

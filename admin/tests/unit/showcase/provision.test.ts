@@ -64,6 +64,7 @@ function world(opts: { packages?: string[] } = {}) {
         hook.secret = w.secret;
       }),
       configureStripe: vi.fn(async () => {}),
+      createBackup: vi.fn(async () => ({ id: 'b1' })),
       listMedia: vi.fn(async () => [{ filename: 'hero.webp', size: 10, url: 'https://media.example/org/imported/1-hero.webp' }]),
     },
     internal: {
@@ -258,14 +259,36 @@ describe('showcase reset', () => {
       ['relay-production', { mode: 'replace', dryRun: true }],
       ['relay-production', { mode: 'replace', dryRun: false }],
     ]);
+    // A replace deletes what the package does not hold: a backup with the media is made first
+    expect(vi.mocked(w.deps.cms.createBackup).mock.calls).toEqual([['relay-production', expect.stringMatching(/^Before showcase reset/)]]);
+    expect(vi.mocked(w.deps.cms.createBackup).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(w.deps.cms.importPackage).mock.invocationCallOrder[1]!);
     const all = await runShowcaseReset(manifest, w.deps);
     expect(all.filter((t) => t.status === 'provisioned')).toHaveLength(5);
     expect(all.filter((t) => t.status === 'skipped').map((t) => t.slug)).toEqual(['halcyon-hart', 'volta']);
   });
 
-  it('never resets the Loomwork tenant and rejects unknown sets', async () => {
-    const w = world();
+  it('resets the Loomwork tenant only when asked for by name with ownSite, and rejects unknown sets', async () => {
+    const w = world({ packages: ['loomwork-site', 'relay'] });
+    await runShowcaseProvision(manifest, target, w.deps);
     await expect(runShowcaseReset(manifest, w.deps, 'loomwork-site')).rejects.toThrow(/No demo tenant/);
+    await expect(runShowcaseReset(manifest, w.deps, undefined, { ownSite: true })).rejects.toThrow(/by name/);
+    await expect(runShowcaseReset(manifest, w.deps, 'nope', { ownSite: true })).rejects.toThrow(/No demo tenant/);
+    vi.mocked(w.deps.cms.importPackage).mockClear();
+    const own = await runShowcaseReset(manifest, w.deps, 'loomwork-site', { ownSite: true });
+    expect(own).toEqual([{ slug: 'loomwork', service: 'website', status: 'provisioned', imported: true }]);
+    expect(vi.mocked(w.deps.cms.importPackage).mock.calls.map(([env, , o]) => [env, o])).toEqual([
+      ['loomwork-production', { mode: 'replace', dryRun: true }],
+      ['loomwork-production', { mode: 'replace', dryRun: false }],
+    ]);
+  });
+
+  it('resets nothing when the backup fails', async () => {
+    const w = world();
+    await runShowcaseProvision(manifest, target, w.deps);
+    vi.mocked(w.deps.cms.importPackage).mockClear();
+    vi.mocked(w.deps.cms.createBackup).mockRejectedValueOnce(new Error('no room'));
+    await expect(runShowcaseReset(manifest, w.deps, 'relay')).rejects.toThrow(/no room/);
+    expect(vi.mocked(w.deps.cms.importPackage).mock.calls.filter(([, , o]) => !o.dryRun)).toEqual([]);
   });
 });
 

@@ -8,6 +8,7 @@
 import type { Field } from '@loomwork-cms/forms';
 import { flashState, formHtml, type FormHtmlOptions } from './form-html';
 import {
+  alertMessage,
   calculations,
   currentStep,
   endingToShow,
@@ -128,6 +129,9 @@ export function mountForm(root: HTMLElement, initial: SiteForm, opts: MountOptio
         err.textContent = message ?? '';
         err.hidden = !message;
       }
+      // a file field has no control: its error takes the place of its note
+      const note = f.type === 'file' ? root.querySelector<HTMLElement>(`#${CSS.escape(`${opts.idPrefix ?? `lw-${form.key}`}-${key}`)}-note`) : null;
+      if (note) note.hidden = !!message;
       for (const input of root.querySelectorAll<HTMLElement>(`[data-lw-input="${CSS.escape(key)}"]`)) {
         if (message) input.setAttribute('aria-invalid', 'true');
         else input.removeAttribute('aria-invalid');
@@ -179,9 +183,13 @@ export function mountForm(root: HTMLElement, initial: SiteForm, opts: MountOptio
         .catch(() => alert('The spam check could not load. Please check your connection and reload the page.'));
     }
     if (focus === 'error') {
-      const firstKey = Object.keys(state.errors).find((k) => shown.has(k)) ?? Object.keys(state.errors)[0];
-      const input = firstKey ? root.querySelector<HTMLElement>(`[data-lw-input="${CSS.escape(firstKey)}"]`) : null;
-      input?.focus();
+      // the first error with a control; when none has one (a file field, an error for a field the page does not
+      // show), the alert, which then says what is wrong
+      const keys = Object.keys(state.errors);
+      const inputOf = (k: string) => root.querySelector<HTMLElement>(`[data-lw-input="${CSS.escape(k)}"]`);
+      const input = [...keys.filter((k) => shown.has(k)), ...keys].map(inputOf).find(Boolean);
+      const said = q('[data-lw-alert]');
+      (input ?? (said && !said.hidden ? said : null))?.focus();
     } else if (focus === 'step' && current) {
       const target = current.querySelector<HTMLElement>('.lw-step-title') ?? current.querySelector<HTMLElement>('[data-lw-input]');
       target?.focus();
@@ -248,7 +256,10 @@ export function mountForm(root: HTMLElement, initial: SiteForm, opts: MountOptio
     const { state: nextState, done } = goNext(state);
     state = nextState;
     if (!done) {
-      sync(Object.keys(state.errors).length ? 'error' : 'step');
+      const invalid = Object.keys(state.errors).length > 0;
+      // errors show at their fields; one without a control (a required file field) is said here, or Send would do nothing
+      if (invalid) alert(alertMessage(state.def, state.errors));
+      sync(invalid ? 'error' : 'step');
       return;
     }
     if (opts.turnstileSiteKey && form.settings.turnstile !== false && !turnstileToken) {
@@ -289,7 +300,7 @@ export function mountForm(root: HTMLElement, initial: SiteForm, opts: MountOptio
       }
       if (res.status === 422 && body.errors && Object.keys(body.errors).length) {
         state = withServerErrors(state, body.errors);
-        alert(body.message ?? 'Please correct the highlighted answers.');
+        alert(alertMessage(state.def, state.errors, body.message ?? 'Please correct the highlighted answers.'));
         sync('error');
       } else {
         alert(body.message ?? 'Your message could not be sent. Please try again.');

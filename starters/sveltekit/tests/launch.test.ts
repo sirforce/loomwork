@@ -490,7 +490,7 @@ const catering: FormDefinition = {
     { key: 'guests', type: 'number', label: 'Guests', required: true, validation: { min: 1, max: 500 }, show_if: { all: [{ field: 'topic', op: 'eq', value: 'catering' }] } },
     { key: 'extras', type: 'number', label: 'Extras' },
     { key: 'estimate', type: 'calculation', formula: 'round({guests} * 45 + {extras}, 0)' },
-    { key: 'cv', type: 'file', label: 'Menu', required: true },
+    { key: 'cv', type: 'file', label: 'Menu' },
     { key: 'utm_source', type: 'hidden', source: 'query' },
     { key: 'details', type: 'long_text', label: 'Details' },
   ],
@@ -530,7 +530,7 @@ describe('form renderer state', () => {
     expect(r2.type === 'invalid' && r2.focus).toBe('email');
   });
 
-  it('shows conditional fields, computes calculations and skips file fields in validation', () => {
+  it('shows conditional fields, computes calculations and is not held up by an optional file field', () => {
     let s = answer(answer(initialState(catering), 'name', 'Ada'), 'email', 'ada@example.com');
     const r = advance(catering, s);
     expect(r.type).toBe('step');

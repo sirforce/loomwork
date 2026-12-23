@@ -421,7 +421,9 @@ pnpm showcase:reset              # every demo set
 pnpm showcase:reset harbor-table # one set (the manifest's "set" name)
 ```
 
-It re-imports the sample package(s) into the demo tenants (replace mode) and keeps keys, webhooks and settings. It
+It re-imports the sample package(s) into the demo tenants (replace mode) and keeps keys, webhooks and settings. A
+backup with the media is made in each environment first (Admin UI, Backups): a replace deletes what the package does
+not hold. `pnpm showcase:reset loomwork-site --own-site` does the same for the site of the installation itself. It
 needs the same environment as provisioning (`DATABASE_URL` through the TCP proxy, `CMS_API_URL`,
 `PROVISIONING_SECRET`, `KEY_ENCRYPTION_SECRET`).
 

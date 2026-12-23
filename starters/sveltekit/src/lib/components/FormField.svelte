@@ -8,6 +8,7 @@
     controlFor,
     describedBy,
     fieldIds,
+    fileNote,
     fromChoice,
     inputType,
     partsFor,
@@ -89,7 +90,8 @@
     {:else if control === 'output'}
       <output id={ids.id} class="form-output" aria-describedby={described}>{calculated ?? '–'}</output>
     {:else if control === 'file'}
-      <p id={ids.id} class="form-help">File uploads aren't available on this site. Please describe it in words instead, or email it after we reply.</p>
+      <!-- No control: the note says why. When Send is refused for a required file field, the note becomes the error. -->
+      <p id={ids.id} class={error ? 'form-error' : 'form-help'}>{error ?? fileNote(f)}</p>
     {:else}
       <input
         id={ids.id}
@@ -178,5 +180,5 @@
       {/if}
     </fieldset>
   {/if}
-  {#if error}<p id={ids.error} class="form-error">{error}</p>{/if}
+  {#if error && control !== 'file'}<p id={ids.error} class="form-error">{error}</p>{/if}
 </div>

@@ -160,12 +160,55 @@ export function calculations(def: FormDefinition, state: FormState): Record<stri
   return out;
 }
 
-/** Uploads are not available on these sites, so file fields never block a step. */
-function stepErrors(def: FormDefinition, state: FormState): Record<string, string> {
-  const errors = validateStep(def, state.step, state.answers, state.hidden);
+/** The note where a file upload would go: the site has no upload path. */
+export const FILE_NOTE = "File uploads aren't available on this site. Please describe it in words instead, or email it after we reply.";
+/** The note, and the error, of a required file field: nobody can answer it here, so the form cannot be sent. */
+export const FILE_BLOCKED = 'This form asks for a file, and this site cannot take files. It cannot be sent from here.';
+
+/** What a file field says in place of a control. */
+export const fileNote = (f: Field): string => (f.required ? FILE_BLOCKED : FILE_NOTE);
+
+const NO_CONTROL = new Set(['hidden', 'calculation', 'heading', 'section', 'statement', 'file']);
+
+/** Does the page render a control for this field, which an error can be shown at and focus can move to? */
+export function hasControl(f: Field | undefined): boolean {
+  return !!f && !f.admin_only && !NO_CONTROL.has(f.type);
+}
+
+/** Errors as this site shows them: one on a file field means the form cannot be sent here, and says so. */
+function siteErrors(def: FormDefinition, errors: Record<string, string>): Record<string, string> {
   const map = fieldMap(def);
-  for (const k of Object.keys(errors)) if (map.get(k)?.type === 'file') delete errors[k];
-  return errors;
+  return Object.fromEntries(Object.entries(errors).map(([k, m]) => [k, map.get(k)?.type === 'file' ? FILE_BLOCKED : m]));
+}
+
+const sentence = (s: string) => (/[.!?…]$/.test(s.trim()) ? s.trim() : `${s.trim()}.`);
+
+/**
+ * What the message above the form says about these errors. Errors on fields with a control are shown at the field,
+ * so they only get `lead` ("Please check the highlighted fields."). Errors on fields without one (a file field, a
+ * hidden or calculated field, a key the form does not have) can be shown nowhere else, so they are always put in
+ * words here. With no errors at all, `lead` alone.
+ */
+export function alertMessage(def: FormDefinition, errors: Record<string, string>, lead = ''): string {
+  const map = fieldMap(def);
+  const keys = Object.keys(errors);
+  if (!keys.length) return lead;
+  const out: string[] = [];
+  if (lead && keys.some((k) => hasControl(map.get(k)))) out.push(lead);
+  if (keys.some((k) => map.get(k)?.type === 'file')) out.push(FILE_BLOCKED);
+  for (const k of keys) {
+    const f = map.get(k);
+    if (!hasControl(f) && f?.type !== 'file') out.push(sentence(`${f?.label ?? k}: ${errors[k]}`));
+  }
+  return out.join(' ');
+}
+
+/**
+ * A step's errors. The site cannot take files, and the API refuses a form without its required file, so a required
+ * file field blocks here, with a message that says why; an optional one gives no error.
+ */
+function stepErrors(def: FormDefinition, state: FormState): Record<string, string> {
+  return siteErrors(def, validateStep(def, state.step, state.answers, state.hidden));
 }
 
 export type Advance =
@@ -210,7 +253,8 @@ export function touchField(def: FormDefinition, state: FormState, key: string): 
 }
 
 /** Field errors from the server, keyed by field: shown on the step that holds the first one. */
-export function withServerErrors(def: FormDefinition, state: FormState, errors: Record<string, string>): { state: FormState; focus?: string } {
+export function withServerErrors(def: FormDefinition, state: FormState, fromServer: Record<string, string>): { state: FormState; focus?: string } {
+  const errors = siteErrors(def, fromServer);
   const steps = stepsFor(def);
   const order = def.fields.map((f) => f.key);
   const keys = Object.keys(errors).sort((a, b) => order.indexOf(a) - order.indexOf(b));

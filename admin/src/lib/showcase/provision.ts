@@ -115,6 +115,8 @@ export interface ProvisionDeps {
     createWebhook(environmentId: string, webhook: WebhookInput): Promise<void>;
     updateWebhook(environmentId: string, id: string, webhook: WebhookInput): Promise<void>;
     configureStripe(environmentId: string, credentials: { secret_key: string; webhook_secret: string }): Promise<void>;
+    /** A backup of the environment with its media, kept in the environment's own Backups */
+    createBackup(environmentId: string, label: string): Promise<unknown>;
     /** Every media file of the environment (for merge imports) */
     listMedia(environmentId: string): Promise<ExistingMedia[]>;
   };
@@ -311,13 +313,19 @@ export async function runShowcaseProvision(
   return result;
 }
 
-/** pnpm showcase:reset [set]: re-import sample content into the demo tenants (replace), keeping keys, webhooks and settings. */
+/**
+ * pnpm showcase:reset [set] [--own-site]: re-import sample content into the demo tenants (replace), keeping keys,
+ * webhooks and settings. A backup with the media is made in each environment first: a replace deletes whatever the
+ * package does not hold. The installation's own site (not a demo) is reset only when named, with `ownSite`.
+ */
 export async function runShowcaseReset(
   manifest: ShowcaseManifest,
   deps: Pick<ProvisionDeps, 'log' | 'findTenant' | 'loadPackage' | 'cms'>,
-  set?: string
+  set?: string,
+  options: { ownSite?: boolean } = {}
 ): Promise<TenantOutcome[]> {
-  const tenants = manifest.tenants.filter((t) => t.demo && (!set || t.set === set || t.slug === set));
+  if (options.ownSite && !set) throw new Error('--own-site resets the site of this installation: say which set by name');
+  const tenants = manifest.tenants.filter((t) => (t.demo || options.ownSite) && (!set || t.set === set || t.slug === set));
   if (set && tenants.length === 0) throw new Error(`No demo tenant uses the sample set "${set}"`);
   const out: TenantOutcome[] = [];
   for (const t of tenants) {
@@ -331,6 +339,8 @@ export async function runShowcaseReset(
     }
     const prod = production(tenant);
     const dry = await deps.cms.importPackage(prod.id, pkg, { mode: 'replace', dryRun: true });
+    await deps.cms.createBackup(prod.id, `Before showcase reset ${new Date().toISOString().slice(0, 10)}`);
+    deps.log(`${t.name}: backup made (Admin UI, Backups)`);
     const report = await deps.cms.importPackage(prod.id, pkg, { mode: 'replace', dryRun: false });
     deps.log(`${t.name}: reset (${summarize(report)})${dry.warnings?.length ? `, ${dry.warnings.length} warning(s)` : ''}`);
     out.push({ slug: t.slug, service: t.service, status: 'provisioned', imported: true });

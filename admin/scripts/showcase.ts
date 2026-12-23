@@ -2,7 +2,9 @@
  * The loomwork.link showcase (spec 058 §1):
  *
  *   pnpm showcase:provision [--local] [--reimport | --merge] [--only <set>,<set>]
- *   pnpm showcase:reset [set]
+ *   pnpm showcase:reset [set] [--own-site]
+ *                              A backup with the media is made in each environment first. --own-site with the
+ *                              set's name also resets the installation's own site (www), which is not a demo
  *   pnpm showcase:update-media [set] [--only <file>,<file>] [--previous <dir>] [--dry-run]
  *                              Refresh the demos' media files from the sample packages (import mode update_media):
  *                              changed files get new URLs everywhere they're used; content and form entries stay.
@@ -40,13 +42,14 @@ for (const file of ['.env.local', '.env']) {
 const REPO = process.env.SHOWCASE_REPO || path.resolve(process.cwd(), path.basename(process.cwd()) === 'admin' ? '..' : '.');
 
 function parseArgs(argv: string[]) {
-  const out = { command: argv[0], local: false, reimport: false, merge: false, dryRun: false, only: [] as string[], previous: undefined as string | undefined, set: undefined as string | undefined };
+  const out = { command: argv[0], local: false, reimport: false, merge: false, dryRun: false, ownSite: false, only: [] as string[], previous: undefined as string | undefined, set: undefined as string | undefined };
   for (let i = 1; i < argv.length; i++) {
     const a = argv[i]!;
     if (a === '--local') out.local = true;
     else if (a === '--reimport') out.reimport = true;
     else if (a === '--merge') out.merge = true;
     else if (a === '--dry-run') out.dryRun = true;
+    else if (a === '--own-site') out.ownSite = true;
     else if (a === '--previous') out.previous = argv[++i];
     else if (a === '--only') out.only = (argv[++i] ?? '').split(',').filter(Boolean);
     else if (!a.startsWith('--') && !out.set) out.set = a;
@@ -55,7 +58,7 @@ function parseArgs(argv: string[]) {
 }
 
 async function main() {
-  const { command, local, reimport, merge, dryRun, only, previous: previousDir, set } = parseArgs(process.argv.slice(2));
+  const { command, local, reimport, merge, dryRun, ownSite, only, previous: previousDir, set } = parseArgs(process.argv.slice(2));
   if ((command !== 'provision' && command !== 'reset' && command !== 'update-media') || (reimport && merge)) {
     console.error('Usage: showcase provision [--local] [--reimport | --merge] [--only <set>,...] | showcase reset [set] | showcase update-media [set] [--only <file>,...] [--previous <dir>] [--dry-run]');
     process.exit(2);
@@ -146,6 +149,7 @@ async function main() {
       updateWebhook: async (env, id, w) => void (await api(env, 'PATCH', `/v2/admin/webhooks/${encodeURIComponent(id)}`, w)),
       configureStripe: async (env, credentials) =>
         void (await api(env, 'PATCH', '/v2/admin/commerce/providers/stripe/', { enabled: true, mode: 'test', credentials })),
+      createBackup: async (env, label) => api(env, 'POST', '/v2/admin/backups/', { label, include_media: true }),
       listMedia: async (env) => {
         const out: Array<{ filename: string; size: number; url: string }> = [];
         for (let page = 1; page <= 100; page++) {
@@ -206,7 +210,7 @@ async function main() {
     await waitForApi(apiUrl);
 
     if (command === 'reset') {
-      await sc.runShowcaseReset(manifest, deps, set);
+      await sc.runShowcaseReset(manifest, deps, set, { ownSite });
       return;
     }
     if (command === 'update-media') {

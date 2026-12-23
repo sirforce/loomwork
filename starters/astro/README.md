@@ -94,7 +94,9 @@ framework-neutral renderer in `src/lib/loomwork/`:
   (`@loomwork-cms/forms`): text, email, phone, URL, number, date, time, single and multiple choice,
   dropdown, yes/no, rating, NPS, scale, consent, name, address, read-only calculations, hidden
   fields filled from the query string, statements, headings and sections. File fields show a note
-  (uploads aren't available from the starter). Errors are linked with `aria-describedby`.
+  (uploads aren't available from the starter); a required file field stops the form with a message
+  that it can't be sent from the site, so keep file fields optional. Errors are linked with
+  `aria-describedby`.
 - `form-dom.ts` runs it in the browser: one step at a time with progress, Back and Next (Enter
   continues), jump rules, conditional fields, calculations and per-step validation with focus on
   the first error. Turnstile loads on the last step only, and only when `TURNSTILE_SITE_KEY` is set.

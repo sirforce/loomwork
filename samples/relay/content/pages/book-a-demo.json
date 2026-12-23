@@ -2,13 +2,12 @@
   "page_type": "contact-page",
   "title": "Demo only",
   "fields": {
-    "headline": "This is a demo \u2014 Relay is fictitious",
+    "headline": "This is a demo — Relay is fictitious",
     "intro": "Relay is a sample SaaS product made up to demonstrate Loomwork. Nothing here can be bought or booked, and there is no live demo to schedule. Explore the rest of the site, or visit loomwork.link to learn about the CMS.",
     "email": "sales@relayshifts.example",
     "phone": "+1 555-0174",
-    "hours": "Demos run Monday to Friday, 8 AM to 6 PM Central. Times are shown in your own time zone when you book.",
     "map_image": "media:og-demo.png",
-    "map_image_alt": "Book a Relay demo: see your own schedule in Relay in 30 minutes",
+    "map_image_alt": "Relay, a fictitious product made to demonstrate Loomwork",
     "form_heading": "Send a message about Loomwork",
     "form_intro": "Questions about this demo or about Loomwork go to the Loomwork team. Relay itself is not a real company.",
     "form_topics": [
@@ -18,39 +17,6 @@
       "More than 1,000 staff"
     ],
     "sections": [
-      {
-        "type": "steps",
-        "fields": {
-          "heading": "What we'll cover",
-          "steps": [
-            {
-              "title": "Your week, built in Relay",
-              "text": "We set up your roles and shift times and build a sample week with auto-fill.",
-              "icon": "media:icon-calendar.svg"
-            },
-            {
-              "title": "Swaps and time off from the staff side",
-              "text": "We show the app on a phone: offering a shift, picking one up and requesting a day off.",
-              "icon": "media:icon-phone.svg"
-            },
-            {
-              "title": "Costs, payroll and rollout",
-              "text": "Labor budgets, the payroll export and a rollout plan for your locations.",
-              "icon": "media:icon-chart.svg"
-            }
-          ]
-        }
-      },
-      {
-        "type": "testimonial_list",
-        "fields": {
-          "heading": "Teams that started with a demo",
-          "customers": [
-            "@customers/northgate-fulfillment",
-            "@customers/brightwater-senior-living"
-          ]
-        }
-      },
       {
         "type": "logo_strip",
         "fields": {
@@ -69,7 +35,7 @@
     "title": "Demo only: this SaaS product is fictitious",
     "description": "Relay is a fictitious SaaS demo for Loomwork. Nothing can be bought or booked here.",
     "og_image": "media:og-demo.png",
-    "og_image_alt": "Book a Relay demo: see your own schedule in Relay in 30 minutes",
+    "og_image_alt": "Relay, a fictitious product made to demonstrate Loomwork",
     "twitter_card": "summary_large_image",
     "schema_type": "ContactPage"
   }

@@ -16,6 +16,7 @@
  */
 import type { Answers, Field, FormDefinition, Hidden } from '@loomwork-cms/forms';
 import {
+  alertMessage,
   endingToShow,
   goNext,
   handleSubmit,
@@ -302,7 +303,7 @@ export async function handleNativeSubmit(client: FormsClient, key: string, body:
   const { state, done: complete } = goNext(read);
   if (!complete) {
     const invalid = Object.keys(state.errors).length > 0;
-    return done(keep(state, invalid ? 'Please correct the highlighted answers.' : ''), invalid ? 'alert' : 'form');
+    return done(keep(state, invalid ? alertMessage(state.def, state.errors, 'Please correct the highlighted answers.') : ''), invalid ? 'alert' : 'form');
   }
   const result = await handleSubmit(
     client,
@@ -324,7 +325,8 @@ export async function handleNativeSubmit(client: FormsClient, key: string, body:
     return done({ ending: { title: ending.title ?? 'Thank you', message: ending.message ?? '' } }, 'ending');
   }
   if (result.status === 422 && b.errors && Object.keys(b.errors).length) {
-    return done(keep(withServerErrors(state, b.errors), b.message ?? 'Please correct the highlighted answers.'), 'alert');
+    const shown = withServerErrors(state, b.errors);
+    return done(keep(shown, alertMessage(shown.def, shown.errors, b.message ?? 'Please correct the highlighted answers.')), 'alert');
   }
   const noToken = result.status === 403 && !body.get('cf-turnstile-response');
   return done(keep(state, noToken ? NEEDS_SCRIPT : b.message ?? 'Your message could not be sent. Please try again.', {}), 'alert');

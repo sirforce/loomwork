@@ -9,6 +9,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import {
   advance,
+  alertMessage,
   answer,
   back,
   calculations,
@@ -112,7 +113,8 @@ async function focusField(key: string) {
   const el = root.value?.querySelector<HTMLElement>(
     `[data-field="${key}"] input:not([type=hidden]), [data-field="${key}"] select, [data-field="${key}"] textarea, [data-field="${key}"] fieldset`
   );
-  el?.focus();
+  // a field without a control (a file field): the message above the form says what is wrong
+  (el ?? root.value?.querySelector<HTMLElement>('.form-message'))?.focus();
 }
 
 async function focusStep() {
@@ -131,7 +133,11 @@ async function onSubmit() {
   message.value = '';
   const r = advance(def.value, state.value);
   state.value = r.state;
-  if (r.type === 'invalid') return focusField(r.focus);
+  if (r.type === 'invalid') {
+    // errors show at their fields; one without a control (a required file field) is said above the form
+    message.value = alertMessage(def.value, r.state.errors);
+    return focusField(r.focus);
+  }
   if (r.type === 'step') return focusStep();
   if (useTurnstile.value && !token.value) {
     message.value = 'Please complete the spam check before sending.';
@@ -168,6 +174,7 @@ async function onSubmit() {
   if (res.errors && Object.keys(res.errors).length) {
     const moved = withServerErrors(def.value, state.value, res.errors);
     state.value = moved.state;
+    message.value = alertMessage(def.value, moved.state.errors, res.message);
     if (moved.focus) return focusField(moved.focus);
   }
   await nextTick();

@@ -334,6 +334,8 @@ section (field `form_key`) show a form inside a page.
 
 The server routes refuse posts from other sites (`403 CROSS_SITE`), forward the visitor's IP address and browser, and
 send the Turnstile token along. The starters don't support file uploads yet: a `file` field shows a note instead.
+A required `file` field therefore stops the form: the starters mark it, and Send answers that the form can't be sent
+from the site. Keep file fields optional on forms a starter site shows.
 
 ## Submit through the API
 

@@ -9,6 +9,7 @@ import {
   controlFor,
   describedBy,
   fieldIds,
+  fileNote,
   fromChoice,
   inputType,
   partsFor,
@@ -81,7 +82,8 @@ function onFocusOut(e: FocusEvent) {
         <option v-for="c in choices" :key="c.value" :value="c.value" :selected="choiceValue(value) === c.value">{{ c.label }}</option>
       </select>
       <output v-else-if="control === 'output'" :id="ids.id" class="form-output" :aria-describedby="described">{{ calculated ?? '–' }}</output>
-      <p v-else-if="control === 'file'" :id="ids.id" class="form-help">File uploads aren't available on this site. Please describe it in words instead, or email it after we reply.</p>
+      <!-- No control: the note says why. When Send is refused for a required file field, the note becomes the error. -->
+      <p v-else-if="control === 'file'" :id="ids.id" :class="error ? 'form-error' : 'form-help'">{{ error ?? fileNote(f) }}</p>
       <input
         v-else
         :id="ids.id"
@@ -164,6 +166,6 @@ function onFocusOut(e: FocusEvent) {
       </div>
     </fieldset>
 
-    <p v-if="error" :id="ids.error" class="form-error">{{ error }}</p>
+    <p v-if="error && control !== 'file'" :id="ids.error" class="form-error">{{ error }}</p>
   </div>
 </template>

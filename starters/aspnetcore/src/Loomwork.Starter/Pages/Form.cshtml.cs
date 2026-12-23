@@ -92,8 +92,8 @@ public sealed partial class FormModel(
             return Show(state, new Dictionary<string, string>());
         }
 
-        var local = LocalDef();
-        var errors = FormEngine.ValidateStep(local, step.Id, state.Answers, state.Hidden);
+        // A required file field blocks its step: the site can't take the file, and the API refuses the form without it.
+        var errors = FormRenderer.SiteErrors(_def, FormEngine.ValidateStep(_def, step.Id, state.Answers, state.Hidden));
         if (errors.Count > 0) return Show(state, errors);
 
         if (!state.Started && _form is not null)
@@ -115,7 +115,7 @@ public sealed partial class FormModel(
         if (TurnstileOn && token.Length == 0)
             return Show(state, new Dictionary<string, string>(), message: "One more thing: please complete the check below, then send.", forceFinal: true);
 
-        var all = FormEngine.ValidateAnswers(local, state.Answers, state.Hidden);
+        var all = FormEngine.ValidateAnswers(_def, state.Answers, state.Hidden);
         if (!all.Ok) return ShowFirstError(state, all.Errors, null);
 
         var pageUrl = (_req.PublicUrl.Length > 0 ? _req.PublicUrl : $"{Request.Scheme}://{Request.Host}") + Request.Path;
@@ -220,16 +220,15 @@ public sealed partial class FormModel(
         return new FormDef { Layout = "single", Fields = fields };
     }
 
-    /// <summary>
-    /// The definition used for checks in the browser's round trips: file uploads aren't offered on this site, so a
-    /// required file field doesn't block the form here (the API still has the final say).
-    /// </summary>
-    private FormDef LocalDef() => _def with { Fields = _def.Fields.Select(f => f.Type == "file" ? f with { Required = false } : f).ToList() };
-
     // ------------------------------------------------------------------ rendering
 
-    private IActionResult ShowFirstError(FormState state, IReadOnlyDictionary<string, string> errors, string? message)
+    /// <summary>
+    /// Shows errors on the first step that has one of them. The summary lists every error, also those of fields with
+    /// no control (a file field, a hidden field, the API's own keys), so none is ever silent.
+    /// </summary>
+    private IActionResult ShowFirstError(FormState state, IReadOnlyDictionary<string, string> raw, string? message)
     {
+        var errors = FormRenderer.SiteErrors(_def, raw);
         var path = FormEngine.PathFor(_def, state.Answers, state.Hidden).Steps;
         var steps = FormEngine.StepsFor(_def);
         var target = path.Select(id => steps.First(s => s.Id == id)).FirstOrDefault(s => s.Fields.Any(errors.ContainsKey));
@@ -239,11 +238,8 @@ public sealed partial class FormModel(
             if (at >= 0) state.History.RemoveRange(at, state.History.Count - at);
             state.Step = target.Id;
         }
-        else if (target is null)
-        {
-            // Errors for fields this step doesn't show (or the API's own keys): list them in the message.
-            message = string.Join(" ", errors.Select(kv => $"{(_def.Field(kv.Key) is { } f ? FormRenderer.LabelOf(f) : Html.Humanize(kv.Key))}: {kv.Value}"));
-        }
+        // "Please check the highlighted answers" only when an answer is highlighted.
+        if (message == FormSubmitter.FieldsMessage && !errors.Keys.Any(k => FormRenderer.HasControl(_def.Field(k)))) message = null;
         return Show(state, errors, message: message);
     }
 
