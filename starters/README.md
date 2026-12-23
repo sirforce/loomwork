@@ -44,6 +44,7 @@ field from the schema, without a layout of its own. **no** means it is not there
 | Motion sections (parallax hero, pinned sequence, exploded view, image sequence, counters, story band, colour switcher, feature spotlight) | yes | yes | generic | generic | generic |
 | Showcase sections (video hero, mix list with audio player, streaming embeds, event calendar, theme nights, pricing packages, case studies, testimonials, press-kit download, anchor navigation, embedded form) | generic | generic | yes | yes | generic |
 | Forms (multi-step, conditions, Turnstile) | yes | yes | yes | yes | yes, rendered on the server |
+| File uploads in forms | no: a note, or with `LOOMWORK_DEMO_FILES=true` a file picker for demonstration (the file is never sent) | no: the same | no: the same | no: the same | no: the same |
 | Draft preview | yes | yes, with `LOOMWORK_ADAPTER=node` | yes | yes | yes |
 | Revalidation webhook (`/api/revalidate`) | yes | yes, with `LOOMWORK_ADAPTER=node` (or a rebuild hook, `LOOMWORK_BUILD_HOOK_URL`) | yes | yes | yes |
 | Localization (`/{locale}/…`, language switcher, hreflang) | yes | yes | yes | yes | yes |
@@ -96,7 +97,8 @@ The live demos (from [`scripts/showcase/showcase.json`](../scripts/showcase/show
 
 These grew apart between the families. They are documented here, not unified, because deployed sites use them.
 Everything else (`LOOMWORK_API_URL`, `LOOMWORK_READ_TOKEN`, `LOOMWORK_PREVIEW_TOKEN`, `LOOMWORK_PREVIEW_SECRET`,
-`LOOMWORK_WEBHOOK_SECRET`, `SITE_URL`, `LOOMWORK_API_INTERNAL_URL`, `LOOMWORK_DEMO`, `TURNSTILE_SITE_KEY`, the
+`LOOMWORK_WEBHOOK_SECRET`, `SITE_URL`, `LOOMWORK_API_INTERNAL_URL`, `LOOMWORK_DEMO`, `LOOMWORK_DEMO_FILES`,
+`TURNSTILE_SITE_KEY`, the
 analytics settings, `/api/preview`, `/api/revalidate`) is the same in all five. Each starter's `.env.example` has
 its full list.
 

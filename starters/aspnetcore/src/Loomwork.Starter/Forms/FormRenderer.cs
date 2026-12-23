@@ -24,6 +24,8 @@ public sealed record FormRenderOptions
     /// <summary>True on the first rendering (GET): analytics records a form view.</summary>
     public bool TrackView { get; init; }
     public bool Demo { get; init; }
+    /// <summary>LOOMWORK_DEMO_FILES=true: file fields show a file picker for demonstration; the file is never sent.</summary>
+    public bool DemoFiles { get; init; }
     public string SubmitLabel { get; init; } = "Send";
 }
 
@@ -43,6 +45,16 @@ public static class FormRenderer
     /// </summary>
     public const string FileBlocked = "This form asks for a file, and this site cannot take files. It cannot be sent from here.";
 
+    /// <summary>
+    /// Demonstration mode (LOOMWORK_DEMO_FILES=true): a file field shows a real file picker. The input has no name and
+    /// the form is not multipart, so a browser never posts the file; <see cref="ReadStep"/> reads nothing for a file
+    /// field either. Nothing is sent to the API for the field.
+    /// </summary>
+    public const string FileDemoNote = "Demonstration only: the file you choose is not uploaded or kept.";
+
+    /// <summary>A required file field in demonstration mode: the API needs a real upload, so the form still cannot be sent.</summary>
+    public const string FileDemoBlocked = "This form requires a file, and this site only demonstrates the file picker. It cannot be sent from here. (The owner of the form can make the field optional.)";
+
     public static string Id(string key) => "f-" + key;
 
     /// <summary>Does <see cref="Render"/> put something on the page for this field that an error can link to?</summary>
@@ -52,8 +64,8 @@ public static class FormRenderer
     public static bool HasControl(FormField? f) => f is not null && HasAnchor(f) && f.Type is not ("file" or "calculation");
 
     /// <summary>Errors as this site shows them: one on a file field means the form cannot be sent here, and says so.</summary>
-    public static IReadOnlyDictionary<string, string> SiteErrors(FormDef def, IReadOnlyDictionary<string, string> errors) =>
-        errors.ToDictionary(kv => kv.Key, kv => def.Field(kv.Key)?.Type == "file" ? FileBlocked : kv.Value);
+    public static IReadOnlyDictionary<string, string> SiteErrors(FormDef def, IReadOnlyDictionary<string, string> errors, bool demoFiles = false) =>
+        errors.ToDictionary(kv => kv.Key, kv => def.Field(kv.Key)?.Type == "file" ? (demoFiles ? FileDemoBlocked : FileBlocked) : kv.Value);
 
     /// <summary>The id of the element an error links to: the input, or the first control of a group.</summary>
     public static string FocusId(FormField f) => f.Type switch
@@ -287,6 +299,17 @@ public static class FormRenderer
                 sb.Append($"<label for=\"{id}\">{label}</label>{help}");
                 sb.Append($"<output id=\"{id}\" class=\"lw-form__output\" aria-live=\"polite\">{Html.E(result)}</output>");
                 sb.Append("<p class=\"lw-form__help\">Calculated from your answers.</p>");
+                break;
+            }
+            case "file" when o.DemoFiles:
+            {
+                // Demonstration: a real picker whose file stays in the browser. No name, so the post never carries it.
+                // A required one still can't be sent: the API takes only a real upload.
+                var accept = f.Accept is { Count: > 0 } types ? $" accept=\"{Html.E(string.Join(',', types))}\"" : "";
+                var says = FileDemoNote + (f.Required ? " " + FileDemoBlocked : "");
+                sb.Append($"<label for=\"{id}\">{label}{req}</label>{help}{err}");
+                sb.Append($"<input id=\"{id}\" type=\"file\"{accept} aria-describedby=\"{id}-note\">");
+                sb.Append($"<p class=\"lw-form__note\" id=\"{id}-note\">{Html.E(says)}</p>");
                 break;
             }
             case "file":

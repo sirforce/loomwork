@@ -8,7 +8,7 @@ import { render as svelteRender } from 'svelte/server';
 import { describe, expect, it, vi } from 'vitest';
 import type { FormDefinition } from '@loomwork-cms/forms';
 import LoomworkForm from '../src/lib/components/LoomworkForm.svelte';
-import { advance, alertMessage, answer, FILE_BLOCKED, fileNote, initialState, submission, touchField, withServerErrors, type FormPayload, type FormsApi } from '../src/lib/loomwork/forms';
+import { advance, alertMessage, answer, demoFilesOn, FILE_BLOCKED, FILE_DEMO_BLOCKED, FILE_DEMO_NOTE, fileNote, initialState, submission, toFormPayload, touchField, withServerErrors, type FormPayload, type FormsApi } from '../src/lib/loomwork/forms';
 import { handleNativeSubmit, readFlash, type NativeResult } from '../src/lib/loomwork/form-native';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -137,5 +137,76 @@ describe('without JavaScript', () => {
     const r = await post(site(false), [['email', 'ada@example.com']], fakeApi(rejects({ ref: ['Too long'], resume: ['This field is required'] })));
     const flash = await readFlash(SECRET, 'apply', jar(r));
     expect(flash!.message).toBe(`${FILE_BLOCKED} ref: Too long.`);
+  });
+});
+
+// LOOMWORK_DEMO_FILES=true: the site's server marks every form it loads with `demo_files`.
+describe('demonstration mode (LOOMWORK_DEMO_FILES=true)', () => {
+  const demo = (required: boolean): FormPayload => ({ ...site(required), demo_files: true });
+  const withAccept = (form: FormPayload): FormPayload => ({ ...form, definition: { ...form.definition, fields: form.definition.fields.map((f) => (f.type === 'file' ? { ...f, accept: ['application/pdf', 'image/png'] } : f)) } });
+  const fromApi = { key: 'apply', name: 'Apply', definition: def(false) };
+
+  it('is off unless the switch is "true"', async () => {
+    expect(demoFilesOn(undefined)).toBe(false);
+    expect(demoFilesOn('')).toBe(false);
+    expect(demoFilesOn('false')).toBe(false);
+    expect(demoFilesOn(' TRUE ')).toBe(true);
+    expect(toFormPayload(fromApi).demo_files).toBeUndefined();
+    expect(toFormPayload(fromApi, { demoFiles: true }).demo_files).toBe(true);
+    expect(await render(LoomworkForm, { form: site(false) })).not.toContain('type="file"');
+  });
+
+  it('renders a real file picker with the note, and nothing that could send the file', async () => {
+    const html = await render(LoomworkForm, { form: withAccept(demo(false)) });
+    const input = /<input[^>]*type="file"[^>]*>/.exec(html)![0];
+    expect(input).toContain('id="lwf-apply-resume"');
+    expect(input).toContain('accept="application/pdf,image/png"');
+    expect(input).toContain('aria-describedby="lwf-apply-resume-note"');
+    // no name: a control without one is never part of what a form posts; and the component keeps no value for it
+    expect(input).not.toMatch(/\sname=/);
+    expect(html).not.toMatch(/enctype|multipart/);
+    expect(html).toMatch(new RegExp(`<p id="lwf-apply-resume-note" class="form-help"[^>]*>${FILE_DEMO_NOTE}</p>`));
+    expect(html).not.toContain('File uploads aren');
+    expect(await render(LoomworkForm, { form: demo(false) })).not.toContain('accept=');
+  });
+
+  it('an optional file field never blocks and nothing is sent for it, with or without JavaScript', async () => {
+    const form = demo(false);
+    const d = form.definition;
+    const r = advance(d, answer(initialState(d, {}, true), 'email', 'ada@example.com'));
+    expect(r.type).toBe('submit');
+    // even if something put a value in the state, it is not sent
+    expect(submission(d, answer(r.state, 'resume', 'cv.pdf'), {}).answers).toEqual({ email: 'ada@example.com' });
+    const api = fakeApi();
+    // a hand-made post that names the field is not read or passed on
+    const res = await post(form, [['email', 'ada@example.com'], ['resume', 'cv.pdf']], api);
+    expect(api.submit).toHaveBeenCalledWith('apply', expect.objectContaining({ answers: { email: 'ada@example.com' } }));
+    expect((await readFlash(SECRET, 'apply', jar(res)))!.ending).toBeTruthy();
+  });
+
+  it('a required file field: the mark, the picker, and a note that the form cannot be sent', async () => {
+    const html = await render(LoomworkForm, { form: demo(true) });
+    expect(html).toMatch(/Resume\s*<span class="required" aria-hidden="true">/);
+    expect(html).toMatch(/<input[^>]*type="file"/);
+    expect(html).toContain(`${FILE_DEMO_NOTE} ${FILE_DEMO_BLOCKED}</p>`);
+    expect(fileNote(def(true).fields[1]!, true)).toBe(`${FILE_DEMO_NOTE} ${FILE_DEMO_BLOCKED}`);
+  });
+
+  it('a required file field still blocks, in words that fit the picker', async () => {
+    const form = demo(true);
+    const d = form.definition;
+    const r = advance(d, answer(initialState(d, {}, true), 'email', 'ada@example.com'));
+    expect(r.type).toBe('invalid');
+    expect(r.state.errors).toEqual({ resume: FILE_DEMO_BLOCKED });
+    expect(alertMessage(d, r.state.errors)).toBe(FILE_DEMO_BLOCKED);
+    expect(withServerErrors(d, r.state, { resume: 'This field is required' }).state.errors).toEqual({ resume: FILE_DEMO_BLOCKED });
+    const api = fakeApi();
+    const res = await post(form, [['email', 'ada@example.com']], api);
+    expect(api.submit).not.toHaveBeenCalled();
+    const flash = await readFlash(SECRET, 'apply', jar(res));
+    expect(flash!.message).toBe(FILE_DEMO_BLOCKED);
+    const html = await render(LoomworkForm, { form: { ...form, native: { returnTo: '/forms/apply', flash } } });
+    expect(html).toMatch(new RegExp(`<p class="form-message" role="alert"[^>]*>${FILE_DEMO_BLOCKED.replace(/[()]/g, '\\$&')}</p>`));
+    expect(html).toMatch(new RegExp(`<p id="lwf-apply-resume-note" class="form-error"[^>]*>${FILE_DEMO_BLOCKED.replace(/[()]/g, '\\$&')}</p>`));
   });
 });

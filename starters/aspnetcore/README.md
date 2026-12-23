@@ -41,6 +41,7 @@ Pick the target framework with `-f net11.0` or `-f net8.0`; the project builds f
 | `LOOMWORK_WEBHOOK_SECRET` | for revalidation | The secret of the webhook that calls `/api/revalidate` |
 | `SITE_URL` | no | Public URL of the site. Defaults to the base URL in **Settings → SEO**. When it differs, robots.txt, sitemaps, llms.txt and RSS are rewritten to it |
 | `LOOMWORK_DEMO` | no | `true` for a public demo: a compact high-visibility demo bar, a fixed "SAMPLE SITE" badge, fictitious-content notes, `(Loomwork demo)` titles, `/demo` and a "More demos" footer list (see [Demo mode](#demo-mode)) |
+| `LOOMWORK_DEMO_FILES` | no | `true`: a form's file fields show a real file picker, for demonstration. The chosen file never leaves the browser and nothing is sent for the field; a required file field still stops the form. Not tied to `LOOMWORK_DEMO`. Unset: a note in place of the picker |
 | `LOOMWORK_DEMO_LINKS` | no | The footer's "More demos" list: `Label\|https://url,Label\|https://url`. Defaults to the Loomwork showcase demos, without this site |
 | `TURNSTILE_SITE_KEY` | no | Cloudflare Turnstile site key (public). The widget appears on the last step of forms. The secret belongs on the CMS API (`TURNSTILE_SECRET_KEY`) |
 | `LOOMWORK_EMBED_HOSTS` | no | Comma-separated host names whose `<iframe>` players are kept in rich text and allowed by the Content-Security-Policy `frame-src` (https only). Default: `www.youtube.com,www.youtube-nocookie.com,player.vimeo.com` |

@@ -104,12 +104,14 @@ export { publishedClient };
  * Forms: the read key, never cached, with the visitor's address and browser forwarded so the API's rate limit and
  * spam check see the visitor rather than this server (when the API trusts it as a proxy: TRUST_PROXY).
  */
-export function formsClient(forward: Record<string, string> = {}): LoomworkClient {
-  return createClient({
+export function formsClient(forward: Record<string, string> = {}): LoomworkClient & { demoFiles: boolean } {
+  const client = createClient({
     baseUrl: config.apiUrl,
     token: config.readToken,
     requestInit: { cache: 'no-store', headers: forward },
   });
+  // LOOMWORK_DEMO_FILES=true: `loadForm` marks the forms, so file fields show a picker whose file is never sent
+  return Object.assign(client, { demoFiles: config.demoFiles });
 }
 
 /**

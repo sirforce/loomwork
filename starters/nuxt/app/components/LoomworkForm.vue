@@ -209,6 +209,7 @@ async function onSubmit() {
           :value="state.answers[field.key]"
           :error="state.errors[field.key]"
           :calculated="calc[field.key]"
+          :demo-files="form.demo_files"
           @update="(v) => set(field.key, v)"
           @blur="() => onBlur(field.key)"
         />

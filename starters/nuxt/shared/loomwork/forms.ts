@@ -37,6 +37,8 @@ export interface FormPayload {
   started_token?: string;
   /** The built-in contact form: submitted with the spec 052 body (name, email, message). */
   legacy?: boolean;
+  /** LOOMWORK_DEMO_FILES=true: file fields show a file picker for demonstration; the chosen file is never sent. */
+  demo_files?: boolean;
   /** Set by the page's server: where the form returns without JavaScript, and that submit's result (form-native.ts). */
   native?: NativeForm;
 }
@@ -92,10 +94,12 @@ export interface FormState {
   hidden: Hidden;
   errors: Record<string, string>;
   started: boolean;
+  /** The form shows file pickers for demonstration (`FormPayload.demo_files`): the wording of a blocked file field. */
+  demoFiles?: boolean;
 }
 
 /** Hidden fields from the query string, and defaults, plus any query prefill matching a choice. */
-export function initialState(def: FormDefinition, query: URLSearchParams | Record<string, string> = {}): FormState {
+export function initialState(def: FormDefinition, query: URLSearchParams | Record<string, string> = {}, demoFiles = false): FormState {
   const q = query instanceof URLSearchParams ? query : new URLSearchParams(query);
   const hidden: Hidden = {};
   const answers: Answers = {};
@@ -116,7 +120,7 @@ export function initialState(def: FormDefinition, query: URLSearchParams | Recor
     }
   }
   const first = pathFor(def, answers, hidden).steps[0] ?? stepsFor(def)[0]?.id ?? 'all';
-  return { step: first, history: [], answers, hidden, errors: {}, started: false };
+  return { step: first, history: [], answers, hidden, errors: {}, started: false, ...(demoFiles && { demoFiles: true }) };
 }
 
 const fieldMap = (def: FormDefinition) => new Map(def.fields.map((f) => [f.key, f]));
@@ -165,8 +169,21 @@ export const FILE_NOTE = "File uploads aren't available on this site. Please des
 /** The note, and the error, of a required file field: nobody can answer it here, so the form cannot be sent. */
 export const FILE_BLOCKED = 'This form asks for a file, and this site cannot take files. It cannot be sent from here.';
 
-/** What a file field says in place of a control. */
-export const fileNote = (f: Field): string => (f.required ? FILE_BLOCKED : FILE_NOTE);
+/**
+ * Demonstration mode (`LOOMWORK_DEMO_FILES=true`, `FormPayload.demo_files`): a file field shows a real file picker,
+ * and the chosen file stays in the browser. The input has no `name` and the component keeps no value for it, so
+ * neither a form post nor the script ever sends anything about it; nothing is submitted for the field.
+ */
+export const FILE_DEMO_NOTE = 'Demonstration only: the file you choose is not uploaded or kept.';
+/** A required file field in demonstration mode: the API needs a real upload, so the form still cannot be sent. */
+export const FILE_DEMO_BLOCKED = 'This form requires a file, and this site only demonstrates the file picker. It cannot be sent from here. (The owner of the form can make the field optional.)';
+
+/** Is the switch on? `LOOMWORK_DEMO_FILES=true` (also `1`, `yes` or `on`). */
+export const demoFilesOn = (value: string | undefined | null): boolean => /^(1|true|yes|on)$/i.test(value?.trim() ?? '');
+
+/** What a file field says: in place of a control, or under the demonstration picker. */
+export const fileNote = (f: Field, demoFiles = false): string =>
+  demoFiles ? (f.required ? `${FILE_DEMO_NOTE} ${FILE_DEMO_BLOCKED}` : FILE_DEMO_NOTE) : f.required ? FILE_BLOCKED : FILE_NOTE;
 
 const NO_CONTROL = new Set(['hidden', 'calculation', 'heading', 'section', 'statement', 'file']);
 
@@ -176,9 +193,10 @@ export function hasControl(f: Field | undefined): boolean {
 }
 
 /** Errors as this site shows them: one on a file field means the form cannot be sent here, and says so. */
-function siteErrors(def: FormDefinition, errors: Record<string, string>): Record<string, string> {
+function siteErrors(def: FormDefinition, errors: Record<string, string>, demoFiles = false): Record<string, string> {
   const map = fieldMap(def);
-  return Object.fromEntries(Object.entries(errors).map(([k, m]) => [k, map.get(k)?.type === 'file' ? FILE_BLOCKED : m]));
+  const blocked = demoFiles ? FILE_DEMO_BLOCKED : FILE_BLOCKED;
+  return Object.fromEntries(Object.entries(errors).map(([k, m]) => [k, map.get(k)?.type === 'file' ? blocked : m]));
 }
 
 const sentence = (s: string) => (/[.!?…]$/.test(s.trim()) ? s.trim() : `${s.trim()}.`);
@@ -195,7 +213,8 @@ export function alertMessage(def: FormDefinition, errors: Record<string, string>
   if (!keys.length) return lead;
   const out: string[] = [];
   if (lead && keys.some((k) => hasControl(map.get(k)))) out.push(lead);
-  if (keys.some((k) => map.get(k)?.type === 'file')) out.push(FILE_BLOCKED);
+  const file = keys.find((k) => map.get(k)?.type === 'file');
+  if (file) out.push(errors[file]!);
   for (const k of keys) {
     const f = map.get(k);
     if (!hasControl(f) && f?.type !== 'file') out.push(sentence(`${f?.label ?? k}: ${errors[k]}`));
@@ -208,7 +227,7 @@ export function alertMessage(def: FormDefinition, errors: Record<string, string>
  * file field blocks here, with a message that says why; an optional one gives no error.
  */
 function stepErrors(def: FormDefinition, state: FormState): Record<string, string> {
-  return siteErrors(def, validateStep(def, state.step, state.answers, state.hidden));
+  return siteErrors(def, validateStep(def, state.step, state.answers, state.hidden), state.demoFiles);
 }
 
 export type Advance =
@@ -254,7 +273,7 @@ export function touchField(def: FormDefinition, state: FormState, key: string): 
 
 /** Field errors from the server, keyed by field: shown on the step that holds the first one. */
 export function withServerErrors(def: FormDefinition, state: FormState, fromServer: Record<string, string>): { state: FormState; focus?: string } {
-  const errors = siteErrors(def, fromServer);
+  const errors = siteErrors(def, fromServer, state.demoFiles);
   const steps = stepsFor(def);
   const order = def.fields.map((f) => f.key);
   const keys = Object.keys(errors).sort((a, b) => order.indexOf(a) - order.indexOf(b));
@@ -428,7 +447,7 @@ export function toFormPayload(form: {
   definition: unknown;
   settings?: { turnstile?: boolean; closed?: boolean; closed_message?: string | null };
   started_token?: string;
-}): FormPayload {
+}, opts: { demoFiles?: boolean } = {}): FormPayload {
   const def = form.definition as FormDefinition;
   return {
     key: form.key,
@@ -436,6 +455,7 @@ export function toFormPayload(form: {
     definition: { ...def, fields: (def?.fields ?? []).filter((f) => !f.admin_only) },
     settings: { turnstile: form.settings?.turnstile ?? false, closed: form.settings?.closed ?? false, closed_message: form.settings?.closed_message ?? null },
     ...(form.started_token && { started_token: form.started_token }),
+    ...(opts.demoFiles && { demo_files: true }),
   };
 }
 

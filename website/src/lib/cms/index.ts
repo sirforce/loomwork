@@ -8,6 +8,7 @@ import { LOOMWORK_API_INTERNAL_URL, LOOMWORK_API_URL, LOOMWORK_CACHE_TTL, LOOMWO
 import { createClient, type LoomworkClient, type Page, type Post, type Redirect, type SiteSettings } from '@loomwork-cms/client';
 import { createContentCache } from './cache';
 import { bannerCacheTtl } from '../loomwork/banners';
+import { isDemo } from '../loomwork/demo';
 import type { ItemLike } from './model';
 
 export const cache = createContentCache({ ttlMs: (import.meta.env.DEV ? 0 : LOOMWORK_CACHE_TTL) * 1000 });
@@ -70,4 +71,7 @@ export const getSiteSettings = () =>
   cache.get('site', () => client().seo.site(), (site: SiteSettings, ttl) => bannerCacheTtl(site, ttl)) as Promise<SiteSettings>;
 
 /** Forms: the read key, never cached, with the visitor's address and browser forwarded for rate limits and spam checks. */
-export const formsClient = (forward: Record<string, string> = {}) => client(forward);
+export const formsClient = (forward: Record<string, string> = {}): LoomworkClient & { demoFiles: boolean } =>
+  // LOOMWORK_DEMO_FILES=true (read when a form is loaded): `loadForm` marks the forms, so file fields show a picker
+  // for demonstration. The chosen file never leaves the browser.
+  Object.assign(client(forward), { demoFiles: isDemo(typeof process !== 'undefined' ? process.env?.LOOMWORK_DEMO_FILES : undefined) });

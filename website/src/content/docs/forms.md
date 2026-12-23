@@ -2,7 +2,7 @@
 title: Forms
 nav: Forms
 description: Build forms in the Admin UI, process responses with a pipeline, work them in the inbox, and render and submit forms from any starter or through the API.
-updated: 2026-12-18
+updated: 2026-12-23
 ---
 
 Loomwork has a form builder. Editors build a form in the Admin UI and publish it. Your site renders the published
@@ -336,6 +336,141 @@ The server routes refuse posts from other sites (`403 CROSS_SITE`), forward the 
 send the Turnstile token along. The starters don't support file uploads yet: a `file` field shows a note instead.
 A required `file` field therefore stops the form: the starters mark it, and Send answers that the form can't be sent
 from the site. Keep file fields optional on forms a starter site shows.
+
+`LOOMWORK_DEMO_FILES=true` on a site (any starter; off by default) shows a real file picker on `file` fields, with
+the note "Demonstration only: the file you choose is not uploaded or kept." It is a demonstration of the picker and
+nothing more. The input has no `name` and the form is not multipart, so the browser never sends the file, with or
+without JavaScript. Nothing is submitted for the field, and the response shows no answer for it. An optional `file`
+field never blocks. A required one still stops the form, because the API accepts only a real upload.
+
+### Handling files yourself
+
+A site that wants real files has two honest options today.
+
+**Use Loomwork's form uploads.** `POST /v2/forms/{key}/files/?field={field key}` takes one file as
+`multipart/form-data` (part name `file`), with a read key, so call it from your site's server. It accepts PNG, JPEG,
+GIF, WebP and PDF up to 10 MB, narrowed by the field's `accept`. The content is checked, not the name or the declared
+type. A visitor can upload 20 files in 10 minutes. It answers `201` with `{ id, name, size, type, url }`; submit that
+object as the field's answer. The API checks that the upload belongs to the form and refuses anything else for a
+`file` field, plain text included. The file is stored in the environment's storage and linked from the response in
+the inbox. The starters do not call this route yet.
+
+**Handle the file in your site and pass it on.** Your site's server receives the file, checks it, sends it where it
+should go (an email, your own storage) and never stores it in Loomwork. The other answers still go to the Loomwork
+form. Because a `file` field only takes a real upload, leave the form's `file` field optional and unanswered, and
+record the file's name in a short text field.
+
+The example below is a route for the Next.js starter. It receives the post as `multipart/form-data`, checks the size
+and the first bytes of the file, submits the other answers through the starter's own `handleSubmit`, and then sends
+the file as an email attachment through [Resend](https://resend.com). It expects a page of your own that posts to
+it: a form with `enctype="multipart/form-data"`, a file input named `resume`, and inputs named after the form's field
+keys. The starter's form component does not post files. It reads plain text answers only; a choice list with several
+values needs the same reading as `form-native.ts`. The Loomwork form needs a short text field with the key
+`resume_name`.
+
+```ts
+// src/app/api/forms/[key]/with-file/route.ts
+import { formsClient } from '@/lib/cms';
+import { forwardHeaders, handleSubmit } from '@/lib/loomwork/forms';
+import { isSameOrigin } from '@/lib/loomwork/form-native';
+
+export const dynamic = 'force-dynamic';
+
+const MAX_BYTES = 5 * 1024 * 1024;
+/** The name of the file input in your markup. */
+const FILE_INPUT = 'resume';
+/** A short text field of the Loomwork form that records the file's name. */
+const NAME_FIELD = 'resume_name';
+/** Parts of the post that are not answers. */
+const NOT_ANSWERS = new Set([FILE_INPUT, 'website', 'cf-turnstile-response']);
+
+const json = (status: number, body: Record<string, unknown>) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
+
+/** The type a file really is, from its first bytes. The name and the browser's type are not trusted. */
+function sniff(b: Uint8Array): { type: string; ext: string } | null {
+  const starts = (sig: number[]) => sig.every((v, i) => b[i] === v);
+  if (starts([0x25, 0x50, 0x44, 0x46, 0x2d])) return { type: 'application/pdf', ext: 'pdf' };
+  if (starts([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return { type: 'image/png', ext: 'png' };
+  if (starts([0xff, 0xd8, 0xff])) return { type: 'image/jpeg', ext: 'jpg' };
+  return null;
+}
+
+/** A file name that is safe in an email and as text: letters, digits, dot, dash and underscore, and our own extension. */
+function safeName(name: string, ext: string): string {
+  const stem = name.replace(/\.[^.]*$/, '').replace(/[^\w.-]+/g, '_').replace(/^\.+/, '').slice(0, 80);
+  return `${stem || 'file'}.${ext}`;
+}
+
+export async function POST(req: Request, { params }: { params: Promise<{ key: string }> }) {
+  const get = (k: string) => req.headers.get(k);
+  if (!isSameOrigin(get)) return json(403, { ok: false, message: 'Cross-site form posts are not accepted.' });
+  const { RESEND_API_KEY, FORM_FILES_FROM, FORM_FILES_TO } = process.env;
+  if (!RESEND_API_KEY || !FORM_FILES_FROM || !FORM_FILES_TO) return json(503, { ok: false, message: 'This form is not set up to take files.' });
+
+  // A declared size is only a first check: also limit the body size in front of the site (proxy or host).
+  if (Number(get('content-length') ?? 0) > MAX_BYTES + 100_000) return json(413, { ok: false, message: 'Files can be up to 5 MB.' });
+  const form = await req.formData().catch(() => null);
+  if (!form) return json(400, { ok: false, message: 'The form could not be read.' });
+
+  // 1. The file: size, then what it really is.
+  const file = form.get(FILE_INPUT);
+  if (!(file instanceof File) || file.size === 0) return json(422, { ok: false, errors: { [FILE_INPUT]: 'Please choose a file.' } });
+  if (file.size > MAX_BYTES) return json(413, { ok: false, errors: { [FILE_INPUT]: 'Files can be up to 5 MB.' } });
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const kind = sniff(bytes);
+  if (!kind) return json(422, { ok: false, errors: { [FILE_INPUT]: 'Please send a PDF, PNG or JPEG file.' } });
+  const filename = safeName(file.name, kind.ext);
+
+  // 2. The other answers go to Loomwork through the site's usual submit path, so validation, the honeypot,
+  //    Turnstile and the rate limit all apply before any email is sent. The file's name goes in a text field.
+  const answers: Record<string, unknown> = { [NAME_FIELD]: filename };
+  for (const [k, v] of form) if (typeof v === 'string' && !NOT_ANSWERS.has(k) && k !== NAME_FIELD) answers[k] = v.slice(0, 20_000);
+  const website = String(form.get('website') ?? '');
+  const key = (await params).key;
+  const result = await handleSubmit(formsClient(forwardHeaders(get)), key, {
+    answers,
+    page_url: get('referer') ?? undefined,
+    turnstile_token: String(form.get('cf-turnstile-response') ?? ''),
+    website,
+  });
+  // A filled honeypot is accepted and dropped by the API: answer the same, and send nothing.
+  if (result.status !== 200 || website) return json(result.status, result.body);
+
+  // 3. The file goes out by email and is kept nowhere on this server.
+  const sent = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      from: FORM_FILES_FROM,
+      to: [FORM_FILES_TO],
+      subject: `A file from the "${key}" form`,
+      text: `A visitor sent ${filename} (${kind.type}, ${bytes.length} bytes) with the "${key}" form. Their answers are in the Loomwork inbox.`,
+      attachments: [{ filename, content: Buffer.from(bytes).toString('base64') }],
+    }),
+  }).catch(() => null);
+  if (!sent?.ok) {
+    // The status only: never the file, the answers or the key.
+    console.error(`Form file email failed: ${sent?.status ?? 'no response'}`);
+    return json(502, { ok: false, message: 'Your answers were received, but the file could not be passed on. Please send it by email.' });
+  }
+  return json(200, result.body);
+}
+```
+
+Set `RESEND_API_KEY`, `FORM_FILES_FROM` (a sender on a domain verified in Resend) and `FORM_FILES_TO` on the site's
+server. The Resend request follows their
+[send email reference](https://resend.com/docs/api-reference/emails/send-email) and
+[attachments guide](https://resend.com/docs/dashboard/emails/attachments) as read on 23 December 2026 (the pages carry
+no API version): `POST https://api.resend.com/emails`, a bearer key, and `attachments` as a list of
+`{ filename, content }` with the content Base64 encoded. An email can be up to 40 MB after encoding.
+
+In the other starters the same steps go in the form's submit route: `src/pages/api/forms/[key].ts` in Astro and
+`src/routes/api/forms/[key]/submit/+server.ts` in SvelteKit (both read `request.formData()`),
+`server/api/forms/[key]/submit.post.ts` in Nuxt (`readMultipartFormData(event)`, then `submitForm`), and
+`OnPostAsync` in `Pages/Form.cshtml.cs` in ASP.NET Core (`Request.Form.Files`, then `FormSubmitter.SubmitAsync`).
+
+This is an example to copy, not shipped code. No starter contains or runs it, and neither do the loomwork.link
+sites. On a site with `LOOMWORK_DEMO_FILES=true` a chosen file is discarded in the browser.
 
 ## Submit through the API
 

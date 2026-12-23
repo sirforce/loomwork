@@ -185,7 +185,7 @@ export async function withNative<T extends Record<string, FormPayload>>(forms: T
 
 /** The form state a flash describes (step, values, errors), else a fresh one from the query string. */
 export function flashState(form: FormPayload, query: URLSearchParams | Record<string, string> = {}): FormState {
-  const base = initialState(form.definition, query);
+  const base = initialState(form.definition, query, form.demo_files);
   const flash = form.native?.flash;
   if (!flash || flash.ending) return base;
   const ids = new Set(stepsFor(form.definition).map((s) => s.id));
@@ -268,7 +268,7 @@ export function readNativeValue(formKey: string, f: Field, body: URLSearchParams
 export function nativeState(form: FormPayload, body: URLSearchParams): { state: FormState; started_token?: string } {
   const def = form.definition;
   const carried = parseState(body.get(STATE_FIELD));
-  const base = initialState(def);
+  const base = initialState(def, {}, form.demo_files);
   const steps = stepsFor(def);
   const ids = new Set(steps.map((s) => s.id));
   const hidden: Hidden = { ...base.hidden };

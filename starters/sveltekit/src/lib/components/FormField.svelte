@@ -21,6 +21,7 @@
     value,
     error,
     calculated,
+    demoFiles = false,
     onupdate,
     onblur,
   }: {
@@ -29,6 +30,7 @@
     value: unknown;
     error?: string;
     calculated?: number;
+    demoFiles?: boolean;
     onupdate: (v: unknown) => void;
     onblur?: () => void;
   } = $props();
@@ -89,6 +91,13 @@
       </select>
     {:else if control === 'output'}
       <output id={ids.id} class="form-output" aria-describedby={described}>{calculated ?? '–'}</output>
+    {:else if control === 'file' && demoFiles}
+      <!--
+        Demonstration (LOOMWORK_DEMO_FILES=true): a real picker whose file stays in the browser. No name, so a form
+        post never carries it; no handler, so the script never reads it. Nothing is sent for the field.
+      -->
+      <input id={ids.id} type="file" accept={f.accept?.join(',')} aria-describedby="{ids.id}-note" />
+      <p id="{ids.id}-note" class={error ? 'form-error' : 'form-help'}>{error ?? fileNote(f, true)}</p>
     {:else if control === 'file'}
       <!-- No control: the note says why. When Send is refused for a required file field, the note becomes the error. -->
       <p id={ids.id} class={error ? 'form-error' : 'form-help'}>{error ?? fileNote(f)}</p>

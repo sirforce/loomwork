@@ -107,7 +107,7 @@ export function mountForm(root: HTMLElement, initial: SiteForm, opts: MountOptio
 
   function render() {
     root.innerHTML = formHtml(form, { ...opts, flash: null });
-    state = initialState(form.definition, hiddenFromQuery(form.definition, location.search));
+    state = initialState(form.definition, hiddenFromQuery(form.definition, location.search), form.demo_files);
     sync();
   }
 
@@ -330,7 +330,7 @@ export function mountForm(root: HTMLElement, initial: SiteForm, opts: MountOptio
   if (!root.querySelector('[data-lw-form]')) render();
   else {
     // after a submit without JavaScript, carry on from the step, values and errors the page shows
-    state = opts.flash ? flashState(form, opts.flash) : initialState(form.definition, hiddenFromQuery(form.definition, location.search));
+    state = opts.flash ? flashState(form, opts.flash) : initialState(form.definition, hiddenFromQuery(form.definition, location.search), form.demo_files);
     sync();
   }
   root.addEventListener('input', onInput, { signal: ac.signal });
@@ -348,7 +348,7 @@ export function mountForm(root: HTMLElement, initial: SiteForm, opts: MountOptio
       .then((body: { form?: SiteForm } | null) => {
         const fresh = body?.form;
         if (!fresh) return;
-        const changed = JSON.stringify(fresh.definition) !== JSON.stringify(form.definition) || fresh.legacy !== form.legacy || JSON.stringify(fresh.settings) !== JSON.stringify(form.settings);
+        const changed = JSON.stringify(fresh.definition) !== JSON.stringify(form.definition) || fresh.legacy !== form.legacy || !!fresh.demo_files !== !!form.demo_files || JSON.stringify(fresh.settings) !== JSON.stringify(form.settings);
         form = fresh;
         if (changed && !started && !opts.flash) {
           turnstileId = turnstileId === '' ? '' : null;

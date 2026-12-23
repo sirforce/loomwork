@@ -16,7 +16,7 @@ import {
   type Field,
 } from '../../shared/loomwork/forms';
 
-const props = defineProps<{ formKey: string; field: Field; value: unknown; error?: string; calculated?: number }>();
+const props = defineProps<{ formKey: string; field: Field; value: unknown; error?: string; calculated?: number; demoFiles?: boolean }>();
 const emit = defineEmits<{ update: [value: unknown]; blur: [] }>();
 
 const f = computed(() => props.field);
@@ -82,6 +82,14 @@ function onFocusOut(e: FocusEvent) {
         <option v-for="c in choices" :key="c.value" :value="c.value" :selected="choiceValue(value) === c.value">{{ c.label }}</option>
       </select>
       <output v-else-if="control === 'output'" :id="ids.id" class="form-output" :aria-describedby="described">{{ calculated ?? '–' }}</output>
+      <!--
+        Demonstration (LOOMWORK_DEMO_FILES=true): a real picker whose file stays in the browser. No name, so a form
+        post never carries it; no handler, so the script never reads it. Nothing is sent for the field.
+      -->
+      <template v-else-if="control === 'file' && demoFiles">
+        <input :id="ids.id" type="file" :accept="f.accept?.join(',')" :aria-describedby="`${ids.id}-note`" />
+        <p :id="`${ids.id}-note`" :class="error ? 'form-error' : 'form-help'">{{ error ?? fileNote(f, true) }}</p>
+      </template>
       <!-- No control: the note says why. When Send is refused for a required file field, the note becomes the error. -->
       <p v-else-if="control === 'file'" :id="ids.id" :class="error ? 'form-error' : 'form-help'">{{ error ?? fileNote(f) }}</p>
       <input

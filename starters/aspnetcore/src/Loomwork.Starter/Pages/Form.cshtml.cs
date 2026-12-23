@@ -93,7 +93,7 @@ public sealed partial class FormModel(
         }
 
         // A required file field blocks its step: the site can't take the file, and the API refuses the form without it.
-        var errors = FormRenderer.SiteErrors(_def, FormEngine.ValidateStep(_def, step.Id, state.Answers, state.Hidden));
+        var errors = FormRenderer.SiteErrors(_def, FormEngine.ValidateStep(_def, step.Id, state.Answers, state.Hidden), options.DemoFiles);
         if (errors.Count > 0) return Show(state, errors);
 
         if (!state.Started && _form is not null)
@@ -228,7 +228,7 @@ public sealed partial class FormModel(
     /// </summary>
     private IActionResult ShowFirstError(FormState state, IReadOnlyDictionary<string, string> raw, string? message)
     {
-        var errors = FormRenderer.SiteErrors(_def, raw);
+        var errors = FormRenderer.SiteErrors(_def, raw, options.DemoFiles);
         var path = FormEngine.PathFor(_def, state.Answers, state.Hidden).Steps;
         var steps = FormEngine.StepsFor(_def);
         var target = path.Select(id => steps.First(s => s.Id == id)).FirstOrDefault(s => s.Fields.Any(errors.ContainsKey));
@@ -267,6 +267,7 @@ public sealed partial class FormModel(
             Message = message,
             TrackView = trackView,
             Demo = options.Demo,
+            DemoFiles = options.DemoFiles,
             SubmitLabel = IsContact ? "Send message" : "Submit",
         });
         return Wrap(html);

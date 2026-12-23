@@ -22,6 +22,11 @@ public sealed class StarterOptions
 
     /// <summary>LOOMWORK_DEMO=true: demo banner, fictitious-content notices, "(Loomwork demo)" titles.</summary>
     public bool Demo { get; init; }
+    /// <summary>
+    /// LOOMWORK_DEMO_FILES=true: a form's file fields show a real file picker, for demonstration. The chosen file is
+    /// never posted (the input has no name) and nothing is sent for the field. Not tied to <see cref="Demo"/>.
+    /// </summary>
+    public bool DemoFiles { get; init; }
     /// <summary>Cloudflare Turnstile site key (public). Unset: no widget.</summary>
     public string? TurnstileSiteKey { get; init; }
     /// <summary>Sent with analytics events as the <c>site</c> property (for example "agency").</summary>
@@ -63,6 +68,7 @@ public sealed class StarterOptions
             SeoFileCacheSeconds = c.GetValue("Starter:SeoFileCacheSeconds", 3600),
             PostsPerPage = c.GetValue("Starter:PostsPerPage", 9),
             Demo = Flag(c, "LOOMWORK_DEMO"),
+            DemoFiles = Flag(c, "LOOMWORK_DEMO_FILES"),
             TurnstileSiteKey = Get(c, "TURNSTILE_SITE_KEY"),
             SiteId = Get(c, "LOOMWORK_SITE_ID"),
             TrustedProxyHops = hops < 1 ? 1 : hops,

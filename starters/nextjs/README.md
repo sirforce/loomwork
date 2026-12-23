@@ -70,6 +70,7 @@ every environment.
 |----------|---------------|
 | `LOOMWORK_DEMO_LINKS` | Demo sites: the footer's "More demos" list, `Label\|https://url` pairs separated by commas. Unset: the seven showcase demos on `*.loomwork.link`, without the one at `SITE_URL` |
 | `LOOMWORK_DEMO` | `true` for a demo site: the demo bar and "SAMPLE SITE" pill, "Fictitious, for demonstration only" notices, buy/book/sign-up buttons sent to `/demo`, titles ending "(Loomwork demo)" and a JSON-LD organization description that says the business is fictitious |
+| `LOOMWORK_DEMO_FILES` | `true`: a form's file fields show a real file picker, for demonstration. The chosen file never leaves the browser and nothing is sent for the field; a required file field still stops the form. Not tied to `LOOMWORK_DEMO`. Unset: a note in place of the picker |
 | `TURNSTILE_SITE_KEY` | Cloudflare Turnstile site key: the widget appears on the last step of every form (the secret stays on the API as `TURNSTILE_SECRET_KEY`) |
 | `LOOMWORK_SITE_ID` | The `site` property sent with every analytics event, e.g. `coffee`; demos also leave the demo with this subdomain out of "More demos" |
 | `POSTHOG_KEY`, `POSTHOG_HOST` | PostHog, cookieless (host defaults to `https://us.i.posthog.com`) |

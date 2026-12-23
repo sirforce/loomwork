@@ -128,6 +128,9 @@ When implementing specifications:
 - Starters: a form with a required file field said nothing when Send was pressed (the starters do not take files
   yet). The field now shows its required mark and says the form cannot be sent from that site; an optional file field
   never holds a form up.
+- Starters: `LOOMWORK_DEMO_FILES=true` shows a file picker for file fields as a demonstration. The file never leaves
+  the browser and nothing is sent for the field; a required file field still cannot be sent. Off by default. The guide
+  has an example of handling a file in a site's own route (Forms, "Handling files yourself"); no starter runs it.
 - `pnpm showcase:reset` makes a backup with the media first, and resets the installation's own site only when named
   with `--own-site`.
 - Sample packs carry origin keys: importing one again adds nothing. An environment filled from an older pack gets its

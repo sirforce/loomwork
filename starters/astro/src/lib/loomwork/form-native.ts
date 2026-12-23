@@ -212,7 +212,7 @@ export function nativeState(form: SiteForm, body: URLSearchParams): { state: For
   const carried = parseState(body.get(STATE_FIELD));
   const hidden: Hidden = {};
   if (isRecord(carried.hidden)) for (const [k, v] of Object.entries(carried.hidden)) if (typeof v === 'string') hidden[k] = v.slice(0, 500);
-  const base = initialState(def, hidden);
+  const base = initialState(def, hidden, form.demo_files);
   const steps = layoutSteps(def);
   const ids = new Set(steps.map((s) => s.id));
   const history = Array.isArray(carried.history) ? carried.history.filter((h): h is string => typeof h === 'string' && ids.has(h)).slice(0, 50) : [];

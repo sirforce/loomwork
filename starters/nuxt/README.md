@@ -58,6 +58,7 @@ pnpm --filter @loomwork-cms/starter-nuxt build && pnpm --filter @loomwork-cms/st
 | `LOOMWORK_WEBHOOK_SECRET` | for revalidation | The secret set on the Loomwork webhook |
 | `SITE_URL` | recommended | This site's public URL. Replaces the CMS `base_url` in canonicals, sitemaps and llms.txt |
 | `LOOMWORK_DEMO` | no | `true` on a demo site: the yellow demo bar and "SAMPLE SITE" badge, inline "Fictitious" notices, "(Loomwork demo)" titles, buy/book buttons lead to `/demo` |
+| `LOOMWORK_DEMO_FILES` | no | `true`: a form's file fields show a real file picker, for demonstration. The chosen file never leaves the browser and nothing is sent for the field; a required file field still stops the form. Not tied to `LOOMWORK_DEMO`. Unset: a note in place of the picker |
 | `LOOMWORK_DEMO_LINKS` | no | Demo sites: the footer's "More demos" list, `Label\|https://url` pairs separated by commas. Unset: the seven Loomwork showcase demos, without this site (matched by `SITE_URL`) |
 | `TURNSTILE_SITE_KEY` | no | Cloudflare Turnstile site key (public) for forms. The secret key goes on the CMS API |
 | `LOOMWORK_SITE_ID` | no | A `site` property on every analytics event (e.g. `restaurant`); demos also leave the demo with this subdomain out of "More demos" |

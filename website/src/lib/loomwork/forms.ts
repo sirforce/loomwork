@@ -42,6 +42,8 @@ export interface SiteForm {
   settings: PublicFormSettings;
   started_token: string | null;
   legacy: boolean;
+  /** LOOMWORK_DEMO_FILES=true: file fields show a file picker for demonstration; the chosen file is never sent. */
+  demo_files?: boolean;
 }
 
 /** The built-in contact form, used when the CMS has no published `contact` form (or predates the builder). */
@@ -71,6 +73,8 @@ export interface FormState {
   answers: Answers;
   hidden: Hidden;
   errors: Record<string, string>;
+  /** The form shows file pickers for demonstration (`SiteForm.demo_files`): the wording of a blocked file field. */
+  demoFiles?: boolean;
 }
 
 /** Values for `hidden` fields with `source: "query"` (and their defaults), from the page's query string. */
@@ -93,10 +97,10 @@ function defaults(def: FormDefinition): Answers {
   return out;
 }
 
-export function initialState(def: FormDefinition, hidden: Hidden = {}): FormState {
+export function initialState(def: FormDefinition, hidden: Hidden = {}, demoFiles = false): FormState {
   const answers = defaults(def);
   const first = pathFor(def, answers, hidden).steps[0] ?? stepsFor(def)[0]?.id ?? 'all';
-  return { def, history: [first], answers, hidden, errors: {} };
+  return { def, history: [first], answers, hidden, errors: {}, ...(demoFiles && { demoFiles: true }) };
 }
 
 export const currentStep = (s: FormState): string => s.history[s.history.length - 1]!;
@@ -152,6 +156,14 @@ export function progress(s: FormState): { current: number; total: number } {
 export const FILE_NOTE = 'File uploads are not available on this site.';
 /** The note, and the error, of a required file field: nobody can answer it here, so the form cannot be sent. */
 export const FILE_BLOCKED = 'This form asks for a file, and this site cannot take files. It cannot be sent from here.';
+/**
+ * Demonstration mode (`LOOMWORK_DEMO_FILES=true`, `SiteForm.demo_files`): a file field shows a real file picker,
+ * and the chosen file stays in the browser. The input has no `name` and no `data-lw-input`, so neither a form post
+ * nor the script ever sends anything about it; nothing is submitted for the field.
+ */
+export const FILE_DEMO_NOTE = 'Demonstration only: the file you choose is not uploaded or kept.';
+/** A required file field in demonstration mode: the API needs a real upload, so the form still cannot be sent. */
+export const FILE_DEMO_BLOCKED = 'This form requires a file, and this site only demonstrates the file picker. It cannot be sent from here. (The owner of the form can make the field optional.)';
 
 const NO_CONTROL = new Set(['hidden', 'calculation', 'heading', 'section', 'statement', 'file']);
 
@@ -161,9 +173,10 @@ export function hasControl(f: Field | undefined): boolean {
 }
 
 /** Errors as this site shows them: one on a file field means the form cannot be sent here, and says so. */
-function siteErrors(def: FormDefinition, errors: Record<string, string>): Record<string, string> {
+function siteErrors(def: FormDefinition, errors: Record<string, string>, demoFiles = false): Record<string, string> {
   const files = new Set(def.fields.filter((f) => f.type === 'file').map((f) => f.key));
-  return Object.fromEntries(Object.entries(errors).map(([k, m]) => [k, files.has(k) ? FILE_BLOCKED : m]));
+  const blocked = demoFiles ? FILE_DEMO_BLOCKED : FILE_BLOCKED;
+  return Object.fromEntries(Object.entries(errors).map(([k, m]) => [k, files.has(k) ? blocked : m]));
 }
 
 const sentence = (s: string) => (/[.!?…]$/.test(s.trim()) ? s.trim() : `${s.trim()}.`);
@@ -180,7 +193,8 @@ export function alertMessage(def: FormDefinition, errors: Record<string, string>
   if (!keys.length) return lead;
   const out: string[] = [];
   if (lead && keys.some((k) => hasControl(byKey.get(k)))) out.push(lead);
-  if (keys.some((k) => byKey.get(k)?.type === 'file')) out.push(FILE_BLOCKED);
+  const file = keys.find((k) => byKey.get(k)?.type === 'file');
+  if (file) out.push(errors[file]!);
   for (const k of keys) {
     const f = byKey.get(k);
     if (!hasControl(f) && f?.type !== 'file') out.push(sentence(`${f?.label ?? k}: ${errors[k]}`));
@@ -198,7 +212,7 @@ export function setAnswer(s: FormState, key: string, value: unknown): FormState 
 export function goNext(s: FormState): { state: FormState; done: boolean } {
   const step = currentStep(s);
   // a required file field has no control to answer it with: it blocks, with a message that says why
-  const errors = siteErrors(s.def, validateStep(s.def, step, s.answers, s.hidden));
+  const errors = siteErrors(s.def, validateStep(s.def, step, s.answers, s.hidden), s.demoFiles);
   if (Object.keys(errors).length) return { state: { ...s, errors }, done: false };
   const next = nextStep(s.def, step, s.answers, s.hidden);
   if (next.type === 'end' || s.history.includes(next.id)) return { state: { ...s, errors: {} }, done: true };
@@ -222,7 +236,7 @@ export function calculations(s: FormState): Record<string, unknown> {
  * there, so Next works again from that point).
  */
 export function withServerErrors(s: FormState, fromServer: Record<string, string>): FormState {
-  const errors = siteErrors(s.def, fromServer);
+  const errors = siteErrors(s.def, fromServer, s.demoFiles);
   const path = pathFor(s.def, s.answers, s.hidden).steps;
   const stepWithError = path.find((id) => stepById(s.def, id)?.fields.some((k) => errors[k]));
   if (!stepWithError) return { ...s, errors };
@@ -276,6 +290,8 @@ export interface FormsClient {
     submit(key: string, body: FormAnswersSubmission | FormSubmission): Promise<FormReceipt>;
     event(key: string, type: 'view' | 'start'): Promise<unknown>;
   };
+  /** Set by the site from LOOMWORK_DEMO_FILES=true: the forms it loads show file pickers for demonstration. */
+  demoFiles?: boolean;
 }
 
 type ApiErrorLike = { status?: number; code?: string; message?: string; body?: unknown };
@@ -297,6 +313,7 @@ export async function loadForm(client: FormsClient, key: string): Promise<SiteFo
         settings: form.settings ?? {},
         started_token: form.started_token ?? null,
         legacy: false,
+        ...(client.demoFiles && { demo_files: true }),
       };
     }
   } catch (e) {

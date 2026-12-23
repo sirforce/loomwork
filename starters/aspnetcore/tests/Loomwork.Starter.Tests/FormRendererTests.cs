@@ -164,6 +164,55 @@ public sealed class FormRendererTests
         Assert.Contains("<li>Gone: Not a field</li>", html);
     }
 
+    private static string RenderDemo(bool required, IReadOnlyDictionary<string, string>? errors = null)
+    {
+        var def = FormDef.Parse($$"""
+        { "layout": "single", "fields": [
+            { "key": "email", "type": "email", "label": "Email", "required": true },
+            { "key": "resume", "type": "file", "label": "Resume", "required": {{(required ? "true" : "false")}}, "accept": ["application/pdf", "image/png"] } ] }
+        """);
+        return FormRenderer.Render(def, FormEngine.StepsFor(def)[0], new JsonObject(), null, errors ?? new Dictionary<string, string>(), Opts() with { DemoFiles = true });
+    }
+
+    [Fact]
+    public void Demonstration_mode_renders_a_file_picker_that_can_send_nothing()
+    {
+        var html = RenderDemo(required: false);
+        Assert.Contains("<label for=\"f-resume\">Resume</label><input id=\"f-resume\" type=\"file\" accept=\"application/pdf,image/png\" aria-describedby=\"f-resume-note\">" +
+                        $"<p class=\"lw-form__note\" id=\"f-resume-note\">{FormRenderer.FileDemoNote}</p>", html);
+        // no name on the input and no multipart form: a browser never posts the file
+        Assert.DoesNotContain("name=\"f.resume\"", html);
+        Assert.DoesNotContain("enctype", html);
+        Assert.DoesNotContain("multipart", html);
+        Assert.DoesNotContain("File uploads aren't available", html);
+        // off by default
+        Assert.DoesNotContain("type=\"file\"", Render());
+    }
+
+    [Fact]
+    public void Demonstration_mode_marks_a_required_file_field_and_says_the_form_cannot_be_sent()
+    {
+        var html = RenderDemo(required: true);
+        Assert.Contains("<label for=\"f-resume\">Resume <span class=\"lw-form__req\" aria-hidden=\"true\">*</span></label>", html);
+        Assert.Contains($"<p class=\"lw-form__note\" id=\"f-resume-note\">{FormRenderer.FileDemoNote} {FormRenderer.FileDemoBlocked}</p>", html);
+
+        var errors = FormRenderer.SiteErrors(Apply, new Dictionary<string, string> { ["resume"] = "This field is required" }, demoFiles: true);
+        Assert.Equal(FormRenderer.FileDemoBlocked, errors["resume"]);
+        var refused = RenderDemo(required: true, errors);
+        Assert.Contains($"<li><a href=\"#f-resume\">Resume: {FormRenderer.FileDemoBlocked}</a></li>", refused);
+        Assert.Contains($"<p class=\"lw-form__error\" id=\"f-resume-error\"><span class=\"visually-hidden\">Error: </span>{FormRenderer.FileDemoBlocked}</p>", refused);
+        Assert.Contains("<input id=\"f-resume\" type=\"file\"", refused);
+    }
+
+    [Fact]
+    public void Reading_a_step_ignores_anything_posted_for_a_file_field()
+    {
+        var answers = new JsonObject();
+        var posted = new FormCollection(new Dictionary<string, StringValues> { ["f.email"] = "ada@example.com", ["f.resume"] = "cv.pdf" });
+        FormRenderer.ReadStep(Apply, FormEngine.StepsFor(Apply)[0], posted, answers);
+        Assert.Equal("""{"email":"ada@example.com"}""", answers.ToJsonString());
+    }
+
     [Fact]
     public void Shows_progress_back_turnstile_and_the_demo_note_when_asked()
     {

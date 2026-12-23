@@ -5,7 +5,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import type { FormDefinition } from '@loomwork-cms/forms';
-import { alertMessage, FILE_BLOCKED, FILE_NOTE, goNext, initialState, setAnswer, withServerErrors, type FormsClient, type SiteForm } from '../../src/lib/loomwork/forms';
+import { alertMessage, FILE_BLOCKED, FILE_DEMO_BLOCKED, FILE_DEMO_NOTE, FILE_NOTE, goNext, initialState, loadForm, setAnswer, submission, withServerErrors, type FormsClient, type SiteForm } from '../../src/lib/loomwork/forms';
 import { formHtml } from '../../src/lib/loomwork/form-html';
 import { handleNativeSubmit, readFlash, type NativeResult } from '../../src/lib/loomwork/form-native';
 
@@ -140,5 +140,66 @@ describe('without JavaScript', () => {
     const flash = await readFlash(SECRET, 'apply', jar(r));
     expect(flash!.message).toBe(`${FILE_BLOCKED} ref: Too long.`);
     expect(formHtml(form, { flash })).toContain(`data-lw-alert>${FILE_BLOCKED} ref: Too long.</div>`);
+  });
+});
+
+// LOOMWORK_DEMO_FILES=true: the site's forms client carries `demoFiles`, and every form it loads `demo_files`.
+describe('demonstration mode (LOOMWORK_DEMO_FILES=true)', () => {
+  const demo = (required: boolean): SiteForm => ({ ...site(required), demo_files: true });
+  const withAccept = (form: SiteForm): SiteForm => ({ ...form, definition: { ...form.definition, fields: form.definition.fields.map((f) => (f.type === 'file' ? { ...f, accept: ['application/pdf', 'image/png'] } : f)) } });
+  const demoClient = (form: SiteForm, submit?: (key: string, body: unknown) => Promise<unknown>) => Object.assign(fakeClient(form, submit), { demoFiles: true });
+
+  it('is off unless the forms client says so, and then every loaded form carries it', async () => {
+    expect((await loadForm(fakeClient(site(false)), 'apply'))!.demo_files).toBeUndefined();
+    expect((await loadForm(demoClient(site(false)), 'apply'))!.demo_files).toBe(true);
+    expect(formHtml(site(false))).not.toContain('type="file"');
+  });
+
+  it('renders a real file picker with the note, and nothing that could send the file', () => {
+    const html = formHtml(withAccept(demo(false)));
+    expect(html).toContain(`<label class="lw-label" for="lw-apply-resume">Resume</label><input type="file" id="lw-apply-resume" class="lw-file" data-lw-file="resume" accept="application/pdf,image/png" aria-describedby="lw-apply-resume-note lw-apply-resume-error"><p class="lw-note" id="lw-apply-resume-note">${FILE_DEMO_NOTE}</p>`);
+    const input = /<input type="file"[^>]*>/.exec(html)![0];
+    // no name: a control without one is never part of what a form posts; and the script only reads data-lw-input
+    expect(input).not.toMatch(/\sname=/);
+    expect(input).not.toContain('data-lw-input');
+    expect(html).not.toMatch(/enctype|multipart/);
+    expect(html).not.toContain(FILE_NOTE);
+    expect(formHtml(demo(false))).not.toContain('accept=');
+  });
+
+  it('an optional file field never blocks and nothing is sent for it, with or without JavaScript', async () => {
+    const form = demo(false);
+    const s = setAnswer(initialState(form.definition, {}, true), 'email', 'ada@example.com');
+    const r = goNext(s);
+    expect(r.done).toBe(true);
+    expect(submission(r.state, {}).answers).toEqual({ email: 'ada@example.com' });
+    const client = demoClient(form);
+    // even a post that names the field (a hand-made request) is not read or passed on
+    const res = await post(form, [['email', 'ada@example.com'], ['resume', 'cv.pdf']], client);
+    expect(client.forms.submit).toHaveBeenCalledWith('apply', expect.objectContaining({ answers: { email: 'ada@example.com' } }));
+    expect(res.location).toBe('/forms/apply#lw-apply-ending');
+  });
+
+  it('a required file field: the mark, the picker, and a note that the form cannot be sent', () => {
+    const html = formHtml(demo(true));
+    expect(html).toContain('<label class="lw-label" for="lw-apply-resume">Resume<span class="lw-required" aria-hidden="true"> *</span></label><input type="file"');
+    expect(html).toContain(`<p class="lw-note" id="lw-apply-resume-note">${FILE_DEMO_NOTE} ${FILE_DEMO_BLOCKED}</p>`);
+  });
+
+  it('a required file field still blocks, in words that fit the picker', async () => {
+    const form = demo(true);
+    const r = goNext(setAnswer(initialState(form.definition, {}, true), 'email', 'ada@example.com'));
+    expect(r.done).toBe(false);
+    expect(r.state.errors).toEqual({ resume: FILE_DEMO_BLOCKED });
+    expect(alertMessage(form.definition, r.state.errors)).toBe(FILE_DEMO_BLOCKED);
+    expect(withServerErrors(r.state, { resume: 'This field is required' }).errors).toEqual({ resume: FILE_DEMO_BLOCKED });
+    const client = demoClient(form);
+    const res = await post(form, [['email', 'ada@example.com']], client);
+    expect(client.forms.submit).not.toHaveBeenCalled();
+    const flash = await readFlash(SECRET, 'apply', jar(res));
+    expect(flash!.message).toBe(FILE_DEMO_BLOCKED);
+    const html = formHtml(form, { flash });
+    expect(html).toContain(`data-lw-alert>${FILE_DEMO_BLOCKED}</div>`);
+    expect(html).toContain(`<p class="lw-error" id="lw-apply-resume-error">${FILE_DEMO_BLOCKED}</p>`);
   });
 });

@@ -66,6 +66,8 @@ export default defineConfig({
       LOOMWORK_PAGE_TYPES: envField.string({ context: 'server', access: 'secret', default: '' }),
       LOOMWORK_COLLECTIONS: envField.string({ context: 'server', access: 'secret', default: '' }),
       LOOMWORK_DEMO: envField.string({ context: 'server', access: 'secret', default: '' }),
+      // "true": file fields of forms show a file picker for demonstration; the chosen file is never sent
+      LOOMWORK_DEMO_FILES: envField.string({ context: 'server', access: 'secret', default: '' }),
       LOOMWORK_DEMO_LINKS: envField.string({ context: 'server', access: 'secret', default: '' }),
       SITE_URL: envField.string({ context: 'server', access: 'secret', default: '' }),
     },

@@ -205,6 +205,7 @@
             value={fs.answers[field.key]}
             error={fs.errors[field.key]}
             calculated={calc[field.key]}
+            demoFiles={form.demo_files}
             onupdate={(v) => set(field.key, v)}
             onblur={() => onBlur(field.key)}
           />

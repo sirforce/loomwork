@@ -5,7 +5,7 @@
 import type { H3Event } from 'h3';
 import { createClient } from '@loomwork-cms/client';
 import { commerceForwardHeaders, type CommerceApi, type HandlerResult } from '../../shared/loomwork/commerce';
-import { fallbackContactForm, toFormPayload, type FormPayload } from '../../shared/loomwork/forms';
+import { demoFilesOn, fallbackContactForm, toFormPayload, type FormPayload } from '../../shared/loomwork/forms';
 import { createLoader, type Loader } from '../../shared/loomwork/loader';
 import { publicSiteConfig, resolvePage, type PublicSiteConfig } from '../../shared/loomwork/site';
 import { PREVIEW_COOKIE, verifyPreviewToken } from '../../shared/loomwork/security';
@@ -83,7 +83,8 @@ export function useForms() {
 /** A published form, or null when there is none (the contact page then uses the built-in form). */
 export async function getForm(key: string): Promise<FormPayload | null> {
   const form = await useForms().getOrNull(key);
-  return form ? toFormPayload(form) : null;
+  // LOOMWORK_DEMO_FILES=true: file fields show a picker for demonstration; the chosen file is never sent
+  return form ? toFormPayload(form, { demoFiles: demoFilesOn(process.env.LOOMWORK_DEMO_FILES) }) : null;
 }
 
 /**

@@ -10,6 +10,7 @@ import {
   LOOMWORK_API_INTERNAL_URL,
   LOOMWORK_API_URL as PUBLIC_API_URL,
   LOOMWORK_DEMO,
+  LOOMWORK_DEMO_FILES,
   LOOMWORK_DEMO_LINKS,
   LOOMWORK_CACHE_TTL,
   LOOMWORK_COLLECTIONS,
@@ -92,8 +93,10 @@ function client(preview: boolean): LoomworkClient {
  * Forms: the read key, never cached, with the visitor's address and browser forwarded so the API's rate limit and
  * spam check see the visitor rather than this server (when the API trusts it as a proxy: TRUST_PROXY).
  */
-export function formsClient(forward: Record<string, string> = {}): LoomworkClient {
-  return createClient({ baseUrl: LOOMWORK_API_URL, token: LOOMWORK_READ_TOKEN, requestInit: { headers: forward } });
+export function formsClient(forward: Record<string, string> = {}): LoomworkClient & { demoFiles: boolean } {
+  const client = createClient({ baseUrl: LOOMWORK_API_URL, token: LOOMWORK_READ_TOKEN, requestInit: { headers: forward } });
+  // LOOMWORK_DEMO_FILES=true: `loadForm` marks the forms, so file fields show a picker whose file is never sent
+  return Object.assign(client, { demoFiles: isDemo(LOOMWORK_DEMO_FILES) });
 }
 
 /**

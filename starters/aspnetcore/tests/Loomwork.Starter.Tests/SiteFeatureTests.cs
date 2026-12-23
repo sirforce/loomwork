@@ -273,6 +273,40 @@ public sealed partial class SiteFeatureTests
         Assert.DoesNotContain("Please check the highlighted answers.", res);
     }
 
+    private static readonly (string, string?)[] DemoFiles = [.. Demo, ("LOOMWORK_DEMO_FILES", "true")];
+
+    [Fact]
+    public async Task Demonstration_files_show_a_picker_and_an_optional_file_field_sends_nothing_for_it()
+    {
+        Assert.False(LaunchTests.Options(("LOOMWORK_DEMO", "true")).DemoFiles);
+        await using var site = new StubSite(DemoFiles);
+        site.Api.Forms["apply"] = Application(required: false);
+        var client = site.Client();
+        var page = await client.GetStringAsync("/forms/apply");
+        Assert.Contains("<input id=\"f-resume\" type=\"file\" aria-describedby=\"f-resume-note\">", page);
+        Assert.Contains(FormRenderer.FileDemoNote, page);
+        Assert.DoesNotContain("enctype", page);
+
+        // a hand-made post that names the field: not read, not passed on
+        var done = await Post(client, "/forms/apply", page, ("f.email", "ada@example.com"), ("f.resume", "cv.pdf"), ("action", "next"));
+        var sent = Assert.Single(site.Api.Submissions);
+        Assert.Equal("""{"email":"ada@example.com"}""", sent["answers"]!.ToJsonString());
+        Assert.DoesNotContain("cv.pdf", sent.ToJsonString());
+        Assert.Contains("Thanks!", done);
+    }
+
+    [Fact]
+    public async Task Demonstration_files_a_required_file_field_still_stops_the_form()
+    {
+        await using var site = new StubSite(DemoFiles);
+        site.Api.Forms["apply"] = Application(required: true);
+        var client = site.Client();
+        var page = await client.GetStringAsync("/forms/apply");
+        var res = await Post(client, "/forms/apply", page, ("f.email", "ada@example.com"), ("action", "next"));
+        Assert.Contains($"<a href=\"#f-resume\">Resume: {FormRenderer.FileDemoBlocked}</a>", res);
+        Assert.Empty(site.Api.Submissions);
+    }
+
     [Theory]
     [InlineData(403, "TURNSTILE_FAILED", "We couldn&#39;t confirm that you&#39;re not a robot")]
     [InlineData(429, "RATE_LIMITED", "Too many messages have been sent from your connection")]
