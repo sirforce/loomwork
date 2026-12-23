@@ -1,0 +1,40 @@
+# What the public repository holds (scripts/publish-public.sh): one path per line, as git tracks it.
+# Anything not listed here is private. A new top-level path has to be added here or to public-private.txt before
+# the tests pass, so that nothing becomes public by being forgotten.
+.claude
+.devcontainer
+.dockerignore
+.env.example
+.gitattributes
+.github
+.gitignore
+AGENTS.md
+CHANGELOG.md
+CLA.md
+CLAUDE.md
+CODE_OF_CONDUCT.md
+COMMERCIAL.md
+CONTRIBUTING.md
+LICENSE
+LICENSING.md
+README.md
+SECURITY.md
+TRADEMARKS.md
+admin
+api
+brand
+deploy
+docker
+docker-compose.yml
+e2e
+package.json
+packages
+pnpm-lock.yaml
+pnpm-workspace.yaml
+samples
+scripts
+specs
+starters
+website
+# A package of the workspace: the lockfile names it, so an install needs it. The rest of marketing/ is private.
+marketing/videos/scripts

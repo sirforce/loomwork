@@ -1,0 +1,10 @@
+# Top-level paths that are never published (see public-include.txt). A path inside one of these can still be
+# published by naming it in full there.
+# Private notes that list open issues (security status and the like).
+internal
+# The launch kit: drafts, plans, positioning, screenshots and videos.
+marketing
+# The brief and notes for the owner's own project page.
+portfolio
+# An early internal test plan.
+INTEGRATION_TESTING_PLAN.md

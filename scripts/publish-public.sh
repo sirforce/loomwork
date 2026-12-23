@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Publish the current commit to the public repository (github.com/sirforce/loomwork) as one clean commit:
-# the tracked tree of HEAD, without .claude/ (except .claude/rules/) and the paths in
-# scripts/public-exclude.txt, on top of the public history.
+# the paths of HEAD listed in scripts/public-include.txt, without .claude/ (except .claude/rules/) and the paths
+# in scripts/public-exclude.txt, on top of the public history. PUBLISH_DRY_RUN=1 shows the change and publishes nothing.
 #
 #   scripts/publish-public.sh "<message>"
 #
@@ -35,8 +35,21 @@ while IFS= read -r pat; do
   EXCLUDES+=(":(exclude,glob)$pat")
 done < "$ROOT/scripts/public-exclude.txt"
 
+# Only what is listed is published: a path nobody decided about stays private (scripts/public-include.txt).
+INCLUDES=()
+while IFS= read -r path; do
+  if [[ -z "$path" || "$path" == \#* ]]; then
+    continue
+  fi
+  INCLUDES+=("$path")
+done < "$ROOT/scripts/public-include.txt"
+if [ "${#INCLUDES[@]}" -eq 0 ]; then
+  echo "scripts/public-include.txt lists nothing: refusing to publish an empty tree" >&2
+  exit 1
+fi
+
 cd "$ROOT"
-git archive HEAD -- . "${EXCLUDES[@]}" | tar -x -C "$WORK"
+git archive HEAD -- "${INCLUDES[@]}" "${EXCLUDES[@]}" | tar -x -C "$WORK"
 "$ROOT/scripts/public-claude-dir.sh" "$WORK"
 
 # Refuse to publish when the extracted tree still looks like it contains secrets.
@@ -46,6 +59,17 @@ cd "$WORK"
 git add -A
 if git diff --cached --quiet; then
   echo "nothing to publish"
+  exit 0
+fi
+
+# PUBLISH_DRY_RUN=1: show what would change and put the public checkout back as it was.
+if [ "${PUBLISH_DRY_RUN:-}" = "1" ]; then
+  echo "Dry run: this is what a publish would change."
+  git diff --cached --stat | tail -1
+  git diff --cached --name-status --diff-filter=D | cut -f2 | cut -d/ -f1-2 | sort | uniq -c | sed 's/^/  removed: /'
+  git diff --cached --name-status --diff-filter=A | cut -f2 | cut -d/ -f1-2 | sort | uniq -c | sed 's/^/  added: /'
+  git reset -q --hard HEAD
+  git clean -fdq
   exit 0
 fi
 

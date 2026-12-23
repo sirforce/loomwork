@@ -29,6 +29,8 @@ Development, Staging and Production environments. API keys and content belong to
 
 - Branch and commit freely, with conventional commits. Use a feature branch for significant work.
 - The `public` remote is updated only by `scripts/publish-public.sh "<message>"`. Never push to it directly.
+  It publishes what `scripts/public-include.txt` lists and nothing else: a new top-level path is private until it is
+  added there or to `scripts/public-private.txt`. `PUBLISH_DRY_RUN=1` shows what a publish would change.
 - When a spec is implemented and tested: add its changes to `CHANGELOG.md` under the spec's heading, tick it in the
   "Implemented Specs" list there, and move the file from `specs/` to `specs/implemented/`.
 

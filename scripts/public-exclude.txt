@@ -1,7 +1,7 @@
-# Paths left out of the public repository by scripts/publish-public.sh (git pathspec globs, one per line).
-# The marketing videos (about 80 MB) stay private until Brent decides where they are hosted.
-marketing/videos/*/*.mp4
-# Private notes that list open issues (security status and the like).
-internal/*
+# Paths left out of what scripts/public-include.txt publishes (git pathspec globs, one per line).
 # The working handoff of the 065 branch: private notes on security issues found and open questions.
 specs/065-handoff-workflow-security-content.md
+# The launch plan: planning, not a feature of the product.
+specs/038-open-source-launch-roadmap.md
+# Reports of test runs against the owner's own sites.
+e2e/showcase/reports/*
