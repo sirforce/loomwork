@@ -58,7 +58,8 @@ pnpm --filter @loomwork-cms/starter-nuxt build && pnpm --filter @loomwork-cms/st
 | `LOOMWORK_WEBHOOK_SECRET` | for revalidation | The secret set on the Loomwork webhook |
 | `SITE_URL` | recommended | This site's public URL. Replaces the CMS `base_url` in canonicals, sitemaps and llms.txt |
 | `LOOMWORK_DEMO` | no | `true` on a demo site: the yellow demo bar and "SAMPLE SITE" badge, inline "Fictitious" notices, "(Loomwork demo)" titles, buy/book buttons lead to `/demo` |
-| `LOOMWORK_DEMO_FILES` | no | `true`: a form's file fields show a real file picker, for demonstration. The chosen file never leaves the browser and nothing is sent for the field; a required file field still stops the form. Not tied to `LOOMWORK_DEMO`. Unset: a note in place of the picker |
+| `LOOMWORK_FORM_FILES` | no | What a form's file fields do. `upload` (the default): the chosen file is uploaded through this site's own route and attached to the entry. `demo`: a real file picker whose file never leaves the browser. `off`: a note in place of the picker. A demo site (`LOOMWORK_DEMO=true`) defaults to `off`, so a public demonstration takes no files unless you set `upload`. In `demo` and `off` a required file field stops the form, and the upload route answers 404 |
+| `LOOMWORK_DEMO_FILES` | no | `true` means `LOOMWORK_FORM_FILES=demo`, whatever that variable says (kept from before the switch existed): a form's file fields show a real file picker, for demonstration. The chosen file never leaves the browser and nothing is sent for the field; a required file field still stops the form. Not tied to `LOOMWORK_DEMO` |
 | `LOOMWORK_DEMO_LINKS` | no | Demo sites: the footer's "More demos" list, `Label\|https://url` pairs separated by commas. Unset: the seven Loomwork showcase demos, without this site (matched by `SITE_URL`) |
 | `TURNSTILE_SITE_KEY` | no | Cloudflare Turnstile site key (public) for forms. The secret key goes on the CMS API |
 | `LOOMWORK_SITE_ID` | no | A `site` property on every analytics event (e.g. `restaurant`); demos also leave the demo with this subdomain out of "More demos" |
@@ -106,6 +107,26 @@ and `403 TURNSTILE_FAILED`, `409 FORM_CLOSED` and `429` become friendly messages
 through `/api/forms/<key>/events`. With `TURNSTILE_SITE_KEY` set, the Turnstile widget loads on the last step (the script is never
 loaded otherwise). The hidden `website` field is a honeypot passed through to the API. When the CMS has no published
 `contact` form, a built-in one (name, email, topic, message) is sent with the plain contact body instead.
+
+**File fields.** With `LOOMWORK_FORM_FILES=upload` (the default; see the table above) a file field is a file input.
+Choosing a file uploads it at once to this site's own route, `POST /api/forms/<key>/files?field=<field key>`
+(`server/api/forms/[key]/files.post.ts`), which passes that one file on with `client.forms.uploadFile()`, the server-held key and
+the visitor's address, and answers `{ id, name, size, type, url }`: that object is the field's answer. The field
+shows the file's name and size, progress while it travels (`XMLHttpRequest`, the only upload progress every browser
+has), "Remove", and any refusal at the field; Send waits for an upload in flight. A file over 10 MB or of a type
+outside the field's `accept` is refused in the browser before anything is sent; the API's check of the content is the
+one that counts. The upload's address is an answer, never a link on the page. Without JavaScript the form posts as
+multipart: the server uploads the file first, carries the upload in the signed result cookie and in a signed hidden
+field (`_lw_files`, never in the state the browser writes), and a step shown again says "Attached: <name>" and lets
+the visitor replace it.
+
+The upload route is a public endpoint that takes bytes, so it is bounded: same-origin only; one file, in the part
+named `file`; nothing but that file and the field key is sent on; a `Content-Length` over 10 MB (+64 KB) is refused
+before the body is read, and the read stops at the cap when the length was not declared. A form post without
+JavaScript is read the same way, up to 256 KB plus 10 MB per file field of the form. Nitro sets no body limit of its own, so these are the only limits inside the app: a proxy in front (for example nginx `client_max_body_size 11m`) refuses oversized requests before they reach Node. The API allows 20 uploads per
+visitor per 10 minutes, counted on the visitor's address, which the site forwards. Files uploaded and never
+submitted stay in the CMS's storage until its retention removes them; where files come from the public, run a virus
+scanner on that storage.
 
 **Pages every site has.** If the CMS has no page at these paths, the starter adds them: `/contact`, `/privacy` (what is
 collected, generated from the providers and features that are actually enabled, what isn't, retention and the contact
@@ -302,6 +323,7 @@ server/api/view.get.ts       path → view model (used during SSR and client nav
 server/api/preview.get.ts    enter preview;  server/api/exit-preview.get.ts  leave it
 server/api/revalidate.post.ts  webhook: verify signature, purge caches
 server/api/forms/[key]/submit.post.ts  the form proxy (server-held key);  events.post.ts  funnel events
+server/api/forms/[key]/files.post.ts   file fields: one file to the CMS, the upload object back (LOOMWORK_FORM_FILES)
 server/middleware/redirects.ts  CMS redirects;  server/middleware/cache-headers.ts  CDN caching
 app/plugins/site-config.ts   public site settings (demo, Turnstile, analytics) into the page payload
 app/components/SiteAnalytics.vue, ConsentBanner.vue   analytics head scripts, consent, page views

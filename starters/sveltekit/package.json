@@ -18,7 +18,7 @@
     "dev": "vite dev --port 4201",
     "prebuild": "pnpm run build:client && node scripts/fonts.mjs static/fonts",
     "build": "vite build",
-    "start": "PORT=${PORT:-4201} node build",
+    "start": "PORT=${PORT:-4201} BODY_SIZE_LIMIT=${BODY_SIZE_LIMIT:-11M} node build",
     "preview": "vite preview --port 4201",
     "pretest": "pnpm run build:client",
     "test": "vitest run",

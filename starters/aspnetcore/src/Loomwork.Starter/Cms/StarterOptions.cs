@@ -23,10 +23,15 @@ public sealed class StarterOptions
     /// <summary>LOOMWORK_DEMO=true: demo banner, fictitious-content notices, "(Loomwork demo)" titles.</summary>
     public bool Demo { get; init; }
     /// <summary>
-    /// LOOMWORK_DEMO_FILES=true: a form's file fields show a real file picker, for demonstration. The chosen file is
-    /// never posted (the input has no name) and nothing is sent for the field. Not tied to <see cref="Demo"/>.
+    /// LOOMWORK_FORM_FILES (upload, demo or off; spec 081): what a form's file fields do. Unset, a site takes files
+    /// and a demo site (<see cref="Demo"/>) does not. LOOMWORK_DEMO_FILES=true keeps its meaning and wins: demo.
     /// </summary>
-    public bool DemoFiles { get; init; }
+    public Loomwork.Starter.Forms.FormFiles FormFiles { get; init; }
+    /// <summary>
+    /// File fields show a real file picker, for demonstration: the chosen file is never posted (the input has no
+    /// name) and nothing is sent for the field.
+    /// </summary>
+    public bool DemoFiles => FormFiles == Loomwork.Starter.Forms.FormFiles.Demo;
     /// <summary>Cloudflare Turnstile site key (public). Unset: no widget.</summary>
     public string? TurnstileSiteKey { get; init; }
     /// <summary>Sent with analytics events as the <c>site</c> property (for example "agency").</summary>
@@ -68,7 +73,7 @@ public sealed class StarterOptions
             SeoFileCacheSeconds = c.GetValue("Starter:SeoFileCacheSeconds", 3600),
             PostsPerPage = c.GetValue("Starter:PostsPerPage", 9),
             Demo = Flag(c, "LOOMWORK_DEMO"),
-            DemoFiles = Flag(c, "LOOMWORK_DEMO_FILES"),
+            FormFiles = Loomwork.Starter.Forms.FormFileRules.Mode(Flag(c, "LOOMWORK_DEMO_FILES"), Get(c, "LOOMWORK_FORM_FILES"), Flag(c, "LOOMWORK_DEMO")),
             TurnstileSiteKey = Get(c, "TURNSTILE_SITE_KEY"),
             SiteId = Get(c, "LOOMWORK_SITE_ID"),
             TrustedProxyHops = hops < 1 ? 1 : hops,

@@ -26,7 +26,7 @@ import { resolveEndingPage } from './ending-page.js';
 import { startPipeline, recordEvent, runnerIo, runPipelineNow } from './runner.js';
 import type { PipelineState } from './pipeline.js';
 import { sendEmail } from './resend.js';
-import { checkFileAnswers } from './uploads.js';
+import { checkFileAnswers, checkFileAnswerShapes } from './uploads.js';
 import { emitFormWebhook } from './form-events.js';
 import { RESPONDENT_ACTOR } from './actor.js';
 import { assertStorable, isHttpUrl, sameOrigin } from './sanitize.js';
@@ -260,7 +260,7 @@ export async function submitAnswers(
   let answers = result.answers;
   const rePattern = patternErrors(pubDef, answers);
   if (Object.keys(rePattern).length) throw ApiError.validationError(rePattern);
-  const fileErrors = checkFileAnswers(organizationId, form.id, pubDef, answers);
+  const fileErrors = await checkFileAnswers(organizationId, form.id, pubDef, answers);
   if (Object.keys(fileErrors).length) throw ApiError.validationError(fileErrors);
   let total = score(pubDef, body.answers, hidden);
   let email = respondentEmail(pubDef, answers);
@@ -284,12 +284,15 @@ export async function submitAnswers(
       assertStorable(candidate, 'answers');
       const again = validateAnswers(pubDef, candidate, hidden);
       if (!again.ok) throw new Error('The changed answers are not valid for this form');
-      if (Object.keys(patternErrors(pubDef, again.answers)).length || Object.keys(checkFileAnswers(organizationId, form.id, pubDef, again.answers)).length) throw new Error('The changed answers are not valid for this form');
+      if (Object.keys(patternErrors(pubDef, again.answers)).length || Object.keys(checkFileAnswerShapes(organizationId, form.id, pubDef, again.answers)).length) throw new Error('The changed answers are not valid for this form');
       return again.answers;
     }).catch((error: unknown) => {
       throw error instanceof HookRefusedError ? refusalForVisitor(error) : error;
     });
     if (changed !== answers) {
+      // (The revalidation inside the hook run cannot wait for storage: a file a hook put in is checked here)
+      const changedFiles = await checkFileAnswers(organizationId, form.id, pubDef, changed);
+      if (Object.keys(changedFiles).length) throw ApiError.validationError(changedFiles);
       answers = changed;
       total = score(pubDef, answers, hidden);
       email = respondentEmail(pubDef, answers);
@@ -448,7 +451,7 @@ export async function saveDraft(
     throw ApiError.validationError(Object.fromEntries(Object.entries(partial.errors).map(([k, m]) => [k, [m]])));
   }
   const answers = partial.answers;
-  const fileErrors = checkFileAnswers(organizationId, form.id, pubDef, answers);
+  const fileErrors = await checkFileAnswers(organizationId, form.id, pubDef, answers);
   if (Object.keys(fileErrors).length) throw ApiError.validationError(fileErrors);
   const expiresAt = new Date(now.getTime() + DRAFT_DAYS * 86_400_000);
   const settings = settingsOf(form.settings);

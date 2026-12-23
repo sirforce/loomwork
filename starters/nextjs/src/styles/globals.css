@@ -1504,6 +1504,59 @@ body:has(.sample-badge-region:not([hidden])) {
   margin: 0;
 }
 
+/*
+ * A file field that uploads (spec 081): the picker, then a line that says what is travelling or attached, a
+ * progress bar while it travels, and Remove. Theme colours only, so it follows dark mode; the row wraps on a phone.
+ */
+.lw-file {
+  max-width: 100%;
+  min-height: 44px;
+  font: inherit;
+  color: inherit;
+}
+.lw-file::file-selector-button {
+  min-height: 44px;
+  margin-inline-end: 0.75rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.lw-upload {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+.lw-upload:not(:has(> :not([hidden]):not(:empty))) {
+  display: none;
+}
+.lw-upload__status {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.lw-upload__status:empty {
+  display: none;
+}
+.lw-upload__progress {
+  flex: 1 1 8rem;
+  max-width: 16rem;
+  height: 0.5rem;
+  accent-color: var(--accent);
+}
+.lw-upload__progress[hidden],
+.lw-upload__remove[hidden] {
+  display: none;
+}
+.lw-upload__remove {
+  min-height: 44px;
+}
+
 .lw-error {
   color: #b3261e;
   font-weight: 600;

@@ -171,7 +171,7 @@ public sealed class FormRendererTests
             { "key": "email", "type": "email", "label": "Email", "required": true },
             { "key": "resume", "type": "file", "label": "Resume", "required": {{(required ? "true" : "false")}}, "accept": ["application/pdf", "image/png"] } ] }
         """);
-        return FormRenderer.Render(def, FormEngine.StepsFor(def)[0], new JsonObject(), null, errors ?? new Dictionary<string, string>(), Opts() with { DemoFiles = true });
+        return FormRenderer.Render(def, FormEngine.StepsFor(def)[0], new JsonObject(), null, errors ?? new Dictionary<string, string>(), Opts() with { Files = FormFiles.Demo });
     }
 
     [Fact]
@@ -196,7 +196,7 @@ public sealed class FormRendererTests
         Assert.Contains("<label for=\"f-resume\">Resume <span class=\"lw-form__req\" aria-hidden=\"true\">*</span></label>", html);
         Assert.Contains($"<p class=\"lw-form__note\" id=\"f-resume-note\">{FormRenderer.FileDemoNote} {FormRenderer.FileDemoBlocked}</p>", html);
 
-        var errors = FormRenderer.SiteErrors(Apply, new Dictionary<string, string> { ["resume"] = "This field is required" }, demoFiles: true);
+        var errors = FormRenderer.SiteErrors(Apply, new Dictionary<string, string> { ["resume"] = "This field is required" }, files: FormFiles.Demo);
         Assert.Equal(FormRenderer.FileDemoBlocked, errors["resume"]);
         var refused = RenderDemo(required: true, errors);
         Assert.Contains($"<li><a href=\"#f-resume\">Resume: {FormRenderer.FileDemoBlocked}</a></li>", refused);

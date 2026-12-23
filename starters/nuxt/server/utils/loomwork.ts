@@ -5,7 +5,7 @@
 import type { H3Event } from 'h3';
 import { createClient } from '@loomwork-cms/client';
 import { commerceForwardHeaders, type CommerceApi, type HandlerResult } from '../../shared/loomwork/commerce';
-import { demoFilesOn, fallbackContactForm, toFormPayload, type FormPayload } from '../../shared/loomwork/forms';
+import { fallbackContactForm, formFilesMode, toFormPayload, type FormFilesMode, type FormPayload } from '../../shared/loomwork/forms';
 import { createLoader, type Loader } from '../../shared/loomwork/loader';
 import { publicSiteConfig, resolvePage, type PublicSiteConfig } from '../../shared/loomwork/site';
 import { PREVIEW_COOKIE, verifyPreviewToken } from '../../shared/loomwork/security';
@@ -80,11 +80,46 @@ export function useForms() {
   return formsClient;
 }
 
+/**
+ * What file fields do on this site (spec 081): LOOMWORK_FORM_FILES = upload | demo | off. LOOMWORK_DEMO_FILES=true
+ * still means demo; unset, a demo site (LOOMWORK_DEMO=true) is off and any other site uploads.
+ */
+export function formFiles(): FormFilesMode {
+  return formFilesMode({ LOOMWORK_FORM_FILES: process.env.LOOMWORK_FORM_FILES, LOOMWORK_DEMO_FILES: process.env.LOOMWORK_DEMO_FILES, LOOMWORK_DEMO: process.env.LOOMWORK_DEMO });
+}
+
+/**
+ * The request body as a stream that can be given up. (h3's own `getRequestWebStream` keeps feeding a stream after it
+ * was cancelled, which fails the request; the form routes cancel when a body passes its cap.) After a cancel nothing
+ * more is kept: Node discards what the client still sends once the response has gone out.
+ */
+export function requestBody(event: H3Event): ReadableStream<Uint8Array> {
+  const req = event.node.req;
+  let open = true;
+  return new ReadableStream<Uint8Array>({
+    start(controller) {
+      req.on('data', (chunk: Buffer) => {
+        if (open) controller.enqueue(new Uint8Array(chunk.buffer, chunk.byteOffset, chunk.byteLength));
+      });
+      req.on('end', () => {
+        if (open) controller.close();
+        open = false;
+      });
+      req.on('error', (e) => {
+        if (open) controller.error(e);
+        open = false;
+      });
+    },
+    cancel() {
+      open = false;
+    },
+  });
+}
+
 /** A published form, or null when there is none (the contact page then uses the built-in form). */
 export async function getForm(key: string): Promise<FormPayload | null> {
   const form = await useForms().getOrNull(key);
-  // LOOMWORK_DEMO_FILES=true: file fields show a picker for demonstration; the chosen file is never sent
-  return form ? toFormPayload(form, { demoFiles: demoFilesOn(process.env.LOOMWORK_DEMO_FILES) }) : null;
+  return form ? toFormPayload(form, { files: formFiles() }) : null;
 }
 
 /**

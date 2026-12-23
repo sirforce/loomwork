@@ -1,9 +1,10 @@
 import type { APIRoute } from 'astro';
 import { LOOMWORK_READ_TOKEN } from 'astro:env/server';
-import { formsClient } from '../../../lib/cms';
+import { formsClient, formUploader } from '../../../lib/cms';
 import { NEWSLETTER_FALLBACK } from '../../../lib/forms';
 import { handleFormDefinition, handleSubmit } from '../../../lib/loomwork/forms';
-import { handleNativeSubmit, isNativePost, isSameOrigin, nativeHeaders } from '../../../lib/loomwork/form-native';
+import { handleNativeMultipart, handleNativeSubmit, isNativePost, isSameOrigin, nativeHeaders } from '../../../lib/loomwork/form-native';
+import { isMultipart } from '../../../lib/loomwork/form-upload';
 import { readBodyWithLimit } from '../../../lib/read-body';
 import { sanitizeEndingHtml } from '../../../lib/safe-html';
 import { visitorForwardHeaders } from '../../../lib/visitor-ip';
@@ -32,6 +33,24 @@ export const GET: APIRoute = async ({ params }) => {
 export const POST: APIRoute = async ({ params, request, clientAddress }) => {
   const get = (k: string) => request.headers.get(k);
   if (!isSameOrigin(get)) return json({ status: 403, body: { ok: false, code: 'CROSS_SITE', message: 'Cross-site form posts are not accepted.' } });
+  // a form with a file field, without JavaScript (spec 081): multipart, read with a cap of its own and one file
+  // per file field of the step; the file is uploaded first, then the step is handled as any other
+  if (isMultipart(get('content-type'))) {
+    try {
+      const forward = visitorForwardHeaders(get, { clientAddress });
+      const r = await handleNativeMultipart(formsClient(forward), params.key ?? '', request, {
+        secret: LOOMWORK_READ_TOKEN,
+        get,
+        url: request.url,
+        fallback: (key) => (key === NEWSLETTER_FALLBACK.key ? NEWSLETTER_FALLBACK : null),
+        endingHtml: sanitizeEndingHtml,
+        upload: formUploader(forward),
+      });
+      return new Response(r.text ?? null, { status: r.status, headers: nativeHeaders(r) });
+    } catch {
+      return unavailable();
+    }
+  }
   const limited = await readBodyWithLimit(request, MAX_BODY);
   if (!limited.ok) return json({ status: 413, body: { ok: false, message: 'Too large.' } });
   try {

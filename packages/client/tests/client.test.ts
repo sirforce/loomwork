@@ -172,6 +172,91 @@ describe('createClient', () => {
     expect(inDefinition.body).toContain('{name}');
   });
 
+  describe('forms.uploadFile (spec 081)', () => {
+    const uploaded = { id: '0f8fad5b-d9cb-469f-a165-70867728950e', name: 'cv.pdf', size: 9, type: 'application/pdf', url: 'https://media.example/o/form-uploads/f/0f8fad5b-d9cb-469f-a165-70867728950e/cv.pdf' };
+    const pdf = () => new Blob(['%PDF-1.4\n'], { type: 'application/pdf' });
+
+    it('sends one multipart part named file, the field in the query and the key in a header, and returns the upload', async () => {
+      fetchMock.mockResolvedValueOnce(json({ data: uploaded }, 201));
+      const res = await client().forms.uploadFile('job application', 'resume', pdf(), { filename: 'my cv.pdf' });
+      expect(res).toEqual(uploaded);
+      expect(url().origin + url().pathname).toBe('https://cms.example/v2/forms/job%20application/files/');
+      expect(Object.fromEntries(url().searchParams)).toEqual({ field: 'resume' });
+      const init = fetchMock.mock.calls[0]![1] as RequestInit;
+      expect(init.method).toBe('POST');
+      const headers = new Headers(init.headers);
+      expect(headers.get('authorization')).toBe('Bearer cms_read_' + 'a'.repeat(32));
+      // The boundary is the runtime's to write: no Content-Type is set by hand
+      expect(headers.has('content-type')).toBe(false);
+      expect(init.body).toBeInstanceOf(FormData);
+      const parts = [...(init.body as FormData).entries()];
+      expect(parts).toHaveLength(1);
+      expect(parts[0]![0]).toBe('file');
+      const part = parts[0]![1] as File;
+      expect(part.name).toBe('my cv.pdf');
+      expect(part.type).toBe('application/pdf');
+      expect(await part.text()).toBe('%PDF-1.4\n');
+      // The request really is multipart once the runtime serializes it
+      expect(new Request('https://cms.example/', { method: 'POST', body: init.body as FormData }).headers.get('content-type')).toMatch(/^multipart\/form-data; boundary=/);
+    });
+
+    it('takes the name of a File, and "file" for a Blob without one', async () => {
+      fetchMock.mockImplementation(async () => json({ data: uploaded }, 201));
+      await client().forms.uploadFile('contact', 'resume', new File(['x'], 'photo.png', { type: 'image/png' }));
+      await client().forms.uploadFile('contact', 'resume', pdf());
+      await client().forms.uploadFile('contact', 'resume', new File(['x'], 'photo.png'), { filename: 'other.png' });
+      const name = (i: number) => (((fetchMock.mock.calls[i]![1] as RequestInit).body as FormData).get('file') as File).name;
+      expect([name(0), name(1), name(2)]).toEqual(['photo.png', 'file', 'other.png']);
+    });
+
+    it('sends the headers the client was created with and the visitor it is given, and never a forced Content-Type', async () => {
+      fetchMock.mockImplementation(async () => json({ data: uploaded }, 201));
+      const c = createClient({
+        baseUrl: 'https://cms.example',
+        token: 't',
+        fetch: fetchMock as unknown as typeof fetch,
+        requestInit: { headers: { 'X-Loomwork-Visitor-IP': '203.0.113.9', 'Content-Type': 'application/json', 'X-Site': 'www' }, cache: 'no-store' },
+      });
+      await c.forms.uploadFile('contact', 'resume', pdf());
+      const first = fetchMock.mock.calls[0]![1] as RequestInit;
+      expect(new Headers(first.headers).get('x-loomwork-visitor-ip')).toBe('203.0.113.9');
+      expect(new Headers(first.headers).get('x-site')).toBe('www');
+      expect(new Headers(first.headers).has('content-type')).toBe(false);
+      expect(first.cache).toBe('no-store');
+
+      await c.forms.uploadFile('contact', 'resume', pdf(), { visitorIp: '198.51.100.7', visitorUserAgent: 'Browser/1' });
+      const second = new Headers((fetchMock.mock.calls[1]![1] as RequestInit).headers);
+      expect(second.get('x-loomwork-visitor-ip')).toBe('198.51.100.7');
+      expect(second.get('x-forwarded-for')).toBe('198.51.100.7');
+      expect(second.get('x-loomwork-visitor-user-agent')).toBe('Browser/1');
+      // Other calls still send JSON
+      fetchMock.mockResolvedValueOnce(json({ data: { received: true } }, 202));
+      await c.forms.submit('contact', { answers: {} });
+      expect(new Headers((fetchMock.mock.calls[2]![1] as RequestInit).headers).get('content-type')).toBe('application/json');
+    });
+
+    it('sends visitor claims as the other calls do', async () => {
+      fetchMock.mockResolvedValueOnce(json({ data: uploaded }, 201));
+      await client().withVisitor('claims.sig').forms.uploadFile('contact', 'resume', pdf());
+      expect(new Headers((fetchMock.mock.calls[0]![1] as RequestInit).headers).get('x-loomwork-visitor-claims')).toBe('claims.sig');
+    });
+
+    it.each([
+      [413, undefined, 'Request failed (413)', {}],
+      [422, 'VALIDATION_ERROR', 'Validation failed', { status: 422, code: 'VALIDATION_ERROR', message: 'Validation failed', details: { errors: { file: ['Files can be up to 10 MB'] } } }],
+      [429, 'RATE_LIMITED', 'Too many requests', { status: 429, code: 'RATE_LIMITED', message: 'Too many requests' }],
+      [500, 'INTERNAL_ERROR', 'File uploads are not available: storage is not configured', { status: 500, code: 'INTERNAL_ERROR', message: 'File uploads are not available: storage is not configured' }],
+    ])('throws a LoomworkError for %i', async (status, code, message, body) => {
+      fetchMock.mockResolvedValueOnce(status === 413 ? new Response('Payload Too Large', { status }) : json(body, status));
+      const err = await client().forms.uploadFile('contact', 'resume', pdf()).catch((e) => e);
+      expect(err).toBeInstanceOf(LoomworkError);
+      expect(err.status).toBe(status);
+      expect(err.code).toBe(code);
+      expect(err.message).toBe(message);
+      expect(err.body).toEqual(body);
+    });
+  });
+
   it('gets a published form definition', async () => {
     fetchMock.mockResolvedValueOnce(json({ data: { key: 'contact', name: 'Contact', definition: { fields: [] }, settings: { turnstile: true, closed: false }, started_token: 's' } }));
     const form = await client().forms.get('contact');

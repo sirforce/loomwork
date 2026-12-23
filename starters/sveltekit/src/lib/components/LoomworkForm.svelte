@@ -17,6 +17,9 @@
     endingBodyHtml,
     endingButton,
     endingView,
+    fieldError,
+    fileFields,
+    FILE_UPLOADING,
     isLastStep,
     isOutbound,
     postSubmission,
@@ -31,7 +34,7 @@
     type FormPayload,
   } from '#lib/loomwork/forms';
   import { endingPage, storeResult } from '#lib/loomwork/form-result';
-  import { flashState, nativeStateValue, RETURN_FIELD, STATE_FIELD } from '#lib/loomwork/form-native';
+  import { FILES_FIELD, flashState, nativeStateValue, RETURN_FIELD, STATE_FIELD } from '#lib/loomwork/form-native';
   import FormField from './FormField.svelte';
 
   let {
@@ -114,6 +117,19 @@
     }
   }
 
+  // Files (spec 081): where the site takes them, a form with a file field posts as multipart without the script;
+  // with it, each file field uploads on its own, and Send waits for uploads that are still travelling.
+  const filesMode = $derived(form.files ?? 'off');
+  const takesFiles = $derived(filesMode === 'upload' && fileFields(def).length > 0);
+  let uploading: string[] = $state([]);
+  function onUploading(key: string, busy: boolean) {
+    uploading = busy ? [...uploading.filter((k) => k !== key), key] : uploading.filter((k) => k !== key);
+    if (!busy && !uploading.length && message === FILE_UPLOADING) message = '';
+  }
+  function onFileRefused(key: string, text: string) {
+    fs = fieldError(fs, key, text);
+  }
+
   function onBlur(key: string) {
     fs = touchField(def, fs, key);
   }
@@ -141,12 +157,19 @@
   async function onsubmit(e: SubmitEvent) {
     e.preventDefault();
     if (sending) return;
+    // Send (and Next) wait for a file that is still travelling
+    if (uploading.length) {
+      message = FILE_UPLOADING;
+      await tick();
+      root?.querySelector<HTMLElement>('.form-message')?.focus();
+      return;
+    }
     message = '';
     const r = advance(def, fs);
     fs = r.state;
     if (r.type === 'invalid') {
       // errors show at their fields; one without a control (a required file field) is said above the form
-      message = alertMessage(def, r.state.errors);
+      message = alertMessage(def, r.state.errors, '', filesMode);
       return focusField(r.focus);
     }
     if (r.type === 'step') return focusStep();
@@ -192,7 +215,7 @@
     if (res.errors && Object.keys(res.errors).length) {
       const moved = withServerErrors(def, fs, res.errors);
       fs = moved.state;
-      message = alertMessage(def, moved.state.errors, res.message);
+      message = alertMessage(def, moved.state.errors, res.message, filesMode);
       if (moved.focus) return focusField(moved.focus);
     }
     await tick();
@@ -224,7 +247,7 @@
       {/if}
     </div>
   {:else}
-    <form class="contact-form" method="post" action={submitPath(form.key)} novalidate aria-labelledby={heading ? headingId : undefined} aria-label={heading ? undefined : form.name} {onsubmit}>
+    <form class="contact-form" method="post" action={submitPath(form.key)} enctype={takesFiles ? 'multipart/form-data' : undefined} novalidate aria-labelledby={heading ? headingId : undefined} aria-label={heading ? undefined : form.name} {onsubmit}>
       {#if multi}
         <p class="form-progress" tabindex="-1">Step {pos.index} of {pos.total}</p>
         <progress value={pos.index} max={pos.total} aria-hidden="true"></progress>
@@ -240,9 +263,12 @@
             value={fs.answers[field.key]}
             error={fs.errors[field.key]}
             calculated={calc[field.key]}
-            demoFiles={form.demo_files}
+            files={filesMode}
+            enhanced={mounted}
             onupdate={(v) => set(field.key, v)}
             onblur={() => onBlur(field.key)}
+            onfail={(text) => onFileRefused(field.key, text)}
+            onuploading={(busy) => onUploading(field.key, busy)}
           />
         {/each}
       </div>
@@ -250,11 +276,12 @@
         <label>Leave this empty <input bind:value={website} name="website" tabindex="-1" autocomplete="off" /></label>
       </div>
       <input type="hidden" name={STATE_FIELD} value={nativeStateValue(form, fs)} />
+      {#if takesFiles && form.native?.files}<input type="hidden" name={FILES_FIELD} value={form.native.files} />{/if}
       <input type="hidden" name={RETURN_FIELD} value={form.native?.returnTo ?? `/forms/${form.key}`} />
       {#if last && useTurnstile}<div bind:this={turnstileEl} class="turnstile" aria-live="polite"></div>{/if}
       <p class="form-actions">
         {#if mounted && fs.history.length}<button type="button" class="button button-secondary" onclick={goBack}>Back</button>{/if}
-        <button type="submit" class="button" disabled={sending} aria-busy={sending ? 'true' : undefined}>
+        <button type="submit" class="button" disabled={sending} aria-busy={sending ? 'true' : undefined} aria-disabled={uploading.length ? 'true' : undefined}>
           {!last ? 'Next' : sending ? 'Sending…' : 'Send'}
         </button>
       </p>

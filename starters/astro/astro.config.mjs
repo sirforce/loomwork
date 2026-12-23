@@ -68,6 +68,8 @@ export default defineConfig({
       LOOMWORK_DEMO: envField.string({ context: 'server', access: 'secret', default: '' }),
       // "true": file fields of forms show a file picker for demonstration; the chosen file is never sent
       LOOMWORK_DEMO_FILES: envField.string({ context: 'server', access: 'secret', default: '' }),
+      // What a form's file fields do (spec 081): upload (the default; off on a demo site), demo or off
+      LOOMWORK_FORM_FILES: envField.string({ context: 'server', access: 'secret', default: '' }),
       LOOMWORK_DEMO_LINKS: envField.string({ context: 'server', access: 'secret', default: '' }),
       SITE_URL: envField.string({ context: 'server', access: 'secret', default: '' }),
     },

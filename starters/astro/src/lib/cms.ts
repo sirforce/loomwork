@@ -11,6 +11,7 @@ import {
   LOOMWORK_API_URL as PUBLIC_API_URL,
   LOOMWORK_DEMO,
   LOOMWORK_DEMO_FILES,
+  LOOMWORK_FORM_FILES,
   LOOMWORK_DEMO_LINKS,
   LOOMWORK_CACHE_TTL,
   LOOMWORK_COLLECTIONS,
@@ -27,6 +28,8 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { createClient, type LoomworkClient } from '@loomwork-cms/client';
 import type { DataSource } from './loomwork/page-model';
 import { isDemo, moreDemos } from './loomwork/demo';
+import { formFilesMode, type FormFilesMode } from './loomwork/forms';
+import type { UploadFile } from './loomwork/form-upload';
 import { commerceApi, commerceEnabled, type CommerceApi } from './loomwork/commerce';
 import { fetchMediaDims, loadAllPosts, loadCollection, loadSiteIndex, type SiteIndex } from './loomwork/site-index';
 import { bannerCacheTtl } from './loomwork/banners';
@@ -93,10 +96,21 @@ function client(preview: boolean): LoomworkClient {
  * Forms: the read key, never cached, with the visitor's address and browser forwarded so the API's rate limit and
  * spam check see the visitor rather than this server (when the API trusts it as a proxy: TRUST_PROXY).
  */
-export function formsClient(forward: Record<string, string> = {}): LoomworkClient & { demoFiles: boolean } {
+/**
+ * What a form's file fields do (spec 081): LOOMWORK_FORM_FILES = upload (the default; off on a demo site), demo or
+ * off. LOOMWORK_DEMO_FILES=true still means demo, whatever else is set.
+ */
+export const formFiles: FormFilesMode = formFilesMode({ LOOMWORK_FORM_FILES, LOOMWORK_DEMO_FILES, LOOMWORK_DEMO });
+
+export function formsClient(forward: Record<string, string> = {}): LoomworkClient & { files: FormFilesMode } {
   const client = createClient({ baseUrl: LOOMWORK_API_URL, token: LOOMWORK_READ_TOKEN, requestInit: { headers: forward } });
-  // LOOMWORK_DEMO_FILES=true: `loadForm` marks the forms, so file fields show a picker whose file is never sent
-  return Object.assign(client, { demoFiles: isDemo(LOOMWORK_DEMO_FILES) });
+  // `loadForm` marks the forms with what their file fields do
+  return Object.assign(client, { files: formFiles });
+}
+
+/** Passes a form's file on to the forms API with the read key and the visitor's forwarded address (spec 081). */
+export function formUploader(forward: Record<string, string> = {}): UploadFile {
+  return (key, field, file, filename) => formsClient(forward).forms.uploadFile(key, field, file, { filename });
 }
 
 /**

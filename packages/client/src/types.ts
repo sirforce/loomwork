@@ -552,6 +552,24 @@ export interface FormReceipt {
   ending?: FormEnding;
 }
 
+/** An uploaded file (spec 081): what `forms.uploadFile` returns, and the answer of a file field in a submission. */
+export interface FormUpload {
+  id: string;
+  /** The stored name: the sent name made safe, with the extension of what the file really is. */
+  name: string;
+  /** Bytes */
+  size: number;
+  /** The type the API found in the content: image/png, image/jpeg, image/gif, image/webp or application/pdf. */
+  type: string;
+  url: string;
+}
+
+/** Options of `forms.uploadFile`: the file's name, and the visitor a site server uploads for. */
+export interface FormUploadOptions extends VisitorOptions {
+  /** The name to send. Default: the `File`'s own name, or "file". */
+  filename?: string;
+}
+
 /** A plain contact submission (spec 052 legacy body). Extra fields are strings; `website` is a honeypot. */
 export interface FormSubmission {
   name?: string;

@@ -94,47 +94,95 @@ export async function storeUpload(
   return { id, name, size: file.buffer.length, type, url: driver.publicUrl(key) };
 }
 
+/** The storage driver's "there is no such object", for either driver (and nothing else: a timeout is not a missing file). */
+function isMissing(error: unknown): boolean {
+  const e = error as { name?: string; code?: string; statusCode?: number; $metadata?: { httpStatusCode?: number } } | null;
+  return e?.name === 'NotFound' || e?.name === 'NoSuchKey' || e?.code === 'BlobNotFound' || e?.statusCode === 404 || e?.$metadata?.httpStatusCode === 404;
+}
+
 /**
- * Accept only upload ids whose URL matches this form's storage prefix; rebuild name/type/url from the
- * stored key so the visitor cannot forge them (M6).
+ * Storage could not say whether a file is there (spec 081, 3.4). That is nobody's mistake at the form: the
+ * response is not taken, nothing is stored, and the visitor is asked to try again. Like a refused body it is
+ * not counted against the form's shared limit (`shouldRefundLimit`); the visitor's own count stands, as for every
+ * other refusal. Never the storage's own message: it can name hosts and accounts.
  */
-export function checkFileAnswers(organizationId: string, formId: string, def: FormDefinition, answers: Record<string, unknown>): Record<string, string[]> {
+export function storageUnavailable(): ApiError {
+  return new ApiError({ status: 503, code: 'STORAGE_UNAVAILABLE', message: 'Files cannot be checked right now. Please try again in a moment.' });
+}
+
+const AGAIN = ['Please upload the file again'];
+
+/**
+ * The shape of every file answer, without asking storage: only an upload id whose URL is under this form's
+ * storage prefix, with name, type and url rebuilt from the stored key so the visitor cannot forge them (M6).
+ * Rewrites the accepted answers in place; `keys` says where each one is stored.
+ */
+function checkShapes(organizationId: string, formId: string, def: FormDefinition, answers: Record<string, unknown>): { errors: Record<string, string[]>; keys: Map<string, string> } {
   const errors: Record<string, string[]> = {};
+  const keys = new Map<string, string>();
   const driver = getStorageDriver();
   for (const f of def.fields) {
     if (f.type !== 'file' || answers[f.key] === undefined) continue;
     const v = answers[f.key] as Partial<UploadedFile> | string | unknown[];
     if (Array.isArray(v) || typeof v === 'string' || !v || typeof v !== 'object') {
-      errors[f.key] = ['Please upload the file again'];
+      errors[f.key] = AGAIN;
       continue;
     }
     const id = typeof v.id === 'string' && /^[0-9a-f-]{36}$/.test(v.id) ? v.id : null;
     const base = driver ? driver.publicUrl(`${prefix(organizationId, formId)}/${id ?? 'x'}/`) : '';
     if (!id || !driver || typeof v.url !== 'string' || !v.url.startsWith(base)) {
-      errors[f.key] = ['Please upload the file again'];
+      errors[f.key] = AGAIN;
       continue;
     }
     // Rebuild from the URL path: …/{id}/{name}
     const pathPart = v.url.slice(driver.publicUrl(`${prefix(organizationId, formId)}/`).length);
     const m = /^([0-9a-f-]{36})\/([^/]+)$/i.exec(pathPart);
     if (!m || m[1] !== id) {
-      errors[f.key] = ['Please upload the file again'];
+      errors[f.key] = AGAIN;
       continue;
     }
     const name = m[2]!;
     const ext = name.split('.').pop()?.toLowerCase() ?? '';
     const type = Object.entries(EXT).find(([, e]) => e === ext)?.[0];
     if (!type) {
-      errors[f.key] = ['Please upload the file again'];
+      errors[f.key] = AGAIN;
       continue;
     }
+    const key = `${prefix(organizationId, formId)}/${id}/${name}`;
+    keys.set(f.key, key);
     answers[f.key] = {
       id,
       name,
       type,
       size: typeof v.size === 'number' && Number.isFinite(v.size) && v.size >= 0 && v.size <= MAX_UPLOAD_BYTES ? Math.floor(v.size) : 0,
-      url: driver.publicUrl(`${prefix(organizationId, formId)}/${id}/${name}`),
+      url: driver.publicUrl(key),
     };
+  }
+  return { errors, keys };
+}
+
+/** The shape check alone, for code that cannot wait (a hook's revalidation). `checkFileAnswers` must follow. */
+export function checkFileAnswerShapes(organizationId: string, formId: string, def: FormDefinition, answers: Record<string, unknown>): Record<string, string[]> {
+  return checkShapes(organizationId, formId, def, answers).errors;
+}
+
+/**
+ * Accept a file answer only when it is this form's upload and its object is in storage (spec 081, 3.4): a
+ * well-shaped address of something that was never uploaded, or was removed, is refused like any other
+ * ("Please upload the file again"). The size kept is the stored object's. Throws `storageUnavailable()` when
+ * storage cannot be asked.
+ */
+export async function checkFileAnswers(organizationId: string, formId: string, def: FormDefinition, answers: Record<string, unknown>): Promise<Record<string, string[]>> {
+  const { errors, keys } = checkShapes(organizationId, formId, def, answers);
+  const driver = getStorageDriver();
+  for (const [field, key] of keys) {
+    try {
+      const info = await driver!.head(key);
+      (answers[field] as UploadedFile).size = info.size;
+    } catch (error) {
+      if (!isMissing(error)) throw storageUnavailable();
+      errors[field] = AGAIN;
+    }
   }
   return errors;
 }

@@ -99,6 +99,21 @@ When implementing specifications:
 
 ## [Unreleased]
 
+### Spec 081: file uploads in forms on sites
+
+- **TypeScript client:** `forms.uploadFile(key, field, file, { filename?, visitorIp?, visitorUserAgent? })` uploads
+  the file of one file field and returns `FormUpload` (`{ id, name, size, type, url }`), the field's answer in
+  `forms.submit`. It sends multipart with the key and the client's own headers, and runs wherever `fetch`, `FormData`
+  and `Blob` are. New types `FormUpload` and `FormUploadOptions`.
+- **.NET client:** `Forms.UploadFileAsync(key, field, stream, fileName, ct)`, the same with a `FormVisitor`, and the
+  record `FormUpload`.
+- **API:** a file answer is accepted only when its file is in storage, not on the shape of its address: an answer
+  for a file that was never uploaded, or was removed, is refused with "Please upload the file again", in a submission
+  and in a saved draft. The size kept with the answer is the stored file's. When storage cannot be reached the answer
+  is `503 STORAGE_UNAVAILABLE` and nothing is stored.
+- **Guide:** "Forms" describes file fields on a site (`LOOMWORK_FORM_FILES`: `upload`, `demo`, `off`), the upload
+  from your own code with both clients, and what is kept and removed.
+
 ### Spec 080, step 2: an ending on a page
 
 - **Endings:** an ending can send the respondent to a page of the site, where its title, content and button are

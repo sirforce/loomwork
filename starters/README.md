@@ -44,7 +44,7 @@ field from the schema, without a layout of its own. **no** means it is not there
 | Motion sections (parallax hero, pinned sequence, exploded view, image sequence, counters, story band, colour switcher, feature spotlight) | yes | yes | generic | generic | generic |
 | Showcase sections (video hero, mix list with audio player, streaming embeds, event calendar, theme nights, pricing packages, case studies, testimonials, press-kit download, anchor navigation, embedded form) | generic | generic | yes | yes | generic |
 | Forms (multi-step, conditions, Turnstile) | yes | yes | yes | yes | yes, rendered on the server |
-| File uploads in forms | no: a note, or with `LOOMWORK_DEMO_FILES=true` a file picker for demonstration (the file is never sent) | no: the same | no: the same | no: the same | no: the same |
+| File uploads in forms (`LOOMWORK_FORM_FILES`: `upload` by default, `demo`, `off`; a demo site is `off` unless told `upload`) | yes: through the site's `POST /api/forms/{key}/files`, with progress; multipart without JavaScript | yes, with `LOOMWORK_ADAPTER=node`: the same | yes: the same route | yes: the same route | yes: the form posts multipart to its own page, rendered on the server |
 | Draft preview | yes | yes, with `LOOMWORK_ADAPTER=node` | yes | yes | yes |
 | Revalidation webhook (`/api/revalidate`) | yes | yes, with `LOOMWORK_ADAPTER=node` (or a rebuild hook, `LOOMWORK_BUILD_HOOK_URL`) | yes | yes | yes |
 | Localization (`/{locale}/…`, language switcher, hreflang) | yes | yes | yes | yes | yes |
@@ -97,7 +97,8 @@ The live demos (from [`scripts/showcase/showcase.json`](../scripts/showcase/show
 
 These grew apart between the families. They are documented here, not unified, because deployed sites use them.
 Everything else (`LOOMWORK_API_URL`, `LOOMWORK_READ_TOKEN`, `LOOMWORK_PREVIEW_TOKEN`, `LOOMWORK_PREVIEW_SECRET`,
-`LOOMWORK_WEBHOOK_SECRET`, `SITE_URL`, `LOOMWORK_API_INTERNAL_URL`, `LOOMWORK_DEMO`, `LOOMWORK_DEMO_FILES`,
+`LOOMWORK_WEBHOOK_SECRET`, `SITE_URL`, `LOOMWORK_API_INTERNAL_URL`, `LOOMWORK_DEMO`, `LOOMWORK_FORM_FILES`,
+`LOOMWORK_DEMO_FILES`,
 `TURNSTILE_SITE_KEY`, the
 analytics settings, `/api/preview`, `/api/revalidate`) is the same in all five. Each starter's `.env.example` has
 its full list.
@@ -108,6 +109,7 @@ its full list.
 | Media origin | `LOOMWORK_MEDIA_ORIGINS` (comma-separated; hosts the image optimizer accepts; default: the API's origin) | `LOOMWORK_MEDIA_ORIGINS` (same) | `LOOMWORK_MEDIA_ORIGIN` (one origin, added to the Content-Security-Policy) | `LOOMWORK_MEDIA_ORIGIN` (same) | none: images are allowed from any https host |
 | Cache lifetime | `LOOMWORK_REVALIDATE`, seconds (default 3600) | `LOOMWORK_CACHE_TTL`, seconds (default 300) | fixed: 60 seconds in memory | fixed: 60 seconds in memory | `Starter:CacheSeconds` in `appsettings.json` (default 300; `Starter__CacheSeconds` as an environment variable) |
 | Form submit route | `POST /api/forms/{key}` | `POST /api/forms/{key}` | `POST /api/forms/{key}/submit` | `POST /api/forms/{key}/submit` | none: the form posts back to its own page (`/contact`, `/forms/{key}`) |
+| Form file upload route (only with `LOOMWORK_FORM_FILES=upload`) | `POST /api/forms/{key}/files?field=` | `POST /api/forms/{key}/files?field=` | `POST /api/forms/{key}/files?field=` | `POST /api/forms/{key}/files?field=` | none: the file travels with the form's post |
 | Exit-preview route | `/api/exit-preview` | `/api/exit-preview` | `/api/exit-preview` | `/api/exit-preview` | `/api/preview/exit` |
 | Extra page types and collections | `LOOMWORK_PAGE_TYPES`, `LOOMWORK_COLLECTIONS` (only if discovery misses one) | `LOOMWORK_PAGE_TYPES`, `LOOMWORK_COLLECTIONS` (same) | none: read from the schema | none: read from the schema | none: read from the schema |
 | Admin UI may frame the site (`frame-ancestors`) | `LOOMWORK_ADMIN_ORIGIN` | `LOOMWORK_ADMIN_ORIGIN` | `LOOMWORK_ADMIN_ORIGIN` (or `NUXT_LOOMWORK_ADMIN_ORIGIN`) | `LOOMWORK_ADMIN_ORIGIN` | none: `frame-ancestors 'self'` |

@@ -103,6 +103,39 @@ public sealed class FormSubmitter(LoomworkClient client, ILogger<FormSubmitter> 
         }
     }
 
+    /// <summary>
+    /// Sends one file of a file field to the CMS (spec 081) with the server-held key and the visitor's address (the
+    /// API limits uploads per visitor). The answer is the upload's object, or the words to show at the field: the
+    /// API's own for a file it refuses for its size or type, and plain ones for everything else. Never internals.
+    /// </summary>
+    public async Task<UploadOutcome> UploadAsync(string key, string field, Stream file, string fileName, FormVisitor? visitor, CancellationToken ct)
+    {
+        using var capture = ApiErrorCapture.Begin();
+        try
+        {
+            return new UploadOutcome(await client.Forms.UploadFileAsync(key, field, file, fileName, visitor, ct), null);
+        }
+        catch (LoomworkException e)
+        {
+            if (e.Status >= 500) log.LogWarning("Form upload failed: {Status} {Code}", e.Status, e.Code);
+            return new UploadOutcome(null, UploadError(e.Status, capture.Body));
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or IOException)
+        {
+            log.LogWarning(e, "Form upload failed");
+            return new UploadOutcome(null, FormFileRules.Failed);
+        }
+    }
+
+    /// <summary>The words for an upload the API refused: its message about the file for 413 and 422, else the site's.</summary>
+    public static string UploadError(int status, string? body) => status switch
+    {
+        413 => FieldErrorsFrom(body).GetValueOrDefault("file") ?? FormFileRules.TooLarge,
+        400 or 422 => FieldErrorsFrom(body).GetValueOrDefault("file") ?? FormFileRules.WrongType,
+        429 => FormFileRules.TooMany,
+        _ => FormFileRules.Failed,
+    };
+
     private async Task<SubmitOutcome> Send(Func<Task<FormReceipt>> call)
     {
         using var capture = ApiErrorCapture.Begin();

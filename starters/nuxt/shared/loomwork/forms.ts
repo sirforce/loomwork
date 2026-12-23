@@ -40,8 +40,11 @@ export interface FormPayload {
   started_token?: string;
   /** The built-in contact form: submitted with the spec 052 body (name, email, message). */
   legacy?: boolean;
-  /** LOOMWORK_DEMO_FILES=true: file fields show a file picker for demonstration; the chosen file is never sent. */
-  demo_files?: boolean;
+  /**
+   * What a file field does on this site (`LOOMWORK_FORM_FILES`, see `formFilesMode`): `upload` takes the file,
+   * `demo` shows a file picker whose file is never sent, `off` (also when unset here) shows a note.
+   */
+  files?: FormFilesMode;
   /** Set by the page's server: where the form returns without JavaScript, and that submit's result (form-native.ts). */
   native?: NativeForm;
 }
@@ -122,12 +125,12 @@ export interface FormState {
   hidden: Hidden;
   errors: Record<string, string>;
   started: boolean;
-  /** The form shows file pickers for demonstration (`FormPayload.demo_files`): the wording of a blocked file field. */
-  demoFiles?: boolean;
+  /** What file fields do (`FormPayload.files`): whether a file field has an answer, and the wording when it cannot. */
+  files?: FormFilesMode;
 }
 
 /** Hidden fields from the query string, and defaults, plus any query prefill matching a choice. */
-export function initialState(def: FormDefinition, query: URLSearchParams | Record<string, string> = {}, demoFiles = false): FormState {
+export function initialState(def: FormDefinition, query: URLSearchParams | Record<string, string> = {}, files: FormFilesMode = 'off'): FormState {
   const q = query instanceof URLSearchParams ? query : new URLSearchParams(query);
   const hidden: Hidden = {};
   const answers: Answers = {};
@@ -148,7 +151,7 @@ export function initialState(def: FormDefinition, query: URLSearchParams | Recor
     }
   }
   const first = pathFor(def, answers, hidden).steps[0] ?? stepsFor(def)[0]?.id ?? 'all';
-  return { step: first, history: [], answers, hidden, errors: {}, started: false, ...(demoFiles && { demoFiles: true }) };
+  return { step: first, history: [], answers, hidden, errors: {}, started: false, ...(files !== 'off' && { files }) };
 }
 
 const fieldMap = (def: FormDefinition) => new Map(def.fields.map((f) => [f.key, f]));
@@ -192,6 +195,82 @@ export function calculations(def: FormDefinition, state: FormState): Record<stri
   return out;
 }
 
+// =============================================================================
+// File fields (spec 081): one switch, three states
+// =============================================================================
+
+/** `upload`: the file is uploaded. `demo`: a file picker whose file is never sent. `off`: a note, no control. */
+export type FormFilesMode = 'upload' | 'demo' | 'off';
+
+/** An uploaded file: what the upload answers, and the answer of a file field in a submission. */
+export interface FormUpload {
+  id: string;
+  name: string;
+  size: number;
+  type: string;
+  /** Where the API keeps the file. An answer, not an address for the page: never rendered, linked or fetched here. */
+  url: string;
+}
+
+/** The shape of an upload (hygiene only: whether the file is really there is the API's check). */
+export function isFormUpload(v: unknown): v is FormUpload {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return false;
+  const u = v as Record<string, unknown>;
+  return (
+    typeof u.id === 'string' && u.id.length > 0 && u.id.length <= 500 &&
+    typeof u.name === 'string' && u.name.length <= 255 &&
+    typeof u.size === 'number' && Number.isFinite(u.size) && u.size >= 0 &&
+    typeof u.type === 'string' && u.type.length <= 200 &&
+    typeof u.url === 'string' && u.url.length <= 2000
+  );
+}
+
+/** One file may be this large (the API's limit; the site refuses more before sending it on). */
+export const FILE_MAX_BYTES = 10 * 1024 * 1024;
+export const FILE_TOO_LARGE = 'This file is larger than 10 MB. Please choose a smaller one.';
+export const FILE_TYPE_REFUSED = 'This type of file is not accepted here.';
+export const FILE_RATE_LIMITED = 'Too many uploads from your network. Please wait a few minutes and try again.';
+export const FILE_UPLOAD_FAILED = 'The file could not be uploaded. Please try again.';
+export const FILE_UPLOADING = 'Please wait until the file has finished uploading.';
+
+/** "512 bytes", "340 KB", "2.4 MB". */
+export function fileSize(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes < 0) return '';
+  if (bytes < 1024) return `${Math.round(bytes)} bytes`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+/**
+ * The switch. `LOOMWORK_DEMO_FILES=true` means `demo` whatever else is set (nothing set before spec 081 changes
+ * meaning); else `LOOMWORK_FORM_FILES` (`upload`, `demo` or `off`; anything else is `off`); unset, a demo site
+ * (`LOOMWORK_DEMO=true`) is `off`, because a public demonstration should not take files unless its owner says so,
+ * and every other site is `upload`.
+ */
+export function formFilesMode(env: { LOOMWORK_FORM_FILES?: string | null; LOOMWORK_DEMO_FILES?: string | null; LOOMWORK_DEMO?: string | null }): FormFilesMode {
+  if (demoFilesOn(env.LOOMWORK_DEMO_FILES)) return 'demo';
+  const set = env.LOOMWORK_FORM_FILES?.trim().toLowerCase() ?? '';
+  if (set) return set === 'upload' || set === 'demo' || set === 'off' ? set : 'off';
+  return demoFilesOn(env.LOOMWORK_DEMO) ? 'off' : 'upload';
+}
+
+/** The file fields a form shows. */
+export const fileFields = (def: FormDefinition): Field[] => (def?.fields ?? []).filter((f) => f.type === 'file' && !f.admin_only);
+
+/**
+ * The courtesy check before a file travels: its size, and its type against the field's `accept` (MIME types,
+ * `image/*` and `.ext` entries). Null when it may be sent. The API's check of the content is the one that counts.
+ */
+export function fileProblem(f: Field, file: { name?: string; type?: string; size: number }): string | null {
+  if (file.size > FILE_MAX_BYTES) return FILE_TOO_LARGE;
+  const accept = (f.accept ?? []).map((a) => String(a).trim().toLowerCase()).filter(Boolean);
+  if (!accept.length) return null;
+  const type = (file.type ?? '').toLowerCase();
+  const name = (file.name ?? '').toLowerCase();
+  const ok = accept.some((a) => (a.startsWith('.') ? name.endsWith(a) : a.endsWith('/*') ? type.startsWith(a.slice(0, -1)) : type === a));
+  return ok ? null : FILE_TYPE_REFUSED;
+}
+
 /** The note where a file upload would go: the site has no upload path. */
 export const FILE_NOTE = "File uploads aren't available on this site. Please describe it in words instead, or email it after we reply.";
 /** The note, and the error, of a required file field: nobody can answer it here, so the form cannot be sent. */
@@ -209,21 +288,28 @@ export const FILE_DEMO_BLOCKED = 'This form requires a file, and this site only 
 /** Is the switch on? `LOOMWORK_DEMO_FILES=true` (also `1`, `yes` or `on`). */
 export const demoFilesOn = (value: string | undefined | null): boolean => /^(1|true|yes|on)$/i.test(value?.trim() ?? '');
 
-/** What a file field says: in place of a control, or under the demonstration picker. */
-export const fileNote = (f: Field, demoFiles = false): string =>
-  demoFiles ? (f.required ? `${FILE_DEMO_NOTE} ${FILE_DEMO_BLOCKED}` : FILE_DEMO_NOTE) : f.required ? FILE_BLOCKED : FILE_NOTE;
+/** What a file field says in `off` (in place of a control) or `demo` (under the demonstration picker). */
+export const fileNote = (f: Field, files: FormFilesMode = 'off'): string =>
+  files === 'demo' ? (f.required ? `${FILE_DEMO_NOTE} ${FILE_DEMO_BLOCKED}` : FILE_DEMO_NOTE) : f.required ? FILE_BLOCKED : FILE_NOTE;
 
 const NO_CONTROL = new Set(['hidden', 'calculation', 'heading', 'section', 'statement', 'file']);
 
-/** Does the page render a control for this field, which an error can be shown at and focus can move to? */
-export function hasControl(f: Field | undefined): boolean {
-  return !!f && !f.admin_only && !NO_CONTROL.has(f.type);
+/**
+ * Does the page render a control for this field, which an error can be shown at and focus can move to? A file
+ * field has one only where files are uploaded.
+ */
+export function hasControl(f: Field | undefined, files: FormFilesMode = 'off'): boolean {
+  return !!f && !f.admin_only && (!NO_CONTROL.has(f.type) || (f.type === 'file' && files === 'upload'));
 }
 
-/** Errors as this site shows them: one on a file field means the form cannot be sent here, and says so. */
-function siteErrors(def: FormDefinition, errors: Record<string, string>, demoFiles = false): Record<string, string> {
+/**
+ * Errors as this site shows them. Where files are not uploaded (`off`, `demo`), an error on a file field means the
+ * form cannot be sent here, and says so; where they are, it is an error like any other, shown at the field.
+ */
+function siteErrors(def: FormDefinition, errors: Record<string, string>, files: FormFilesMode = 'off'): Record<string, string> {
+  if (files === 'upload') return errors;
   const map = fieldMap(def);
-  const blocked = demoFiles ? FILE_DEMO_BLOCKED : FILE_BLOCKED;
+  const blocked = files === 'demo' ? FILE_DEMO_BLOCKED : FILE_BLOCKED;
   return Object.fromEntries(Object.entries(errors).map(([k, m]) => [k, map.get(k)?.type === 'file' ? blocked : m]));
 }
 
@@ -235,27 +321,28 @@ const sentence = (s: string) => (/[.!?…]$/.test(s.trim()) ? s.trim() : `${s.tr
  * hidden or calculated field, a key the form does not have) can be shown nowhere else, so they are always put in
  * words here. With no errors at all, `lead` alone.
  */
-export function alertMessage(def: FormDefinition, errors: Record<string, string>, lead = ''): string {
+export function alertMessage(def: FormDefinition, errors: Record<string, string>, lead = '', files: FormFilesMode = 'off'): string {
   const map = fieldMap(def);
   const keys = Object.keys(errors);
   if (!keys.length) return lead;
   const out: string[] = [];
-  if (lead && keys.some((k) => hasControl(map.get(k)))) out.push(lead);
-  const file = keys.find((k) => map.get(k)?.type === 'file');
+  if (lead && keys.some((k) => hasControl(map.get(k), files))) out.push(lead);
+  const file = files === 'upload' ? undefined : keys.find((k) => map.get(k)?.type === 'file');
   if (file) out.push(errors[file]!);
   for (const k of keys) {
     const f = map.get(k);
-    if (!hasControl(f) && f?.type !== 'file') out.push(sentence(`${f?.label ?? k}: ${errors[k]}`));
+    if (!hasControl(f, files) && f?.type !== 'file') out.push(sentence(`${f?.label ?? k}: ${errors[k]}`));
   }
   return out.join(' ');
 }
 
 /**
- * A step's errors. The site cannot take files, and the API refuses a form without its required file, so a required
- * file field blocks here, with a message that says why; an optional one gives no error.
+ * A step's errors. Where the site does not take files, the API still refuses a form without its required file, so a
+ * required file field blocks here, with a message that says why; an optional one gives no error. Where it does, a
+ * file field is answered by its upload (`FormUpload`) and validated like any other field.
  */
 function stepErrors(def: FormDefinition, state: FormState): Record<string, string> {
-  return siteErrors(def, validateStep(def, state.step, state.answers, state.hidden), state.demoFiles);
+  return siteErrors(def, validateStep(def, state.step, state.answers, state.hidden), state.files);
 }
 
 export type Advance =
@@ -289,6 +376,11 @@ export function answer(state: FormState, key: string, value: unknown): FormState
   return { ...state, answers: { ...state.answers, [key]: value }, errors, started: true };
 }
 
+/** Put an error at one field (a file that was refused), keeping the others. */
+export function fieldError(state: FormState, key: string, message: string): FormState {
+  return { ...state, errors: { ...state.errors, [key]: message } };
+}
+
 /**
  * Validate one field after blur (or after the visitor leaves a choice group): keep other field errors,
  * set or clear this key so errors appear next to the control via aria-describedby.
@@ -301,7 +393,7 @@ export function touchField(def: FormDefinition, state: FormState, key: string): 
 
 /** Field errors from the server, keyed by field: shown on the step that holds the first one. */
 export function withServerErrors(def: FormDefinition, state: FormState, fromServer: Record<string, string>): { state: FormState; focus?: string } {
-  const errors = siteErrors(def, fromServer, state.demoFiles);
+  const errors = siteErrors(def, fromServer, state.files);
   const steps = stepsFor(def);
   const order = def.fields.map((f) => f.key);
   const keys = Object.keys(errors).sort((a, b) => order.indexOf(a) - order.indexOf(b));
@@ -336,8 +428,11 @@ export interface SiteSubmission {
 
 export function submission(def: FormDefinition, state: FormState, extra: Omit<SiteSubmission, 'answers' | 'hidden'>): SiteSubmission {
   const answers: Answers = {};
-  const keep = new Set(visibleFields(def, state.answers, state.hidden).filter((f) => !isDisplay(f) && f.type !== 'hidden' && f.type !== 'calculation' && f.type !== 'file').map((f) => f.key));
-  for (const [k, v] of Object.entries(state.answers)) if (keep.has(k)) answers[k] = v;
+  const shown = visibleFields(def, state.answers, state.hidden).filter((f) => !isDisplay(f) && f.type !== 'hidden' && f.type !== 'calculation');
+  const keep = new Set(shown.filter((f) => f.type !== 'file').map((f) => f.key));
+  // a file field's answer is the upload the API answered, sent back unchanged, and only where files are uploaded
+  const uploads = new Set(state.files === 'upload' ? shown.filter((f) => f.type === 'file').map((f) => f.key) : []);
+  for (const [k, v] of Object.entries(state.answers)) if (keep.has(k) || (uploads.has(k) && isFormUpload(v))) answers[k] = v;
   return { answers, ...(Object.keys(state.hidden).length && { hidden: state.hidden }), ...extra };
 }
 
@@ -559,7 +654,7 @@ export function toFormPayload(form: {
   definition: unknown;
   settings?: { turnstile?: boolean; closed?: boolean; closed_message?: string | null };
   started_token?: string;
-}, opts: { demoFiles?: boolean } = {}): FormPayload {
+}, opts: { files?: FormFilesMode } = {}): FormPayload {
   const def = form.definition as FormDefinition;
   return {
     key: form.key,
@@ -567,7 +662,7 @@ export function toFormPayload(form: {
     definition: { ...def, fields: (def?.fields ?? []).filter((f) => !f.admin_only) },
     settings: { turnstile: form.settings?.turnstile ?? false, closed: form.settings?.closed ?? false, closed_message: form.settings?.closed_message ?? null },
     ...(form.started_token && { started_token: form.started_token }),
-    ...(opts.demoFiles && { demo_files: true }),
+    ...(opts.files && opts.files !== 'off' && { files: opts.files }),
   };
 }
 
@@ -701,6 +796,46 @@ export function describedBy(formKey: string, f: Field, error?: string): string |
 // =============================================================================
 
 export const submitPath = (key: string) => `/api/forms/${encodeURIComponent(key)}/submit`;
+export const uploadPath = (key: string, field: string) => `/api/forms/${encodeURIComponent(key)}/files?field=${encodeURIComponent(field)}`;
+
+export type UploadOutcome = { ok: true; file: FormUpload } | { ok: false; message: string; aborted?: boolean };
+
+/**
+ * Upload one file to the site's own route (never to the CMS), reporting progress. `XMLHttpRequest`, because its
+ * `upload.onprogress` is the only upload progress every current browser has. `abort()` on the returned handle
+ * stops it. What the route answers is checked for shape only: the API decides whether the file is there.
+ */
+export function uploadFormFile(key: string, field: string, file: Blob & { name?: string }, onProgress?: (percent: number) => void): { done: Promise<UploadOutcome>; abort: () => void } {
+  const xhr = new XMLHttpRequest();
+  const done = new Promise<UploadOutcome>((resolve) => {
+    const failed = (status: number, body: unknown): UploadOutcome => {
+      const message = (body as { message?: unknown } | null)?.message;
+      if (typeof message === 'string' && message) return { ok: false, message: message.slice(0, 500) };
+      return { ok: false, message: status === 413 ? FILE_TOO_LARGE : status === 429 ? FILE_RATE_LIMITED : FILE_UPLOAD_FAILED };
+    };
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable && e.total > 0) onProgress?.(Math.min(100, Math.round((e.loaded / e.total) * 100)));
+    };
+    xhr.onload = () => {
+      let body: unknown = null;
+      try {
+        body = JSON.parse(xhr.responseText);
+      } catch {
+        body = null;
+      }
+      const got = (body as { ok?: unknown; file?: unknown } | null) ?? {};
+      resolve(xhr.status === 200 && got.ok === true && isFormUpload(got.file) ? { ok: true, file: got.file } : failed(xhr.status, body));
+    };
+    xhr.onerror = () => resolve({ ok: false, message: 'The file could not be uploaded. Please check your connection and try again.' });
+    xhr.onabort = () => resolve({ ok: false, message: '', aborted: true });
+    const body = new FormData();
+    body.append('file', file, file.name || 'file');
+    xhr.open('POST', uploadPath(key, field));
+    xhr.setRequestHeader('Accept', 'application/json');
+    xhr.send(body);
+  });
+  return { done, abort: () => xhr.abort() };
+}
 export const eventsPath = (key: string) => `/api/forms/${encodeURIComponent(key)}/events`;
 
 export async function postSubmission(key: string, body: SiteSubmission, doFetch: typeof fetch = fetch): Promise<SubmitResult['body']> {

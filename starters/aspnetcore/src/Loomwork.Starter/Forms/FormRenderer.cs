@@ -24,8 +24,11 @@ public sealed record FormRenderOptions
     /// <summary>True on the first rendering (GET): analytics records a form view.</summary>
     public bool TrackView { get; init; }
     public bool Demo { get; init; }
-    /// <summary>LOOMWORK_DEMO_FILES=true: file fields show a file picker for demonstration; the file is never sent.</summary>
-    public bool DemoFiles { get; init; }
+    /// <summary>
+    /// What file fields do (LOOMWORK_FORM_FILES): a note (off), a file picker for demonstration whose file is never
+    /// sent (demo), or a file input whose file the page's post handler uploads (upload).
+    /// </summary>
+    public FormFiles Files { get; init; }
     public string SubmitLabel { get; init; } = "Send";
 }
 
@@ -60,12 +63,21 @@ public static class FormRenderer
     /// <summary>Does <see cref="Render"/> put something on the page for this field that an error can link to?</summary>
     private static bool HasAnchor(FormField f) => f.Type is not ("hidden" or "heading" or "section" or "statement");
 
-    /// <summary>Does this field have a control a visitor can correct? (A file field has only a note.)</summary>
-    public static bool HasControl(FormField? f) => f is not null && HasAnchor(f) && f.Type is not ("file" or "calculation");
+    /// <summary>
+    /// Does this field have a control a visitor can correct? (A file field has one only where the site takes files;
+    /// otherwise it is a note.)
+    /// </summary>
+    public static bool HasControl(FormField? f, FormFiles files = FormFiles.Off) =>
+        f is not null && HasAnchor(f) && f.Type != "calculation" && (f.Type != "file" || files == FormFiles.Upload);
 
-    /// <summary>Errors as this site shows them: one on a file field means the form cannot be sent here, and says so.</summary>
-    public static IReadOnlyDictionary<string, string> SiteErrors(FormDef def, IReadOnlyDictionary<string, string> errors, bool demoFiles = false) =>
-        errors.ToDictionary(kv => kv.Key, kv => def.Field(kv.Key)?.Type == "file" ? (demoFiles ? FileDemoBlocked : FileBlocked) : kv.Value);
+    /// <summary>
+    /// Errors as this site shows them. Where the site does not take files, one on a file field means the form cannot
+    /// be sent here, and says so; where it does, the error is the field's own (required, or why the upload failed).
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> SiteErrors(FormDef def, IReadOnlyDictionary<string, string> errors, FormFiles files = FormFiles.Off) =>
+        files == FormFiles.Upload
+            ? errors
+            : errors.ToDictionary(kv => kv.Key, kv => def.Field(kv.Key)?.Type == "file" ? (files == FormFiles.Demo ? FileDemoBlocked : FileBlocked) : kv.Value);
 
     /// <summary>The id of the element an error links to: the input, or the first control of a group.</summary>
     public static string FocusId(FormField f) => f.Type switch
@@ -111,6 +123,8 @@ public static class FormRenderer
         var clean = FormEngine.CleanAnswers(def, answers, hidden);
 
         sb.Append($"<form class=\"lw-form\" method=\"post\" action=\"{Html.E(o.Action)}\" novalidate data-form=\"{Html.E(o.FormKey)}\"");
+        // A form that takes a file posts as multipart; any other form posts as it always did.
+        if (o.Files == FormFiles.Upload && def.Fields.Any(f => f.Type == "file")) sb.Append(" enctype=\"multipart/form-data\"");
         if (o.TrackView) sb.Append($" data-track=\"form_view\" data-track-form=\"{Html.E(o.FormKey)}\"");
         sb.Append('>');
 
@@ -301,7 +315,22 @@ public static class FormRenderer
                 sb.Append("<p class=\"lw-form__help\">Calculated from your answers.</p>");
                 break;
             }
-            case "file" when o.DemoFiles:
+            case "file" when o.Files == FormFiles.Upload:
+            {
+                // The file travels with the step's post; the page's handler uploads it and keeps the upload's object
+                // as the answer (in the protected state). A file that is attached already is named, never linked:
+                // its address is an answer for the CMS, not for the page.
+                var accept = f.Accept is { Count: > 0 } types ? $" accept=\"{Html.E(string.Join(',', types))}\"" : "";
+                var attached = FormFileRules.Attached(answers[f.Key]);
+                var says = string.Join(' ', attached is null ? described : [.. described, $"{id}-attached"]);
+                sb.Append($"<label for=\"{id}\">{label}{req}</label>{help}{err}");
+                sb.Append($"<input id=\"{id}\" name=\"{name}\" type=\"file\" data-lw-upload=\"{Html.E(f.Key)}\"{accept}" +
+                          $"{(says.Length > 0 ? $" aria-describedby=\"{says}\"" : "")}{(error is null ? "" : " aria-invalid=\"true\"")}{(f.Required && attached is null ? " aria-required=\"true\"" : "")}>");
+                if (attached is { } file)
+                    sb.Append($"<p class=\"lw-form__note\" id=\"{id}-attached\" data-lw-upload-attached>Attached: {Html.E(file.Name)} ({FormFileRules.SizeText(file.Size)}). Choose another file to replace it.</p>");
+                break;
+            }
+            case "file" when o.Files == FormFiles.Demo:
             {
                 // Demonstration: a real picker whose file stays in the browser. No name, so the post never carries it.
                 // A required one still can't be sent: the API takes only a real upload.

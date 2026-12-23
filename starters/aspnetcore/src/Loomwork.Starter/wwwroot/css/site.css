@@ -366,6 +366,10 @@ main:focus { outline: none; }
 .lw-form__hp { position: absolute !important; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 .lw-form__nav { display: flex; flex-direction: row-reverse; justify-content: flex-end; gap: 0.75rem; flex-wrap: wrap; }
 .lw-form__note { margin: 0; padding: 0.6rem 0.8rem; background: var(--surface-2); border-radius: 8px; }
+/* A file field where the site takes files (spec 081): a control at least 44px high, and the attached file under it. */
+.lw-form input[type="file"] { min-height: 44px; max-width: 100%; font: inherit; color: inherit; }
+.lw-form input[type="file"]::file-selector-button { min-height: 44px; margin-right: 0.75rem; padding: 0.4rem 0.9rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: inherit; font: inherit; cursor: pointer; }
+.lw-form [data-lw-upload-attached] { margin-top: 0.5rem; overflow-wrap: anywhere; }
 .lw-form__ending:focus, .lw-form__errors:focus { outline: none; }
 .lw-ending__body > :last-child { margin-bottom: 0; }
 .lw-ending__body h3, .lw-ending__body h4 { margin-top: 1.2em; }

@@ -4,7 +4,7 @@
  */
 import * as env from '$app/env/private';
 import { createClient } from '@loomwork-cms/client';
-import { demoFilesOn, fallbackContactForm, toFormPayload, type FormPayload } from '../../loomwork/forms';
+import { fallbackContactForm, formFilesMode, toFormPayload, type FormFilesMode, type FormPayload } from '../../loomwork/forms';
 import { PREVIEW_COOKIE, verifyPreviewToken } from '../../loomwork/security';
 import { publicSiteConfig, resolvePage, type PublicSiteConfig } from '../../loomwork/site';
 import { NO_THEME, themeHead, type ThemeHead } from '../../loomwork/theme-head';
@@ -67,10 +67,17 @@ export async function formOnPage(key: string, path: string): Promise<FormPayload
   return page?.forms[key] ?? (await getForm(key).catch(() => null)) ?? (key === 'contact' ? fallbackContactForm() : null);
 }
 
+/**
+ * What file fields do on this site (spec 081): LOOMWORK_FORM_FILES = upload | demo | off. LOOMWORK_DEMO_FILES=true
+ * still means demo; unset, a demo site (LOOMWORK_DEMO=true) is off and any other site uploads.
+ */
+export function formFiles(): FormFilesMode {
+  return formFilesMode({ LOOMWORK_FORM_FILES: env.LOOMWORK_FORM_FILES, LOOMWORK_DEMO_FILES: env.LOOMWORK_DEMO_FILES, LOOMWORK_DEMO: env.LOOMWORK_DEMO });
+}
+
 export async function getForm(key: string): Promise<FormPayload | null> {
   const form = await forms().getOrNull(key);
-  // LOOMWORK_DEMO_FILES=true: file fields show a picker for demonstration; the chosen file is never sent
-  return form ? toFormPayload(form, { demoFiles: demoFilesOn(env.LOOMWORK_DEMO_FILES) }) : null;
+  return form ? toFormPayload(form, { files: formFiles() }) : null;
 }
 
 let loader: Loader | undefined;

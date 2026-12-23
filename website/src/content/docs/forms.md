@@ -367,27 +367,68 @@ The ASP.NET Core starter carries a C# port of the engine in `Loomwork.Starter.Fo
 section (field `form_key`) show a form inside a page.
 
 The server routes refuse posts from other sites (`403 CROSS_SITE`), forward the visitor's IP address and browser, and
-send the Turnstile token along. The starters don't support file uploads yet: a `file` field shows a note instead.
-A required `file` field therefore stops the form: the starters mark it, and Send answers that the form can't be sent
-from the site. Keep file fields optional on forms a starter site shows.
+send the Turnstile token along.
 
-`LOOMWORK_DEMO_FILES=true` on a site (any starter; off by default) shows a real file picker on `file` fields, with
-the note "Demonstration only: the file you choose is not uploaded or kept." It is a demonstration of the picker and
-nothing more. The input has no `name` and the form is not multipart, so the browser never sends the file, with or
-without JavaScript. Nothing is submitted for the field, and the response shows no answer for it. An optional `file`
-field never blocks. A required one still stops the form, because the API accepts only a real upload.
+### File fields on a site
+
+A `file` field takes one file: PNG, JPEG, GIF, WebP or PDF, up to 10 MB, narrowed by the field's `accept`. The
+starters upload it through a route of the site, so the browser never talks to the CMS API and never sees the read
+key. One setting on the site says what a file field does:
+
+| `LOOMWORK_FORM_FILES` | A file field shows | Sent to the API |
+|---|---|---|
+| `upload` (the default) | A file input; the chosen file is uploaded | The upload as the field's answer |
+| `demo` | A file input and "Demonstration only: the file you choose is not uploaded or kept." | Nothing for the field |
+| `off` | The note "File uploads are not available on this site." | Nothing for the field |
+
+- `LOOMWORK_DEMO_FILES=true` still means `demo`, whatever `LOOMWORK_FORM_FILES` says.
+- A demo site (`LOOMWORK_DEMO=true`) defaults to `off`: a public demonstration takes no files unless its owner sets
+  `LOOMWORK_FORM_FILES=upload`.
+- In `demo` and `off`, a required `file` field cannot be sent. Keep file fields optional on forms such a site shows.
+
+With `upload`, choosing a file uploads it at once: the field shows the file's name and size, progress, and "Remove",
+and Send waits while a file travels. A file over 10 MB or of a type the field does not accept is refused in the
+browser first; the API's own check is the one that counts. Without JavaScript the form posts as multipart: the site
+uploads the file, then submits, and a step that fails validation keeps the file. Multi-step forms, saved drafts and a
+response a reviewer sent back keep an uploaded file as they keep other answers. The file's address is an answer, not
+a link on the page.
+
+#### The upload, from your own code
+
+`POST /v2/forms/{key}/files/?field={field key}` takes one file as `multipart/form-data` (part name `file`), with a
+read key, so call it from your site's server. The content is checked, not the name or the declared type. A visitor
+can upload 20 files in 10 minutes (the visitor is the address your server forwards, as for submissions), and a form
+takes 80 in 10 minutes from one key. It answers `201` with `{ id, name, size, type, url }`; submit that object as the
+field's answer.
+
+```ts
+const upload = await loomwork.forms.uploadFile('job-application', 'resume', file, { visitorIp, visitorUserAgent });
+await loomwork.forms.submit('job-application', { answers: { ...answers, resume: upload }, started_token }, { visitorIp, visitorUserAgent });
+```
+
+```csharp
+var upload = await loomwork.Forms.UploadFileAsync("job-application", "resume", stream, fileName, new FormVisitor(visitorIp, userAgent));
+```
+
+`uploadFile` takes a `Blob` or `File` (and `{ filename }` to name it) and runs wherever `fetch`, `FormData` and
+`Blob` are: Node 18 or later, edge runtimes. Errors are `LoomworkError` as for the other calls: `422` with
+`details.errors.file` (too large, wrong type, empty) or `details.errors.field` (not a file field of the form), `429`
+when the limit is reached, `413` from a proxy that refuses the size.
+
+A submission accepts a file answer only when it is an upload of that form and the file is in storage; anything else,
+plain text included, answers `422` "Please upload the file again" at the field. When storage cannot be reached the
+answer is `503 STORAGE_UNAVAILABLE` and nothing is stored: send the same answers again.
+
+Files are stored in the environment's storage under an unguessable address, outside the media library, and linked
+from the response in the inbox. They are stored to be served as a download (`Content-Disposition: attachment`).
+Files that come from the public deserve a virus scan before anyone opens them. Retention
+(`form_submissions_days`) deletes a response's files with the response; a file that was uploaded and never submitted
+is not removed.
 
 ### Handling files yourself
 
-A site that wants real files has two honest options today.
-
-**Use Loomwork's form uploads.** `POST /v2/forms/{key}/files/?field={field key}` takes one file as
-`multipart/form-data` (part name `file`), with a read key, so call it from your site's server. It accepts PNG, JPEG,
-GIF, WebP and PDF up to 10 MB, narrowed by the field's `accept`. The content is checked, not the name or the declared
-type. A visitor can upload 20 files in 10 minutes. It answers `201` with `{ id, name, size, type, url }`; submit that
-object as the field's answer. The API checks that the upload belongs to the form and refuses anything else for a
-`file` field, plain text included. The file is stored in the environment's storage and linked from the response in
-the inbox. The starters do not call this route yet.
+The alternative, for a site that does not want files stored in Loomwork: set `LOOMWORK_FORM_FILES=off` and take the
+file in a route of your own.
 
 **Handle the file in your site and pass it on.** Your site's server receives the file, checks it, sends it where it
 should go (an email, your own storage) and never stores it in Loomwork. The other answers still go to the Loomwork
@@ -398,8 +439,8 @@ The example below is a route for the Next.js starter. It receives the post as `m
 and the first bytes of the file, submits the other answers through the starter's own `handleSubmit`, and then sends
 the file as an email attachment through [Resend](https://resend.com). It expects a page of your own that posts to
 it: a form with `enctype="multipart/form-data"`, a file input named `resume`, and inputs named after the form's field
-keys. The starter's form component does not post files. It reads plain text answers only; a choice list with several
-values needs the same reading as `form-native.ts`. The Loomwork form needs a short text field with the key
+keys. With `LOOMWORK_FORM_FILES=off` the starter's form component does not post files, so this route reads plain text
+answers only; a choice list with several values needs the same reading as `form-native.ts`. The Loomwork form needs a short text field with the key
 `resume_name`.
 
 ```ts

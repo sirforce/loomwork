@@ -38,7 +38,7 @@ public class BlogModel(LoomworkClient cms) : PageModel
 | SEO | `Seo.SiteAsync()`, `Seo.RobotsAsync()`, `Seo.LlmsAsync()`, `Seo.SitemapAsync()`, `Seo.RedirectsAsync()` |
 | Content model | `Schema.PageTypesAsync()`, `Schema.CollectionsAsync()`, `Schema.ComponentsAsync()` (a read key is enough) |
 | Media | `Media.ListAsync(new MediaListOptions { Type = "image" })` |
-| Forms | `Forms.GetAsync(key)`, `Forms.SubmitAsync(key, new FormAnswersSubmission { Answers = ..., StartedToken = ..., TurnstileToken = ... })` (or a plain `FormSubmission`), `Forms.EventAsync(key, "view")` |
+| Forms | `Forms.GetAsync(key)`, `Forms.SubmitAsync(key, new FormAnswersSubmission { Answers = ..., StartedToken = ..., TurnstileToken = ... })` (or a plain `FormSubmission`), `Forms.EventAsync(key, "view")`, `Forms.UploadFileAsync(key, field, stream, fileName)` for a file field (its result is the field's answer) |
 | Commerce | `Commerce.ProductsAsync(new ProductListOptions { Category = ... })`, `Commerce.ProductAsync(slug)`, `Commerce.QuoteAsync(lines, visitorIp)`, `Commerce.CheckoutAsync(new CheckoutRequest { Provider = "stripe", ... })`, `Commerce.CapturePayPalAsync(orderId, token)`, `Commerce.OrderStatusAsync(orderId, token)`; money is integer minor units, and 409 QUOTE_CHANGED carries `LoomworkException.Details` |
 | Head | `HeadTags.Render(seo)`: HTML-encoded tags; JSON-LD escaped so content can't break out of the script element |
 

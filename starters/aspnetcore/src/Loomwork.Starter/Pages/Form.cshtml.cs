@@ -17,6 +17,13 @@ namespace Loomwork.Starter.Pages;
 /// hidden field. The last step sends everything to the CMS forms API with the server-held key, so no key ever
 /// reaches the browser. When "contact" isn't published, a built-in name, email and message form is used instead.
 /// </summary>
+/// <remarks>
+/// A form that takes files (LOOMWORK_FORM_FILES=upload, spec 081) posts as multipart: the handler uploads the file
+/// of each file field of the step to the CMS first and keeps the upload's object as the answer in the encrypted
+/// state. The antiforgery token is checked by the handler itself (not by the framework's filter, which would read
+/// the whole body first), after the body has been bounded.
+/// </remarks>
+[IgnoreAntiforgeryToken]
 public sealed partial class FormModel(
     SitePreparer preparer,
     PageShell shell,
@@ -61,11 +68,19 @@ public sealed partial class FormModel(
         return Show(state, new Dictionary<string, string>(), trackView: true);
     }
 
-    public async Task<IActionResult> OnPostAsync(string? key, CancellationToken ct)
+    /// <remarks>
+    /// No parameters on purpose: binding one (even the route's key) makes the framework read the whole posted form
+    /// before this handler runs, and the body must be bounded first (<see cref="ReadBoundedFormAsync"/>).
+    /// </remarks>
+    public async Task<IActionResult> OnPostAsync()
     {
-        if (!await LoadAsync(key, ct)) return NotFoundPage();
+        var ct = HttpContext.RequestAborted;
+        if (!await LoadAsync(RouteData.Values["key"] as string, ct)) return NotFoundPage();
         if (_form?.Settings.Closed == true) return Closed(_form.Settings.ClosedMessage);
-        var form = await Request.ReadFormAsync(ct);
+        if (await ReadBoundedFormAsync(ct) is not { } form) return TooLarge();
+        // Cross-site posts: the antiforgery token (a cookie and a field of the form) is required on every post.
+        try { await antiforgery.ValidateRequestAsync(HttpContext); }
+        catch (AntiforgeryValidationException) { return BadRequest(); }
         var state = protector.Unprotect(form[FormRenderer.StateField], _key);
         if (state is null)
         {
@@ -92,8 +107,13 @@ public sealed partial class FormModel(
             return Show(state, new Dictionary<string, string>());
         }
 
-        // A required file field blocks its step: the site can't take the file, and the API refuses the form without it.
-        var errors = FormRenderer.SiteErrors(_def, FormEngine.ValidateStep(_def, step.Id, state.Answers, state.Hidden), options.DemoFiles);
+        // Files first: a file of this step is uploaded and its object becomes the answer; a refusal is the field's error.
+        var uploadErrors = await UploadStepFilesAsync(step, form, state, ct);
+
+        // Where the site takes no files, a required file field blocks its step: the API refuses the form without it.
+        var errors = FormRenderer.SiteErrors(_def, FormEngine.ValidateStep(_def, step.Id, state.Answers, state.Hidden), options.FormFiles)
+            .ToDictionary(kv => kv.Key, kv => kv.Value);
+        foreach (var (field, text) in uploadErrors) errors[field] = text;
         if (errors.Count > 0) return Show(state, errors);
 
         if (!state.Started && _form is not null)
@@ -157,6 +177,78 @@ public sealed partial class FormModel(
         if (outcome.Closed) return Closed(_form?.Settings.ClosedMessage);
         if (outcome.FieldErrors.Count > 0) return ShowFirstError(state, outcome.FieldErrors, outcome.Message);
         return Show(state, new Dictionary<string, string>(), message: outcome.Message, forceFinal: true);
+    }
+
+    // ------------------------------------------------------------------ files (spec 081)
+
+    /// <summary>
+    /// Reads the posted form within what this form may send: 256 KB, plus 10 MB for each file field where the site
+    /// takes files. A larger Content-Length is refused before anything is read; a body without one (chunked) is
+    /// cut off by the server's request limit and by the form reader's own count, whichever is there. Null: too large.
+    /// File parts are buffered to disk by the framework beyond 64 KB, not held in memory.
+    /// </summary>
+    private async Task<IFormCollection?> ReadBoundedFormAsync(CancellationToken ct)
+    {
+        var limit = FormFileRules.PostLimit(_def, options.FormFiles);
+        if (Request.ContentLength > limit) return null;
+        if (HttpContext.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } max) max.MaxRequestBodySize = limit;
+        HttpContext.Features.Set<Microsoft.AspNetCore.Http.Features.IFormFeature>(new Microsoft.AspNetCore.Http.Features.FormFeature(Request, new Microsoft.AspNetCore.Http.Features.FormOptions
+        {
+            MultipartBodyLengthLimit = limit,
+            BufferBodyLengthLimit = limit,
+            ValueCountLimit = 1024,
+            ValueLengthLimit = (int)FormFileRules.OverheadBytes,
+            MultipartHeadersLengthLimit = 16 * 1024,
+        }));
+        try
+        {
+            return await Request.ReadFormAsync(ct);
+        }
+        catch (Exception e) when (e is InvalidDataException or BadHttpRequestException)
+        {
+            log.LogInformation("A post to form {Form} was refused: {Reason}", _key, e.Message);
+            return null;
+        }
+    }
+
+    /// <summary>A post that was too large: nothing of it was read, so the form starts again and says why.</summary>
+    private IActionResult TooLarge()
+    {
+        Response.StatusCode = StatusCodes.Status413PayloadTooLarge;
+        var state = new FormState { Key = _key, StartedToken = _form?.StartedToken, Legacy = _form is null };
+        state.Step = FormEngine.FirstStep(_def, state.Answers) ?? "all";
+        return Show(state, new Dictionary<string, string>(), message: FormFileRules.PostTooLarge);
+    }
+
+    /// <summary>
+    /// Uploads the file of each file field of this step that came with the post: one file per field (a second part
+    /// under the same name, and any file part under another name, is never read). The upload's object replaces the
+    /// field's answer in the state; without a new file the answer of an earlier post stays. Returns the errors.
+    /// Only where the site takes files, and only for a published form (the built-in contact form has no file field).
+    /// </summary>
+    private async Task<Dictionary<string, string>> UploadStepFilesAsync(FormStep step, IFormCollection form, FormState state, CancellationToken ct)
+    {
+        var errors = new Dictionary<string, string>();
+        if (options.FormFiles != FormFiles.Upload || _form is null) return errors;
+        var visible = FormEngine.VisibleFields(_def, state.Answers, state.Hidden).Select(f => f.Key).ToHashSet();
+        foreach (var key in step.Fields)
+        {
+            if (_def.Field(key) is not { Type: "file" } || !visible.Contains(key)) continue;
+            var file = form.Files.GetFile(FormRenderer.FieldPrefix + key);
+            if (file is null || file.Length == 0) continue;
+            if (file.Length > FormFileRules.MaxFileBytes)
+            {
+                errors[key] = FormFileRules.TooLarge;
+                continue;
+            }
+            var name = Path.GetFileName(file.FileName.Replace('\\', '/'));
+            if (name.Length is 0 or > 200) name = name.Length == 0 ? "file" : name[^200..];
+            await using var stream = file.OpenReadStream();
+            var outcome = await submitter.UploadAsync(_key, key, stream, name, FormSubmitter.VisitorOf(HttpContext), ct);
+            if (outcome.Upload is { } upload) state.Answers[key] = FormFileRules.Answer(upload);
+            else errors[key] = outcome.Error ?? FormFileRules.Failed;
+        }
+        return errors;
     }
 
     // ------------------------------------------------------------------ loading
@@ -229,7 +321,7 @@ public sealed partial class FormModel(
     /// </summary>
     private IActionResult ShowFirstError(FormState state, IReadOnlyDictionary<string, string> raw, string? message)
     {
-        var errors = FormRenderer.SiteErrors(_def, raw, options.DemoFiles);
+        var errors = FormRenderer.SiteErrors(_def, raw, options.FormFiles);
         var path = FormEngine.PathFor(_def, state.Answers, state.Hidden).Steps;
         var steps = FormEngine.StepsFor(_def);
         var target = path.Select(id => steps.First(s => s.Id == id)).FirstOrDefault(s => s.Fields.Any(errors.ContainsKey));
@@ -240,7 +332,7 @@ public sealed partial class FormModel(
             state.Step = target.Id;
         }
         // "Please check the highlighted answers" only when an answer is highlighted.
-        if (message == FormSubmitter.FieldsMessage && !errors.Keys.Any(k => FormRenderer.HasControl(_def.Field(k)))) message = null;
+        if (message == FormSubmitter.FieldsMessage && !errors.Keys.Any(k => FormRenderer.HasControl(_def.Field(k), options.FormFiles))) message = null;
         return Show(state, errors, message: message);
     }
 
@@ -268,7 +360,7 @@ public sealed partial class FormModel(
             Message = message,
             TrackView = trackView,
             Demo = options.Demo,
-            DemoFiles = options.DemoFiles,
+            Files = options.FormFiles,
             SubmitLabel = IsContact ? "Send message" : "Submit",
         });
         return Wrap(html);

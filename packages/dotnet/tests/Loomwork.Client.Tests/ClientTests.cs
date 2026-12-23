@@ -198,6 +198,69 @@ public class ClientTests
     }
 
     [Fact]
+    public async Task Uploads_a_file_for_a_file_field()
+    {
+        string? contentType = null, body = null, visitorIp = null, userAgent = null;
+        HttpMethod? method = null;
+        var handler = new StubHandler(req =>
+        {
+            method = req.Method;
+            contentType = req.Content!.Headers.ContentType!.ToString();
+            body = req.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+            visitorIp = req.Headers.TryGetValues("X-Loomwork-Visitor-IP", out var ip) ? string.Join(",", ip) : null;
+            userAgent = req.Headers.TryGetValues("X-Loomwork-Visitor-User-Agent", out var ua) ? string.Join(",", ua) : null;
+            return StubHandler.Json("""{"data":{"id":"0f8fad5b-d9cb-469f-a165-70867728950e","name":"cv.pdf","size":9,"type":"application/pdf","url":"https://media.example/o/cv.pdf"}}""", HttpStatusCode.Created);
+        });
+        var client = new LoomworkClient(new HttpClient(handler), new LoomworkOptions { BaseUrl = "https://cms.example/", Token = Token });
+
+        using var stream = new MemoryStream(Encoding.ASCII.GetBytes("%PDF-1.4\n"));
+        var upload = await client.Forms.UploadFileAsync("job application", "resume", stream, "my cv.pdf");
+
+        Assert.Equal(new FormUpload("0f8fad5b-d9cb-469f-a165-70867728950e", "cv.pdf", 9, "application/pdf", "https://media.example/o/cv.pdf"), upload);
+        Assert.Equal(HttpMethod.Post, method);
+        Assert.Equal("/v2/forms/job%20application/files/", handler.Requests[0].AbsolutePath);
+        Assert.Equal("?field=resume", handler.Requests[0].Query);
+        Assert.Equal($"Bearer {Token}", handler.Authorizations[0]);
+        Assert.StartsWith("multipart/form-data; boundary=", contentType);
+        Assert.Contains("name=file", body!.Replace("\"", ""));
+        Assert.Contains("filename=\"my cv.pdf\"", body);
+        Assert.Contains("%PDF-1.4", body);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(body, "Content-Disposition: form-data"));
+        Assert.Null(visitorIp);
+        // The caller's stream is theirs to close
+        Assert.True(stream.CanRead);
+
+        stream.Position = 0;
+        await client.Forms.UploadFileAsync("contact", "resume", stream, "cv.pdf", new FormVisitor("203.0.113.9", "Browser/1"));
+        Assert.Equal("203.0.113.9", visitorIp);
+        Assert.Equal("Browser/1", userAgent);
+    }
+
+    [Theory]
+    [InlineData(413, null, "Request failed (413)", "Payload Too Large")]
+    [InlineData(422, "VALIDATION_ERROR", "Validation failed", """{"status":422,"code":"VALIDATION_ERROR","message":"Validation failed","details":{"errors":{"file":["Files can be up to 10 MB"]}}}""")]
+    [InlineData(429, "RATE_LIMITED", "Too many requests", """{"status":429,"code":"RATE_LIMITED","message":"Too many requests"}""")]
+    public async Task Upload_errors_are_LoomworkExceptions(int status, string? code, string message, string body)
+    {
+        var (client, _) = Create(body, (HttpStatusCode)status);
+        using var stream = new MemoryStream([1, 2, 3]);
+        var e = await Assert.ThrowsAsync<LoomworkException>(() => client.Forms.UploadFileAsync("contact", "resume", stream, "a.png"));
+        Assert.Equal((status, code, message), (e.Status, e.Code, e.Message));
+        if (status == 422) Assert.Equal("Files can be up to 10 MB", e.Details!.Value.GetProperty("errors").GetProperty("file")[0].GetString());
+    }
+
+    [Fact]
+    public async Task Upload_refuses_a_missing_field_or_file_name_before_sending()
+    {
+        var (client, handler) = Create("{}");
+        using var stream = new MemoryStream([1]);
+        await Assert.ThrowsAsync<ArgumentException>(() => client.Forms.UploadFileAsync("contact", "", stream, "a.png"));
+        await Assert.ThrowsAsync<ArgumentException>(() => client.Forms.UploadFileAsync("contact", "resume", stream, " "));
+        await Assert.ThrowsAsync<ArgumentNullException>(() => client.Forms.UploadFileAsync("contact", "resume", null!, "a.png"));
+        Assert.Empty(handler.Requests);
+    }
+
+    [Fact]
     public async Task Reads_the_rich_content_and_the_button_of_an_ending()
     {
         var handler = new StubHandler(_ => StubHandler.Json(

@@ -1,8 +1,9 @@
-import { formsClient } from '@/lib/cms';
+import { formsClient, formUploader } from '@/lib/cms';
 import { config } from '@/lib/config';
 import { demoButton } from '@/lib/loomwork/demo';
 import { forwardHeaders, handleFormDefinition, handleSubmit } from '@/lib/loomwork/forms';
-import { handleNativeSubmit, isNativePost, isSameOrigin, nativeHeaders } from '@/lib/loomwork/form-native';
+import { handleNativeMultipart, handleNativeSubmit, isNativePost, isSameOrigin, nativeHeaders } from '@/lib/loomwork/form-native';
+import { isMultipart } from '@/lib/loomwork/form-upload';
 import { sanitizeEndingHtml } from '@/lib/loomwork/html';
 import { readBodyWithLimit, readJsonWithLimit } from '@/lib/loomwork/security';
 
@@ -31,7 +32,14 @@ export async function POST(req: Request, { params }: Ctx) {
   const get = (k: string) => req.headers.get(k);
   if (!isSameOrigin(get)) return json({ status: 403, body: { ok: false, code: 'CROSS_SITE', message: 'Cross-site form posts are not accepted.' } });
   const key = (await params).key;
-  const client = formsClient(forwardHeaders(get));
+  const forward = forwardHeaders(get);
+  const client = formsClient(forward);
+  // a form with a file field, without JavaScript (spec 081): multipart, read with a cap of its own and one file
+  // per file field of the step; the file is uploaded first, then the step is handled as any other
+  if (isMultipart(get('content-type'))) {
+    const r = await handleNativeMultipart(client, key, req, { secret: config.readToken, get, url: req.url, upload: formUploader(forward), ...ENDING });
+    return new Response(r.text ?? null, { status: r.status, headers: nativeHeaders(r) });
+  }
   if (isNativePost(get('content-type'))) {
     const capped = await readBodyWithLimit(req, BODY_LIMIT);
     if ('tooLarge' in capped) return json({ status: 413, body: { ok: false, message: 'Too large.' } });

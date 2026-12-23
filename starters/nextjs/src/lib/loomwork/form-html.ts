@@ -5,8 +5,8 @@
  */
 import { ADDRESS_PARTS, sanitizeEndingBody, type Field, type FormDefinition } from '@loomwork-cms/forms';
 import { endingPage } from './form-result';
-import { endingButton, FILE_BLOCKED, FILE_DEMO_BLOCKED, FILE_DEMO_NOTE, FILE_NOTE, hasControl, initialState, isOutbound, layoutSteps, progress, type FormState, type SiteForm } from './forms';
-import { defaultReturnPath, nativeStateValue, RETURN_FIELD, STATE_FIELD, type FormFlash } from './form-native';
+import { endingButton, FILE_BLOCKED, FILE_DEMO_BLOCKED, FILE_DEMO_NOTE, FILE_NOTE, fileLabel, hasControl, initialState, isFormUpload, isOutbound, layoutSteps, progress, type FormFilesMode, type FormState, type SiteForm } from './forms';
+import { defaultReturnPath, FILES_FIELD, nativeStateValue, RETURN_FIELD, STATE_FIELD, type FormFlash } from './form-native';
 
 const ESC: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const esc = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, (c) => ESC[c]!);
@@ -30,10 +30,10 @@ export interface FormHtmlOptions {
   /** Prefix for element ids, unique per page. */
   idPrefix?: string;
   submitLabel?: string;
-  /** The text shown where a file upload would go (the site has no upload path). A required file field says more. */
+  /** The text shown where a file upload would go on a site that takes no files. A required file field says more. */
   fileNote?: string;
-  /** Show a file picker for demonstration (default: the form's `demo_files`). The chosen file is never sent. */
-  demoFiles?: boolean;
+  /** What a file field does (default: the form's `files`, else `off`): upload it, demonstrate a picker, or a note. */
+  files?: FormFilesMode;
   /** Where the form posts without JavaScript (default `/api/forms/<key>`). */
   action?: string;
   /** The page that shows the result of a submit without JavaScript (default `/forms/<key>`). */
@@ -105,7 +105,24 @@ export function fieldHtml(f: Field, opts: FormHtmlOptions = {}, value: unknown =
       return `<p class="lw-label" id="${id}-label">${label}</p><output class="lw-output" id="${id}" data-lw-calc="${esc(f.key)}" aria-labelledby="${id}-label" aria-live="polite">–</output>${f.help ? `<p class="lw-help">${esc(f.help)}</p>` : ''}`;
     case 'file': {
       const errorHtml = `<p class="lw-error" id="${id}-error"${error ? `>${esc(error)}` : ' hidden>'}</p>`;
-      if (opts.demoFiles) {
+      if (opts.files === 'upload') {
+        // A real upload (spec 081). With the script the file travels as soon as it is chosen (form-dom.ts) and the
+        // status line says how far it is, then its name and size. Without it the form posts multipart and the
+        // input's `name` carries the file. An upload made already is named, never linked: its address is an answer.
+        const attached = isFormUpload(value) ? value : null;
+        const describedBy = [f.help ? `${id}-help` : '', attached ? `${id}-attached` : '', `${id}-status`, `${id}-error`].filter(Boolean).join(' ');
+        return [
+          `<label class="lw-label" for="${id}">${label}${req(f)}</label>`,
+          `<input type="file" id="${id}" name="${esc(f.key)}" class="lw-file" data-lw-upload="${esc(f.key)}"${attr('accept', f.accept?.join(','))}${attr('aria-required', f.required ? 'true' : '')} aria-describedby="${describedBy}"${invalid(error)}>`,
+          attached ? `<p class="lw-note" id="${id}-attached" data-lw-upload-attached>Attached: ${esc(fileLabel(attached))}. Choose another file to replace it.</p>` : '',
+          `<div class="lw-upload"><p class="lw-upload__status" id="${id}-status" data-lw-upload-status aria-live="polite"></p>`,
+          `<progress class="lw-upload__progress" data-lw-upload-progress max="100" value="0" aria-label="Upload progress" hidden></progress>`,
+          `<button type="button" class="button button--secondary lw-upload__remove" data-lw-upload-remove="${esc(f.key)}" hidden>Remove<span class="visually-hidden"> the file for ${label}</span></button></div>`,
+          f.help ? `<p class="lw-help" id="${id}-help">${esc(f.help)}</p>` : '',
+          errorHtml,
+        ].join('');
+      }
+      if (opts.files === 'demo') {
         // Demonstration: a real picker whose file stays in the browser. No `name`, so a form post never carries it
         // (and the form is not multipart); no `data-lw-input`, so the script never reads it. A required one still
         // can't be sent: the API takes only a real upload.
@@ -167,7 +184,7 @@ const WIDTHS = new Set(['full', 'half', 'third', 'two_thirds', 'quarter', 'three
 
 /** The form state a flash describes (the step it was on, the values and errors), else a fresh one. */
 export function flashState(form: SiteForm, flash?: FormFlash | null): FormState {
-  const base = initialState(form.definition, flash?.hidden ?? {}, form.demo_files);
+  const base = initialState(form.definition, flash?.hidden ?? {}, form.files);
   if (!flash) return base;
   const ids = new Set(layoutSteps(form.definition).map((s) => s.id));
   const history = (flash.history ?? []).filter((h) => ids.has(h));
@@ -204,8 +221,11 @@ export function endingInnerHtml(ending?: { title?: string; message?: string; bod
  */
 export function formHtml(form: SiteForm, opts: FormHtmlOptions = {}): string {
   const p = opts.idPrefix ?? `lw-${form.key}`;
-  const o = { ...opts, idPrefix: p, demoFiles: opts.demoFiles ?? form.demo_files };
+  const files: FormFilesMode = opts.files ?? form.files ?? 'off';
+  const o = { ...opts, idPrefix: p, files };
   const def: FormDefinition = form.definition;
+  // a form that uploads files posts them as multipart when the script is not there to do it
+  const multipart = files === 'upload' && def.fields.some((f) => f.type === 'file' && !f.admin_only);
   const byKey = new Map(def.fields.map((f) => [f.key, f]));
   const steps = layoutSteps(def);
   const multi = steps.length > 1;
@@ -230,7 +250,7 @@ export function formHtml(form: SiteForm, opts: FormHtmlOptions = {}): string {
   const last = !multi || n >= total;
   const errorLinks = Object.entries(state.errors)
     // errors of fields without a control are in the message (`alertMessage`): there is nothing to link to
-    .filter(([k]) => hasControl(byKey.get(k)))
+    .filter(([k]) => hasControl(byKey.get(k), files))
     .map(([k, m]) => `<li><a href="#${p}-${esc(k)}">${esc(byKey.get(k)!.label ?? k)}: ${esc(m)}</a></li>`)
     .join('');
   const alert = flash?.message ? `${esc(flash.message)}${errorLinks ? `<ul class="lw-alert__list">${errorLinks}</ul>` : ''}` : '';
@@ -238,12 +258,13 @@ export function formHtml(form: SiteForm, opts: FormHtmlOptions = {}): string {
   const action = opts.action ?? `/api/forms/${encodeURIComponent(form.key)}`;
   return [
     // the result of a submit without JavaScript is linked by id (#…-alert, #…-ending): clear of a sticky header
-    `<form class="lw-form" id="${p}-form" style="scroll-margin-top:8rem" data-lw-form="${esc(form.key)}" method="post" action="${esc(action)}" novalidate${multi ? ' data-lw-multi' : ''}${ending ? ' hidden' : ''}>`,
+    `<form class="lw-form" id="${p}-form" style="scroll-margin-top:8rem" data-lw-form="${esc(form.key)}" method="post" action="${esc(action)}"${multipart ? ' enctype="multipart/form-data"' : ''} novalidate${multi ? ' data-lw-multi' : ''}${ending ? ' hidden' : ''}>`,
     multi ? `<p class="lw-progress" data-lw-progress aria-live="polite"><span data-lw-progress-text>Step ${n} of ${total}</span><span class="lw-progress__bar" aria-hidden="true"><span data-lw-progress-bar style="width:${Math.round((n / total) * 100)}%"></span></span></p>` : '',
     `<div class="lw-alert" id="${p}-alert" style="scroll-margin-top:8rem" role="alert" tabindex="-1" data-lw-alert${alert ? `>${alert}` : ' hidden>'}</div>`,
     closed ? `<p class="lw-closed">${esc(form.settings.closed_message || 'This form is closed.')}</p>` : stepsHtml,
     `<div class="lw-hp" aria-hidden="true"><label>Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off" data-lw-honeypot></label></div>`,
     `<input type="hidden" name="${STATE_FIELD}" value="${esc(nativeStateValue(form, flash && !ending ? { ...flash, history: state.history, answers: state.answers } : null))}">`,
+    multipart && flash?.files && !ending ? `<input type="hidden" name="${FILES_FIELD}" value="${esc(flash.files)}">` : '',
     `<input type="hidden" name="${RETURN_FIELD}" value="${esc(opts.returnTo ?? defaultReturnPath(form.key))}">`,
     // Reserve space so the spam-check widget does not shift the submit button when it appears.
     `<div class="lw-turnstile" data-lw-turnstile hidden style="min-height:4.5rem"></div>`,

@@ -210,6 +210,12 @@ public sealed record FormEnding(string Id, string? Title, string? Message, strin
 /// </summary>
 public sealed record FormEndingPage(string Path, string Title);
 
+/// <summary>
+/// An uploaded file (spec 081): what <c>Forms.UploadFileAsync</c> returns, and the answer of a file field in a
+/// submission. <see cref="Type"/> is what the API found in the content, not what was declared.
+/// </summary>
+public sealed record FormUpload(string Id, string Name, long Size, string Type, string Url);
+
 public sealed record FormReceipt(bool Received, FormEnding? Ending = null);
 
 /// <summary>A submission to a builder form (spec 053): answers keyed by field key. <see cref="Website"/> is a honeypot.</summary>

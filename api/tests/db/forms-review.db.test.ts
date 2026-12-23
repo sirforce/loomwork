@@ -20,7 +20,9 @@ import { resetAutoreplyLimits } from '../../src/modules/forms/autoreply-limit.js
 import { signReviewToken } from '../../src/modules/forms/review.js';
 import { getAuditWriter } from '../../src/shared/audit/writer.js';
 import { setHookSource } from '../../src/shared/hooks/index.js';
-import { ACCESS_SECRET, createAccessFixture, inProduction, PEOPLE, type AccessFixture, type EnvName, type PersonName } from './fixtures.js';
+import { ACCESS_SECRET, createAccessFixture, inProduction, memoryStorage, PEOPLE, type AccessFixture, type EnvName, type PersonName } from './fixtures.js';
+import { resetStorageDriver } from '../../src/shared/storage/index.js';
+import { storeUpload } from '../../src/modules/forms/uploads.js';
 
 const TOKEN_SECRET = 'forms-review-token-secret-0123456789';
 const definition = { fields: [{ key: 'name', type: 'short_text', label: 'Your name', required: true }, { key: 'email', type: 'email', label: 'Email', required: true }, { key: 'venue', type: 'short_text', label: 'Venue' }] };
@@ -102,14 +104,14 @@ describe('deciding a form review (database)', () => {
   ];
   let n = 0;
   /** A published form with one response waiting at its review step */
-  async function waiting(config: Record<string, unknown> = {}, env: EnvName = 'aDev', answers: object = { name: 'Ada', email: 'ada@example.com' }) {
+  async function waiting(config: Record<string, unknown> = {}, env: EnvName = 'aDev', answers: object | ((formId: string) => Promise<object>) = { name: 'Ada', email: 'ada@example.com' }, formDefinition: object = definition) {
     const key = `f${++n}${Math.random().toString(36).slice(2, 7)}`;
-    const made = await call('key', 'POST', '/v2/admin/forms/', { key, name: 'Booking', definition, settings: { pipeline: { steps: steps({ outcomes: [{ id: 'escalate', label: 'Escalate', goto: 'board', comment: 'required' }], ...config }) } } }, env);
+    const made = await call('key', 'POST', '/v2/admin/forms/', { key, name: 'Booking', definition: formDefinition, settings: { pipeline: { steps: steps({ outcomes: [{ id: 'escalate', label: 'Escalate', goto: 'board', comment: 'required' }], ...config }) } } }, env);
     expect(made.statusCode, made.body).toBe(201);
     const formId = made.json().data.id as string;
     expect((await call('key', 'POST', `/v2/admin/forms/${formId}/publish/`, {}, env)).statusCode).toBe(200);
     resetVisitorLimits();
-    const sent = await app.inject({ method: 'POST', url: `/v2/forms/${key}/submissions/?auth_token=${fx.env[env].read}`, payload: { answers, page_url: 'https://site.example/book', started_token: signStartedToken(formId, Date.now() - 60_000, TOKEN_SECRET) } });
+    const sent = await app.inject({ method: 'POST', url: `/v2/forms/${key}/submissions/?auth_token=${fx.env[env].read}`, payload: { answers: typeof answers === 'function' ? await answers(formId) : answers, page_url: 'https://site.example/book', started_token: signStartedToken(formId, Date.now() - 60_000, TOKEN_SECRET) } });
     expect(sent.statusCode, sent.body).toBeLessThan(300);
     const sub = await prisma.formSubmission.findFirstOrThrow({ where: { formId } });
     return { key, formId, id: sub.id };
@@ -489,6 +491,34 @@ describe('deciding a form review (database)', () => {
 
   describe('request changes', () => {
     const resumeLink = () => /https:\/\/site\.example\/book\?resume=([A-Za-z0-9_-]+)/.exec(mail.at(-1)!.text)!;
+
+    it('a response that is sent back keeps its uploaded file (spec 081)', async () => {
+      const storage = memoryStorage();
+      resetStorageDriver(storage.driver);
+      try {
+        const withFile = { ...definition, fields: [...definition.fields, { key: 'cv', type: 'file', label: 'CV' }] };
+        let file: { id: string; url: string; name: string } | undefined;
+        const { id, key, formId } = await waiting({ request_changes: {}, reviewers: ['editor@a.test'] }, 'aDev', async (formId) => {
+          file = await storeUpload(fx.env.aDev.id, formId, withFile as never, 'cv', { filename: 'cv.pdf', buffer: Buffer.from('%PDF-1.7\n1 0 obj\n<<>>\nendobj\n') });
+          return { name: 'Ada', email: 'ada@example.com', cv: file };
+        }, withFile);
+        expect(((await row(id)).answers as { cv: { url: string } }).cv.url).toBe(file!.url);
+        mail.length = 0;
+        expect((await decide('aEditor', id, { decision: 'request_changes', comment: 'Please add the venue.' })).statusCode).toBe(200);
+        const token = resumeLink()[1]!;
+        // The link gives the answers back, the file among them
+        const draft = await app.inject({ method: 'GET', url: `/v2/forms/${key}/drafts/${token}/?auth_token=${fx.env.aDev.read}` });
+        expect(draft.json().data.answers.cv).toMatchObject({ id: file!.id, url: file!.url });
+        // Sending the form again: the same file is still the answer
+        const again = await app.inject({ method: 'POST', url: `/v2/forms/${key}/submissions/?auth_token=${fx.env.aDev.read}`, payload: { answers: { ...draft.json().data.answers, venue: 'The Harbour Room' }, resume_token: token, started_token: signStartedToken(formId, Date.now() - 500, TOKEN_SECRET) } });
+        expect(again.statusCode, again.body).toBeLessThan(300);
+        expect(await prisma.formSubmission.count({ where: { formId } })).toBe(1);
+        expect((await row(id)).answers).toMatchObject({ venue: 'The Harbour Room', cv: { id: file!.id, url: file!.url, name: 'cv.pdf', type: 'application/pdf' } });
+        expect(storage.files.size).toBe(1);
+      } finally {
+        resetStorageDriver();
+      }
+    });
 
     it('sends the response back with the comment, takes it in again as the same response, and asks again', async () => {
       const { id, key, formId } = await waiting({ request_changes: { max_rounds: 2 }, reviewers: ['editor@a.test'] });

@@ -41,7 +41,8 @@ Pick the target framework with `-f net11.0` or `-f net8.0`; the project builds f
 | `LOOMWORK_WEBHOOK_SECRET` | for revalidation | The secret of the webhook that calls `/api/revalidate` |
 | `SITE_URL` | no | Public URL of the site. Defaults to the base URL in **Settings → SEO**. When it differs, robots.txt, sitemaps, llms.txt and RSS are rewritten to it |
 | `LOOMWORK_DEMO` | no | `true` for a public demo: a compact high-visibility demo bar, a fixed "SAMPLE SITE" badge, fictitious-content notes, `(Loomwork demo)` titles, `/demo` and a "More demos" footer list (see [Demo mode](#demo-mode)) |
-| `LOOMWORK_DEMO_FILES` | no | `true`: a form's file fields show a real file picker, for demonstration. The chosen file never leaves the browser and nothing is sent for the field; a required file field still stops the form. Not tied to `LOOMWORK_DEMO`. Unset: a note in place of the picker |
+| `LOOMWORK_FORM_FILES` | no | What a form's file fields do: `upload` (the file is uploaded to the CMS and is the field's answer), `demo` (a file picker for demonstration: the file goes nowhere) or `off` (a note; nothing is taken). Unset: `upload`, and `off` on a demo site (`LOOMWORK_DEMO=true`), which takes files only when this says `upload`. Any other value is `off` |
+| `LOOMWORK_DEMO_FILES` | no | `true` means `LOOMWORK_FORM_FILES=demo`, whatever that variable says (it keeps the meaning it had): a form's file fields show a real file picker, for demonstration. The chosen file never leaves the browser and nothing is sent for the field; a required file field still stops the form. Not tied to `LOOMWORK_DEMO`. Unset: a note in place of the picker |
 | `LOOMWORK_DEMO_LINKS` | no | The footer's "More demos" list: `Label\|https://url,Label\|https://url`. Defaults to the Loomwork showcase demos, without this site |
 | `TURNSTILE_SITE_KEY` | no | Cloudflare Turnstile site key (public). The widget appears on the last step of forms. The secret belongs on the CMS API (`TURNSTILE_SECRET_KEY`) |
 | `LOOMWORK_EMBED_HOSTS` | no | Comma-separated host names whose `<iframe>` players are kept in rich text and allowed by the Content-Security-Policy `frame-src` (https only). Default: `www.youtube.com,www.youtube-nocookie.com,player.vimeo.com` |
@@ -214,8 +215,9 @@ same behaviour as the JavaScript starters' `lightbox.ts`), loaded as an external
 Forms render on the server, one step at a time, with native, accessible controls for every field type: text, email,
 phone, URL, number, date, time, single and multiple choice, dropdown, yes/no, rating, NPS, scale, consent, name,
 address, read-only calculations, hidden fields filled from the query string (`?utm_source=…`), and statements,
-headings and sections. File fields show a note that uploads aren't available. A required file field stops the form
-with a message that it can't be sent from the site, so keep file fields optional.
+headings and sections. File fields take a file where the site takes files (see **Files** below); with
+`LOOMWORK_FORM_FILES=off` or `demo` they show a note or a demonstration picker, and a required file field then stops the
+form with a message that it can't be sent from the site.
 
 - **Engine:** `Forms/` is a C# port of the TypeScript engine in `packages/forms` (conditions with every operator,
   `all`/`any` nesting, `$score` and `$hidden.*`; cascading `show_if`; steps and forward jumps; scoring; safe
@@ -225,6 +227,19 @@ with a message that it can't be sent from the site, so keep file fields optional
   Data Protection, so they can't be read or changed in the browser. Back keeps answers. Errors appear in a summary
   at the top (focused, linking to each field) and next to each field (`aria-describedby`). Next comes first in the
   markup, so Enter continues. Every POST carries an antiforgery token, and form pages are never output-cached.
+- **Files** (`LOOMWORK_FORM_FILES=upload`, the default on a site that is not a demo): a file field is a file input
+  and the form posts as multipart. The page's post handler uploads the file of each file field of the step with
+  `Forms.UploadFileAsync` (the server's read key and the visitor's address, as for a submission) before it checks
+  the step, and keeps the upload's object (`id`, `name`, `size`, `type`, `url`) as the field's answer in the encrypted
+  state, so it survives the steps that follow and cannot be made up in the browser. The page names an attached file
+  ("Attached: cv.pdf (244 KB). Choose another file to replace it.") and never shows or links its address. A refusal
+  (too large, a type the field does not accept, too many uploads, storage unavailable) is an error at the field, in
+  plain words, and the other answers are kept. Bounds: a post may hold 10 MB for each file field of the form plus
+  256 KB; a larger `Content-Length` is refused (413) before the body is read, and a body without a declared length
+  is cut off by Kestrel's request limit and by the form reader while it streams; files beyond 64 KB are buffered to
+  disk, not memory; one file per file field is read and every other file part is ignored. Put a proxy's own body
+  limit in front for anything stricter. The antiforgery token is checked on every post, after the bound
+  (`Pages/Form.cshtml.cs`, `Forms/FormFiles.cs`).
 - **Sending:** the last step shows the Turnstile widget (when `TURNSTILE_SITE_KEY` is set and the form asks for it),
   then calls `Forms.SubmitAsync(key, new FormAnswersSubmission { … })` with the server's read key, the hidden
   values, the `started_token` and the Turnstile token. `422` field errors return the visitor to the step with that

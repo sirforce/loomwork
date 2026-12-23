@@ -103,6 +103,8 @@ demos as cards or in detail), `plan`, `roadmap_list`, `link_cards`, `try_cms` an
 | `POSTHOG_KEY`, `POSTHOG_HOST`, `LOOMWORK_SITE_ID` | PostHog in its cookieless mode (`cookieless_mode: 'always'`; the PostHog project needs Settings → Web analytics → Cookieless tracking on, or PostHog drops the events); `site` property on every event (`www`) |
 | `PLAUSIBLE_DOMAIN`, `GA4_MEASUREMENT_ID`, `GTM_CONTAINER_ID` | Other analytics providers (GA4 and GTM show a cookie banner) |
 | `TURNSTILE_SITE_KEY` | Cloudflare Turnstile on forms |
+| `LOOMWORK_FORM_FILES` | What a form's file fields do: `upload` (the default; the file goes through `POST /api/forms/<key>/files` to the forms API, 10 MB at most), `demo` (a picker for demonstration, nothing is uploaded) or `off` (a note, no upload route) |
+| `LOOMWORK_DEMO_FILES` | `true` means `demo`, whatever `LOOMWORK_FORM_FILES` says. www.loomwork.link has it set, so its file fields demonstrate the picker and take no files until it is removed |
 | `PORT`, `HOST` | The server (default 4321, `0.0.0.0` in Docker) |
 
 ## Conversion events

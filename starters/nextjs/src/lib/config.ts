@@ -1,5 +1,6 @@
 import 'server-only';
 import { isDemo, moreDemos } from './loomwork/demo';
+import { formFilesMode } from './loomwork/forms';
 
 /** Server-side configuration. None of these values are exposed to the browser. */
 const list = (v: string | undefined) => (v ?? '').split(',').map((s) => s.trim()).filter(Boolean);
@@ -18,8 +19,11 @@ export const config = {
   prerender: process.env.LOOMWORK_PRERENDER !== 'false',
   /** LOOMWORK_DEMO=true: demo banner, notices and "(Loomwork demo)" titles. */
   demo: isDemo(process.env.LOOMWORK_DEMO),
-  /** LOOMWORK_DEMO_FILES=true: file fields of forms show a file picker for demonstration; the file is never sent. */
-  demoFiles: isDemo(process.env.LOOMWORK_DEMO_FILES),
+  /**
+   * What a form's file fields do (spec 081): LOOMWORK_FORM_FILES = upload (the default; off on a demo site), demo
+   * or off. LOOMWORK_DEMO_FILES=true still means demo, whatever else is set.
+   */
+  formFiles: formFilesMode({ LOOMWORK_FORM_FILES: process.env.LOOMWORK_FORM_FILES, LOOMWORK_DEMO_FILES: process.env.LOOMWORK_DEMO_FILES, LOOMWORK_DEMO: process.env.LOOMWORK_DEMO }),
   /** Demo sites: the footer's "More demos" (LOOMWORK_DEMO_LINKS, else the showcase demos), without this site. */
   demoLinks: moreDemos(process.env.LOOMWORK_DEMO_LINKS, process.env.SITE_URL ?? 'http://localhost:4100', { siteId: process.env.LOOMWORK_SITE_ID }),
 };

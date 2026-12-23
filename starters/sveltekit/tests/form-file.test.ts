@@ -140,9 +140,9 @@ describe('without JavaScript', () => {
   });
 });
 
-// LOOMWORK_DEMO_FILES=true: the site's server marks every form it loads with `demo_files`.
+// LOOMWORK_DEMO_FILES=true (or LOOMWORK_FORM_FILES=demo): the site's server marks every form it loads with `files: 'demo'`.
 describe('demonstration mode (LOOMWORK_DEMO_FILES=true)', () => {
-  const demo = (required: boolean): FormPayload => ({ ...site(required), demo_files: true });
+  const demo = (required: boolean): FormPayload => ({ ...site(required), files: 'demo' });
   const withAccept = (form: FormPayload): FormPayload => ({ ...form, definition: { ...form.definition, fields: form.definition.fields.map((f) => (f.type === 'file' ? { ...f, accept: ['application/pdf', 'image/png'] } : f)) } });
   const fromApi = { key: 'apply', name: 'Apply', definition: def(false) };
 
@@ -151,8 +151,8 @@ describe('demonstration mode (LOOMWORK_DEMO_FILES=true)', () => {
     expect(demoFilesOn('')).toBe(false);
     expect(demoFilesOn('false')).toBe(false);
     expect(demoFilesOn(' TRUE ')).toBe(true);
-    expect(toFormPayload(fromApi).demo_files).toBeUndefined();
-    expect(toFormPayload(fromApi, { demoFiles: true }).demo_files).toBe(true);
+    expect(toFormPayload(fromApi).files).toBeUndefined();
+    expect(toFormPayload(fromApi, { files: 'demo' }).files).toBe('demo');
     expect(await render(LoomworkForm, { form: site(false) })).not.toContain('type="file"');
   });
 
@@ -173,7 +173,7 @@ describe('demonstration mode (LOOMWORK_DEMO_FILES=true)', () => {
   it('an optional file field never blocks and nothing is sent for it, with or without JavaScript', async () => {
     const form = demo(false);
     const d = form.definition;
-    const r = advance(d, answer(initialState(d, {}, true), 'email', 'ada@example.com'));
+    const r = advance(d, answer(initialState(d, {}, 'demo'), 'email', 'ada@example.com'));
     expect(r.type).toBe('submit');
     // even if something put a value in the state, it is not sent
     expect(submission(d, answer(r.state, 'resume', 'cv.pdf'), {}).answers).toEqual({ email: 'ada@example.com' });
@@ -189,13 +189,13 @@ describe('demonstration mode (LOOMWORK_DEMO_FILES=true)', () => {
     expect(html).toMatch(/Resume\s*<span class="required" aria-hidden="true">/);
     expect(html).toMatch(/<input[^>]*type="file"/);
     expect(html).toContain(`${FILE_DEMO_NOTE} ${FILE_DEMO_BLOCKED}</p>`);
-    expect(fileNote(def(true).fields[1]!, true)).toBe(`${FILE_DEMO_NOTE} ${FILE_DEMO_BLOCKED}`);
+    expect(fileNote(def(true).fields[1]!, 'demo')).toBe(`${FILE_DEMO_NOTE} ${FILE_DEMO_BLOCKED}`);
   });
 
   it('a required file field still blocks, in words that fit the picker', async () => {
     const form = demo(true);
     const d = form.definition;
-    const r = advance(d, answer(initialState(d, {}, true), 'email', 'ada@example.com'));
+    const r = advance(d, answer(initialState(d, {}, 'demo'), 'email', 'ada@example.com'));
     expect(r.type).toBe('invalid');
     expect(r.state.errors).toEqual({ resume: FILE_DEMO_BLOCKED });
     expect(alertMessage(d, r.state.errors)).toBe(FILE_DEMO_BLOCKED);

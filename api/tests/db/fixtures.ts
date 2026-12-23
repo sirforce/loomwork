@@ -45,7 +45,9 @@ export function memoryStorage(base = 'http://blob.test/media') {
         return f.body;
       },
       head: async (key: string) => {
-        const f = files.get(key)!;
+        const f = files.get(key);
+        // As the real drivers answer for an object that is not there
+        if (!f) throw Object.assign(new Error('The specified object does not exist.'), { name: 'NotFound', statusCode: 404 });
         return { size: f.body.length, contentType: f.contentType };
       },
       delete: async (key: string) => {

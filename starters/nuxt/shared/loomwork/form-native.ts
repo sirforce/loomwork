@@ -13,6 +13,11 @@
  *    message). The page reads it into `form.native` (`withNative`). Nothing personal goes in a URL;
  *  - cross-site posts are refused (Sec-Fetch-Site / Origin), so another site can't submit in a visitor's name.
  *
+ * File fields (spec 081, where the site takes files): the form posts as multipart, the file of the current step is
+ * uploaded first (`NativeOptions.upload`), and its upload object is then carried like an answer: in the signed
+ * flash, and from one post to the next in `_lw_files`, a value this server signed for this form. Uploads are never
+ * read from `_lw_state`, which the browser writes.
+ *
  * Multi-step forms step through on the server, one step per request; Back needs JavaScript (the browser's own Back
  * works). Framework-neutral and free of Node APIs (Web Crypto only).
  */
@@ -24,18 +29,24 @@ import {
   choicesFor,
   controlFor,
   endingView,
+  fileFields,
+  fileProblem,
   fromChoice,
   initialState,
+  isFormUpload,
   partsFor,
+  stepFields,
   submission,
   submitForm,
   withServerErrors,
   type EndingButton,
   type FormPayload,
   type FormState,
+  type FormUpload,
   type FormVisitor,
   type FormsApi,
 } from './forms';
+import type { UploadResult } from './form-upload';
 import { sameOriginPath } from './url';
 
 /** What the form's page shows after a submit without JavaScript (also the state the script starts from). */
@@ -61,6 +72,8 @@ export interface NativeForm {
   /** The page to come back to (this page). */
   returnTo: string;
   flash?: FormFlash | null;
+  /** The uploads among the flash's answers, signed for this form: the value of `_lw_files` (see `signFiles`). */
+  files?: string;
 }
 
 /** The state the form markup carries for a submit without JavaScript (`_lw_state`). */
@@ -73,6 +86,8 @@ export interface NativeState {
 }
 
 export const STATE_FIELD = '_lw_state';
+/** Uploaded files carried from one post to the next without JavaScript: `<payload>.<signature>` (see `signFiles`). */
+export const FILES_FIELD = '_lw_files';
 /** Turnstile can't run without JavaScript: said instead of "the spam check did not pass". */
 export const NEEDS_SCRIPT = 'The spam check on this form needs JavaScript. Your answers are kept: please turn JavaScript on (or wait for the page to finish loading) and send again.';
 export const RETURN_FIELD = '_lw_return';
@@ -112,6 +127,7 @@ export function isSameOrigin(get: (name: string) => string | null | undefined): 
 // =============================================================================
 
 const enc = new TextEncoder();
+const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 let processKey: Uint8Array<ArrayBuffer> | null = null;
 
 function b64url(bytes: Uint8Array): string {
@@ -199,6 +215,48 @@ export async function readFlash(secret: string, key: string, getCookie: (name: s
   }
 }
 
+// =============================================================================
+// Uploaded files, carried across posts (spec 081)
+// =============================================================================
+
+/**
+ * The uploads of a form's file fields as a value the page can carry in a hidden input: base64url JSON of
+ * `{ field: upload }` and an HMAC over it, bound to the form key (and kept apart from flash signatures).
+ */
+export async function signFiles(secret: string, key: string, files: Record<string, FormUpload>): Promise<string> {
+  const payload = b64url(enc.encode(JSON.stringify(files)));
+  return `${payload}.${await hmac(secret, `files:${key}.${payload}`)}`;
+}
+
+/** The uploads in a `_lw_files` value this server signed for this form; none when it is absent, altered or another form's. */
+export async function readFiles(secret: string, key: string, token: string | null | undefined): Promise<Record<string, FormUpload>> {
+  if (!token || token.length > 20_000) return {};
+  const dot = token.lastIndexOf('.');
+  if (dot < 1) return {};
+  const payload = token.slice(0, dot);
+  if ((await hmac(secret, `files:${key}.${payload}`)) !== token.slice(dot + 1)) return {};
+  try {
+    const v: unknown = JSON.parse(new TextDecoder().decode(fromB64url(payload)));
+    if (!isRecord(v)) return {};
+    const out: Record<string, FormUpload> = {};
+    for (const [k, u] of Object.entries(v)) if (isFormUpload(u)) out[k] = u;
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+/** The uploads among some answers: file fields of the form only, and only values shaped like an upload. */
+export function uploadsIn(form: FormPayload, answers: Answers | undefined): Record<string, FormUpload> {
+  const out: Record<string, FormUpload> = {};
+  if (form.files !== 'upload' || !answers) return out;
+  for (const f of fileFields(form.definition)) {
+    const v = answers[f.key];
+    if (isFormUpload(v)) out[f.key] = v;
+  }
+  return out;
+}
+
 /** `Set-Cookie` values for a flash (and clearing chunks a longer earlier flash left behind). */
 export function flashCookies(key: string, path: string, chunks: string[], secure: boolean): string[] {
   const name = flashCookieName(key);
@@ -222,14 +280,16 @@ export async function withNative<T extends Record<string, FormPayload>>(forms: T
   for (const [k, form] of Object.entries(forms)) {
     const flash = await readFlash(secret, form.key, getCookie);
     if (flash) any = true;
-    out[k] = { ...form, native: { returnTo: safeReturnPath(path), flash } };
+    // uploads a step without JavaScript left in the flash go back to the next post in `_lw_files`, signed
+    const uploads = uploadsIn(form, flash?.answers);
+    out[k] = { ...form, native: { returnTo: safeReturnPath(path), flash, ...(Object.keys(uploads).length && { files: await signFiles(secret, form.key, uploads) }) } };
   }
   return { forms: out as T, flash: any };
 }
 
 /** The form state a flash describes (step, values, errors), else a fresh one from the query string. */
 export function flashState(form: FormPayload, query: URLSearchParams | Record<string, string> = {}): FormState {
-  const base = initialState(form.definition, query, form.demo_files);
+  const base = initialState(form.definition, query, form.files);
   const flash = form.native?.flash;
   if (!flash || flash.ending) return base;
   const ids = new Set(stepsFor(form.definition).map((s) => s.id));
@@ -243,12 +303,14 @@ export function flashState(form: FormPayload, query: URLSearchParams | Record<st
   };
 }
 
-/** The value of `_lw_state` for a rendered form in a given state. */
+/** The value of `_lw_state` for a rendered form in a given state. Uploads are not in it: they travel in `_lw_files`. */
 export function nativeStateValue(form: FormPayload, state: FormState): string {
+  const files = new Set(fileFields(form.definition).map((f) => f.key));
+  const answers = Object.fromEntries(Object.entries(state.answers).filter(([k]) => !files.has(k)));
   const s: NativeState = {
     step: state.step,
     ...(state.history.length && { history: state.history }),
-    ...(Object.keys(state.answers).length && { answers: state.answers }),
+    ...(Object.keys(answers).length && { answers }),
     ...(Object.keys(state.hidden).length && { hidden: state.hidden }),
     ...(form.started_token && { started_token: form.started_token }),
   };
@@ -274,7 +336,6 @@ function parseState(raw: string | null): NativeState {
   }
 }
 
-const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 
 /** A field's value from a urlencoded body, as the component would hold it for the same controls. */
 export function readNativeValue(formKey: string, f: Field, body: URLSearchParams): unknown {
@@ -308,24 +369,30 @@ export function readNativeValue(formKey: string, f: Field, body: URLSearchParams
   }
 }
 
-/** The form state after a native submit: earlier answers from `_lw_state`, this step's from the controls. */
-export function nativeState(form: FormPayload, body: URLSearchParams): { state: FormState; started_token?: string } {
+/**
+ * The form state after a native submit: earlier answers from `_lw_state`, this step's from the controls. A file
+ * field's answer is only ever an upload this server vouches for (`uploads`: the verified `_lw_files`); whatever
+ * `_lw_state` says about a file field is ignored, because the browser writes it.
+ */
+export function nativeState(form: FormPayload, body: URLSearchParams, uploads: Record<string, FormUpload> = {}): { state: FormState; started_token?: string } {
   const def = form.definition;
   const carried = parseState(body.get(STATE_FIELD));
-  const base = initialState(def, {}, form.demo_files);
+  const base = initialState(def, {}, form.files);
+  const fileKeys = new Set(fileFields(def).map((f) => f.key));
   const steps = stepsFor(def);
   const ids = new Set(steps.map((s) => s.id));
   const hidden: Hidden = { ...base.hidden };
   if (isRecord(carried.hidden)) for (const [k, v] of Object.entries(carried.hidden)) if (typeof v === 'string') hidden[k] = v.slice(0, 500);
   const known = new Set(def.fields.map((f) => f.key));
   const answers: Answers = { ...base.answers };
-  if (isRecord(carried.answers)) for (const [k, v] of Object.entries(carried.answers)) if (known.has(k)) answers[k] = v;
+  if (isRecord(carried.answers)) for (const [k, v] of Object.entries(carried.answers)) if (known.has(k) && !fileKeys.has(k)) answers[k] = v;
+  if (form.files === 'upload') for (const [k, u] of Object.entries(uploads)) if (fileKeys.has(k) && isFormUpload(u)) answers[k] = u;
   const step = typeof carried.step === 'string' && ids.has(carried.step) ? carried.step : base.step;
   const history = Array.isArray(carried.history) ? carried.history.filter((h): h is string => typeof h === 'string' && ids.has(h)).slice(0, 50) : [];
   const fields = steps.find((s) => s.id === step)?.fields ?? [];
   for (const k of fields) {
     const f = def.fields.find((x) => x.key === k);
-    if (!f || f.admin_only) continue;
+    if (!f || f.admin_only || fileKeys.has(k)) continue;
     const v = readNativeValue(form.key, f, body);
     if (v === undefined) delete answers[k];
     else answers[k] = v;
@@ -354,6 +421,10 @@ export interface NativeOptions {
   visitor?: FormVisitor;
   /** The form as the page it came from shows it (with its built-in fallback), or null. */
   loadForm: (key: string, path: string) => Promise<FormPayload | null>;
+  /** The file parts of a multipart post, by part name (spec 081). One per file field of the current step is used. */
+  files?: Map<string, Blob[]>;
+  /** Passes one file on to the API (`uploadOne` of form-upload.ts). Without it no file is taken. */
+  upload?: (field: string, file: Blob) => Promise<UploadResult>;
   /**
    * Sanitizes an ending's rich text (spec 080): pass `sanitizeEndingHtml` from sanitize.ts. Without it the body is
    * dropped and the ending shows its plain message.
@@ -399,9 +470,26 @@ export async function handleNativeSubmit(api: FormsApi, key: string, body: URLSe
   });
 
   if (form.settings.closed) return done({ message: form.settings.closed_message || 'This form is closed and no longer accepts responses.' });
-  const { state: read, started_token } = nativeState(form, body);
+  const mode = form.files ?? 'off';
+  const { state: read, started_token } = nativeState(form, body, mode === 'upload' ? await readFiles(o.secret, key, body.get(FILES_FIELD)) : {});
+  // files first: the one file of each file field shown on this step is uploaded, and its upload is the answer.
+  // Every other file part of the post is dropped unread.
+  if (mode === 'upload' && o.upload && o.files?.size) {
+    const refused: Record<string, string> = {};
+    for (const f of stepFields(form.definition, read)) {
+      if (f.type !== 'file') continue;
+      const file = o.files.get(f.key)?.find((b) => b.size > 0);
+      if (!file) continue;
+      const problem = fileProblem(f, file as Blob & { name?: string });
+      const res = problem ? null : await o.upload(f.key, file);
+      if (res?.body.ok) read.answers[f.key] = res.body.file;
+      else refused[f.key] = problem ?? (res && !res.body.ok ? res.body.message : '') ?? '';
+    }
+    // a refused file is an error at its field; the step is shown again, and a file attached before stays attached
+    if (Object.keys(refused).length) return done(keep({ ...read, errors: refused }, alertMessage(form.definition, refused, 'Please check the highlighted fields.', mode)));
+  }
   const r = advance(form.definition, read);
-  if (r.type === 'invalid') return done(keep(r.state, alertMessage(form.definition, r.state.errors, 'Please check the highlighted fields.')));
+  if (r.type === 'invalid') return done(keep(r.state, alertMessage(form.definition, r.state.errors, 'Please check the highlighted fields.', mode)));
   if (r.type === 'step') return done(keep(r.state));
   const turnstile = body.get('cf-turnstile-response');
   const res = await submitForm(
@@ -425,7 +513,7 @@ export async function handleNativeSubmit(api: FormsApi, key: string, body: URLSe
   }
   if (res.body.errors && Object.keys(res.body.errors).length) {
     const shown = withServerErrors(form.definition, r.state, res.body.errors).state;
-    return done(keep(shown, alertMessage(form.definition, shown.errors, res.body.message)));
+    return done(keep(shown, alertMessage(form.definition, shown.errors, res.body.message, mode)));
   }
   return done(keep(r.state, res.body.code === 'TURNSTILE_FAILED' && !turnstile ? NEEDS_SCRIPT : res.body.message, {}));
 }

@@ -13,24 +13,35 @@
  *    does not fit is left out, so the ending shows its plain message). Nothing personal goes in a URL;
  *  - cross-site posts are refused (Sec-Fetch-Site / Origin), so another site can't submit in a visitor's name.
  *
+ * A form with a file field, on a site that uploads files (spec 081), posts multipart: the handler uploads the file
+ * of the step first (through the same `UploadFile` as the site's upload route), keeps the upload the API answered
+ * as the field's answer, and carries it across steps in `_lw_files`, a field of its own that is signed: `_lw_state`
+ * is written by the browser, so a file answer is never taken from it.
+ *
  * Multi-step forms step through on the server, one step per request; Back needs JavaScript (the browser's own Back
  * works). Framework-neutral and free of Node APIs (Web Crypto only).
  */
 import type { FormEnding } from '@loomwork-cms/client';
 import type { Answers, Field, FormDefinition, Hidden } from '@loomwork-cms/forms';
 import type { EndingPage } from './form-result';
+import { fileParts, isMultipart, mapUploadError, nativeBodyMax, parseMultipart, readBytesWithLimit, textParts, type UploadFile } from './form-upload';
 import {
   alertMessage,
   endingView,
+  fileProblem,
   goNext,
   handleSubmit,
   initialState,
+  isFormUpload,
   layoutSteps,
   loadForm,
+  shownOnStep,
   submission,
+  toFormUpload,
   withServerErrors,
   type EndingButton,
   type FormState,
+  type FormUpload,
   type FormsClient,
   type SiteForm,
 } from './forms';
@@ -50,6 +61,8 @@ export interface FormFlash {
    * JavaScript the ending is shown in place, followed by a link to that page.
    */
   ending?: { title?: string; message?: string; body_html?: string; button?: EndingButton; page?: EndingPage };
+  /** The uploads among the answers, signed for the form's `_lw_files` field (`signFiles`). */
+  files?: string;
 }
 
 /** The state the form markup carries for a submit without JavaScript (`_lw_state`). */
@@ -64,6 +77,8 @@ export const STATE_FIELD = '_lw_state';
 /** Turnstile can't run without JavaScript: said instead of "the spam check did not pass". */
 export const NEEDS_SCRIPT = 'The spam check on this form needs JavaScript. Your answers are kept: please turn JavaScript on (or wait for the page to finish loading) and send again.';
 export const RETURN_FIELD = '_lw_return';
+/** Carries the uploads made so far across the steps of a form posted without JavaScript: signed, never trusted bare. */
+export const FILES_FIELD = '_lw_files';
 /** How long the result of a submit is kept for the page (seconds). */
 export const FLASH_MAX_AGE = 600;
 const CHUNK = 3800;
@@ -188,6 +203,33 @@ export async function readFlash(secret: string, key: string, getCookie: (name: s
   }
 }
 
+/**
+ * The value of `_lw_files`: the uploads of a form's file fields, `<base64url JSON of { field: upload }>.<signature>`,
+ * signed with the flash secret and bound to the form's key, so the browser can carry it but not write it.
+ */
+export async function signFiles(secret: string, key: string, files: Record<string, FormUpload>): Promise<string> {
+  const payload = b64url(enc.encode(JSON.stringify(files)));
+  return `${payload}.${await hmac(secret, `files:${key}.${payload}`)}`;
+}
+
+/** The uploads in a `_lw_files` value that this site signed for this form; none when absent, tampered with or another form's. */
+export async function readFiles(secret: string, key: string, raw: string | null | undefined, fields?: Iterable<string>): Promise<Record<string, FormUpload>> {
+  const out: Record<string, FormUpload> = {};
+  if (typeof raw !== 'string' || !raw || raw.length > 20_000) return out;
+  const dot = raw.lastIndexOf('.');
+  if (dot < 1) return out;
+  const payload = raw.slice(0, dot);
+  if ((await hmac(secret, `files:${key}.${payload}`)) !== raw.slice(dot + 1)) return out;
+  try {
+    const v: unknown = JSON.parse(new TextDecoder().decode(fromB64url(payload)));
+    const allowed = fields ? new Set(fields) : null;
+    if (isRecord(v)) for (const [k, u] of Object.entries(v)) if (isFormUpload(u) && (!allowed || allowed.has(k))) out[k] = toFormUpload(u);
+  } catch {
+    /* unreadable: no uploads */
+  }
+  return out;
+}
+
 /** `Set-Cookie` values for a flash (and clearing chunks a longer earlier flash left behind). */
 export function flashCookies(key: string, path: string, chunks: string[], secure: boolean): string[] {
   const name = flashCookieName(key);
@@ -251,19 +293,25 @@ export function readNativeValue(f: Field, body: URLSearchParams): unknown {
   }
 }
 
-/** The form state after a native submit: earlier answers from `_lw_state`, this step's from the controls. */
-export function nativeState(form: SiteForm, body: URLSearchParams): { state: FormState; started_token: string | null } {
+/**
+ * The form state after a native submit: earlier answers from `_lw_state`, this step's from the controls. A file
+ * field's answer is never read from either (the browser writes both): only from `files`, the uploads this site
+ * made and signed (`readFiles`).
+ */
+export function nativeState(form: SiteForm, body: URLSearchParams, files: Record<string, FormUpload> = {}): { state: FormState; started_token: string | null } {
   const def: FormDefinition = form.definition;
   const carried = parseState(body.get(STATE_FIELD));
   const hidden: Hidden = {};
   if (isRecord(carried.hidden)) for (const [k, v] of Object.entries(carried.hidden)) if (typeof v === 'string') hidden[k] = v.slice(0, 500);
-  const base = initialState(def, hidden, form.demo_files);
+  const base = initialState(def, hidden, form.files);
   const steps = layoutSteps(def);
   const ids = new Set(steps.map((s) => s.id));
   const history = Array.isArray(carried.history) ? carried.history.filter((h): h is string => typeof h === 'string' && ids.has(h)).slice(0, 50) : [];
-  const known = new Set(def.fields.map((f) => f.key));
+  const known = new Set(def.fields.filter((f) => f.type !== 'file').map((f) => f.key));
+  const fileFields = new Set(def.fields.filter((f) => f.type === 'file' && !f.admin_only).map((f) => f.key));
   const answers: Answers = { ...base.answers };
   if (isRecord(carried.answers)) for (const [k, v] of Object.entries(carried.answers)) if (known.has(k)) answers[k] = v;
+  if (form.files === 'upload') for (const [k, u] of Object.entries(files)) if (fileFields.has(k) && isFormUpload(u)) answers[k] = u;
   const state: FormState = { ...base, history: history.length ? history : base.history, answers };
   const step = steps.find((s) => s.id === state.history[state.history.length - 1]);
   for (const k of step?.fields ?? []) {
@@ -274,11 +322,13 @@ export function nativeState(form: SiteForm, body: URLSearchParams): { state: For
   return { state, started_token: token };
 }
 
-/** The value of `_lw_state` for a rendered form. */
+/** The value of `_lw_state` for a rendered form. Uploads are left out: they travel signed, in `_lw_files`. */
 export function nativeStateValue(form: SiteForm, flash: FormFlash | null | undefined): string {
+  const fileFields = new Set(form.definition.fields.filter((f) => f.type === 'file').map((f) => f.key));
+  const answers = Object.fromEntries(Object.entries(flash?.answers ?? {}).filter(([k]) => !fileFields.has(k)));
   const s: NativeState = {
     ...(flash?.history?.length && { history: flash.history }),
-    ...(flash?.answers && Object.keys(flash.answers).length && { answers: flash.answers }),
+    ...(Object.keys(answers).length && { answers }),
     ...(flash?.hidden && Object.keys(flash.hidden).length && { hidden: flash.hidden }),
     ...(form.started_token && { started_token: form.started_token }),
   };
@@ -314,6 +364,12 @@ export interface NativeOptions {
   endingHtml?: (dirty: string) => string;
   /** Rewrites an ending's button: a demo site passes `demoButton` from demo.ts. */
   endingButton?: (button: EndingButton) => EndingButton;
+  /** Spec 081: passes a file on to the forms API (the site's `UploadFile`). Without it no file is taken. */
+  upload?: UploadFile;
+  /** The file parts of a multipart post, by field key (`handleNativeMultipart` fills this in). */
+  files?: Map<string, File>;
+  /** The form, when the caller has loaded it already. */
+  form?: SiteForm;
 }
 
 /** Is this a form post (the no-JavaScript path) rather than the script's JSON? */
@@ -327,8 +383,10 @@ export function isNativePost(contentType: string | null | undefined): boolean {
  */
 export async function handleNativeSubmit(client: FormsClient, key: string, body: URLSearchParams, o: NativeOptions): Promise<NativeResult> {
   if (!isSameOrigin(o.get)) return { status: 403, cookies: [], text: 'Cross-site form posts are not accepted.' };
-  const form = (await loadForm(client, key).catch(() => null)) ?? o.fallback?.(key) ?? null;
+  const form = o.form ?? (await loadForm(client, key).catch(() => null)) ?? o.fallback?.(key) ?? null;
   if (!form) return { status: 404, cookies: [], text: 'This form is not available.' };
+  const mode = form.files ?? 'off';
+  const fileFields = form.definition.fields.filter((f) => f.type === 'file' && !f.admin_only);
   const back = safeReturnPath(body.get(RETURN_FIELD), key);
   // the scheme the browser used: its Origin, else the proxy's header, else the request URL
   const origin = o.get('origin');
@@ -337,11 +395,17 @@ export async function handleNativeSubmit(client: FormsClient, key: string, body:
   const secure = proto === 'https';
   const p = `lw-${key}`;
 
-  const done = async (flash: FormFlash, anchor: string): Promise<NativeResult> => ({
-    status: 303,
-    location: `${back}#${p}-${anchor}`,
-    cookies: flashCookies(key, back.split('#')[0]!, await signFlash(o.secret, key, flash), secure),
-  });
+  const done = async (flash: FormFlash, anchor: string): Promise<NativeResult> => {
+    // the uploads among the answers go on in a field of their own, signed (the browser cannot write it)
+    const uploads: Record<string, FormUpload> = {};
+    if (mode === 'upload') for (const f of fileFields) if (isFormUpload(flash.answers?.[f.key])) uploads[f.key] = toFormUpload(flash.answers![f.key] as FormUpload);
+    const carried = Object.keys(uploads).length ? { ...flash, files: await signFiles(o.secret, key, uploads) } : flash;
+    return {
+      status: 303,
+      location: `${back}#${p}-${anchor}`,
+      cookies: flashCookies(key, back.split('#')[0]!, await signFlash(o.secret, key, carried), secure),
+    };
+  };
   const keep = (s: FormState, message: string, errors = s.errors): FormFlash => ({
     history: s.history,
     answers: s.answers,
@@ -351,11 +415,35 @@ export async function handleNativeSubmit(client: FormsClient, key: string, body:
   });
 
   if (form.settings.closed) return done({ message: form.settings.closed_message || 'This form is closed and no longer accepts responses.' }, 'alert');
-  const { state: read, started_token } = nativeState(form, body);
-  const { state, done: complete } = goNext(read);
+  const carriedFiles = mode === 'upload' ? await readFiles(o.secret, key, body.get(FILES_FIELD), fileFields.map((f) => f.key)) : {};
+  const { state: read, started_token } = nativeState(form, body, carriedFiles);
+  // the files of this step are uploaded first: one per file field shown on it, every other file part is dropped
+  const refused: Record<string, string> = {};
+  if (mode === 'upload' && o.upload && o.files?.size) {
+    const shown = new Set(shownOnStep(read));
+    for (const f of fileFields) {
+      const file = shown.has(f.key) ? o.files.get(f.key) : undefined;
+      if (!file) continue;
+      const problem = fileProblem(f, file);
+      if (problem) refused[f.key] = problem;
+      else {
+        try {
+          const made = await o.upload(key, f.key, file, file.name.slice(0, 255));
+          if (isFormUpload(made)) read.answers[f.key] = toFormUpload(made);
+          else refused[f.key] = String(mapUploadError(null).body.message);
+        } catch (e) {
+          refused[f.key] = String(mapUploadError(e).body.message);
+        }
+      }
+    }
+  }
+  const stepped = goNext(read);
+  // a refused file keeps the respondent on the step, with the reason at the field
+  // (a step that moved on or finished has no errors of its own, so its errors are the step's validation errors)
+  const { state, done: complete } = Object.keys(refused).length ? { state: { ...read, errors: { ...stepped.state.errors, ...refused } }, done: false } : stepped;
   if (!complete) {
     const invalid = Object.keys(state.errors).length > 0;
-    return done(keep(state, invalid ? alertMessage(state.def, state.errors, 'Please correct the highlighted answers.') : ''), invalid ? 'alert' : 'form');
+    return done(keep(state, invalid ? alertMessage(state.def, state.errors, 'Please correct the highlighted answers.', mode) : ''), invalid ? 'alert' : 'form');
   }
   const result = await handleSubmit(
     client,
@@ -380,10 +468,39 @@ export async function handleNativeSubmit(client: FormsClient, key: string, body:
   }
   if (result.status === 422 && b.errors && Object.keys(b.errors).length) {
     const shown = withServerErrors(state, b.errors);
-    return done(keep(shown, alertMessage(shown.def, shown.errors, b.message ?? 'Please correct the highlighted answers.')), 'alert');
+    return done(keep(shown, alertMessage(shown.def, shown.errors, b.message ?? 'Please correct the highlighted answers.', mode)), 'alert');
   }
   const noToken = result.status === 403 && !body.get('cf-turnstile-response');
   return done(keep(state, noToken ? NEEDS_SCRIPT : b.message ?? 'Your message could not be sent. Please try again.', {}), 'alert');
+}
+
+/** What a multipart post that is too large is answered with: back on the form's page, with the reason. */
+export const NATIVE_TOO_LARGE = 'That was too much to send in one go. A file can be up to 10 MB. Please try again with a smaller file.';
+
+/**
+ * A form posted as multipart (a form with a file field, without JavaScript). The same-origin check comes first;
+ * then the body is read with a hard cap that depends on the form (10 MB for each of its file fields, plus the
+ * answers; without uploads only the answers), refused on its declared length before a byte is read where there is
+ * one, and parsed. Text parts become the answers; of the file parts, `handleNativeSubmit` takes one per file field
+ * of the step and drops the rest.
+ */
+export async function handleNativeMultipart(client: FormsClient, key: string, req: Request, o: NativeOptions): Promise<NativeResult> {
+  if (!isSameOrigin(o.get)) return { status: 403, cookies: [], text: 'Cross-site form posts are not accepted.' };
+  const contentType = req.headers.get('content-type');
+  if (!isMultipart(contentType)) return { status: 400, cookies: [], text: 'The form could not be read.' };
+  const form = o.form ?? (await loadForm(client, key).catch(() => null)) ?? o.fallback?.(key) ?? null;
+  if (!form) return { status: 404, cookies: [], text: 'This form is not available.' };
+  const mode = form.files ?? 'off';
+  const read = await readBytesWithLimit(req, nativeBodyMax(form.definition, mode));
+  if ('tooLarge' in read) {
+    // nothing of the body was kept, so neither the answers nor the page it came from are known
+    const back = defaultReturnPath(key);
+    const secure = (o.get('x-forwarded-proto')?.split(',')[0]?.trim() || (o.url ? new URL(o.url).protocol.replace(':', '') : 'http')).toLowerCase() === 'https';
+    return { status: 303, location: `${back}#lw-${key}-alert`, cookies: flashCookies(key, back, await signFlash(o.secret, key, { message: NATIVE_TOO_LARGE }), secure) };
+  }
+  const parts = 'bytes' in read ? await parseMultipart(read.bytes, contentType!) : null;
+  if (!parts) return { status: 400, cookies: [], text: 'The form could not be read.' };
+  return handleNativeSubmit(client, key, textParts(parts), { ...o, form, ...(mode === 'upload' && { files: fileParts(parts) }) });
 }
 
 /** Response headers for a native result (several Set-Cookie values). */

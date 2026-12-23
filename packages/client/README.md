@@ -39,7 +39,7 @@ const html = renderHeadTags(home.seo!); // or an HTML string (JSON-LD safely esc
 | SEO | `seo.site()`, `seo.robots()`, `seo.llms()`, `seo.llmsFull()`, `seo.sitemap()`, `seo.redirects()` |
 | Content model | `schema.pageTypes()`, `schema.collections()`, `schema.components()`: each type's fields, components and SEO settings, and the component library that page types share (a read key is enough) |
 | Media | `media.list({ page, pageSize, type, search })` |
-| Forms | `forms.get(key)`, `forms.submit(key, { answers, hidden, started_token, turnstile_token })` (or the plain `{ name, email, message }` contact body), `forms.event(key, "view" \| "start")` |
+| Forms | `forms.get(key)`, `forms.submit(key, { answers, hidden, started_token, turnstile_token })` (or the plain `{ name, email, message }` contact body), `forms.event(key, "view" \| "start")`, `forms.uploadFile(key, field, file, { filename?, visitorIp? })` for a file field (its result is the field's answer) |
 | Commerce | `commerce.products({ category })`, `commerce.product(slug)`, `commerce.quote(lines, { visitorIp })`, `commerce.checkout({ provider, lines, success_url, cancel_url })`, `commerce.capturePayPal(orderId, token)`, `commerce.orderStatus(orderId, token)`; money is integer minor units |
 | Feeds | `feeds.rss()`, `feeds.atom()` |
 

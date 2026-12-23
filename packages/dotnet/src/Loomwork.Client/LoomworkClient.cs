@@ -300,9 +300,50 @@ public sealed class FormsApi(LoomworkClient c)
         using var _ = await c.SendAsync($"/forms/{LoomworkClient.Seg(key)}/events/", null, ct, HttpMethod.Post, content).ConfigureAwait(false);
     }
 
-    private async Task<FormReceipt> Post<T>(string key, T body, FormVisitor? visitor, CancellationToken ct)
+    /// <summary>
+    /// Upload the file of one file field (spec 081). The result is that field's answer in a submission. The stream is
+    /// read from its current position and left open.
+    /// </summary>
+    public Task<FormUpload> UploadFileAsync(string key, string field, Stream stream, string fileName, CancellationToken ct = default) =>
+        UploadFileAsync(key, field, stream, fileName, null, ct);
+
+    /// <summary>As above, sent on by a site server for <paramref name="visitor"/>, so the API's per-visitor limit counts the visitor.</summary>
+    public async Task<FormUpload> UploadFileAsync(string key, string field, Stream stream, string fileName, FormVisitor? visitor, CancellationToken ct = default)
     {
-        using var content = new StringContent(JsonSerializer.Serialize(body, LoomworkJson.Options), System.Text.Encoding.UTF8, "application/json");
+        ArgumentException.ThrowIfNullOrWhiteSpace(field);
+        ArgumentNullException.ThrowIfNull(stream);
+        ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
+        using var content = new MultipartFormDataContent();
+        // The API reads what the file is from its content; the declared type of the part does not count
+        var part = new StreamContent(new LeaveOpen(stream));
+        part.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/octet-stream");
+        content.Add(part, "file", fileName);
+        var headers = VisitorHeaders(visitor);
+        using var res = await c.SendAsync($"/forms/{LoomworkClient.Seg(key)}/files/", new Dictionary<string, string?> { ["field"] = field }, ct, HttpMethod.Post, content, headers.Count > 0 ? headers : null).ConfigureAwait(false);
+        await using var answer = await res.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
+        return (await JsonSerializer.DeserializeAsync<LoomworkClient.DataEnvelope<FormUpload>>(answer, LoomworkJson.Options, ct).ConfigureAwait(false))!.Data;
+    }
+
+    /// <summary>Reads through to a stream that belongs to the caller: disposing the request does not close it.</summary>
+    private sealed class LeaveOpen(Stream inner) : Stream
+    {
+        public override bool CanRead => inner.CanRead;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+        public override void Flush() { }
+        public override int Read(byte[] buffer, int offset, int count) => inner.Read(buffer, offset, count);
+        public override int Read(Span<byte> buffer) => inner.Read(buffer);
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken ct) => inner.ReadAsync(buffer, offset, count, ct);
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken ct = default) => inner.ReadAsync(buffer, ct);
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
+
+    private static Dictionary<string, string> VisitorHeaders(FormVisitor? visitor)
+    {
         var headers = new Dictionary<string, string>();
         if (!string.IsNullOrWhiteSpace(visitor?.Ip))
         {
@@ -310,6 +351,13 @@ public sealed class FormsApi(LoomworkClient c)
             headers["X-Forwarded-For"] = visitor.Ip;
         }
         if (!string.IsNullOrWhiteSpace(visitor?.UserAgent)) headers["X-Loomwork-Visitor-User-Agent"] = visitor.UserAgent.Length > 500 ? visitor.UserAgent[..500] : visitor.UserAgent;
+        return headers;
+    }
+
+    private async Task<FormReceipt> Post<T>(string key, T body, FormVisitor? visitor, CancellationToken ct)
+    {
+        using var content = new StringContent(JsonSerializer.Serialize(body, LoomworkJson.Options), System.Text.Encoding.UTF8, "application/json");
+        var headers = VisitorHeaders(visitor);
         using var res = await c.SendAsync($"/forms/{LoomworkClient.Seg(key)}/submissions/", null, ct, HttpMethod.Post, content, headers.Count > 0 ? headers : null).ConfigureAwait(false);
         await using var stream = await res.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
         return (await JsonSerializer.DeserializeAsync<LoomworkClient.DataEnvelope<FormReceipt>>(stream, LoomworkJson.Options, ct).ConfigureAwait(false))!.Data;

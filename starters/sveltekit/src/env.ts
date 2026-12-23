@@ -17,6 +17,7 @@ export const variables = defineEnvVars({
   SITE_URL: { schema: optional, description: "This site's public URL; replaces the CMS base_url in canonicals and text outputs" },
   // Launch features (spec 052): all optional, each off when unset.
   LOOMWORK_DEMO: { schema: optional, description: '"true" shows the demo banner, notices and "(Loomwork demo)" titles' },
+  LOOMWORK_FORM_FILES: { schema: optional, description: 'File fields of forms: "upload" (the default; "off" on a demo site), "demo" (a file picker whose file is never sent) or "off" (a note)' },
   LOOMWORK_DEMO_FILES: { schema: optional, description: '"true" shows a file picker on file fields of forms, for demonstration; the chosen file is never sent' },
   LOOMWORK_DEMO_LINKS: { schema: optional, description: 'Demo footer "More demos": Label|https://url,Label|https://url (default: the showcase demos)' },
   LOOMWORK_SITE_ID: { schema: optional, description: 'A `site` property on analytics events, e.g. "saas"' },

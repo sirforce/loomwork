@@ -76,7 +76,8 @@ every environment.
 |----------|---------------|
 | `LOOMWORK_DEMO_LINKS` | Demo sites: the footer's "More demos" list, `Label\|https://url` pairs separated by commas. Unset: the seven showcase demos on `*.loomwork.link`, without the one at `SITE_URL` |
 | `LOOMWORK_DEMO` | `true` for a demo site: the demo bar and "SAMPLE SITE" pill, "Fictitious, for demonstration only" notices, buy/book/sign-up buttons sent to `/demo`, titles ending "(Loomwork demo)" and a JSON-LD organization description that says the business is fictitious |
-| `LOOMWORK_DEMO_FILES` | `true`: a form's file fields show a real file picker, for demonstration. The chosen file never leaves the browser and nothing is sent for the field; a required file field still stops the form. Not tied to `LOOMWORK_DEMO`. Unset: a note in place of the picker |
+| `LOOMWORK_FORM_FILES` | What a form's file fields do. `upload` (the default): a file input; the chosen file is uploaded through this site's own route (`POST /api/forms/<key>/files`, same-origin, 10 MB) to the forms API, and the upload is the field's answer. `demo`: a file input for demonstration, nothing is uploaded. `off`: a note in place of the field, and no upload route. A demo site (`LOOMWORK_DEMO=true`) is `off` unless this says `upload` |
+| `LOOMWORK_DEMO_FILES` | `true` means `LOOMWORK_FORM_FILES=demo`, whatever that variable says (it came first, and keeps its meaning): a real file picker, for demonstration. The chosen file never leaves the browser and nothing is sent for the field; a required file field still stops the form. Not tied to `LOOMWORK_DEMO` |
 | `TURNSTILE_SITE_KEY` | Cloudflare Turnstile site key: the widget appears on the last step of every form (the secret stays on the API as `TURNSTILE_SECRET_KEY`) |
 | `LOOMWORK_SITE_ID` | The `site` property sent with every analytics event, e.g. `coffee`; demos also leave the demo with this subdomain out of "More demos" |
 | `POSTHOG_KEY`, `POSTHOG_HOST` | PostHog, cookieless (host defaults to `https://us.i.posthog.com`) |
@@ -94,10 +95,22 @@ framework-neutral renderer in `src/lib/loomwork/`:
 - `form-html.ts` writes accessible native controls for every field type of the form engine
   (`@loomwork-cms/forms`): text, email, phone, URL, number, date, time, single and multiple choice,
   dropdown, yes/no, rating, NPS, scale, consent, name, address, read-only calculations, hidden
-  fields filled from the query string, statements, headings and sections. File fields show a note
-  (uploads aren't available from the starter); a required file field stops the form with a message
-  that it can't be sent from the site, so keep file fields optional. Errors are linked with
+  fields filled from the query string, statements, headings and sections. Errors are linked with
   `aria-describedby`.
+- File fields upload (`LOOMWORK_FORM_FILES`, default `upload`). The browser never talks to the CMS:
+  choosing a file posts it to this site's `/api/forms/<key>/files?field=<field key>`
+  (`form-upload.ts`), which passes the one file on to the forms API with the server-held read key
+  and the visitor's address, and answers the upload (`{ id, name, size, type, url }`); that object
+  is the field's answer. The field shows the file's name and size, progress while it travels and
+  Remove; Send waits for an upload in flight; a file over 10 MB or outside the field's `accept` is
+  refused before it is sent, and the API's own refusals are shown at the field. The route is
+  same-origin only, refuses a body over 10 MB + 64 KB on its declared length and stops reading one
+  that turns out longer, and takes exactly one part named `file`; put a proxy's own body limit and
+  timeouts in front of it. Without JavaScript the form posts multipart: the file is uploaded first
+  and carried across steps in a signed field (`_lw_files`), and a step shown again says which file
+  is attached. The upload's address is never shown or linked. With `demo` the field is a picker
+  whose file never leaves the browser; with `off` it is a note; in both a required file field stops
+  the form, and the upload route answers 404.
 - `form-dom.ts` runs it in the browser: one step at a time with progress, Back and Next (Enter
   continues), jump rules, conditional fields, calculations and per-step validation with focus on
   the first error. Turnstile loads on the last step only, and only when `TURNSTILE_SITE_KEY` is set.

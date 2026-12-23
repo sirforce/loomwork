@@ -6,6 +6,8 @@ import { config } from './config';
 import { fetchMediaDims, loadAllPosts, loadCollection, loadSiteIndex, type SiteIndex } from './loomwork/site-index';
 import type { ResolvedSeo } from './loomwork/seo';
 import { commerceApi, commerceEnabled, type CommerceApi } from './loomwork/commerce';
+import type { FormFilesMode } from './loomwork/forms';
+import type { UploadFile } from './loomwork/form-upload';
 
 /** Every cached API response carries this tag; the revalidation webhook expires it. */
 export const CACHE_TAG = 'loomwork';
@@ -104,14 +106,19 @@ export { publishedClient };
  * Forms: the read key, never cached, with the visitor's address and browser forwarded so the API's rate limit and
  * spam check see the visitor rather than this server (when the API trusts it as a proxy: TRUST_PROXY).
  */
-export function formsClient(forward: Record<string, string> = {}): LoomworkClient & { demoFiles: boolean } {
+export function formsClient(forward: Record<string, string> = {}): LoomworkClient & { files: FormFilesMode } {
   const client = createClient({
     baseUrl: config.apiUrl,
     token: config.readToken,
     requestInit: { cache: 'no-store', headers: forward },
   });
-  // LOOMWORK_DEMO_FILES=true: `loadForm` marks the forms, so file fields show a picker whose file is never sent
-  return Object.assign(client, { demoFiles: config.demoFiles });
+  // LOOMWORK_FORM_FILES (config.formFiles): `loadForm` marks the forms with what their file fields do
+  return Object.assign(client, { files: config.formFiles });
+}
+
+/** Passes a form's file on to the forms API with the read key and the visitor's forwarded address (spec 081). */
+export function formUploader(forward: Record<string, string> = {}): UploadFile {
+  return (key, field, file, filename) => formsClient(forward).forms.uploadFile(key, field, file, { filename });
 }
 
 /**

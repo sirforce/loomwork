@@ -2,7 +2,9 @@
  * Drives a form rendered by `formHtml` in the browser: one step at a time with progress, Back and Next (Enter
  * continues), conditional fields, calculations, per-step validation with errors linked to their fields and focus on
  * the first one, the Turnstile widget on the last step, view and start events, and the submit through the site's
- * own routes (`/api/forms/<key>`), so no key reaches the browser. Framework-neutral DOM code. It prevents the
+ * own routes (`/api/forms/<key>`), so no key reaches the browser. Where the site uploads files (spec 081) a file
+ * field sends its file as soon as one is chosen, to `/api/forms/<key>/files`, with progress, and keeps the upload
+ * the site answered as the field's answer. Framework-neutral DOM code. It prevents the
  * native submit; until it runs, the form posts to the same route without JavaScript (`form-native.ts`).
  */
 import type { FormEnding } from '@loomwork-cms/client';
@@ -14,15 +16,24 @@ import {
   calculations,
   currentStep,
   endingView,
+  FILE_RATE_LIMITED,
+  FILE_TOO_LARGE,
+  FILE_TYPE_REFUSED,
+  FILE_UPLOAD_FAILED,
+  FILE_UPLOADING,
+  fileLabel,
+  fileProblem,
   goBack,
   goNext,
   hiddenFromQuery,
   initialState,
+  isFormUpload,
   isLastStep,
   progress,
   setAnswer,
   shownOnStep,
   submission,
+  toFormUpload,
   withServerErrors,
   type FormState,
   type SiteForm,
@@ -96,6 +107,13 @@ export function mountForm(root: HTMLElement, initial: SiteForm, opts: MountOptio
   let busy = false;
   const track = opts.track ?? (() => {});
   const ac = new AbortController();
+  /** Uploads in flight, by field key: the request, and what the status line says about it. */
+  const uploading = new Map<string, { xhr: XMLHttpRequest; name: string; percent: number }>();
+  ac.signal.addEventListener('abort', () => {
+    for (const u of uploading.values()) u.xhr.abort();
+    uploading.clear();
+  });
+  const filesMode = () => opts.files ?? form.files ?? 'off';
   const q = <T extends Element = HTMLElement>(sel: string) => root.querySelector<T>(sel);
   const fieldByKey = () => new Map(form.definition.fields.map((f) => [f.key, f]));
 
@@ -109,7 +127,9 @@ export function mountForm(root: HTMLElement, initial: SiteForm, opts: MountOptio
 
   function render() {
     root.innerHTML = formHtml(form, { ...opts, flash: null });
-    state = initialState(form.definition, hiddenFromQuery(form.definition, location.search), form.demo_files);
+    for (const u of uploading.values()) u.xhr.abort();
+    uploading.clear();
+    state = initialState(form.definition, hiddenFromQuery(form.definition, location.search), form.files);
     sync();
   }
 
@@ -134,10 +154,11 @@ export function mountForm(root: HTMLElement, initial: SiteForm, opts: MountOptio
       // a file field has no control: its error takes the place of its note
       const note = f.type === 'file' ? root.querySelector<HTMLElement>(`#${CSS.escape(`${opts.idPrefix ?? `lw-${form.key}`}-${key}`)}-note`) : null;
       if (note) note.hidden = !!message;
-      for (const input of root.querySelectorAll<HTMLElement>(`[data-lw-input="${CSS.escape(key)}"]`)) {
+      for (const input of root.querySelectorAll<HTMLElement>(`[data-lw-input="${CSS.escape(key)}"], [data-lw-upload="${CSS.escape(key)}"]`)) {
         if (message) input.setAttribute('aria-invalid', 'true');
         else input.removeAttribute('aria-invalid');
       }
+      if (f.type === 'file') syncUpload(key);
       if (f.type === 'calculation') {
         const out = q(`[data-lw-calc="${CSS.escape(key)}"]`);
         const v = calculations(state)[key];
@@ -188,7 +209,7 @@ export function mountForm(root: HTMLElement, initial: SiteForm, opts: MountOptio
       // the first error with a control; when none has one (a file field, an error for a field the page does not
       // show), the alert, which then says what is wrong
       const keys = Object.keys(state.errors);
-      const inputOf = (k: string) => root.querySelector<HTMLElement>(`[data-lw-input="${CSS.escape(k)}"]`);
+      const inputOf = (k: string) => root.querySelector<HTMLElement>(`[data-lw-input="${CSS.escape(k)}"], [data-lw-upload="${CSS.escape(k)}"]`);
       const input = [...keys.filter((k) => shown.has(k)), ...keys].map(inputOf).find(Boolean);
       const said = q('[data-lw-alert]');
       (input ?? (said && !said.hidden ? said : null))?.focus();
@@ -196,6 +217,124 @@ export function mountForm(root: HTMLElement, initial: SiteForm, opts: MountOptio
       const target = current.querySelector<HTMLElement>('.lw-step-title') ?? current.querySelector<HTMLElement>('[data-lw-input]');
       target?.focus();
     }
+  }
+
+  /** A file field's status line, progress bar and Remove button, from the upload in flight or the one kept. */
+  function syncUpload(key: string) {
+    const input = q<HTMLInputElement>(`[data-lw-upload="${CSS.escape(key)}"]`);
+    const box = input?.closest<HTMLElement>('[data-lw-field]');
+    if (!input || !box) return;
+    const going = uploading.get(key);
+    const kept = isFormUpload(state.answers[key]) ? state.answers[key] : null;
+    const line = box.querySelector<HTMLElement>('[data-lw-upload-status]');
+    const text = going ? `Uploading ${going.name}… ${going.percent}%` : kept ? fileLabel(kept) : '';
+    if (line && line.textContent !== text) line.textContent = text;
+    const bar = box.querySelector<HTMLProgressElement>('[data-lw-upload-progress]');
+    if (bar) {
+      bar.hidden = !going;
+      bar.value = going?.percent ?? 0;
+    }
+    const remove = box.querySelector<HTMLButtonElement>('[data-lw-upload-remove]');
+    if (remove) {
+      remove.hidden = !going && !kept;
+      // inline too: a theme's `.button { display: … }` would otherwise show a [hidden] button
+      remove.style.display = remove.hidden ? 'none' : '';
+      remove.firstChild!.textContent = going ? 'Cancel' : 'Remove';
+    }
+    // the status line says what is attached now; the note written by the server would say it twice
+    const attached = box.querySelector<HTMLElement>('[data-lw-upload-attached]');
+    if (attached) attached.hidden = true;
+    if (going) input.setAttribute('aria-busy', 'true');
+    else input.removeAttribute('aria-busy');
+  }
+
+  function fileError(key: string, message: string) {
+    state = { ...state, errors: { ...state.errors, [key]: message } };
+    sync();
+  }
+
+  /** A file was chosen: the courtesy checks, then it travels at once to the site's upload route. */
+  function onFile(input: HTMLInputElement) {
+    const key = input.dataset.lwUpload!;
+    const f = fieldByKey().get(key);
+    const file = input.files?.[0];
+    if (!f || f.type !== 'file' || !file || filesMode() !== 'upload') return;
+    uploading.get(key)?.xhr.abort();
+    uploading.delete(key);
+    if (!started && !form.legacy) {
+      started = true;
+      void post('/events', { type: 'start' }).catch(() => {});
+      track('form_started', { form: form.key });
+    }
+    const problem = fileProblem(f, file);
+    if (problem) {
+      // nothing is sent; the file kept before (if any) stays the answer
+      input.value = '';
+      fileError(key, problem);
+      return;
+    }
+    const body = new FormData();
+    body.append('file', file, file.name);
+    // XMLHttpRequest: its upload progress events are the one way to show progress that every current browser has
+    const xhr = new XMLHttpRequest();
+    const entry = { xhr, name: file.name, percent: 0 };
+    uploading.set(key, entry);
+    state = setAnswer(state, key, undefined);
+    xhr.open('POST', `${endpoint}/${encodeURIComponent(form.key)}/files?field=${encodeURIComponent(key)}`);
+    xhr.responseType = 'text';
+    xhr.setRequestHeader('Accept', 'application/json');
+    xhr.upload.onprogress = (e) => {
+      if (uploading.get(key) !== entry || !e.lengthComputable) return;
+      // whole tens only, so a screen reader is not told every step
+      const percent = Math.min(100, Math.floor(((e.loaded / e.total) * 100) / 10) * 10);
+      if (percent !== entry.percent) {
+        entry.percent = percent;
+        syncUpload(key);
+      }
+    };
+    const finish = (message: string | null, upload?: unknown) => {
+      if (uploading.get(key) !== entry) return;
+      uploading.delete(key);
+      // "Please wait until the file has finished uploading" has had its day
+      if (!uploading.size && q('[data-lw-alert]')?.textContent === FILE_UPLOADING) alert('');
+      if (!message && isFormUpload(upload)) {
+        state = setAnswer(state, key, toFormUpload(upload));
+        sync();
+        return;
+      }
+      input.value = '';
+      fileError(key, message ?? FILE_UPLOAD_FAILED);
+    };
+    xhr.onload = () => {
+      let answer: { ok?: boolean; file?: unknown; message?: unknown } = {};
+      try {
+        answer = JSON.parse(xhr.responseText || '{}');
+      } catch {
+        /* not JSON: a proxy's error page */
+      }
+      if (xhr.status === 200 && answer.ok) return finish(null, answer.file);
+      const said = typeof answer.message === 'string' && answer.message ? answer.message : null;
+      finish(said ?? (xhr.status === 413 ? FILE_TOO_LARGE : xhr.status === 422 ? FILE_TYPE_REFUSED : xhr.status === 429 ? FILE_RATE_LIMITED : FILE_UPLOAD_FAILED));
+    };
+    xhr.onerror = () => finish(FILE_UPLOAD_FAILED);
+    xhr.onabort = () => {
+      if (uploading.get(key) === entry) uploading.delete(key);
+    };
+    sync();
+    xhr.send(body);
+  }
+
+  /** Remove (or Cancel): the upload in flight stops, the answer goes, and focus returns to the file input. */
+  function onRemove(button: HTMLElement) {
+    const key = button.dataset.lwUploadRemove!;
+    uploading.get(key)?.xhr.abort();
+    uploading.delete(key);
+    if (!uploading.size && q('[data-lw-alert]')?.textContent === FILE_UPLOADING) alert('');
+    state = setAnswer(state, key, undefined);
+    const input = q<HTMLInputElement>(`[data-lw-upload="${CSS.escape(key)}"]`);
+    if (input) input.value = '';
+    sync();
+    input?.focus();
   }
 
   function alert(message: string) {
@@ -220,6 +359,7 @@ export function mountForm(root: HTMLElement, initial: SiteForm, opts: MountOptio
 
   function onInput(e: Event) {
     const t = e.target as HTMLElement;
+    if (e.type === 'change' && t.dataset?.lwUpload) return onFile(t as HTMLInputElement);
     const key = t.dataset?.lwInput;
     if (!key) return;
     const f = fieldByKey().get(key);
@@ -255,12 +395,18 @@ export function mountForm(root: HTMLElement, initial: SiteForm, opts: MountOptio
     if (busy || form.settings.closed) return;
     readAll();
     alert('');
+    // Send (and Next) are held while a file is still travelling: its answer is not there yet
+    if (uploading.size) {
+      alert(FILE_UPLOADING);
+      q('[data-lw-alert]')?.focus();
+      return;
+    }
     const { state: nextState, done } = goNext(state);
     state = nextState;
     if (!done) {
       const invalid = Object.keys(state.errors).length > 0;
       // errors show at their fields; one without a control (a required file field) is said here, or Send would do nothing
-      if (invalid) alert(alertMessage(state.def, state.errors));
+      if (invalid) alert(alertMessage(state.def, state.errors, '', filesMode()));
       sync(invalid ? 'error' : 'step');
       return;
     }
@@ -308,7 +454,7 @@ export function mountForm(root: HTMLElement, initial: SiteForm, opts: MountOptio
       }
       if (res.status === 422 && body.errors && Object.keys(body.errors).length) {
         state = withServerErrors(state, body.errors);
-        alert(alertMessage(state.def, state.errors, body.message ?? 'Please correct the highlighted answers.'));
+        alert(alertMessage(state.def, state.errors, body.message ?? 'Please correct the highlighted answers.', filesMode()));
         sync('error');
       } else {
         alert(body.message ?? 'Your message could not be sent. Please try again.');
@@ -328,6 +474,8 @@ export function mountForm(root: HTMLElement, initial: SiteForm, opts: MountOptio
   }
 
   function onClick(e: Event) {
+    const remove = (e.target as HTMLElement).closest<HTMLElement>('[data-lw-upload-remove]');
+    if (remove) return onRemove(remove);
     if (!(e.target as HTMLElement).closest('[data-lw-back]')) return;
     readAll();
     state = goBack(state);
@@ -338,7 +486,7 @@ export function mountForm(root: HTMLElement, initial: SiteForm, opts: MountOptio
   if (!root.querySelector('[data-lw-form]')) render();
   else {
     // after a submit without JavaScript, carry on from the step, values and errors the page shows
-    state = opts.flash ? flashState(form, opts.flash) : initialState(form.definition, hiddenFromQuery(form.definition, location.search), form.demo_files);
+    state = opts.flash ? flashState(form, opts.flash) : initialState(form.definition, hiddenFromQuery(form.definition, location.search), form.files);
     sync();
   }
   root.addEventListener('input', onInput, { signal: ac.signal });
@@ -356,7 +504,7 @@ export function mountForm(root: HTMLElement, initial: SiteForm, opts: MountOptio
       .then((body: { form?: SiteForm } | null) => {
         const fresh = body?.form;
         if (!fresh) return;
-        const changed = JSON.stringify(fresh.definition) !== JSON.stringify(form.definition) || fresh.legacy !== form.legacy || !!fresh.demo_files !== !!form.demo_files || JSON.stringify(fresh.settings) !== JSON.stringify(form.settings);
+        const changed = JSON.stringify(fresh.definition) !== JSON.stringify(form.definition) || fresh.legacy !== form.legacy || (fresh.files ?? 'off') !== (form.files ?? 'off') || JSON.stringify(fresh.settings) !== JSON.stringify(form.settings);
         form = fresh;
         if (changed && !started && !opts.flash) {
           turnstileId = turnstileId === '' ? '' : null;

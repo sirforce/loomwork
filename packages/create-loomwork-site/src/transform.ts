@@ -285,6 +285,9 @@ FROM node:22-alpine
 ${NO_PACKAGE_MANAGER}
 WORKDIR /app
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000
+# adapter-node refuses larger request bodies before any route runs (its default is 512K): room for a form's one
+# 10 MB file. The routes keep their own, smaller limits.
+ENV BODY_SIZE_LIMIT=11M
 COPY --from=build /app/build ./build
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/package.json ./package.json

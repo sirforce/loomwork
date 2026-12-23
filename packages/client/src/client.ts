@@ -9,6 +9,8 @@ import type {
   FormAnswersSubmission,
   FormReceipt,
   FormSubmission,
+  FormUpload,
+  FormUploadOptions,
   PublicForm,
   ListOptions,
   Page,
@@ -107,7 +109,9 @@ function build(options: ClientOptions) {
     const headers = new Headers(options.requestInit?.headers);
     new Headers(init.headers).forEach((v, k) => headers.set(k, v));
     headers.set('Authorization', `Bearer ${options.token}`);
-    if (init.body !== undefined) headers.set('Content-Type', 'application/json');
+    // A multipart body gets its Content-Type, with the boundary, from the runtime: never one written here
+    if (typeof FormData !== 'undefined' && init.body instanceof FormData) headers.delete('Content-Type');
+    else if (init.body !== undefined) headers.set('Content-Type', 'application/json');
     let shared: (RequestInit & Record<string, unknown>) | undefined = options.requestInit;
     if (claims) {
       headers.set(VISITOR_CLAIMS_HEADER, claims);
@@ -226,6 +230,17 @@ function build(options: ClientOptions) {
       ).json()) as {
         data: FormReceipt;
       }).data,
+    /**
+     * Upload the file of one file field (spec 081); the result is that field's answer in `submit`. One file per
+     * call, as multipart. A site server passes the visitor in `options` so the API's per-visitor limit counts the
+     * visitor, not the server. Runs wherever `fetch`, `FormData` and `Blob` are (Node 18+, edge runtimes, browsers).
+     */
+    uploadFile: async (key: string, field: string, file: Blob, options?: FormUploadOptions): Promise<FormUpload> => {
+      const body = new FormData();
+      const own = (file as { name?: unknown }).name;
+      body.append('file', file, options?.filename ?? (typeof own === 'string' && own ? own : 'file'));
+      return ((await (await request(`/forms/${seg(key)}/files/`, { field }, { method: 'POST', body, headers: visitorHeaders(options) })).json()) as { data: FormUpload }).data;
+    },
     event: async (key: string, type: 'view' | 'start'): Promise<void> => {
       await request(`/forms/${seg(key)}/events/`, {}, { method: 'POST', body: JSON.stringify({ type }) });
     },

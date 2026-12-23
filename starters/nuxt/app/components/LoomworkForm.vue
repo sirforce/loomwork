@@ -17,6 +17,9 @@ import {
   endingBodyHtml,
   endingButton,
   endingView,
+  fieldError,
+  fileFields,
+  FILE_UPLOADING,
   isLastStep,
   isOutbound,
   postSubmission,
@@ -31,7 +34,7 @@ import {
   type FormPayload,
 } from '../../shared/loomwork/forms';
 import { endingPage, storeResult } from '../../shared/loomwork/form-result';
-import { flashState, nativeStateValue, RETURN_FIELD, STATE_FIELD } from '../../shared/loomwork/form-native';
+import { FILES_FIELD, flashState, nativeStateValue, RETURN_FIELD, STATE_FIELD } from '../../shared/loomwork/form-native';
 import FormField from './FormField.vue';
 
 const props = defineProps<{
@@ -112,6 +115,19 @@ function set(key: string, value: unknown) {
   }
 }
 
+// Files (spec 081): where the site takes them, a form with a file field posts as multipart without the script;
+// with it, each file field uploads on its own, and Send waits for uploads that are still travelling.
+const filesMode = computed(() => props.form.files ?? 'off');
+const takesFiles = computed(() => filesMode.value === 'upload' && fileFields(def.value).length > 0);
+const uploading = ref<string[]>([]);
+function onUploading(key: string, busy: boolean) {
+  uploading.value = busy ? [...uploading.value.filter((k) => k !== key), key] : uploading.value.filter((k) => k !== key);
+  if (!busy && !uploading.value.length && message.value === FILE_UPLOADING) message.value = '';
+}
+function onFileRefused(key: string, text: string) {
+  state.value = fieldError(state.value, key, text);
+}
+
 function onBlur(key: string) {
   state.value = touchField(def.value, state.value, key);
 }
@@ -138,12 +154,19 @@ function goBack() {
 
 async function onSubmit() {
   if (sending.value) return;
+  // Send (and Next) wait for a file that is still travelling
+  if (uploading.value.length) {
+    message.value = FILE_UPLOADING;
+    await nextTick();
+    root.value?.querySelector<HTMLElement>('.form-message')?.focus();
+    return;
+  }
   message.value = '';
   const r = advance(def.value, state.value);
   state.value = r.state;
   if (r.type === 'invalid') {
     // errors show at their fields; one without a control (a required file field) is said above the form
-    message.value = alertMessage(def.value, r.state.errors);
+    message.value = alertMessage(def.value, r.state.errors, '', filesMode.value);
     return focusField(r.focus);
   }
   if (r.type === 'step') return focusStep();
@@ -191,7 +214,7 @@ async function onSubmit() {
   if (res.errors && Object.keys(res.errors).length) {
     const moved = withServerErrors(def.value, state.value, res.errors);
     state.value = moved.state;
-    message.value = alertMessage(def.value, moved.state.errors, res.message);
+    message.value = alertMessage(def.value, moved.state.errors, res.message, filesMode.value);
     if (moved.focus) return focusField(moved.focus);
   }
   await nextTick();
@@ -216,7 +239,7 @@ async function onSubmit() {
         <a data-lw-ending-continue :href="ending.page.path">{{ ending.page.title ? `Continue to ${ending.page.title}` : 'Continue' }}</a>
       </p>
     </div>
-    <form v-else class="contact-form" method="post" :action="submitPath(form.key)" novalidate :aria-labelledby="heading ? headingId : undefined" :aria-label="heading ? undefined : form.name" @submit.prevent="onSubmit">
+    <form v-else class="contact-form" method="post" :action="submitPath(form.key)" :enctype="takesFiles ? 'multipart/form-data' : undefined" novalidate :aria-labelledby="heading ? headingId : undefined" :aria-label="heading ? undefined : form.name" @submit.prevent="onSubmit">
       <template v-if="multi">
         <p class="form-progress" tabindex="-1">Step {{ pos.index }} of {{ pos.total }}</p>
         <progress :value="pos.index" :max="pos.total" aria-hidden="true" />
@@ -233,20 +256,24 @@ async function onSubmit() {
           :value="state.answers[field.key]"
           :error="state.errors[field.key]"
           :calculated="calc[field.key]"
-          :demo-files="form.demo_files"
+          :files="filesMode"
+          :enhanced="mounted"
           @update="(v) => set(field.key, v)"
           @blur="() => onBlur(field.key)"
+          @fail="(text) => onFileRefused(field.key, text)"
+          @uploading="(busy) => onUploading(field.key, busy)"
         />
       </div>
       <div class="lw-hp" aria-hidden="true">
         <label>Leave this empty <input v-model="website" name="website" tabindex="-1" autocomplete="off" /></label>
       </div>
       <input type="hidden" :name="STATE_FIELD" :value="nativeStateValue(form, state)" />
+      <input v-if="takesFiles && form.native?.files" type="hidden" :name="FILES_FIELD" :value="form.native.files" />
       <input type="hidden" :name="RETURN_FIELD" :value="form.native?.returnTo ?? `/forms/${form.key}`" />
       <div v-if="last && useTurnstile" ref="turnstileEl" class="turnstile" aria-live="polite" />
       <p class="form-actions">
         <button v-if="mounted && state.history.length" type="button" class="button button-secondary" @click="goBack">Back</button>
-        <button type="submit" class="button" :disabled="sending" :aria-busy="sending ? 'true' : undefined">
+        <button type="submit" class="button" :disabled="sending" :aria-busy="sending ? 'true' : undefined" :aria-disabled="uploading.length ? 'true' : undefined">
           {{ !last ? 'Next' : sending ? 'Sending…' : 'Send' }}
         </button>
       </p>

@@ -7,8 +7,8 @@
  *   node tests/fixtures/cms-server.mjs [--port 4400]
  *   LOOMWORK_API_URL=http://127.0.0.1:4400 LOOMWORK_READ_TOKEN=<printed token> pnpm --filter website dev
  *
- * In tests, `startFixtureCms()` also lets a test take the CMS down, edit a page, see form submissions and choose
- * the ending a form's submissions are answered with.
+ * In tests, `startFixtureCms()` also lets a test take the CMS down, edit a page, see form submissions and uploads,
+ * and choose the ending a form's submissions are answered with and how uploads are refused.
  * Not a complete API: only what the website reads.
  */
 import { createServer } from 'node:http';
@@ -19,6 +19,53 @@ import { buildPack, MEDIA_BASE, SAMPLES_DIR } from '../../../samples/tools/lib/p
 
 export const FIXTURE_TOKEN = 'cms_read_0123456789abcdef0123456789abcdef';
 const TYPES = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.mp4': 'video/mp4' };
+
+/**
+ * A form that is not in the sample set, for the upload tests (spec 081, tests/browser/form-upload.mjs): two steps,
+ * with a required file field and a required message on the second. Every site serves it at /forms/upload-test.
+ */
+export const UPLOAD_TEST_FORM = {
+  key: 'upload-test',
+  name: 'Upload test',
+  status: 'published',
+  definition: {
+    version: 1,
+    layout: 'steps',
+    fields: [
+      { key: 'name', type: 'short_text', label: 'Your name' },
+      { key: 'email', type: 'email', label: 'Email', required: true },
+      { key: 'resume', type: 'file', label: 'Résumé', required: true, accept: ['application/pdf', 'image/png'], help: 'A PDF or a PNG, up to 10 MB.' },
+      { key: 'message', type: 'long_text', label: 'Message', required: true },
+    ],
+    steps: [
+      { id: 'who', title: 'About you', fields: ['name', 'email'] },
+      { id: 'what', title: 'Your application', fields: ['resume', 'message'] },
+    ],
+    endings: [{ id: 'sent', title: 'Application received', message: 'Thank you. We have your file.' }],
+  },
+};
+
+/** The parts of a multipart body: `[{ name, filename, type, size }]` (enough to see what a site passed on). */
+function multipartParts(buffer, contentType) {
+  const boundary = /boundary=(?:"([^"]+)"|([^;]+))/i.exec(contentType ?? '');
+  if (!boundary) return [];
+  const text = buffer.toString('latin1');
+  const out = [];
+  for (const chunk of text.split(`--${boundary[1] ?? boundary[2]}`).slice(1)) {
+    if (chunk.startsWith('--')) break;
+    const at = chunk.indexOf('\r\n\r\n');
+    if (at < 0) continue;
+    const head = chunk.slice(0, at);
+    const body = chunk.slice(at + 4).replace(/\r\n$/, '');
+    out.push({
+      name: /name="([^"]*)"/i.exec(head)?.[1] ?? '',
+      filename: /filename="([^"]*)"/i.test(head) ? Buffer.from(/filename="([^"]*)"/i.exec(head)[1], 'latin1').toString('utf8') : null,
+      type: /content-type:\s*([^\r\n]+)/i.exec(head)?.[1] ?? null,
+      size: Buffer.byteLength(body, 'latin1'),
+    });
+  }
+  return out;
+}
 
 function contentFrom(pkg, slug, origin) {
   const media = (v) => JSON.parse(JSON.stringify(v).replaceAll(`${MEDIA_BASE}/${slug}/`, `${origin}/media/`));
@@ -66,6 +113,7 @@ function contentFrom(pkg, slug, origin) {
     })
     .sort((a, b) => b.published.localeCompare(a.published));
   const forms = Object.fromEntries(pkg.forms.filter((f) => f.status === 'published').map((f) => [f.key, f]));
+  forms[UPLOAD_TEST_FORM.key] = UPLOAD_TEST_FORM;
   return { pages, items, posts, forms, redirects: pkg.redirects ?? [], site: pkg.site ?? {} };
 }
 
@@ -76,13 +124,13 @@ const paginate = (all, url) => {
   return { meta: { count: all.length, previous_page: page > 1 ? page - 1 : null, next_page: page * size < all.length ? page + 1 : null }, data };
 };
 
-/** Start the fixture. Resolves to `{ url, token, state, close, setDown, patchPage, setEnding, requests }`. */
+/** Start the fixture. Resolves to `{ url, token, state, close, setDown, patchPage, setEnding, refuseUploads, requests }`. */
 export async function startFixtureCms({ port = 4400, host = '127.0.0.1', token = FIXTURE_TOKEN, slug = 'loomwork-site' } = {}) {
   const origin = `http://${host}:${port}`;
   const { pkg, errors } = buildPack(slug, { inlineMedia: false });
   if (errors.length) throw new Error(`samples/${slug} does not build: ${errors.join('; ')}`);
   const content = contentFrom(pkg, slug, origin);
-  const state = { down: false, submissions: [], events: [], requests: 0, endings: {} };
+  const state = { down: false, submissions: [], events: [], requests: 0, endings: {}, uploads: [], uploadRefusal: null };
 
   const send = (res, status, body, headers = {}) => {
     res.writeHead(status, { 'content-type': 'application/json', ...headers });
@@ -94,6 +142,12 @@ export async function startFixtureCms({ port = 4400, host = '127.0.0.1', token =
       let raw = '';
       req.on('data', (c) => (raw += c));
       req.on('end', () => resolve(raw));
+    });
+  const readBuffer = (req) =>
+    new Promise((resolve) => {
+      const chunks = [];
+      req.on('data', (c) => chunks.push(c));
+      req.on('end', () => resolve(Buffer.concat(chunks)));
     });
 
   const server = createServer(async (req, res) => {
@@ -139,6 +193,35 @@ export async function startFixtureCms({ port = 4400, host = '127.0.0.1', token =
       const f = content.forms[m[1]];
       return f ? send(res, 200, { data: { key: f.key, name: f.name, definition: f.definition, settings: { turnstile: false, closed: false }, started_token: 'fixture-started' } }) : notFound(res);
     }
+    // A form's file upload (spec 081): one part named `file`, for a file field of the form. Answers the upload's
+    // object as the API does, records what arrived, and refuses the way a test asked (`refuseUploads`).
+    if (req.method === 'POST' && (m = /^\/v2\/forms\/([^/]+)\/files\/$/.exec(p))) {
+      const form = content.forms[m[1]];
+      if (!form) return notFound(res);
+      const field = url.searchParams.get('field');
+      const parts = multipartParts(await readBuffer(req), req.headers['content-type']);
+      const file = parts.find((x) => x.name === 'file' && x.filename !== null);
+      const received = { form: m[1], field, parts, visitorIp: req.headers['x-loomwork-visitor-ip'] ?? null, forwardedFor: req.headers['x-forwarded-for'] ?? null };
+      const error = (status, code, message, fileMessage) =>
+        send(res, status, { status, code, message, ...(fileMessage && { details: { errors: { file: [fileMessage] } } }) });
+      const refusal = state.uploadRefusal;
+      if (refusal) {
+        state.uploads.push({ ...received, refused: refusal.status });
+        return error(refusal.status, refusal.code ?? (refusal.status === 429 ? 'RATE_LIMITED' : refusal.status >= 500 ? 'INTERNAL_ERROR' : 'VALIDATION_ERROR'), refusal.message ?? 'Refused', refusal.file);
+      }
+      if (!form.definition.fields.some((f) => f.key === field && f.type === 'file')) {
+        state.uploads.push({ ...received, refused: 422 });
+        return error(422, 'VALIDATION_ERROR', 'Validation failed', 'This form has no file field with that key.');
+      }
+      if (!file || parts.filter((x) => x.filename !== null).length !== 1) {
+        state.uploads.push({ ...received, refused: 400 });
+        return error(400, 'BAD_REQUEST', 'One file is expected, in a part named "file".');
+      }
+      const id = `up_${state.uploads.length + 1}`;
+      const upload = { id, name: file.filename, size: file.size, type: file.type ?? 'application/octet-stream', url: `${origin}/form-uploads/${m[1]}/${id}/${encodeURIComponent(file.filename)}` };
+      state.uploads.push({ ...received, upload });
+      return send(res, 201, { data: upload });
+    }
     if (req.method === 'POST' && (m = /^\/v2\/forms\/([^/]+)\/(submissions|events)\/$/.exec(p))) {
       if (!content.forms[m[1]]) return notFound(res);
       const body = JSON.parse((await readBody(req)) || '{}');
@@ -177,6 +260,11 @@ export async function startFixtureCms({ port = 4400, host = '127.0.0.1', token =
       if (ending) state.endings[formKey] = ending;
       else delete state.endings[formKey];
     },
+    /**
+     * How the next uploads are refused (spec 081): `{ status: 413 | 422 | 429 | 500, file?: 'words for people',
+     * message?, code? }`; null accepts them again.
+     */
+    refuseUploads: (refusal) => (state.uploadRefusal = refusal ?? null),
     close: () => new Promise((resolve) => server.close(() => resolve())),
   };
 }

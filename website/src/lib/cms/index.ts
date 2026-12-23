@@ -8,7 +8,8 @@ import { LOOMWORK_API_INTERNAL_URL, LOOMWORK_API_URL, LOOMWORK_CACHE_TTL, LOOMWO
 import { createClient, type LoomworkClient, type Page, type Post, type Redirect, type SiteSettings } from '@loomwork-cms/client';
 import { createContentCache } from './cache';
 import { bannerCacheTtl } from '../loomwork/banners';
-import { isDemo } from '../loomwork/demo';
+import { formFilesMode, type FormFilesMode } from '../loomwork/forms';
+import type { UploadFile } from '../loomwork/form-upload';
 import type { ItemLike } from './model';
 
 export const cache = createContentCache({ ttlMs: (import.meta.env.DEV ? 0 : LOOMWORK_CACHE_TTL) * 1000 });
@@ -71,7 +72,20 @@ export const getSiteSettings = () =>
   cache.get('site', () => client().seo.site(), (site: SiteSettings, ttl) => bannerCacheTtl(site, ttl)) as Promise<SiteSettings>;
 
 /** Forms: the read key, never cached, with the visitor's address and browser forwarded for rate limits and spam checks. */
-export const formsClient = (forward: Record<string, string> = {}): LoomworkClient & { demoFiles: boolean } =>
-  // LOOMWORK_DEMO_FILES=true (read when a form is loaded): `loadForm` marks the forms, so file fields show a picker
-  // for demonstration. The chosen file never leaves the browser.
-  Object.assign(client(forward), { demoFiles: isDemo(typeof process !== 'undefined' ? process.env?.LOOMWORK_DEMO_FILES : undefined) });
+export const formsClient = (forward: Record<string, string> = {}): LoomworkClient & { files: FormFilesMode } =>
+  // `loadForm` marks the forms with what their file fields do
+  Object.assign(client(forward), { files: formFiles() });
+
+/**
+ * What a form's file fields do (spec 081), read from the environment when a form is loaded: LOOMWORK_FORM_FILES =
+ * upload (the default), demo or off. LOOMWORK_DEMO_FILES=true still means demo, whatever else is set: with it a
+ * file field shows a picker for demonstration and the chosen file never leaves the browser.
+ */
+export const formFiles = (): FormFilesMode => {
+  const env = typeof process !== 'undefined' ? process.env : undefined;
+  return formFilesMode({ LOOMWORK_FORM_FILES: env?.LOOMWORK_FORM_FILES, LOOMWORK_DEMO_FILES: env?.LOOMWORK_DEMO_FILES, LOOMWORK_DEMO: env?.LOOMWORK_DEMO });
+};
+
+/** Passes a form's file on to the forms API with the read key and the visitor's forwarded address (spec 081). */
+export const formUploader = (forward: Record<string, string> = {}): UploadFile => (key, field, file, filename) =>
+  formsClient(forward).forms.uploadFile(key, field, file, { filename });

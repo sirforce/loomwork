@@ -159,7 +159,8 @@ export async function assertVisitorLimits(req: FastifyRequest, scope: string, li
 export function shouldRefundLimit(err: unknown): boolean {
   if (!err || typeof err !== 'object') return false;
   const status = (err as { statusCode?: number; status?: number }).statusCode ?? (err as { status?: number }).status;
-  return status === 422 || status === 403;
+  // (503 STORAGE_UNAVAILABLE, spec 081: storage could not be asked about a file. Not the visitor's doing.)
+  return status === 422 || status === 403 || (status === 503 && (err as { code?: string }).code === 'STORAGE_UNAVAILABLE');
 }
 
 /** Test helper: clear every bucket (so unit/DB tests do not leak limits across cases). */

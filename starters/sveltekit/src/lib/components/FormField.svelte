@@ -1,5 +1,6 @@
 <script lang="ts">
   /** One form field as an accessible native control (#lib/loomwork/forms decides which). */
+  import { onDestroy } from 'svelte';
   import {
     PART_LABELS,
     autocompleteFor,
@@ -9,10 +10,15 @@
     describedBy,
     fieldIds,
     fileNote,
+    fileProblem,
+    fileSize,
     fromChoice,
     inputType,
+    isFormUpload,
     partsFor,
+    uploadFormFile,
     type Field,
+    type FormFilesMode,
   } from '#lib/loomwork/forms';
 
   let {
@@ -21,18 +27,28 @@
     value,
     error,
     calculated,
-    demoFiles = false,
+    files = 'off',
+    enhanced = false,
     onupdate,
     onblur,
+    onfail,
+    onuploading,
   }: {
     formKey: string;
     field: Field;
     value: unknown;
     error?: string;
     calculated?: number;
-    demoFiles?: boolean;
+    /** What file fields do on this site: `upload`, `demo` or `off` (the default). */
+    files?: FormFilesMode;
+    /** The form's script is running: uploads happen here, and Remove is offered. Without it the form posts the file. */
+    enhanced?: boolean;
     onupdate: (v: unknown) => void;
     onblur?: () => void;
+    /** A file was refused (too large, the wrong type, or by the server): the message for this field. */
+    onfail?: (message: string) => void;
+    /** An upload started or ended: the form holds Send meanwhile. */
+    onuploading?: (busy: boolean) => void;
   } = $props();
 
   const control = $derived(controlFor(f));
@@ -49,8 +65,69 @@
   function onFocusOut(e: FocusEvent) {
     const root = e.currentTarget as HTMLElement;
     if (e.relatedTarget instanceof Node && root.contains(e.relatedTarget)) return;
+    // a file field is judged when Next or Send is pressed, not while its file is still travelling
+    if (control === 'file') return;
     onblur?.();
   }
+
+  // --- A file field where the site takes files (spec 081) -----------------------------------------------------
+  // The answer is the upload the site's route answered ({ id, name, size, type, url }). Only its name and size are
+  // ever shown: the address is an answer for the CMS, never a link or anything this page fetches.
+  const upload = $derived(isFormUpload(value) ? value : null);
+  let fileInput: HTMLInputElement | undefined = $state();
+  let busy = $state<{ name: string; percent: number } | null>(null);
+  let running: { abort: () => void } | null = null;
+  const status = $derived(busy ? `Uploading ${busy.name}… ${busy.percent}%` : enhanced && upload ? `${upload.name} (${fileSize(upload.size)})` : '');
+  const uploadDescribed = $derived([described, upload && !enhanced ? `${ids.id}-attached` : '', `${ids.id}-status`].filter(Boolean).join(' '));
+
+  async function onFile(e: Event) {
+    const input = e.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    running?.abort();
+    // the courtesy check: too large or the wrong type is refused here, before anything is sent
+    const problem = fileProblem(f, file);
+    if (problem) {
+      input.value = '';
+      onupdate(undefined);
+      onfail?.(problem);
+      return;
+    }
+    onupdate(undefined);
+    busy = { name: file.name, percent: 0 };
+    onuploading?.(true);
+    const mine = uploadFormFile(formKey, f.key, file, (percent) => {
+      if (running === mine && busy) busy = { name: file.name, percent };
+    });
+    running = mine;
+    const outcome = await mine.done;
+    if (running !== mine) return;
+    running = null;
+    busy = null;
+    onuploading?.(false);
+    if (outcome.ok) return onupdate(outcome.file);
+    input.value = '';
+    if (!outcome.aborted) onfail?.(outcome.message);
+  }
+
+  function removeFile() {
+    if (running) {
+      running.abort();
+      running = null;
+      busy = null;
+      onuploading?.(false);
+    }
+    if (fileInput) fileInput.value = '';
+    onupdate(undefined);
+    fileInput?.focus();
+  }
+
+  onDestroy(() => {
+    if (!running) return;
+    running.abort();
+    running = null;
+    onuploading?.(false);
+  });
 </script>
 
 {#snippet req()}{#if f.required}<span class="required" aria-hidden="true">&nbsp;*</span>{/if}{/snippet}
@@ -91,13 +168,40 @@
       </select>
     {:else if control === 'output'}
       <output id={ids.id} class="form-output" aria-describedby={described}>{calculated ?? '–'}</output>
-    {:else if control === 'file' && demoFiles}
+    {:else if control === 'file' && files === 'upload'}
+      <!--
+        Upload (LOOMWORK_FORM_FILES=upload, spec 081). With the script: the chosen file goes to this site's upload
+        route at once, with progress, and its upload object becomes the answer. Without it: the input has a name,
+        the form posts as multipart, and the server uploads the file; a file attached on an earlier post is named.
+      -->
+      <input
+        bind:this={fileInput}
+        id={ids.id}
+        class="form-upload__input"
+        type="file"
+        name={f.key}
+        data-lw-upload={f.key}
+        accept={f.accept?.join(',')}
+        required={f.required && !upload}
+        aria-invalid={invalid}
+        aria-describedby={uploadDescribed}
+        onchange={onFile}
+      />
+      {#if upload && !enhanced}<p id="{ids.id}-attached" class="form-help" data-lw-upload-attached>Attached: {upload.name} ({fileSize(upload.size)}). Choose another file to replace it.</p>{/if}
+      <div class="form-upload">
+        <p id="{ids.id}-status" class="form-upload__status" data-lw-upload-status aria-live="polite">{status}</p>
+        {#if busy}<progress class="form-upload__progress" data-lw-upload-progress max="100" value={busy.percent} aria-label="Uploading {busy.name}"></progress>{/if}
+        {#if enhanced && (busy || upload)}
+          <button type="button" class="button button-secondary form-upload__remove" data-lw-upload-remove aria-label="Remove {busy?.name ?? upload?.name ?? 'the file'}" onclick={removeFile}>Remove</button>
+        {/if}
+      </div>
+    {:else if control === 'file' && files === 'demo'}
       <!--
         Demonstration (LOOMWORK_DEMO_FILES=true): a real picker whose file stays in the browser. No name, so a form
         post never carries it; no handler, so the script never reads it. Nothing is sent for the field.
       -->
       <input id={ids.id} type="file" accept={f.accept?.join(',')} aria-describedby="{ids.id}-note" />
-      <p id="{ids.id}-note" class={error ? 'form-error' : 'form-help'}>{error ?? fileNote(f, true)}</p>
+      <p id="{ids.id}-note" class={error ? 'form-error' : 'form-help'}>{error ?? fileNote(f, 'demo')}</p>
     {:else if control === 'file'}
       <!-- No control: the note says why. When Send is refused for a required file field, the note becomes the error. -->
       <p id={ids.id} class={error ? 'form-error' : 'form-help'}>{error ?? fileNote(f)}</p>
@@ -189,5 +293,5 @@
       {/if}
     </fieldset>
   {/if}
-  {#if error && control !== 'file'}<p id={ids.error} class="form-error">{error}</p>{/if}
+  {#if error && (control !== 'file' || files === 'upload')}<p id={ids.error} class="form-error">{error}</p>{/if}
 </div>
