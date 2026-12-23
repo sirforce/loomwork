@@ -301,6 +301,15 @@ export function demoHref(label?: string | null): string {
   return label ? `${DEMO_PATH}?action=${encodeURIComponent(label.slice(0, 80))}` : DEMO_PATH;
 }
 
+/**
+ * The button of a form's ending (spec 080) on a demo site: one that would buy, book or sign up somewhere else, or
+ * that leads to the made-up business's own address, goes to the demo page like the action buttons of the pages.
+ * Paths of this site and other buttons stay, and so do the links in the ending's text, like any link in rich text.
+ */
+export function demoButton<T extends { label: string; url: string }>(button: T): T {
+  return isTransactional(button.label, button.url) ? { ...button, url: demoHref(button.label) } : button;
+}
+
 /** Names of sections, collections and pages whose content would be sold, booked or applied for. */
 const NOTICE = /(price|pricing|plan|menu|dish|product|shop|store|event|ticket|reserv|booking|book-a|class|course|job|career|opening|role|gift|offer|sale|catering|private-dining|subscription)/i;
 

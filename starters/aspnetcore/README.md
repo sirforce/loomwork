@@ -229,8 +229,11 @@ with a message that it can't be sent from the site, so keep file fields optional
   then calls `Forms.SubmitAsync(key, new FormAnswersSubmission { … })` with the server's read key, the hidden
   values, the `started_token` and the Turnstile token. `422` field errors return the visitor to the step with that
   field; `403 TURNSTILE_FAILED`, `409 FORM_CLOSED` and `429` become plain-language messages (`Forms/FormSubmitter.cs`).
-  The ending the API returns is shown (or followed, when it has an http(s) `redirect_url`). The page records `view`
-  and `start` events with the CMS.
+  The ending the API returns is shown in the response to the post (or followed, when it has an http(s)
+  `redirect_url`): its title, then its rich content (`body_html`; the plain `message` when there is none), then its
+  button. The content is cleaned again by `SafeHtml.SanitizeEnding` (text, links, lists, `h3`/`h4` and quotes only)
+  and the button must lead to an http(s) address or a path of the site (`Forms/EndingExtras.cs`). The page records
+  `view` and `start` events with the CMS.
 - **No published `contact` form:** a built-in name, email and message form (plus a topic list from the contact page's
   `form_topics`) is sent with the plain `FormSubmission` body.
 - **Contact pages:** a `contact-page` with `form_heading`/`form_intro` shows the form in its form slot. Contact pages

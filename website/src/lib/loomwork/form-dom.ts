@@ -5,13 +5,14 @@
  * own routes (`/api/forms/<key>`), so no key reaches the browser. Framework-neutral DOM code. It prevents the
  * native submit; until it runs, the form posts to the same route without JavaScript (`form-native.ts`).
  */
+import type { FormEnding } from '@loomwork-cms/client';
 import type { Field } from '@loomwork-cms/forms';
-import { flashState, formHtml, type FormHtmlOptions } from './form-html';
+import { endingInnerHtml, flashState, formHtml, type FormHtmlOptions } from './form-html';
 import {
   alertMessage,
   calculations,
   currentStep,
-  endingToShow,
+  endingView,
   goBack,
   goNext,
   hiddenFromQuery,
@@ -278,10 +279,11 @@ export function mountForm(root: HTMLElement, initial: SiteForm, opts: MountOptio
         website: q<HTMLInputElement>('[data-lw-honeypot]')?.value ?? '',
         legacy: form.legacy,
       }));
-      const body = (await res.json().catch(() => ({}))) as { ok?: boolean; message?: string; errors?: Record<string, string>; ending?: Record<string, string> | null };
+      const body = (await res.json().catch(() => ({}))) as { ok?: boolean; message?: string; errors?: Record<string, string>; ending?: Partial<FormEnding> | null };
       if (res.ok && body.ok) {
         track('form_submitted', { form: form.key });
-        const ending = endingToShow(state, body.ending);
+        // the site's own route has sanitized the ending's rich text; `endingInnerHtml` applies the allowlist again
+        const ending = endingView(state, body.ending);
         if (ending.redirect_url && /^https?:\/\//i.test(ending.redirect_url)) {
           location.assign(ending.redirect_url);
           return;
@@ -290,8 +292,7 @@ export function mountForm(root: HTMLElement, initial: SiteForm, opts: MountOptio
         if (formEl) formEl.hidden = true;
         const end = q('[data-lw-ending]');
         if (end) {
-          q('[data-lw-ending-title]')!.textContent = ending.title ?? 'Thank you';
-          q('[data-lw-ending-message]')!.textContent = ending.message ?? '';
+          end.innerHTML = endingInnerHtml(ending);
           end.hidden = false;
           end.focus();
         }

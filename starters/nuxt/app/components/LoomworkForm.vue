@@ -14,8 +14,11 @@ import {
   back,
   calculations,
   currentStep,
-  endingToShow,
+  endingBodyHtml,
+  endingButton,
+  endingView,
   isLastStep,
+  isOutbound,
   postSubmission,
   progress,
   sendFormEvent,
@@ -24,7 +27,7 @@ import {
   submitPath,
   touchField,
   withServerErrors,
-  type Ending,
+  type EndingView,
   type FormPayload,
 } from '../../shared/loomwork/forms';
 import { flashState, nativeStateValue, RETURN_FIELD, STATE_FIELD } from '../../shared/loomwork/form-native';
@@ -53,7 +56,11 @@ const token = ref('');
 const sending = ref(false);
 const message = ref(props.form.native?.flash?.message ?? '');
 const flashEnding = props.form.native?.flash?.ending;
-const ending = ref<Ending | null>(flashEnding ? { id: 'sent', ...flashEnding } : null);
+// The ending's rich text (`body_html`) comes from this site's server, which passes it through `sanitizeEndingHtml`:
+// in the signed flash after a submit without JavaScript, or in the route's answer. `endingBody` is what v-html
+// receives: the shared allowlist applied once more, right at the sink, whatever the route did.
+const ending = ref<EndingView | null>(flashEnding ? { title: flashEnding.title ?? 'Thank you', message: flashEnding.message ?? '', body_html: flashEnding.body_html ?? null, button: endingButton(flashEnding.button) } : null);
+const endingBody = computed(() => endingBodyHtml(ending.value?.body_html));
 // Back works only with the script; until then the form steps forward through the server
 const mounted = ref(false);
 const root = ref<HTMLElement | null>(null);
@@ -157,7 +164,8 @@ async function onSubmit() {
   sending.value = false;
   if (res.ok) {
     track('form_submit');
-    ending.value = endingToShow(def.value, state.value, res.ending);
+    // this site's own route answers: it has sanitized the ending's rich text and checked its button
+    ending.value = endingView(def.value, state.value, res.ending);
     widget?.remove();
     widget = undefined;
     const url = ending.value.redirect_url;
@@ -189,8 +197,12 @@ async function onSubmit() {
     <p v-if="note" class="demo-notice">{{ note }}</p>
     <p v-if="form.settings.closed" class="form-closed" role="status">{{ form.settings.closed_message || 'This form is closed and no longer accepts responses.' }}</p>
     <div v-else-if="ending" class="form-ending" role="status" tabindex="-1">
-      <h3>{{ ending.title ?? 'Thank you' }}</h3>
-      <p v-if="ending.message" class="pre-line">{{ ending.message }}</p>
+      <h3>{{ ending.title }}</h3>
+      <div v-if="endingBody" class="form-ending__body" data-lw-ending-body v-html="endingBody" />
+      <p v-else-if="ending.message" class="pre-line">{{ ending.message }}</p>
+      <p v-if="ending.button" class="form-ending__actions">
+        <a class="button" data-lw-ending-button :href="ending.button.url" :rel="isOutbound(ending.button.url) ? 'noopener noreferrer' : undefined">{{ ending.button.label }}</a>
+      </p>
     </div>
     <form v-else class="contact-form" method="post" :action="submitPath(form.key)" novalidate :aria-labelledby="heading ? headingId : undefined" :aria-label="heading ? undefined : form.name" @submit.prevent="onSubmit">
       <template v-if="multi">

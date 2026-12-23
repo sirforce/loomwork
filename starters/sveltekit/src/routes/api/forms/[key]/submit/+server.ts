@@ -2,12 +2,15 @@
  * The site's own form endpoint: the browser posts here, and the server forwards to the CMS forms API with
  * the server-held key (so no key reaches the browser). API errors come back as field errors and messages.
  * The script posts JSON; a form submitted without JavaScript posts urlencoded and is answered with a redirect back
- * to its page (#lib/loomwork/form-native). Cross-site posts are refused.
+ * to its page (#lib/loomwork/form-native). An ending's rich text (spec 080) is sanitized here, before it reaches the
+ * page; on a demo site its button follows the demo rule. Cross-site posts are refused.
  */
 import { json } from '@sveltejs/kit';
+import { demoButton } from '#lib/loomwork/demo';
 import { formVisitor, submitForm } from '#lib/loomwork/forms';
 import { handleNativeSubmit, isNativePost, isSameOrigin, nativeHeaders } from '#lib/loomwork/form-native';
-import { formOnPage, forms, settings } from '#lib/server/loomwork';
+import { sanitizeEndingHtml } from '#lib/loomwork/sanitize';
+import { formOnPage, forms, settings, siteConfig } from '#lib/server/loomwork';
 import * as env from '$app/env/private';
 import type { RequestHandler } from './$types';
 
@@ -30,6 +33,7 @@ export const POST: RequestHandler = async ({ params, request, getClientAddress }
       LOOMWORK_TRUST_CF_CONNECTING_IP: env.LOOMWORK_TRUST_CF_CONNECTING_IP,
     },
   });
+  const ending = { endingHtml: sanitizeEndingHtml, ...(siteConfig().demo && { endingButton: demoButton }) };
   if (isNativePost(get('content-type'))) {
     const form = await request.formData().catch(() => null);
     const body = new URLSearchParams();
@@ -42,7 +46,7 @@ export const POST: RequestHandler = async ({ params, request, getClientAddress }
       }
     }
     if (size > 200_000) return json({ ok: false, code: 'BAD_REQUEST', message: 'The form could not be read. Please reload the page and try again.' }, { status: 413 });
-    const r = await handleNativeSubmit(forms(), params.key, body, { secret: settings().readToken, get, url: request.url, visitor, loadForm: formOnPage });
+    const r = await handleNativeSubmit(forms(), params.key, body, { secret: settings().readToken, get, url: request.url, visitor, loadForm: formOnPage, ...ending });
     return new Response(r.text ?? null, { status: r.status, headers: nativeHeaders(r) });
   }
   const raw = await request.text().catch(() => '');
@@ -55,6 +59,6 @@ export const POST: RequestHandler = async ({ params, request, getClientAddress }
   } catch {
     body = null;
   }
-  const result = await submitForm(forms(), params.key, body, visitor);
+  const result = await submitForm(forms(), params.key, body, visitor, ending);
   return json(result.body, { status: result.status, headers: { 'cache-control': 'private, no-store' } });
 };

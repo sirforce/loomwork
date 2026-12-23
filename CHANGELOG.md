@@ -99,6 +99,36 @@ When implementing specifications:
 
 ## [Unreleased]
 
+### Spec 080, step 1: form endings with content
+
+- **Endings:** an ending can have rich content (`body`) and one button (`button: { label, url }`) beside its title
+  and plain-text message. The content may hold only `p`, `br`, `strong`, `b`, `em`, `i`, `u`, `a` (with `href`), `ul`,
+  `ol`, `li`, `h3`, `h4` and `blockquote`, at most 10,000 characters; a link goes to an `http(s)`, `mailto` or `tel`
+  address or to a path that starts with one `/`. Nothing existing is renamed or removed: `message` stays as the
+  plain-text version and `redirect_url` still wins.
+- **Form engine (`@loomwork-cms/forms`):** new `endingBodyProblems(html)`, `sanitizeEndingBody(html)`,
+  `endingButtonProblems(button)`, `isEndingHref(href)`, `isEndingButtonUrl(url)`, `ENDING_BODY_TAGS`,
+  `ENDING_BODY_MAX`, `ENDING_BUTTON_LABEL_MAX`, `ENDING_BUTTON_URL_MAX` and the type `EndingButton`; `Ending` gains
+  `body` and `button`, and `validateDefinition` checks both. The check and the sanitizer read markup in one pass, with
+  no DOM and no dependency. The sanitizer adds `rel="noopener noreferrer"` to links that leave the site.
+- **API:** the answer to a submission gains `ending.body_html` (the content with merge tags filled in, values
+  HTML-escaped, and the allowlist applied again) and `ending.button` (`{ label, url }`, values URL-encoded in the
+  address); both are `null` when the ending has none, on every path that answers an ending. The public form
+  definition carries `body` and `button`. Saving a form whose ending content is outside the allowlist is refused with
+  `422` naming the ending and the tag or attribute; a button that is not usable is reported with the draft's other
+  problems and refused when the form is published. A button's address may have merge tags in its path or query
+  only: one in the scheme or the host is refused, so a visitor's value never chooses where the button goes.
+- **Form builder:** the ending editor has Content (a rich-text editor with bold, italic, link, lists, heading and
+  quote, and the merge-tag picker), Button (label, and a URL or path), "Plain-text message" in place of "Message",
+  and a preview of the ending as a site shows it, with sample values. With a redirect URL, Content and Button say
+  that they are not shown. The live preview shows the content and the button too.
+- **Clients:** `FormEnding` in `@loomwork-cms/client` gains `body_html` and `button`, with the new types
+  `FormEndingButton` and `FormEndingDefinition`; `FormEnding` in the .NET client gains `BodyHtml` and `Button`.
+- **Guide:** "Forms" describes what an ending shows and the new answer.
+- Form builder: an ending can be removed from its chip; the chips and the help say which ending is the fallback (the
+  first without a condition, not the last). A condition's field has a row of its own, so its name can be read in the
+  side panel.
+
 ### Spec 079, step 7: second review before release
 
 - **Content model screen:** unsaved changes are asked about on Back, when switching environment or workspace, and

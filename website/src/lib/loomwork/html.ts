@@ -5,6 +5,7 @@
  * Allowlist: usual text formatting, headings, lists, links, images (with srcset), figure/figcaption,
  * tables, blockquote, code/pre, hr, br, span/div with class; iframes only from configured video hosts.
  */
+import { sanitizeEndingBody } from '@loomwork-cms/forms';
 import sanitizeHtml from 'sanitize-html';
 import { safeUrl } from './urls';
 
@@ -115,6 +116,38 @@ export function sanitizeCmsHtml(dirty: string, opts: SanitizeOptions = {}): stri
       return false;
     },
   });
+}
+
+/** What an ending's rich text may hold (spec 080): text formatting, links, lists, two heading levels, a quote. */
+const ENDING_TAGS = ['p', 'br', 'strong', 'b', 'em', 'i', 'u', 'a', 'ul', 'ol', 'li', 'h3', 'h4', 'blockquote'];
+
+/**
+ * Sanitize the rich text of a form ending (`body_html` in the API's answer to a submission). Narrower than
+ * `sanitizeCmsHtml`: no images, iframes, embeds, tables or attributes other than a link's `href`. A link keeps its
+ * `href` when it is http(s) (it then gets rel="noopener noreferrer"), mailto, tel, or a path that starts with one
+ * `/`; any other address is dropped and the link's text stays. The result is then written by the allowlist the
+ * API and the builder share (`sanitizeEndingBody`), so what the API answered comes out as it went in.
+ */
+export function sanitizeEndingHtml(dirty: string): string {
+  if (!dirty) return '';
+  const clean = sanitizeHtml(dirty, {
+    allowedTags: ENDING_TAGS,
+    allowedAttributes: { a: ['href', 'rel'] },
+    allowedSchemes: ['http', 'https', 'mailto', 'tel'],
+    allowProtocolRelative: false,
+    transformTags: {
+      a: (tagName, attribs) => {
+        const href = safeUrl(attribs.href);
+        const out: Record<string, string> = {};
+        if (href && !href.startsWith('#')) {
+          out.href = href;
+          if (/^https?:/i.test(href)) out.rel = 'noopener noreferrer';
+        }
+        return { tagName, attribs: out };
+      },
+    },
+  });
+  return sanitizeEndingBody(clean);
 }
 
 /** Escape `<` in JSON so a `</script>` in a string cannot break out of a JSON-LD script element. */

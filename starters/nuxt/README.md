@@ -88,7 +88,14 @@ any published form (Harbor Table's `catering-inquiry` is linked from its events 
 `LoomworkForm` renders it with the shared engine `@loomwork-cms/forms`: one page or step by step with progress, Back and
 Next (Enter continues), conditional fields, jump rules, calculations, hidden fields from the query string, native
 accessible controls for every field type, errors linked with `aria-describedby` and focus on the first error. The
-ending comes from the API's response. The browser posts to this site's own route (`/api/forms/<key>/submit`, `server/api/forms/[key]/submit.post.ts`), which calls
+ending comes from the API's response and replaces the form: its title, then its rich text when it has some (otherwise
+its plain message), then its button; an ending with a redirect URL sends the respondent there instead. The rich text
+is cleaned once more on this site (`sanitizeEndingHtml` in `shared/loomwork/sanitize.ts`: text formatting, links, lists, two
+heading levels and quotes only) and the button must lead to an http(s) address or a path of the site. Where the
+rich text is put on the page, `LoomworkForm` passes it through `sanitizeEndingBody` of `@loomwork-cms/forms` again (the
+allowlist the API uses) and renders its `h3`/`h4` as `h4`/`h5`, under the ending's `h3` title (`endingBodyHtml` in
+`forms.ts`). Without
+JavaScript the same ending shows after the post. The browser posts to this site's own route (`/api/forms/<key>/submit`, `server/api/forms/[key]/submit.post.ts`), which calls
 `client.forms.submit()` with the server-held key, so no key reaches the browser; `422` field errors map back to fields,
 and `403 TURNSTILE_FAILED`, `409 FORM_CLOSED` and `429` become friendly messages. `view` and `start` funnel events go
 through `/api/forms/<key>/events`. With `TURNSTILE_SITE_KEY` set, the Turnstile widget loads on the last step (the script is never

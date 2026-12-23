@@ -1,18 +1,23 @@
 import { formsClient } from '@/lib/cms';
 import { config } from '@/lib/config';
+import { demoButton } from '@/lib/loomwork/demo';
 import { forwardHeaders, handleFormDefinition, handleSubmit } from '@/lib/loomwork/forms';
 import { handleNativeSubmit, isNativePost, isSameOrigin, nativeHeaders } from '@/lib/loomwork/form-native';
+import { sanitizeEndingHtml } from '@/lib/loomwork/html';
 import { readBodyWithLimit, readJsonWithLimit } from '@/lib/loomwork/security';
 
 /**
  * A CMS form for the browser: GET returns the published definition with a fresh started token (or the built-in
  * contact form); POST submits answers through the forms API with the server-held read key. The script posts JSON;
  * a form submitted without JavaScript posts urlencoded and is answered with a redirect to the form's page
- * (`form-native.ts`). Cross-site posts are refused.
+ * (`form-native.ts`). An ending's rich text (spec 080) is sanitized here, before it reaches the page. Cross-site
+ * posts are refused.
  */
 export const dynamic = 'force-dynamic';
 
 const BODY_LIMIT = 100_000;
+/** An ending's rich text goes through the site's sanitizer; on a demo site its button follows the demo rule. */
+const ENDING = { endingHtml: sanitizeEndingHtml, ...(config.demo && { endingButton: demoButton }) };
 
 type Ctx = { params: Promise<{ key: string }> };
 const json = (r: { status: number; body: unknown }) =>
@@ -32,12 +37,12 @@ export async function POST(req: Request, { params }: Ctx) {
     if ('tooLarge' in capped) return json({ status: 413, body: { ok: false, message: 'Too large.' } });
     if ('empty' in capped) return json({ status: 400, body: { ok: false, message: 'Empty body.' } });
     const body = new URLSearchParams(capped.text);
-    const r = await handleNativeSubmit(client, key, body, { secret: config.readToken, get, url: req.url });
+    const r = await handleNativeSubmit(client, key, body, { secret: config.readToken, get, url: req.url, ...ENDING });
     return new Response(r.text ?? null, { status: r.status, headers: nativeHeaders(r) });
   }
   const parsed = await readJsonWithLimit(req, BODY_LIMIT);
   if (!parsed.ok) {
     return json({ status: parsed.tooLarge ? 413 : 400, body: { ok: false, message: parsed.tooLarge ? 'Too large.' : 'Invalid JSON.' } });
   }
-  return json(await handleSubmit(client, key, parsed.value));
+  return json(await handleSubmit(client, key, parsed.value, ENDING));
 }

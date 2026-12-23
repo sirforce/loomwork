@@ -6,6 +6,7 @@
  * Keep this module out of client bundles: call it where content is loaded (the loader and HTML builders), not in
  * Vue/Svelte components that also run in the browser.
  */
+import { sanitizeEndingBody } from '@loomwork-cms/forms';
 import sanitizeHtml from 'sanitize-html';
 import { safeUrl } from './url';
 
@@ -111,6 +112,39 @@ export function sanitizeCmsHtml(html: unknown, opts: SanitizeOptions = {}): stri
     },
     exclusiveFilter: (frame) => frame.tag === 'iframe' && !frame.attribs?.src,
   });
+}
+
+/** What an ending's rich text may hold (spec 080): text formatting, links, lists, two heading levels, a quote. */
+const ENDING_TAGS = ['p', 'br', 'strong', 'b', 'em', 'i', 'u', 'a', 'ul', 'ol', 'li', 'h3', 'h4', 'blockquote'];
+
+/**
+ * Sanitize the rich text of a form ending (`body_html` in the API's answer to a submission). Narrower than
+ * `sanitizeCmsHtml`: no images, iframes, embeds, tables or attributes other than a link's `href`. A link keeps its
+ * `href` when it is http(s) (it then gets rel="noopener noreferrer"), mailto, tel, or a path that starts with one
+ * `/`; any other address is dropped and the link's text stays. The result is then written by the allowlist the
+ * API and the builder share (`sanitizeEndingBody`), so what the API answered comes out as it went in. (The form
+ * component renders the body's headings one level down, see `endingBodyHtml` in forms.ts.)
+ */
+export function sanitizeEndingHtml(html: unknown): string {
+  if (typeof html !== 'string' || !html) return '';
+  const clean = sanitizeHtml(html, {
+    allowedTags: ENDING_TAGS,
+    allowedAttributes: { a: ['href', 'rel'] },
+    allowedSchemes: ['http', 'https', 'mailto', 'tel'],
+    allowProtocolRelative: false,
+    transformTags: {
+      a: (tagName, attribs) => {
+        const href = safeUrl(attribs.href);
+        const out: Record<string, string> = {};
+        if (href && href.length <= 2000 && (/^(https?:\/\/|mailto:|tel:)/i.test(href) || href.startsWith('/'))) {
+          out.href = href;
+          if (/^https?:/i.test(href)) out.rel = 'noopener noreferrer';
+        }
+        return { tagName, attribs: out };
+      },
+    },
+  });
+  return sanitizeEndingBody(clean);
 }
 
 /** JSON for a `<script type="application/ld+json">` block: `<` is escaped so the content cannot close the tag. */

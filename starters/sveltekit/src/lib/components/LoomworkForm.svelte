@@ -14,8 +14,11 @@
     back,
     calculations,
     currentStep,
-    endingToShow,
+    endingBodyHtml,
+    endingButton,
+    endingView,
     isLastStep,
+    isOutbound,
     postSubmission,
     progress,
     sendFormEvent,
@@ -24,7 +27,7 @@
     submitPath,
     touchField,
     withServerErrors,
-    type Ending,
+    type EndingView,
     type FormPayload,
   } from '#lib/loomwork/forms';
   import { flashState, nativeStateValue, RETURN_FIELD, STATE_FIELD } from '#lib/loomwork/form-native';
@@ -53,7 +56,16 @@
   let token = $state('');
   let sending = $state(false);
   let message = $state(untrack(() => form.native?.flash?.message ?? ''));
-  let ending: Ending | null = $state(untrack(() => (form.native?.flash?.ending ? { id: 'sent', ...form.native.flash.ending } : null)));
+  // The ending's rich text (`body_html`) comes from this site's server, which passes it through `sanitizeEndingHtml`:
+  // in the signed flash after a submit without JavaScript, or in the route's answer. `endingBody` is what {@html}
+  // receives: the shared allowlist applied once more, right at the sink, whatever the route did.
+  let ending: EndingView | null = $state(
+    untrack(() => {
+      const e = form.native?.flash?.ending;
+      return e ? { title: e.title ?? 'Thank you', message: e.message ?? '', body_html: e.body_html ?? null, button: endingButton(e.button) } : null;
+    })
+  );
+  const endingBody = $derived(endingBodyHtml(ending?.body_html));
   // Back works only with the script; until then the form steps forward through the server
   let mounted = $state(false);
   let root: HTMLElement | undefined = $state();
@@ -154,7 +166,8 @@
     sending = false;
     if (res.ok) {
       track('form_submit');
-      ending = endingToShow(def, fs, res.ending);
+      // this site's own route answers: it has sanitized the ending's rich text and checked its button
+      ending = endingView(def, fs, res.ending);
       const url = ending.redirect_url;
       if (url && /^https?:\/\//i.test(url)) location.assign(url);
       await tick();
@@ -185,8 +198,15 @@
     <p class="form-closed" role="status">{form.settings.closed_message || 'This form is closed and no longer accepts responses.'}</p>
   {:else if ending}
     <div class="form-ending" role="status" tabindex="-1">
-      <h3>{ending.title ?? 'Thank you'}</h3>
-      {#if ending.message}<p class="pre-line">{ending.message}</p>{/if}
+      <h3>{ending.title}</h3>
+      {#if endingBody}
+        <div class="form-ending__body" data-lw-ending-body>{@html endingBody}</div>
+      {:else if ending.message}<p class="pre-line">{ending.message}</p>{/if}
+      {#if ending.button}
+        <p class="form-ending__actions">
+          <a class="button" data-lw-ending-button href={ending.button.url} rel={isOutbound(ending.button.url) ? 'noopener noreferrer' : undefined}>{ending.button.label}</a>
+        </p>
+      {/if}
     </div>
   {:else}
     <form class="contact-form" method="post" action={submitPath(form.key)} novalidate aria-labelledby={heading ? headingId : undefined} aria-label={heading ? undefined : form.name} {onsubmit}>

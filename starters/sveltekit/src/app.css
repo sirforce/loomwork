@@ -1365,6 +1365,32 @@ body:has(.sample-badge-region:not([hidden])) .site-footer {
   background: var(--surface);
 }
 
+/* An ending with content (spec 080): rich text under the title, then a button. */
+.form-ending__body > * {
+  margin: 0;
+}
+.form-ending__body > * + * {
+  margin-top: 0.75rem;
+}
+.form-ending__body h4,
+.form-ending__body h5 {
+  margin-top: 1.25rem;
+}
+.form-ending__body ul,
+.form-ending__body ol {
+  padding-left: 1.25rem;
+}
+.form-ending__body blockquote {
+  padding-left: 1rem;
+  border-left: 3px solid var(--border);
+}
+.form-ending__body a {
+  text-decoration: underline;
+}
+.form-ending__actions {
+  margin: 1.25rem 0 0;
+}
+
 .required {
   color: #b42318;
 }

@@ -13,6 +13,7 @@ import {
   isDisplay,
   nextStep,
   pathFor,
+  sanitizeEndingBody,
   stepsFor,
   validateStep,
   visibleFields,
@@ -26,6 +27,7 @@ import {
 
 export type { Answers, Ending, Field, FormDefinition, Hidden, Step };
 import type { NativeForm } from './form-native';
+import { safeUrl } from './url';
 import { visitorIp, type VisitorIpEnv } from './visitor-ip';
 
 /** A form as the page receives it from the site's server. */
@@ -43,12 +45,33 @@ export interface FormPayload {
   native?: NativeForm;
 }
 
-/** An ending as the API returns it. */
+export interface EndingButton {
+  label: string;
+  url: string;
+}
+
+/**
+ * An ending as the API returns it. `body_html` and `button` came with spec 080 and are absent from an older API.
+ * This is the starter's own type (not the client's `FormEnding`), so nothing here waits for the packages.
+ */
 export interface ApiEnding {
   id?: string;
   title?: string;
   message?: string;
   redirect_url?: string | null;
+  /** The ending's rich text with the variables filled in. Sanitized again by the site (`safeEnding`, `endingBodyHtml`). */
+  body_html?: string | null;
+  button?: EndingButton | null;
+}
+
+/** What a site shows in place of the form. `body_html` is sanitized HTML, never the definition's raw `body`. */
+export interface EndingView {
+  title: string;
+  /** Plain text: shown when there is no `body_html`. */
+  message: string;
+  body_html: string | null;
+  button: EndingButton | null;
+  redirect_url?: string;
 }
 
 export const FORM_KEY = /^[a-z0-9][a-z0-9-]{0,39}$/;
@@ -313,6 +336,73 @@ export function submission(def: FormDefinition, state: FormState, extra: Omit<Si
 }
 
 // =============================================================================
+// Endings with content (spec 080): rich text and a button, rendered by the API
+// =============================================================================
+
+/** A link in an ending that leaves the site (http or https): it gets rel="noopener noreferrer". */
+export const isOutbound = (url: string) => /^https?:\/\//i.test(url);
+
+/** An ending's button when it is safe to render: a label, and an http(s) URL or a path that starts with one `/`. */
+export function endingButton(raw: unknown): EndingButton | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const { label, url } = raw as { label?: unknown; url?: unknown };
+  if (typeof label !== 'string' || !label.trim()) return null;
+  const safe = typeof url === 'string' && url.length <= 2000 ? safeUrl(url) : null;
+  if (!safe || !(isOutbound(safe) || safe.startsWith('/'))) return null;
+  return { label: label.trim().slice(0, 200), url: safe };
+}
+
+/**
+ * The API's ending for the browser or the flash, with the two spec 080 parts made safe: `body_html` through
+ * `html` (the site's sanitizer, `sanitizeEndingHtml` of sanitize.ts; without one the body is dropped and the plain
+ * message shows) and `button` checked, then passed through `button` when given (a demo site's `demoButton`). An
+ * ending without the two properties (an older API) is returned as it is.
+ */
+export function safeEnding(ending: ApiEnding | null | undefined, html?: (dirty: string) => string, button?: (b: EndingButton) => EndingButton): ApiEnding | null {
+  if (!ending || typeof ending !== 'object') return null;
+  const out: ApiEnding = { ...ending };
+  if ('body_html' in ending) out.body_html = (typeof ending.body_html === 'string' && html ? html(ending.body_html).trim() : '') || null;
+  if ('button' in ending) {
+    const checked = endingButton(ending.button);
+    out.button = checked && button ? endingButton(button(checked)) : checked;
+  }
+  return out;
+}
+
+/**
+ * An ending's rich text as the form component puts it on the page (`v-html` / `{@html}`): through
+ * `sanitizeEndingBody` of `@loomwork-cms/forms` right here, whatever the route did (the shared allowlist, with no
+ * dependencies, safe in the browser), then with its headings one level down, because the ending's title is an `h3`
+ * in these starters: `h3` and `h4` become `h4` and `h5`. The sanitizer writes every tag itself and escapes all
+ * other text, so the four heading tags can be replaced as plain strings. Empty when nothing allowed is left.
+ */
+export function endingBodyHtml(html: unknown): string {
+  if (typeof html !== 'string' || !html) return '';
+  return sanitizeEndingBody(html)
+    .trim()
+    .replace(/<(\/?)h4>/g, '<$1h5>')
+    .replace(/<(\/?)h3>/g, '<$1h4>');
+}
+
+/**
+ * What to show after a submit. Title and message as `endingToShow` gives them (the API's, else the definition's);
+ * the body and the button only from the API's answer, where the variables are filled in: a definition's own `body`
+ * and `button` still hold `{variables}` and are never rendered. `fromApi` must have been through `safeEnding`
+ * (the site's submit route does that).
+ */
+export function endingView(def: FormDefinition, state: FormState, fromApi?: ApiEnding | null): EndingView {
+  const e = endingToShow(def, state, fromApi);
+  const body = typeof fromApi?.body_html === 'string' ? fromApi.body_html.trim() : '';
+  return {
+    title: e.title ?? 'Thank you',
+    message: e.message ?? '',
+    body_html: body || null,
+    button: endingButton(fromApi?.button),
+    ...(e.redirect_url && { redirect_url: e.redirect_url }),
+  };
+}
+
+// =============================================================================
 // The site's submit route (server)
 // =============================================================================
 
@@ -388,12 +478,24 @@ export function mapSubmitError(e: unknown): SubmitResult {
   return fail(502, 'UNAVAILABLE');
 }
 
+export interface SubmitOptions {
+  /**
+   * Sanitizes an ending's rich text (spec 080) before it leaves the server: pass `sanitizeEndingHtml` from
+   * sanitize.ts (not imported here, because the browser imports this module). Without it the body is dropped and
+   * the ending shows its plain message.
+   */
+  endingHtml?: (dirty: string) => string;
+  /** Rewrites an ending's (checked) button: a demo site passes `demoButton` from demo.ts. */
+  endingButton?: (button: EndingButton) => EndingButton;
+}
+
 /**
  * Forward a browser submission to the CMS. Builder forms send `{ answers, hidden, ... }`; the built-in
  * contact form (`legacy: true`) sends the spec 052 body. The honeypot (`website`) is passed through untouched:
- * the API accepts a filled one with 202 and drops it, so bots learn nothing.
+ * the API accepts a filled one with 202 and drops it, so bots learn nothing. The ending in the answer has been
+ * through `safeEnding`.
  */
-export async function submitForm(api: FormsApi, key: string, raw: unknown, visitor?: FormVisitor): Promise<SubmitResult> {
+export async function submitForm(api: FormsApi, key: string, raw: unknown, visitor?: FormVisitor, opts: SubmitOptions = {}): Promise<SubmitResult> {
   if (!FORM_KEY.test(key)) return fail(404, 'NOT_FOUND');
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return fail(400, 'BAD_REQUEST');
   const b = raw as Record<string, unknown>;
@@ -434,7 +536,7 @@ export async function submitForm(api: FormsApi, key: string, raw: unknown, visit
   }
   try {
     const receipt = await (visitor && Object.keys(visitor).length ? api.submit(key, body, visitor) : api.submit(key, body));
-    return { status: 200, body: { ok: true, ending: receipt?.ending ?? null } };
+    return { status: 200, body: { ok: true, ending: safeEnding(receipt?.ending, opts.endingHtml, opts.endingButton) } };
   } catch (e) {
     return mapSubmitError(e);
   }

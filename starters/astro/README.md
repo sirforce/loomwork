@@ -108,6 +108,14 @@ framework-neutral renderer in `src/lib/loomwork/`:
   (closed) and 429 (rate limit) become plain messages. The honeypot (`website`) is passed through.
   The visitor's address goes to the API as `X-Forwarded-For` (used when the API has `TRUST_PROXY`
   set to trust the site).
+- After a submit the form is replaced by the ending from the API's response: its title, then its
+  rich text when it has some (otherwise its plain message), then its button; an ending with a
+  redirect URL sends the respondent there instead. The form route cleans the rich text once more
+  (`sanitizeEndingHtml` in `html.ts`: text formatting, links, lists, `h3`/`h4` and quotes only) and
+  the button must lead to an http(s) address or a path of the site. Where the rich text is put on
+  the page (`endingInnerHtml` in `form-html.ts`, on the server and in the browser) it goes through
+  `sanitizeEndingBody` of `@loomwork-cms/forms` again, the allowlist the API uses. Without JavaScript the same
+  ending shows after the post, carried in the signed result cookie (`form-native.ts`).
 - If the CMS has no published `contact` form (or predates the form builder), a built-in form
   (name, email, message) is used and sent with the plain contact body.
 

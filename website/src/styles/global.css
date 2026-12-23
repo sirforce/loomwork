@@ -982,6 +982,35 @@ input[type='radio'] {
   border-radius: var(--radius);
   background: var(--bg-raised);
 }
+
+/* An ending with content (spec 080): rich text under the title, then a button. */
+.lw-ending__body > * {
+  margin: 0;
+}
+.lw-ending__body > * + * {
+  margin-top: 0.75rem;
+}
+.lw-ending__body h3,
+.lw-ending__body h4 {
+  margin-top: 1.25rem;
+}
+.lw-ending__body ul,
+.lw-ending__body ol {
+  padding-left: 1.25rem;
+}
+.lw-ending__body blockquote {
+  padding-left: 1rem;
+  border-left: 3px solid var(--border);
+}
+.lw-ending__body a {
+  text-decoration: underline;
+}
+.lw-ending__actions {
+  margin: 1.25rem 0 0;
+}
+.lw-ending__actions .button {
+  text-decoration: none;
+}
 .lw-progress__bar {
   display: block;
   height: 6px;

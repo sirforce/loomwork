@@ -198,6 +198,21 @@ public class ClientTests
     }
 
     [Fact]
+    public async Task Reads_the_rich_content_and_the_button_of_an_ending()
+    {
+        var handler = new StubHandler(_ => StubHandler.Json(
+            """{"data":{"received":true,"ending":{"id":"e","title":"Thanks","message":"m","redirect_url":null,"body_html":"<p>Hello <strong>Ada</strong></p>","button":{"label":"See our work","url":"/work"}}}}""",
+            HttpStatusCode.Accepted));
+        var client = new LoomworkClient(new HttpClient(handler), new LoomworkOptions { BaseUrl = "https://cms.example/", Token = Token });
+
+        var receipt = await client.Forms.SubmitAsync("contact", new FormAnswersSubmission { Answers = new System.Text.Json.Nodes.JsonObject { ["name"] = "Ada" } });
+
+        Assert.Equal("<p>Hello <strong>Ada</strong></p>", receipt.Ending!.BodyHtml);
+        Assert.Equal(new FormEndingButton("See our work", "/work"), receipt.Ending.Button);
+        Assert.Equal("m", receipt.Ending.Message);
+    }
+
+    [Fact]
     public async Task Gets_a_form_and_submits_answers_and_events()
     {
         var bodies = new List<string?>();
@@ -220,6 +235,8 @@ public class ClientTests
         var answers = new System.Text.Json.Nodes.JsonObject { ["name"] = "Ada" };
         var receipt = await client.Forms.SubmitAsync("contact", new FormAnswersSubmission { Answers = answers, StartedToken = "s" });
         Assert.Equal("e", receipt.Ending!.Id);
+        Assert.Null(receipt.Ending.BodyHtml);
+        Assert.Null(receipt.Ending.Button);
         Assert.Contains("\"answers\":{\"name\":\"Ada\"}", bodies[1]);
         Assert.Contains("\"started_token\":\"s\"", bodies[1]);
 

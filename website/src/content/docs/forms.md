@@ -57,12 +57,36 @@ of the public form; editors fill it in the inbox.
   numbers, `+ - * /`, parentheses, and `min`, `max`, `round`, `abs`, `ceil` and `floor`. Empty answers count as 0.
 - **Scoring.** Choice options can carry a `score`; number fields can add their value. The total is `$score`, usable in
   conditions, the pipeline and the inbox.
-- **Endings.** A form can have up to 20 endings, each with a title, a message and an optional redirect URL, and a
-  condition. The respondent sees the ending a jump chose, else the first ending whose condition passes, else the
-  first ending without a condition.
+- **Endings.** A form can have up to 20 endings, each with a title, content, a button, a plain-text message, an
+  optional redirect URL and a condition. The respondent sees the ending a jump chose, else the first ending whose
+  condition passes, else the first ending without a condition.
 
-Ending messages and emails can use merge tags: `{field}`, `{field:label}`, `{all_fields}`, `{score}`, `{form_name}`
-and `{hidden.key}`.
+Ending titles, content, messages and emails can use merge tags: `{field}`, `{field:label}`, `{all_fields}`,
+`{score}`, `{form_name}` and `{hidden.key}`.
+
+#### What an ending shows
+
+An ending is shown in place of the form: the title, then the content, then the button.
+
+- **Content** (`body`) is rich text of at most 10,000 characters. It may hold only `p`, `br`, `strong`, `b`, `em`,
+  `i`, `u`, `a` (with `href`), `ul`, `ol`, `li`, `h3`, `h4` and `blockquote`. A link goes to an `http(s)://`,
+  `mailto:` or `tel:` address, or to a path that starts with one `/`. Anything else (another tag, any other
+  attribute, a comment, a tag that is not closed) is refused with `422` when the form is saved; the message names
+  the ending and the tag or attribute. Nothing is dropped silently.
+- **Merge tags in the content** are filled in HTML-escaped, so an answer can never add markup. A merge tag inside a
+  link's address is refused: the form's owner writes where a link goes, not the respondent.
+- **Button** (`button`) has a `label` (1 to 60 characters of plain text) and a `url`: an `http(s)` URL or a path
+  that starts with one `/`, at most 2,000 characters. Merge tags in the `url` are URL-encoded, and are only
+  allowed in the path or the query: one in the scheme or the host is refused.
+- **Plain-text message** (`message`) is shown where rich content cannot be: in emails, and on sites that have not
+  been updated. A site that knows the content shows it instead of the message.
+- **Redirect URL** (`redirect_url`) wins: with one, the respondent leaves for that address and sees no title,
+  content or button. A redirect address with a merge tag in its host follows what the visitor sends, so keep merge
+  tags to the path and the query there too.
+
+The builder's ending editor has a small rich-text editor for the content, the button's label and address, and a
+preview of the ending with sample values. `@loomwork-cms/forms` exports the same rule the API applies,
+`endingBodyProblems(html)` and `sanitizeEndingBody(html)`, for sites and scripts.
 
 Limits per form: 200 fields, 50 steps, 20 endings, 200 options per field, conditions nested 4 deep.
 
@@ -92,7 +116,9 @@ A minimal definition, as the API and `@loomwork-cms/forms` accept it:
   "endings": [
     { "id": "end-catering", "title": "Thanks!", "message": "We'll send a quote for {guests} guests.",
       "when": { "all": [{ "field": "topic", "op": "eq", "value": "catering" }] } },
-    { "id": "end-general", "title": "Thanks!" }
+    { "id": "end-general", "title": "Thanks, {name}", "message": "We will reply within two working days.",
+      "body": "<p>We will reply to <strong>{email}</strong> within two working days.</p>",
+      "button": { "label": "See our work", "url": "/work" } }
   ]
 }
 ```
@@ -499,8 +525,20 @@ spot bots that submit instantly), `turnstile_token`, `website` (the honeypot: le
 success is `202`:
 
 ```json
-{ "data": { "received": true, "ending": { "id": "end-general", "title": "Thanks!", "message": "…", "redirect_url": null } } }
+{ "data": { "received": true, "ending": {
+  "id": "end-general", "title": "Thanks, Ada", "message": "We will reply within two working days.",
+  "redirect_url": null,
+  "body_html": "<p>We will reply to <strong>ada@example.com</strong> within two working days.</p>",
+  "button": { "label": "See our work", "url": "/work" }
+} } }
 ```
+
+`body_html` is the ending's content with the merge tags filled in (values HTML-escaped) and the allowlist applied
+once more; it is `null` when the ending has no content. `button` is `null` when the ending has none. Show the title,
+then `body_html` when there is one (otherwise `message`), then the button, unless `redirect_url` is set. Pass
+`body_html` through your site's own HTML sanitizer before putting it on the page, like any rich text from the CMS;
+`title`, `message` and the button's `label` are plain text. An ending answered for a submission that was not stored
+(the honeypot was filled in, or the email had already answered) has the same properties.
 
 | Status | Code | Meaning |
 |---|---|---|

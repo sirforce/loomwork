@@ -20,7 +20,8 @@ import {
   type Hidden,
   type Step,
 } from '@loomwork-cms/forms';
-import type { FormAnswersSubmission, FormEnding, FormReceipt, FormSubmission } from '@loomwork-cms/client';
+import type { FormAnswersSubmission, FormEnding, FormEndingButton, FormReceipt, FormSubmission } from '@loomwork-cms/client';
+import { safeUrl } from './urls';
 import { visitorForwardHeaders, type VisitorIpOptions } from './visitor-ip';
 
 export type { FormDefinition, Field, Answers, Hidden, Step, Ending };
@@ -248,10 +249,79 @@ export function withServerErrors(s: FormState, fromServer: Record<string, string
 /** The ending to show: the API's, else the engine's choice (legacy forms get their own). */
 export function endingToShow(s: FormState, fromApi?: Partial<FormEnding> | null): Ending {
   if (fromApi && (fromApi.title || fromApi.message)) {
-    const { redirect_url, ...rest } = fromApi;
+    // title, message and redirect only: the rendered body and button are read by `endingView`
+    const { redirect_url, body_html: _body, button: _button, ...rest } = fromApi;
     return { ...rest, id: fromApi.id ?? 'api', ...(redirect_url && { redirect_url }) };
   }
   return endingFor(s.def, s.answers, s.hidden);
+}
+
+// =============================================================================
+// Endings with content (spec 080): rich text and a button, rendered by the API
+// =============================================================================
+
+/** An ending's button, as the API answers it. */
+export type EndingButton = FormEndingButton;
+
+/**
+ * What a site shows in place of the form. `body_html` comes from the API's answer (`FormEnding.body_html`, absent
+ * from an API older than spec 080), never from the definition's raw `body`.
+ */
+export interface EndingView {
+  title: string;
+  /** Plain text: shown when there is no `body_html`. */
+  message: string;
+  body_html: string | null;
+  button: EndingButton | null;
+  redirect_url?: string;
+}
+
+/** A link in an ending that leaves the site (http or https): it gets rel="noopener noreferrer". */
+export const isOutbound = (url: string) => /^https?:\/\//i.test(url);
+
+/** An ending's button when it is safe to render: a label, and an http(s) URL or a path that starts with one `/`. */
+export function endingButton(raw: unknown): EndingButton | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const { label, url } = raw as { label?: unknown; url?: unknown };
+  if (typeof label !== 'string' || !label.trim()) return null;
+  const safe = safeUrl(url);
+  if (!safe || !(isOutbound(safe) || safe.startsWith('/'))) return null;
+  return { label: label.trim().slice(0, 200), url: safe };
+}
+
+/**
+ * The API's ending for the browser or the flash, with the two spec 080 parts made safe: `body_html` through
+ * `html` (the site's sanitizer, `sanitizeEndingHtml` of html.ts; without one the body is dropped and the plain
+ * message shows) and `button` checked, then passed through `button` when given (a demo site's `demoButton`). An
+ * ending without the two properties (an older API) is returned as it is.
+ */
+export function safeEnding<T extends object>(ending: T | null | undefined, html?: (dirty: string) => string, button?: (b: EndingButton) => EndingButton): T | null {
+  if (!ending || typeof ending !== 'object') return null;
+  const e = ending as T & { body_html?: unknown; button?: unknown };
+  const out: Record<string, unknown> = { ...e };
+  if ('body_html' in e) out.body_html = (typeof e.body_html === 'string' && html ? html(e.body_html).trim() : '') || null;
+  if ('button' in e) {
+    const checked = endingButton(e.button);
+    out.button = checked && button ? endingButton(button(checked)) : checked;
+  }
+  return out as T;
+}
+
+/**
+ * What to show after a submit. Title and message as `endingToShow` gives them (the API's, else the definition's);
+ * the body and the button only from the API's answer, where the variables are filled in: a definition's own `body`
+ * and `button` still hold `{variables}` and are never rendered. `fromApi` must have been through `safeEnding`.
+ */
+export function endingView(s: FormState, fromApi?: Partial<FormEnding> | null): EndingView {
+  const e = endingToShow(s, fromApi);
+  const body = typeof fromApi?.body_html === 'string' ? fromApi.body_html.trim() : '';
+  return {
+    title: e.title ?? 'Thank you',
+    message: e.message ?? '',
+    body_html: body || null,
+    button: endingButton(fromApi?.button),
+    ...(e.redirect_url && { redirect_url: e.redirect_url }),
+  };
 }
 
 /** What the browser posts to the site's own submit route. */
@@ -368,13 +438,25 @@ export function mapSubmitError(e: unknown): HandlerResult {
 
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : '');
 
+export interface SubmitOptions {
+  /**
+   * Sanitizes an ending's rich text (spec 080) before it leaves the server: pass `sanitizeEndingHtml` from html.ts
+   * (not imported here, because the browser imports this module). Without it the body is dropped and the ending
+   * shows its plain message.
+   */
+  endingHtml?: (dirty: string) => string;
+  /** Rewrites an ending's (checked) button: a demo site passes `demoButton` from demo.ts. */
+  endingButton?: (button: EndingButton) => EndingButton;
+}
+
 /**
  * The submit route: validates the request shape, then calls `client.forms.submit` with the builder body
  * `{ answers, hidden, page_url, started_token, turnstile_token, website }`, or for the built-in contact form the
  * spec 052 body `{ name, email, message, page_url, turnstile_token, website }`. The honeypot (`website`) is passed
- * through untouched: the API accepts and drops filled ones, so bots learn nothing.
+ * through untouched: the API accepts and drops filled ones, so bots learn nothing. The ending in the answer has been
+ * through `safeEnding`.
  */
-export async function handleSubmit(client: FormsClient, key: string, raw: unknown): Promise<HandlerResult> {
+export async function handleSubmit(client: FormsClient, key: string, raw: unknown, opts: SubmitOptions = {}): Promise<HandlerResult> {
   if (!FORM_KEY.test(key)) return { status: 404, body: { ok: false, code: 'NOT_FOUND', message: MESSAGES[404] } };
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { status: 400, body: { ok: false, code: 'BAD_REQUEST', message: MESSAGES[400] } };
   const b = raw as Record<string, unknown>;
@@ -401,7 +483,7 @@ export async function handleSubmit(client: FormsClient, key: string, raw: unknow
   }
   try {
     const receipt = await client.forms.submit(key, body as unknown as FormAnswersSubmission | FormSubmission);
-    return { status: 200, body: { ok: true, ending: receipt?.ending ?? null } };
+    return { status: 200, body: { ok: true, ending: safeEnding(receipt?.ending, opts.endingHtml, opts.endingButton) } };
   } catch (e) {
     return mapSubmitError(e);
   }

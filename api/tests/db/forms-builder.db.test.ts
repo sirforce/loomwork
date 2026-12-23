@@ -287,7 +287,7 @@ describe('Form builder (database)', () => {
         started_token: await started(form.id),
       });
       expect(res.status).toBe(202);
-      expect(res.body).toEqual({ data: { received: true, ending: { id: 'end-catering', title: 'Thanks Ada!', message: 'Events team replies about 40 guests.', redirect_url: null } } });
+      expect(res.body).toEqual({ data: { received: true, ending: { id: 'end-catering', title: 'Thanks Ada!', message: 'Events team replies about 40 guests.', redirect_url: null, body_html: null, button: null } } });
 
       const row = await prisma.formSubmission.findFirstOrThrow({ where: { formId: form.id } });
       expect(row).toMatchObject({ form: 'inquiry', version: 1, status: 'new', spam: false, score: 10, email: 'ada@example.com', name: 'Ada', ending: 'end-catering' });
@@ -305,7 +305,7 @@ describe('Form builder (database)', () => {
 
       // The other ending, with a URL-encoded redirect
       const other = await pub.submit('inquiry', { answers: { name: 'Bo & Co', email: 'bo@example.com', topic: 'other' }, started_token: await started(form.id) });
-      expect(other.body.data.ending).toEqual({ id: 'end-general', title: 'Thanks!', message: "We'll be in touch.", redirect_url: 'https://site.example/thanks?n=Bo%20%26%20Co' });
+      expect(other.body.data.ending).toEqual({ id: 'end-general', title: 'Thanks!', message: "We'll be in touch.", redirect_url: 'https://site.example/thanks?n=Bo%20%26%20Co', body_html: null, button: null });
     });
 
     it('runs the default pipeline: one notification to the environment address', async () => {

@@ -498,11 +498,38 @@ export interface PublicForm<D = Record<string, unknown>> {
   started_token: string;
 }
 
+export interface FormEndingButton {
+  label: string;
+  /** An http(s) URL or a path that starts with one `/`. */
+  url: string;
+}
+
+/** The ending the API answers to a submission, with the merge variables filled in. */
 export interface FormEnding {
   id: string;
   title?: string;
+  /** Plain text. Show it when there is no `body_html`. */
   message?: string;
   redirect_url?: string | null;
+  /**
+   * Rich content (p, br, strong, b, em, i, u, a, ul, ol, li, h3, h4, blockquote), values already HTML-escaped.
+   * Pass it through your own HTML sanitizer before putting it on a page, like any rich text from the CMS.
+   * Absent from an API older than this property.
+   */
+  body_html?: string | null;
+  button?: FormEndingButton | null;
+}
+
+/** An ending as a form's definition carries it (`PublicForm.definition.endings`): variables not filled in yet. */
+export interface FormEndingDefinition {
+  id: string;
+  title?: string;
+  message?: string;
+  /** Rich content with merge variables as written, e.g. `<p>Thanks, {name}</p>`. */
+  body?: string;
+  button?: FormEndingButton;
+  redirect_url?: string;
+  when?: unknown;
 }
 
 export interface FormReceipt {

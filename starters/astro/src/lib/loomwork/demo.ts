@@ -406,6 +406,15 @@ export function demoLink(link: Link, index: SiteIndex | null): Link {
   return { ...link, href: DEMO_PATH };
 }
 
+/**
+ * The button of a form's ending (spec 080) on a demo site: one that would buy, book or sign up somewhere else leads
+ * to the demo page, like the action buttons of the pages. Paths of this site and other buttons stay, and so do the
+ * links in the ending's text, like any link in rich text.
+ */
+export function demoButton<T extends { label: string; url: string }>(button: T): T {
+  return isActionLabel(button.label) && /^https?:\/\//i.test(button.url) ? { ...button, url: DEMO_PATH } : button;
+}
+
 function rewriteLinks(v: unknown, index: SiteIndex | null, depth = 0): unknown {
   if (depth > 10 || !v || typeof v !== 'object') return v;
   if (Array.isArray(v)) return v.map((x) => rewriteLinks(x, index, depth + 1));

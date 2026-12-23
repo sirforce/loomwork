@@ -32,6 +32,29 @@ describe('ConditionBuilder', () => {
     expect(last(onChange)).toEqual({ all: [{ field: 'name', op: 'eq', value: '' }] });
   });
 
+  it('gives the field its own full row, so its name can be read in a narrow side panel', () => {
+    render(<Harness onChange={vi.fn()} initial={{ all: [{ field: 'name', op: 'eq', value: 'x' }] }} />);
+    const field = screen.getByLabelText('Field');
+    const row = field.parentElement!;
+    // The field shares its row with the remove button only, and takes what is left of it
+    expect(row.contains(screen.getByRole('button', { name: 'Remove condition' }))).toBe(true);
+    expect(row.contains(screen.getByLabelText('Operator'))).toBe(false);
+    expect(field.className).toMatch(/\bflex-1\b/);
+    expect(field.className).toMatch(/\bmin-w-0\b/);
+    // Operator and value sit together below it, and wrap when there is no room for both
+    const below = screen.getByLabelText('Operator').parentElement!;
+    expect(below.className).toMatch(/\bflex-wrap\b/);
+    expect(below.contains(screen.getByLabelText('Value'))).toBe(true);
+    // One condition reads as one thing
+    expect(row.parentElement!.getAttribute('data-condition')).toBe('');
+  });
+
+  it('leaves no empty box where an operator needs no value', () => {
+    render(<Harness onChange={vi.fn()} initial={{ all: [{ field: 'name', op: 'not_empty' }] }} />);
+    const below = screen.getByLabelText('Operator').parentElement!;
+    expect(below.children).toHaveLength(1);
+  });
+
   it('does not offer the field being edited', () => {
     render(<Harness onChange={vi.fn()} initial={{ all: [{ field: 'name', op: 'eq', value: 'x' }] }} />);
     const options = Array.from((screen.getByLabelText('Field') as HTMLSelectElement).options).map((o) => o.value);

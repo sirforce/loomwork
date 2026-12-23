@@ -8,7 +8,9 @@
  *    either moves to the next step or submits through `submitForm` exactly as the script does;
  *  - it then answers 303 (post/redirect/get) to the page the form is on, with the result in a short-lived, signed,
  *    HttpOnly cookie scoped to that page: the errors and values (shown again with the message), the next step, or
- *    the ending. The page reads it into `form.native` (`withNative`). Nothing personal goes in a URL;
+ *    the ending (title, message, and since spec 080 its sanitized rich text and button; rich text too long for one
+ *    cookie is compressed, and rich text that still does not fit is left out, so the ending shows its plain
+ *    message). The page reads it into `form.native` (`withNative`). Nothing personal goes in a URL;
  *  - cross-site posts are refused (Sec-Fetch-Site / Origin), so another site can't submit in a visitor's name.
  *
  * Multi-step forms step through on the server, one step per request; Back needs JavaScript (the browser's own Back
@@ -20,13 +22,14 @@ import {
   alertMessage,
   choicesFor,
   controlFor,
-  endingToShow,
+  endingView,
   fromChoice,
   initialState,
   partsFor,
   submission,
   submitForm,
   withServerErrors,
+  type EndingButton,
   type FormPayload,
   type FormState,
   type FormVisitor,
@@ -44,7 +47,11 @@ export interface FormFlash {
   errors?: Record<string, string>;
   /** The message above the form (why it was not sent). */
   message?: string;
-  ending?: { title?: string; message?: string };
+  /**
+   * The ending. `body_html` (spec 080) is HTML that `handleNativeSubmit` sanitized before signing it; the form
+   * component passes it through the shared allowlist once more where it is put on the page (`endingBodyHtml`).
+   */
+  ending?: { title?: string; message?: string; body_html?: string; button?: EndingButton };
 }
 
 /** What a rendered form needs for a submit without JavaScript (set by the page's server, see `withNative`). */
@@ -123,15 +130,50 @@ async function hmac(secret: string, data: string): Promise<string> {
   return b64url(new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(data))));
 }
 
+/** Marks a compressed payload (`~` is not a base64url character, so a plain payload never starts with it). */
+const PACKED = 'z~';
+type Streams = { CompressionStream?: new (format: 'deflate-raw') => TransformStream<Uint8Array, Uint8Array>; DecompressionStream?: new (format: 'deflate-raw') => TransformStream<Uint8Array, Uint8Array> };
+
+async function pipe(bytes: Uint8Array, through: TransformStream<Uint8Array, Uint8Array>): Promise<Uint8Array> {
+  const out = new Response(new Blob([bytes as Uint8Array<ArrayBuffer>]).stream().pipeThrough(through));
+  return new Uint8Array(await out.arrayBuffer());
+}
+
+/**
+ * The cookie payload for a flash: base64url JSON. An ending with rich text (up to 10,000 characters, which plain
+ * would fill every chunk and crowd the request headers) is deflated first when it is too long for one cookie.
+ */
+async function pack(flash: FormFlash): Promise<string> {
+  const json = enc.encode(JSON.stringify(flash));
+  const plain = b64url(json);
+  const { CompressionStream } = globalThis as Streams;
+  if (!flash.ending?.body_html || plain.length <= CHUNK - 100 || !CompressionStream) return plain;
+  try {
+    const packed = PACKED + b64url(await pipe(json, new CompressionStream('deflate-raw')));
+    return packed.length < plain.length ? packed : plain;
+  } catch {
+    return plain;
+  }
+}
+
+async function unpack(payload: string): Promise<string> {
+  if (!payload.startsWith(PACKED)) return new TextDecoder().decode(fromB64url(payload));
+  const { DecompressionStream } = globalThis as Streams;
+  if (!DecompressionStream) throw new Error('no DecompressionStream');
+  return new TextDecoder().decode(await pipe(fromB64url(payload.slice(PACKED.length)), new DecompressionStream('deflate-raw')));
+}
+
 /** Sign a flash for one form: `<payload>.<signature>`, split into cookie-sized chunks. */
 export async function signFlash(secret: string, key: string, flash: FormFlash): Promise<string[]> {
-  let value = flash;
-  let payload = b64url(enc.encode(JSON.stringify(value)));
-  // far beyond any form's limits: keep the errors and the message, drop the values
-  if (payload.length > CHUNK * MAX_CHUNKS - 100) {
-    value = { ...flash, answers: {} };
-    payload = b64url(enc.encode(JSON.stringify(value)));
+  const fits = (p: string) => p.length <= CHUNK * MAX_CHUNKS - 100;
+  let payload = await pack(flash);
+  // an ending's rich text that does not fit even compressed: the ending shows its plain message
+  if (!fits(payload) && flash.ending?.body_html) {
+    const { body_html: _dropped, ...ending } = flash.ending;
+    payload = await pack({ ...flash, ending });
   }
+  // far beyond any form's limits: keep the errors and the message, drop the values
+  if (!fits(payload)) payload = await pack({ ...flash, answers: {} });
   const signed = `${payload}.${await hmac(secret, `${key}.${payload}`)}`;
   const out: string[] = [];
   for (let i = 0; i < signed.length; i += CHUNK) out.push(signed.slice(i, i + CHUNK));
@@ -148,7 +190,7 @@ export async function readFlash(secret: string, key: string, getCookie: (name: s
   const payload = signed.slice(0, dot);
   if ((await hmac(secret, `${key}.${payload}`)) !== signed.slice(dot + 1)) return null;
   try {
-    const v = JSON.parse(new TextDecoder().decode(fromB64url(payload)));
+    const v = JSON.parse(await unpack(payload));
     return v && typeof v === 'object' && !Array.isArray(v) ? (v as FormFlash) : null;
   } catch {
     return null;
@@ -310,6 +352,13 @@ export interface NativeOptions {
   visitor?: FormVisitor;
   /** The form as the page it came from shows it (with its built-in fallback), or null. */
   loadForm: (key: string, path: string) => Promise<FormPayload | null>;
+  /**
+   * Sanitizes an ending's rich text (spec 080): pass `sanitizeEndingHtml` from sanitize.ts. Without it the body is
+   * dropped and the ending shows its plain message.
+   */
+  endingHtml?: (dirty: string) => string;
+  /** Rewrites an ending's button: a demo site passes `demoButton` from demo.ts. */
+  endingButton?: (button: EndingButton) => EndingButton;
 }
 
 /** Is this a form post (the no-JavaScript path) rather than the script's JSON? */
@@ -363,12 +412,14 @@ export async function handleNativeSubmit(api: FormsApi, key: string, body: URLSe
       website: body.get('website') ?? '',
       ...(form.legacy && { legacy: true }),
     }),
-    o.visitor
+    o.visitor,
+    { endingHtml: o.endingHtml, endingButton: o.endingButton }
   );
   if (res.body.ok) {
-    const ending = endingToShow(form.definition, r.state, res.body.ending);
+    // `res.body.ending` has been through `safeEnding` in submitForm: what is signed here is rendered as it is later
+    const ending = endingView(form.definition, r.state, res.body.ending);
     if (ending.redirect_url && /^https?:\/\//i.test(ending.redirect_url)) return { status: 303, location: ending.redirect_url, cookies: flashCookies(key, back, [], secure) };
-    return done({ ending: { title: ending.title ?? 'Thank you', ...(ending.message && { message: ending.message }) } });
+    return done({ ending: { title: ending.title, ...(ending.message && { message: ending.message }), ...(ending.body_html && { body_html: ending.body_html }), ...(ending.button && { button: ending.button }) } });
   }
   if (res.body.errors && Object.keys(res.body.errors).length) {
     const shown = withServerErrors(form.definition, r.state, res.body.errors).state;

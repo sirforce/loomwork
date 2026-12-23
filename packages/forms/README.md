@@ -20,7 +20,7 @@ const steps = stepsFor(form);                        // the pages to show
 const errors = validateStep(form, 'who', answers);   // check one step before moving on
 const next = nextStep(form, 'who', answers);         // { type: 'step', id } or { type: 'end', ending? }
 const { ok, answers: clean } = validateAnswers(form, answers, hidden);
-const ending = endingFor(form, answers, hidden);     // { id, title, message, redirect_url? }
+const ending = endingFor(form, answers, hidden);     // { id, title, message, body?, button?, redirect_url? }
 ```
 
 | Function | Purpose |
@@ -32,10 +32,34 @@ const ending = endingFor(form, answers, hidden);     // { id, title, message, re
 | `score`, `endingFor` | Scoring and the matching ending |
 | `calculate`, `parseFormula` | Safe arithmetic for calculation fields (no `eval`) |
 | `renderTemplate` | Merge tags for emails and endings |
+| `endingBodyProblems`, `sanitizeEndingBody` | The allowlist for an ending's rich content (`body`): what must be fixed before it is saved, and the content with everything else removed |
+| `endingButtonProblems`, `isEndingHref`, `isEndingButtonUrl` | The rules for an ending's button and for the addresses a link or a button may go to |
 | `resolveText`, `resolveUrl`, `resolveUrlPath`, `resolveJson`, `resolveHeader`, `resolveEmails` | Variables (`{answers.x}`, `{steps.id.output.name}`, `{review.id.decision}`, …) filled for one destination each; the escape follows the destination |
 | `validateTemplate`, `validateUrlPathTemplate`, `validateJsonTemplate`, `validateCapturePath` | The checks made when a pipeline is saved |
 | `captureOutputs`, `readPath` | Values taken from a JSON response by path (`data.items[0].id`) |
 | `validateDefinition`, `validateCondition` | Structural checks for the builder and the API |
+
+## Endings with content
+
+An ending can carry rich content (`body`) and one button (`button`). The content may hold only the tags of
+`ENDING_BODY_TAGS` (`p`, `br`, `strong`, `b`, `em`, `i`, `u`, `a` with `href`, `ul`, `ol`, `li`, `h3`, `h4`,
+`blockquote`), at most `ENDING_BODY_MAX` (10,000) characters, and a link goes to an `http(s)`, `mailto` or `tel`
+address or to a path that starts with one `/`.
+
+```ts
+import { endingBodyProblems, sanitizeEndingBody } from '@loomwork-cms/forms';
+
+endingBodyProblems('<p onclick="x()">Hi</p><script>x()</script>');
+// ['attribute "onclick" on <p> is not allowed', '<script> is not allowed']
+sanitizeEndingBody('<p onclick="x()">Hi <a href="https://example.com">there</a></p><script>x()</script>');
+// '<p>Hi <a href="https://example.com" rel="noopener noreferrer">there</a></p>'
+```
+
+`endingBodyProblems` is the check made when a form is saved: its messages name a tag or an attribute, never a
+value. `sanitizeEndingBody` writes the allowed tags itself and escapes everything else, so its result holds nothing
+but the allowlist whatever the input was; applying it twice changes nothing more. Both read the markup in one pass
+without a DOM, so they run anywhere and stay quick on hostile input. The API fills merge tags in HTML-escaped and
+answers the result as `ending.body_html`; a site still passes that through its own sanitizer.
 
 ## Checking content against its type
 

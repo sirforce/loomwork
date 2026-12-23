@@ -12,7 +12,6 @@ import {
   endingFor,
   nextStep,
   pathFor,
-  renderTemplate,
   score,
   stepsFor,
   validateAnswers,
@@ -26,6 +25,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { WIDTH_CLASS } from '@/lib/forms/fields';
 import { FieldInput } from '../field-input';
+import { EndingView } from './ending-view';
 import { cn } from '@/lib/utils';
 
 export type Device = 'desktop' | 'mobile';
@@ -173,9 +173,7 @@ export function FormPreview({ definition: def, formName, device, onDeviceChange 
           <div className="p-5 sm:p-6">
             {ending ? (
               <div className="py-8 text-center" role="status">
-                <h2 className="font-display text-2xl font-semibold">{renderTemplate(ending.title ?? 'Thank you', def, { answers: computed, hidden, score: total, formName })}</h2>
-                {ending.message && <p className="mt-2 whitespace-pre-wrap text-muted-foreground">{renderTemplate(ending.message, def, { answers: computed, hidden, score: total, formName })}</p>}
-                {ending.redirect_url && <p className="mt-4 break-all text-xs text-muted-foreground">Then redirects to {ending.redirect_url}</p>}
+                <EndingView ending={ending} definition={def} data={{ answers: computed, hidden, score: total, formName }} />
                 <Button type="button" variant="outline" className="mt-6 h-11" onClick={reset}>
                   Start again
                 </Button>

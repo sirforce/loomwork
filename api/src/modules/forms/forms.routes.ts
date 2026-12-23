@@ -111,7 +111,7 @@ export async function formsPublicRoutes(fastify: FastifyInstance): Promise<void>
         security: publicSecurity,
         summary: 'Get a published form',
         description:
-          'The published definition (admin-only fields removed), public settings (turnstile, closed, closed_message, save_and_continue, partial_entries) and a signed `started_token` to send back on submit. 404 when the form was never published. Never includes addresses, routing, rules or secrets.',
+          'The published definition (admin-only fields removed), public settings (turnstile, closed, closed_message, save_and_continue, partial_entries) and a signed `started_token` to send back on submit. Each ending carries its `title`, `message`, `body` (rich content, before variables are filled in) and `button`. 404 when the form was never published. Never includes addresses, routing, rules or secrets.',
       },
     },
     async (request) => {
@@ -148,7 +148,7 @@ export async function formsPublicRoutes(fastify: FastifyInstance): Promise<void>
         security: publicSecurity,
         summary: 'Submit a form',
         description:
-          'Builder forms: `{ answers, hidden?, page_url?, started_token?, turnstile_token?, website?, resume_token? }`, validated against the published version; 202 with the ending to show. Errors: 422 VALIDATION_ERROR (details.errors by field), 403 TURNSTILE_FAILED, 409 FORM_CLOSED, 429 RATE_LIMITED (5 per visitor per 10 minutes, and 60 per form per key). For a key with no published form, only the built-in `contact` key accepts the plain contact body of spec 052. Sites submitting server-to-server should send the visitor\'s address in `X-Loomwork-Visitor-IP` (one IP; preferred) or `X-Forwarded-For`, and the browser in `X-Loomwork-Visitor-User-Agent`.',
+          'Builder forms: `{ answers, hidden?, page_url?, started_token?, turnstile_token?, website?, resume_token? }`, validated against the published version; 202 `{ received, ending: { id, title, message, redirect_url, body_html, button } }`: the ending to show. `body_html` is the ending\'s rich content with the variables filled in (values HTML-escaped; only p, br, strong, b, em, i, u, a[href], ul, ol, li, h3, h4, blockquote) and `button` is `{ label, url }`; both are null when the ending has none, and a site shows `body_html` instead of `message` when there is one. Errors: 422 VALIDATION_ERROR (details.errors by field), 403 TURNSTILE_FAILED, 409 FORM_CLOSED, 429 RATE_LIMITED (5 per visitor per 10 minutes, and 60 per form per key). For a key with no published form, only the built-in `contact` key accepts the plain contact body of spec 052. Sites submitting server-to-server should send the visitor\'s address in `X-Loomwork-Visitor-IP` (one IP; preferred) or `X-Forwarded-For`, and the browser in `X-Loomwork-Visitor-User-Agent`.',
       },
     },
     async (request, reply) => {
@@ -295,7 +295,7 @@ export async function adminFormsRoutes(fastify: FastifyInstance): Promise<void> 
     return listForms(org(request), { status: q.status, q: q.q });
   });
 
-  fastify.post('/', { preHandler: write, schema: s('Create a form', 'Body `{ key, name, description?, definition?, settings? }`. Settings (including the pipeline) are validated on save.') }, async (request, reply) => {
+  fastify.post('/', { preHandler: write, schema: s('Create a form', 'Body `{ key, name, description?, definition?, settings? }`. Settings (including the pipeline) are validated on save. An ending\'s `body` outside the allowlist of spec 080 is refused (422, `details.errors.definition` names the ending and the tag or attribute).') }, async (request, reply) => {
     reply.status(201);
     return { data: await createForm(org(request), request.body) };
   });
@@ -316,7 +316,7 @@ export async function adminFormsRoutes(fastify: FastifyInstance): Promise<void> 
     data: formatForm(await getFormOrThrow(org(request), request.params.id)),
   }));
 
-  fastify.patch<Id>('/:id/', { preHandler: write, schema: s('Update a form', 'Any of `key`, `name`, `description`, `definition` (the draft), `settings`. Changing the steps of a pipeline that has, or had, a review step needs the Admin role or above, or the write key on its own (403 `ADMIN_REQUIRED`).') }, async (request) => ({
+  fastify.patch<Id>('/:id/', { preHandler: write, schema: s('Update a form', 'Any of `key`, `name`, `description`, `definition` (the draft), `settings`. An ending\'s `body` outside the allowlist of spec 080 is refused (422, `details.errors.definition`). Changing the steps of a pipeline that has, or had, a review step needs the Admin role or above, or the write key on its own (403 `ADMIN_REQUIRED`).') }, async (request) => ({
     data: await updateForm(org(request), request.params.id, request.body, deciderOf(request)),
   }));
 

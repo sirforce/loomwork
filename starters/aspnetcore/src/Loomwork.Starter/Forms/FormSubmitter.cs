@@ -51,6 +51,8 @@ public sealed record SubmitOutcome
 {
     public bool Ok { get; init; }
     public FormEnding? Ending { get; init; }
+    /// <summary>The ending's rich content and button (spec 080), cleaned; null when the API sent neither.</summary>
+    public EndingExtras? EndingExtras { get; init; }
     public IReadOnlyDictionary<string, string> FieldErrors { get; init; } = new Dictionary<string, string>();
     public string? Message { get; init; }
     public string? Code { get; init; }
@@ -107,7 +109,7 @@ public sealed class FormSubmitter(LoomworkClient client, ILogger<FormSubmitter> 
         try
         {
             var receipt = await call();
-            return new SubmitOutcome { Ok = true, Ending = receipt.Ending };
+            return new SubmitOutcome { Ok = true, Ending = receipt.Ending, EndingExtras = EndingExtras.From(receipt.Ending) };
         }
         catch (LoomworkException e)
         {

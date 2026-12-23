@@ -54,6 +54,70 @@ public static class SafeHtml
         return _state.Sanitizer.Sanitize(html);
     }
 
+    /// <summary>What the content of a form's ending may hold (spec 080): text, links, lists, two heading levels and a quote.</summary>
+    public static readonly IReadOnlyList<string> EndingTags =
+        ["p", "br", "strong", "b", "em", "i", "u", "a", "ul", "ol", "li", "h3", "h4", "blockquote"];
+
+    private static readonly Lazy<HtmlSanitizer> Ending = new(EndingSanitizer);
+
+    /// <summary>
+    /// The content of a form's ending, cleaned for the page: only <see cref="EndingTags"/>, no attribute but a link's
+    /// <c>href</c>. A link keeps its address when it is http(s) (it then gets <c>rel="noopener noreferrer"</c>),
+    /// <c>mailto:</c>, <c>tel:</c> or a path of this site; any other address is dropped and the text stays.
+    /// </summary>
+    public static string SanitizeEnding(string? html) => string.IsNullOrEmpty(html) ? "" : Ending.Value.Sanitize(html);
+
+    /// <summary>An http(s) address with a host, without spaces, control characters or backslashes.</summary>
+    public static bool IsHttpUrl(string? url) =>
+        url is { Length: > 0 and <= 2000 } && !url.Any(c => c == '\\' || char.IsControl(c) || char.IsWhiteSpace(c)) &&
+        (url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) &&
+        Uri.TryCreate(url, UriKind.Absolute, out var u) && u.Scheme is "http" or "https" && u.Host.Length > 0;
+
+    /// <summary>A path of this site: it starts with one slash (not <c>//</c> or <c>/\</c>, which browsers read as another host).</summary>
+    public static bool IsSitePath(string? url) =>
+        url is { Length: > 0 and <= 2000 } && url[0] == '/' && !(url.Length > 1 && url[1] == '/') &&
+        !url.Any(c => c == '\\' || char.IsControl(c));
+
+    private static bool IsContactUrl(string url) =>
+        (url.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase) || url.StartsWith("tel:", StringComparison.OrdinalIgnoreCase)) &&
+        !url.Any(c => c == '\\' || char.IsControl(c));
+
+    private static HtmlSanitizer EndingSanitizer()
+    {
+        var s = new HtmlSanitizer();
+        s.AllowedTags.Clear();
+        foreach (var t in EndingTags) s.AllowedTags.Add(t);
+        s.AllowedAttributes.Clear();
+        s.AllowedAttributes.Add("href");
+        s.AllowedSchemes.Clear();
+        foreach (var scheme in new[] { "http", "https", "mailto", "tel" }) s.AllowedSchemes.Add(scheme);
+        s.AllowedCssProperties.Clear();
+        s.AllowedAtRules.Clear();
+        s.AllowDataAttributes = false;
+        s.KeepChildNodes = true;
+        s.RemovingTag += (_, e) =>
+        {
+            if (e.Tag.LocalName is "script" or "style" or "noscript" or "template" or "textarea" or "title" or "object" or "embed" or "svg" or "math" or "select" or "option" or "head" or "iframe")
+                e.Tag.InnerHtml = "";
+        };
+        s.PostProcessDom += (_, e) =>
+        {
+            foreach (var el in e.Document.QuerySelectorAll("*").ToList())
+            {
+                var href = el.LocalName == "a" ? el.GetAttribute("href")?.Trim() : null;
+                foreach (var name in el.Attributes.Select(a => a.Name).ToList()) el.RemoveAttribute(name);
+                if (href is null) continue;
+                if (IsHttpUrl(href))
+                {
+                    el.SetAttribute("href", href);
+                    el.SetAttribute("rel", "noopener noreferrer");
+                }
+                else if (IsSitePath(href) || IsContactUrl(href)) el.SetAttribute("href", href);
+            }
+        };
+        return s;
+    }
+
     /// <summary>Sanitized rich text with its images linked for the lightbox: what goes inside a <c>.prose</c> block.</summary>
     public static string Rich(string? html, string? group = null) => Lightbox.WrapHtmlImages(Sanitize(html), group);
 

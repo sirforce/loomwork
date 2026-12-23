@@ -367,6 +367,10 @@ main:focus { outline: none; }
 .lw-form__nav { display: flex; flex-direction: row-reverse; justify-content: flex-end; gap: 0.75rem; flex-wrap: wrap; }
 .lw-form__note { margin: 0; padding: 0.6rem 0.8rem; background: var(--surface-2); border-radius: 8px; }
 .lw-form__ending:focus, .lw-form__errors:focus { outline: none; }
+.lw-ending__body > :last-child { margin-bottom: 0; }
+.lw-ending__body h3, .lw-ending__body h4 { margin-top: 1.2em; }
+.lw-ending__body > :first-child { margin-top: 0; }
+.lw-ending__actions { margin: 1.25rem 0; }
 .contact__form .lw-form button { margin-top: 0; }
 .cf-turnstile { min-height: 65px; }
 

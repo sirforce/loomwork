@@ -205,57 +205,69 @@ function LeafEditor({
   const groups = [...new Set(opts.map((o) => o.group))];
 
   return (
-    <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-start">
-      <NativeSelect
-        aria-label="Field"
-        id={`${id}-field`}
-        value={leaf.field}
-        onChange={(e) => {
-          const nextField = definition.fields.find((f) => f.key === e.target.value);
-          const nextOps = operatorsFor(typeOf(e.target.value, definition));
-          const op = nextOps.includes(leaf.op) ? leaf.op : nextOps[0]!;
-          const next: ConditionLeaf = { field: e.target.value, op };
-          if (operatorTakesValue(op)) next.value = defaultValue(nextField, op);
-          onChange(next);
-        }}
-      >
-        {!known && <option value={leaf.field}>{leaf.field} (missing)</option>}
-        {groups.map((g) => (
-          <optgroup key={g} label={g}>
-            {opts
-              .filter((o) => o.group === g)
-              .map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-          </optgroup>
-        ))}
-      </NativeSelect>
-      <NativeSelect
-        aria-label="Operator"
-        id={`${id}-op`}
-        value={leaf.op}
-        onChange={(e) => {
-          const op = e.target.value as Operator;
-          const next: ConditionLeaf = { field: leaf.field, op };
-          if (operatorTakesValue(op)) {
-            const keep = operatorTakesList(op) === Array.isArray(leaf.value) && leaf.value !== undefined;
-            next.value = keep ? leaf.value : defaultValue(field, op);
-          }
-          onChange(next);
-        }}
-      >
-        {(ops.includes(leaf.op) ? ops : [leaf.op, ...ops]).map((op) => (
-          <option key={op} value={op}>
-            {OPERATOR_LABELS[op]}
-          </option>
-        ))}
-      </NativeSelect>
-      <div>{operatorTakesValue(leaf.op) ? <ValueInput id={`${id}-value`} leaf={leaf} field={field} type={type} onChange={(value) => onChange({ ...leaf, value })} /> : <span className="sr-only">No value needed</span>}</div>
-      <Button type="button" variant="ghost" size="icon" className="h-10 w-10 justify-self-end" aria-label="Remove condition" onClick={onRemove}>
-        <Trash2 className="h-4 w-4" />
-      </Button>
+    // Laid out by the room it has, not by the window: in a side panel the field gets a row of its own, so its name
+    // can be read; operator and value follow, side by side where they fit
+    <div data-condition="" className="space-y-2 rounded-md border bg-background/50 p-2">
+      <div className="flex items-start gap-2">
+        <NativeSelect
+          aria-label="Field"
+          className="min-w-0 flex-1"
+          id={`${id}-field`}
+          value={leaf.field}
+          onChange={(e) => {
+            const nextField = definition.fields.find((f) => f.key === e.target.value);
+            const nextOps = operatorsFor(typeOf(e.target.value, definition));
+            const op = nextOps.includes(leaf.op) ? leaf.op : nextOps[0]!;
+            const next: ConditionLeaf = { field: e.target.value, op };
+            if (operatorTakesValue(op)) next.value = defaultValue(nextField, op);
+            onChange(next);
+          }}
+        >
+          {!known && <option value={leaf.field}>{leaf.field} (missing)</option>}
+          {groups.map((g) => (
+            <optgroup key={g} label={g}>
+              {opts
+                .filter((o) => o.group === g)
+                .map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+            </optgroup>
+          ))}
+        </NativeSelect>
+        <Button type="button" variant="ghost" size="icon" className="h-11 w-11 shrink-0" aria-label="Remove condition" onClick={onRemove}>
+          <Trash2 className="h-4 w-4" />
+        </Button>
+      </div>
+      <div className="flex flex-wrap items-start gap-2">
+        <NativeSelect
+          aria-label="Operator"
+          className="min-w-[7.5rem] flex-[1_1_7.5rem]"
+          id={`${id}-op`}
+          value={leaf.op}
+          onChange={(e) => {
+            const op = e.target.value as Operator;
+            const next: ConditionLeaf = { field: leaf.field, op };
+            if (operatorTakesValue(op)) {
+              const keep = operatorTakesList(op) === Array.isArray(leaf.value) && leaf.value !== undefined;
+              next.value = keep ? leaf.value : defaultValue(field, op);
+            }
+            onChange(next);
+          }}
+        >
+          {(ops.includes(leaf.op) ? ops : [leaf.op, ...ops]).map((op) => (
+            <option key={op} value={op}>
+              {OPERATOR_LABELS[op]}
+            </option>
+          ))}
+        </NativeSelect>
+        {operatorTakesValue(leaf.op) && (
+          <div className="min-w-[9rem] flex-[2_1_9rem]">
+            <ValueInput id={`${id}-value`} leaf={leaf} field={field} type={type} onChange={(value) => onChange({ ...leaf, value })} />
+          </div>
+        )}
+      </div>
     </div>
   );
 }

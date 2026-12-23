@@ -7,7 +7,7 @@
  */
 import { SortableContext, horizontalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { AlertTriangle, Flag, GripVertical, Plus } from 'lucide-react';
+import { AlertTriangle, Flag, GripVertical, Plus, X } from 'lucide-react';
 import type { FormDefinition } from '@loomwork-cms/forms';
 import { Button } from '@/components/ui/button';
 import { hasPages, type BuilderAction, type Selection } from '@/lib/forms/builder-state';
@@ -59,6 +59,7 @@ export function StepRail({ definition, selection, dispatch, problems }: RailProp
 
 export function EndingsRail({ definition, selection, dispatch, problems }: RailProps) {
   const endings = definition.endings ?? [];
+  const fallback = (endings.find((e) => !e.when) ?? endings[endings.length - 1])?.id;
   return (
     <section aria-labelledby="endings-title" className="rounded-xl border border-dashed bg-card/60 p-3">
       <div className="mb-2 flex items-center gap-2">
@@ -66,7 +67,7 @@ export function EndingsRail({ definition, selection, dispatch, problems }: RailP
         <h3 id="endings-title" className="text-sm font-semibold">
           Endings
         </h3>
-        <span className="text-xs text-muted-foreground">The first whose condition matches is shown; otherwise the last.</span>
+        <span className="text-xs text-muted-foreground">The first whose condition matches is shown; otherwise the first without a condition.</span>
         <Button type="button" variant="ghost" size="sm" className="ml-auto h-9" onClick={() => dispatch({ type: 'addEnding' })}>
           <Plus className="mr-1 h-4 w-4" /> Ending
         </Button>
@@ -76,13 +77,16 @@ export function EndingsRail({ definition, selection, dispatch, problems }: RailP
       ) : (
         <SortableContext items={endings.map((e) => `ending:${e.id}`)} strategy={horizontalListSortingStrategy}>
           <ol className="flex flex-wrap gap-1.5" aria-label="Endings">
-            {endings.map((e, i) => (
+            {endings.map((e) => (
               <RailChip
                 key={e.id}
                 id={`ending:${e.id}`}
                 data={{ kind: 'ending', id: e.id }}
                 label={e.title || e.id}
-                prefix={e.when ? 'if' : i === endings.length - 1 ? 'else' : '·'}
+                // What `endingFor` does: the first without a condition is the fallback; one after it is only reached by a jump
+                prefix={e.when ? 'if' : e.id === fallback ? 'else' : '·'}
+                onRemove={() => dispatch({ type: 'removeEnding', id: e.id })}
+                removeLabel={`Remove ending: ${e.title || e.id}`}
                 selected={selection?.kind === 'ending' && selection.id === e.id}
                 problems={problems[e.id]}
                 onSelect={() => dispatch({ type: 'select', selection: { kind: 'ending', id: e.id } })}
@@ -104,6 +108,8 @@ function RailChip({
   problems,
   onSelect,
   count,
+  onRemove,
+  removeLabel,
 }: {
   id: string;
   data: Record<string, unknown>;
@@ -113,6 +119,9 @@ function RailChip({
   problems?: string[] | undefined;
   onSelect: () => void;
   count?: number;
+  /** With it, the chip has a button that takes it away (undo brings it back) */
+  onRemove?: () => void;
+  removeLabel?: string;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging, isOver } = useSortable({ id, data });
   return (
@@ -129,12 +138,17 @@ function RailChip({
       <button type="button" className="flex h-9 w-6 cursor-grab touch-none items-center justify-center rounded-l-full text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={`Reorder ${label}`} {...attributes} {...listeners}>
         <GripVertical className="h-3.5 w-3.5" />
       </button>
-      <button type="button" onClick={onSelect} aria-pressed={selected} className="flex h-9 items-center gap-1.5 rounded-r-full pr-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <button type="button" onClick={onSelect} aria-pressed={selected} className={cn('flex h-9 items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', onRemove ? 'pr-1' : 'rounded-r-full pr-3')}>
         <span className="text-xs tabular-nums text-muted-foreground">{prefix}</span>
         <span className="max-w-[10rem] truncate">{label}</span>
         {count !== undefined && <span className="text-xs tabular-nums text-muted-foreground">({count})</span>}
         {problems?.length ? <AlertTriangle className="h-3.5 w-3.5 text-destructive" aria-label={`${problems.length} problems`} /> : null}
       </button>
+      {onRemove && (
+        <button type="button" onClick={onRemove} aria-label={removeLabel ?? 'Remove'} title={removeLabel ?? 'Remove'} className="flex h-9 w-9 items-center justify-center rounded-r-full text-muted-foreground hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <X className="h-3.5 w-3.5" />
+        </button>
+      )}
     </li>
   );
 }

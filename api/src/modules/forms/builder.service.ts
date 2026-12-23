@@ -5,7 +5,7 @@
 import type { Form, Prisma } from '@prisma/client';
 import { checkHookSteps } from './hooks.js';
 import { keepHiddenSecrets } from './kept-secrets.js';
-import { validateDefinition, type FormDefinition } from '@loomwork-cms/forms';
+import { endingBodyProblems, validateDefinition, type FormDefinition } from '@loomwork-cms/forms';
 import { z } from 'zod';
 import { prisma } from '../../shared/database/client.js';
 import { ApiError } from '../../shared/errors/api-error.js';
@@ -55,6 +55,19 @@ function checkSettings(raw: unknown, def: FormDefinition, stored?: unknown): For
   const errors = validatePipeline(steps, def);
   if (errors.length) throw ApiError.validationError({ pipeline: errors });
   return parsed.data;
+}
+
+/**
+ * Spec 080: an ending's rich content is refused when the form is saved, not only when it is published, so markup
+ * outside the allowlist is never stored. The messages name the ending and the tag or attribute, never a value.
+ */
+function checkEndingBodies(def: FormDefinition) {
+  const errors: string[] = [];
+  for (const e of Array.isArray(def.endings) ? def.endings : []) {
+    if (e?.body === undefined) continue;
+    for (const p of endingBodyProblems(e.body)) errors.push(`ending ${String(e.id).slice(0, 40)}: body: ${p}`);
+  }
+  if (errors.length) throw ApiError.validationError({ definition: errors });
 }
 
 const defOf = (f: Pick<Form, 'definition'>) => (f.definition ?? EMPTY_DEFINITION) as unknown as FormDefinition;
@@ -107,6 +120,7 @@ export async function createForm(organizationId: string, body: unknown) {
   if (!parsed.success) throw ApiError.validationError(zodErrors(parsed.error));
   const input = parsed.data;
   const def = (input.definition ?? EMPTY_DEFINITION) as unknown as FormDefinition;
+  checkEndingBodies(def);
   const settings = checkSettings(input.settings ?? {}, def);
   await checkHookSteps(organizationId, (settings.pipeline?.steps ?? []) as unknown as PipelineStep[]);
   await assertKeyFree(organizationId, input.key);
@@ -135,6 +149,7 @@ export async function updateForm(organizationId: string, id: string, body: unkno
   if (!parsed.success) throw ApiError.validationError(zodErrors(parsed.error));
   const input = parsed.data;
   const def = (input.definition ?? defOf(form)) as unknown as FormDefinition;
+  if (input.definition) checkEndingBodies(def);
   const settings = input.settings !== undefined ? checkSettings(input.settings, def, form.settings) : undefined;
   // Spec 068: who reviews, what they may choose and where a review leads are the step's settings, and the
   // pipeline around it decides whether a response reaches it at all. Changing a pipeline that has a review

@@ -126,7 +126,16 @@ export interface Step {
 export interface Ending {
   id: string;
   title?: string;
+  /** Plain text. Shown where rich content cannot be: emails, and sites that do not know `body`. */
   message?: string;
+  /**
+   * Rich content (spec 080), shown instead of `message` by a site that knows it. Only the tags of
+   * `ENDING_BODY_TAGS`; checked by `endingBodyProblems`. Merge variables are filled in HTML-escaped.
+   */
+  body?: string;
+  /** One button under the content (spec 080); checked by `endingButtonProblems`. */
+  button?: { label: string; url: string };
+  /** With one, the respondent leaves the site and sees neither the content nor the button. */
   redirect_url?: string;
   when?: Condition;
 }

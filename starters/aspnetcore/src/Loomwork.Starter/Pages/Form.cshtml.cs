@@ -151,7 +151,8 @@ public sealed partial class FormModel(
         {
             var ending = outcome.Ending ?? ToEnding(FormEngine.EndingFor(_def, state.Answers, state.Hidden));
             if (ending.RedirectUrl is { } url && HttpUrl().IsMatch(url)) return Redirect(url);
-            return Ending(ending);
+            // Content and button come from the API only: the definition's own hold unfilled {variables}.
+            return Ending(ending, outcome.Ending is null ? null : outcome.EndingExtras);
         }
         if (outcome.Closed) return Closed(_form?.Settings.ClosedMessage);
         if (outcome.FieldErrors.Count > 0) return ShowFirstError(state, outcome.FieldErrors, outcome.Message);
@@ -273,11 +274,13 @@ public sealed partial class FormModel(
         return Wrap(html);
     }
 
-    private IActionResult Ending(FormEnding ending)
+    private IActionResult Ending(FormEnding ending, EndingExtras? extras)
     {
         var sb = new StringBuilder($"<div class=\"lw-form__ending\" role=\"status\" tabindex=\"-1\" autofocus data-track=\"form_submit\" data-track-form=\"{Html.E(_key)}\">");
         sb.Append($"<h2>{Html.E(ending.Title ?? FormEngine.DefaultEnding.Title)}</h2>");
-        sb.Append(FieldRenderer.Paragraphs(ending.Message ?? FormEngine.DefaultEnding.Message ?? ""));
+        // Title, then the rich content (else the plain message), then the button. The button is a call to action
+        // like any other in the content: a path gets the locale prefix, and on demos a made-up host leads to /demo.
+        sb.Append(EndingExtras.Html(ending.Message ?? FormEngine.DefaultEnding.Message, extras, _req.Ctx.ActionHref));
         if (options.Demo) sb.Append("<p class=\"demo-note\" role=\"note\">This is a demo site, so your message went to the Loomwork team, not the fictitious business.</p>");
         sb.Append($"<p><a href=\"{_req.Ctx.Href("/")}\">{Html.E(_req.Ctx.T("back_home"))}</a></p></div>");
         return Wrap(sb.ToString());

@@ -153,6 +153,18 @@ describe('createClient', () => {
     expect(err.code).toBe('TURNSTILE_FAILED');
   });
 
+  it('returns the rich content and the button of an ending (spec 080)', async () => {
+    const ending = { id: 'e', title: 'Thanks', message: 'm', redirect_url: null, body_html: '<p>Hello <strong>Ada</strong></p>', button: { label: 'See our work', url: '/work' } };
+    fetchMock.mockResolvedValueOnce(json({ data: { received: true, ending } }, 202));
+    const res = await client().forms.submit('contact', { answers: { name: 'Ada' } });
+    const html: string | null | undefined = res.ending?.body_html;
+    const button: { label: string; url: string } | null | undefined = res.ending?.button;
+    expect(html).toBe('<p>Hello <strong>Ada</strong></p>');
+    expect(button).toEqual({ label: 'See our work', url: '/work' });
+    const inDefinition: import('../src/index.js').FormEndingDefinition = { id: 'e', body: '<p>Hello {name}</p>', button: { label: 'Go', url: '/work' } };
+    expect(inDefinition.body).toContain('{name}');
+  });
+
   it('gets a published form definition', async () => {
     fetchMock.mockResolvedValueOnce(json({ data: { key: 'contact', name: 'Contact', definition: { fields: [] }, settings: { turnstile: true, closed: false }, started_token: 's' } }));
     const form = await client().forms.get('contact');
@@ -167,6 +179,9 @@ describe('createClient', () => {
     const res = await client().forms.submit('contact', { answers: { name: 'Ada' }, hidden: { src: 'x' }, started_token: 's' });
     expect(JSON.parse((fetchMock.mock.calls[0]![1] as RequestInit).body as string)).toMatchObject({ answers: { name: 'Ada' } });
     expect(res.ending?.id).toBe('e');
+    // An API older than spec 080 answers no body_html and no button
+    expect(res.ending?.body_html).toBeUndefined();
+    expect(res.ending?.button).toBeUndefined();
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 202 }));
     await client().forms.event('contact', 'view');
     expect(url(1).pathname).toBe('/v2/forms/contact/events/');

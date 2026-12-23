@@ -5,6 +5,7 @@ import { NEWSLETTER_FALLBACK } from '../../../lib/forms';
 import { handleFormDefinition, handleSubmit } from '../../../lib/loomwork/forms';
 import { handleNativeSubmit, isNativePost, isSameOrigin, nativeHeaders } from '../../../lib/loomwork/form-native';
 import { readBodyWithLimit } from '../../../lib/read-body';
+import { sanitizeEndingHtml } from '../../../lib/safe-html';
 import { visitorForwardHeaders } from '../../../lib/visitor-ip';
 
 /**
@@ -12,7 +13,8 @@ import { visitorForwardHeaders } from '../../../lib/visitor-ip';
  * contact form); POST submits the answers through the forms API with the server-held read key, forwarding the
  * visitor's address for rate limits and Turnstile. Keys never reach the browser. The script posts JSON; a form
  * submitted without JavaScript posts urlencoded and is answered with a redirect to the form's page
- * (`form-native.ts`). Cross-site posts are refused.
+ * (`form-native.ts`). An ending's rich text (spec 080) is sanitized here, before it reaches the page. Cross-site
+ * posts are refused.
  */
 const MAX_BODY = 100_000;
 const json = (r: { status: number; body: unknown }) =>
@@ -41,6 +43,7 @@ export const POST: APIRoute = async ({ params, request, clientAddress }) => {
         get,
         url: request.url,
         fallback: (key) => (key === NEWSLETTER_FALLBACK.key ? NEWSLETTER_FALLBACK : null),
+        endingHtml: sanitizeEndingHtml,
       });
       return new Response(r.text ?? null, { status: r.status, headers: nativeHeaders(r) });
     }
@@ -50,7 +53,7 @@ export const POST: APIRoute = async ({ params, request, clientAddress }) => {
     } catch {
       parsed = null;
     }
-    return json(await handleSubmit(client, params.key ?? '', parsed));
+    return json(await handleSubmit(client, params.key ?? '', parsed, { endingHtml: sanitizeEndingHtml }));
   } catch {
     return unavailable();
   }

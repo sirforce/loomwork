@@ -3,8 +3,8 @@
  * so both starters render the same form; `form-dom.ts` then drives it in the browser (steps, logic, validation,
  * submit). Every value from the definition is escaped.
  */
-import { ADDRESS_PARTS, type Field, type FormDefinition } from '@loomwork-cms/forms';
-import { FILE_BLOCKED, FILE_DEMO_BLOCKED, FILE_DEMO_NOTE, FILE_NOTE, hasControl, initialState, layoutSteps, progress, type FormState, type SiteForm } from './forms';
+import { ADDRESS_PARTS, sanitizeEndingBody, type Field, type FormDefinition } from '@loomwork-cms/forms';
+import { endingButton, FILE_BLOCKED, FILE_DEMO_BLOCKED, FILE_DEMO_NOTE, FILE_NOTE, hasControl, initialState, isOutbound, layoutSteps, progress, type FormState, type SiteForm } from './forms';
 import { defaultReturnPath, nativeStateValue, RETURN_FIELD, STATE_FIELD, type FormFlash } from './form-native';
 
 const ESC: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -174,6 +174,24 @@ export function flashState(form: SiteForm, flash?: FormFlash | null): FormState 
 }
 
 /**
+ * What is inside the ending: the title, then its rich text when there is some (spec 080; otherwise the plain
+ * message), then its button. This is where the rich text reaches a page (the server's markup, and `innerHTML` in
+ * the browser), so it goes through `sanitizeEndingBody` of `@loomwork-cms/forms` here, whatever the route did: the
+ * shared allowlist, with no dependencies, safe in the browser. The server has passed it through the site's own
+ * sanitizer already (`safeEnding`). Its headings are h3 and h4, under the title's h2. A link or button that leaves
+ * the site gets rel="noopener noreferrer"; the button is refused unless it is http(s) or a path on this site.
+ */
+export function endingInnerHtml(ending?: { title?: string; message?: string; body_html?: string | null; button?: unknown } | null): string {
+  const button = endingButton(ending?.button);
+  const body = typeof ending?.body_html === 'string' ? sanitizeEndingBody(ending.body_html).trim() : '';
+  return [
+    `<h2 data-lw-ending-title>${esc(ending?.title ?? '')}</h2>`,
+    body ? `<div class="lw-ending__body" data-lw-ending-body>${body}</div>` : `<p data-lw-ending-message>${esc(ending?.message ?? '')}</p>`,
+    button ? `<p class="lw-ending__actions"><a class="button button--primary" data-lw-ending-button href="${esc(button.url)}"${isOutbound(button.url) ? ' rel="noopener noreferrer"' : ''}>${esc(button.label)}</a></p>` : '',
+  ].join('');
+}
+
+/**
  * The whole form: steps (each a group, all but the current one hidden until the script runs), a progress line, Back
  * and Next, the honeypot, a place for the Turnstile widget, a live status region and the ending. It posts (never
  * GETs) to the site's form route, so it also works before the script has loaded or without JavaScript
@@ -229,6 +247,6 @@ export function formHtml(form: SiteForm, opts: FormHtmlOptions = {}): string {
       : `<div class="lw-actions">${multi ? '<button type="button" class="button button--secondary" data-lw-back hidden>Back</button>' : ''}<button type="submit" class="button button--primary" data-lw-next>${last ? esc(opts.submitLabel ?? 'Send') : 'Next'}</button></div>`,
     `<p class="lw-status" role="status" aria-live="polite" data-lw-status></p>`,
     `</form>`,
-    `<div class="lw-ending" id="${p}-ending" style="scroll-margin-top:8rem" data-lw-ending tabindex="-1"${ending ? '' : ' hidden'}><h2 data-lw-ending-title>${esc(ending?.title ?? '')}</h2><p data-lw-ending-message>${esc(ending?.message ?? '')}</p></div>`,
+    `<div class="lw-ending" id="${p}-ending" style="scroll-margin-top:8rem" data-lw-ending tabindex="-1"${ending ? '' : ' hidden'}>${endingInnerHtml(ending)}</div>`,
   ].join('');
 }

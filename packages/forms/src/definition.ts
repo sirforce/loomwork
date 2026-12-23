@@ -1,5 +1,6 @@
 /** Structural checks for a form definition (spec 053). Returns every problem, as readable messages. */
 import { formulaRefs, parseFormula, FORMULA_MAX } from './formula.js';
+import { endingBodyProblems, endingButtonProblems } from './ending.js';
 import { isSafeAuthorPattern, PIPELINE_VARIABLE } from './engine.js';
 import { DISPLAY_TYPES, INPUT_TYPES, OPERATORS, type Condition, type FormDefinition } from './types.js';
 
@@ -113,6 +114,8 @@ export function validateDefinition(def: FormDefinition): { ok: boolean; errors: 
   for (const e of endings) {
     if (e.when) checkCondition(e.when, `ending ${e.id}`);
     if (e.redirect_url !== undefined && !/^https?:\/\/[^\s]+$/i.test(e.redirect_url)) errors.push(`ending ${e.id}: redirect_url must be an http(s) URL`);
+    if (e.body !== undefined) for (const p of endingBodyProblems(e.body)) errors.push(`ending ${e.id}: body: ${p}`);
+    if (e.button !== undefined) for (const p of endingButtonProblems(e.button)) errors.push(`ending ${e.id}: ${p}`);
   }
   return { ok: errors.length === 0, errors };
 }

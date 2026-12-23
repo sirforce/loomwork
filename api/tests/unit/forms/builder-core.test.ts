@@ -162,8 +162,10 @@ describe('merge tags', () => {
       title: 'Thanks Ada & co!',
       message: 'About Catering',
       redirect_url: 'https://site.example/thanks?n=Ada%20%26%20co&t=Catering',
+      body_html: null,
+      button: null,
     });
-    expect(renderEnding({ id: 'x' }, def, data)).toEqual({ id: 'x', title: null, message: null, redirect_url: null });
+    expect(renderEnding({ id: 'x' }, def, data)).toEqual({ id: 'x', title: null, message: null, redirect_url: null, body_html: null, button: null });
   });
 });
 

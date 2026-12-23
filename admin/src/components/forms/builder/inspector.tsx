@@ -5,9 +5,9 @@
  * for a field, plus editors for a page (title and jump rules), an ending, and
  * the form itself when nothing is selected.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, BookmarkPlus, ClipboardPaste, Plus, Trash2, AlertTriangle, GitBranch, Keyboard } from 'lucide-react';
-import { ADDRESS_PARTS, formulaRefs, parseFormula, type Ending, type Field, type FieldType, type FormDefinition, type Option } from '@loomwork-cms/forms';
+import { ADDRESS_PARTS, endingButtonProblems, formulaRefs, parseFormula, type Ending, type Field, type FieldType, type FormDefinition, type Option } from '@loomwork-cms/forms';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -18,6 +18,8 @@ import { CHOICE_TYPES, DISPLAY_ONLY, FIELD_TYPES, NUMERIC_TYPES, TEXT_TYPES, WID
 import { ConditionBuilder } from '../condition-builder';
 import { TemplateInput } from '../merge-tag-picker';
 import { FieldRow, Kbd, NativeSelect, Textarea } from '../ui';
+import { EndingContentEditor } from './ending-content-editor';
+import { EndingView, sampleAnswers } from './ending-view';
 import { fieldIcon } from './field-icons';
 import { savePreset } from './palette';
 import { cn } from '@/lib/utils';
@@ -651,31 +653,75 @@ export function StepInspector({ id, definition, dispatch, problems }: { id: stri
   );
 }
 
+const NOT_SHOWN = 'Not shown: the respondent is sent to the address below.';
+
 export function EndingInspector({ id, definition, dispatch, problems }: { id: string; definition: FormDefinition; dispatch: (a: BuilderAction) => void; problems?: string[] | undefined }) {
   const ending = definition.endings?.find((e) => e.id === id);
+  // Sample values for the preview (spec 080): an answer for every question
+  const sample = useMemo(() => ({ answers: sampleAnswers(definition), hidden: {}, score: 0, formName: 'Your form' }), [definition]);
   if (!ending) return null;
   const set = (patch: Partial<Omit<Ending, 'id'>>, coalesce = true) => dispatch({ type: 'updateEnding', id, patch, coalesce });
   const urlError = ending.redirect_url && !/^https?:\/\/[^\s]+$/i.test(ending.redirect_url) ? 'Use an http(s) URL' : undefined;
+  const redirects = Boolean(ending.redirect_url);
+  const button = ending.button;
+  // Both parts empty: no button. One part filled: a button with a problem, said below, until the other is filled.
+  const setButton = (patch: Partial<NonNullable<Ending['button']>>) => {
+    const next = { label: button?.label ?? '', url: button?.url ?? '', ...patch };
+    set({ button: next.label || next.url ? next : undefined });
+  };
+  const buttonProblems = button ? endingButtonProblems(button) : [];
+  const labelError = buttonProblems.some((p) => p.startsWith('button label must be 1')) ? 'A button needs a label of 1 to 60 characters' : buttonProblems.some((p) => p.startsWith('button label')) ? 'Use one line of plain text' : undefined;
+  const buttonUrlError = buttonProblems.some((p) => p.includes('at most 2,000')) ? 'Use at most 2,000 characters' : buttonProblems.some((p) => p.includes('not in its scheme or host')) ? 'A merge tag can only be in the path or the query, not in the host' : buttonProblems.some((p) => p.startsWith('button url')) ? 'Use an http(s) URL or a path that starts with one /' : undefined;
+  // Said next to the control it is about, so not again in the list above
+  const other = (problems ?? []).filter((p) => !p.startsWith('body: ') && !p.startsWith('button '));
   return (
     <div className="space-y-4 p-4">
       <div className="flex items-center gap-2">
         <h2 className="flex-1 text-sm font-semibold">Ending</h2>
-        <Button type="button" variant="ghost" size="icon" className="h-10 w-10" aria-label="Delete ending" onClick={() => dispatch({ type: 'removeEnding', id })}>
+        <Button type="button" variant="ghost" size="icon" className="h-11 w-11" aria-label="Delete ending" onClick={() => dispatch({ type: 'removeEnding', id })}>
           <Trash2 className="h-4 w-4" />
         </Button>
       </div>
-      {problems?.length ? (
+      {other.length ? (
         <div role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 p-2 text-xs text-destructive">
-          {problems.map((p) => (
+          {other.map((p) => (
             <p key={p}>{p}</p>
           ))}
         </div>
       ) : null}
       <TemplateInput id={`end-${id}-title`} label="Title" value={ending.title ?? ''} onChange={(v) => set({ title: v || undefined })} definition={definition} />
-      <TemplateInput id={`end-${id}-msg`} label="Message" value={ending.message ?? ''} onChange={(v) => set({ message: v || undefined })} definition={definition} multiline />
-      <FieldRow id={`end-${id}-url`} label="Redirect to" help="Optional. Merge tags are URL-encoded here." error={urlError}>
-        <Input type="url" inputMode="url" value={ending.redirect_url ?? ''} onChange={(e) => set({ redirect_url: e.target.value || undefined })} placeholder="https://example.com/thanks" />
+      <div className="space-y-1.5">
+        {/* One editor per ending: its undo history and its link box belong to that ending */}
+        <EndingContentEditor key={id} id={`end-${id}-body`} value={ending.body ?? ''} onChange={(html) => set({ body: html || undefined })} definition={definition} />
+        <p className="text-xs text-muted-foreground">{redirects ? NOT_SHOWN : 'Shown under the title, in place of the plain-text message. Merge tags are filled in with what the respondent answered.'}</p>
+      </div>
+      <TemplateInput
+        id={`end-${id}-msg`}
+        label="Plain-text message"
+        value={ending.message ?? ''}
+        onChange={(v) => set({ message: v || undefined })}
+        definition={definition}
+        multiline
+        help="Shown where rich content cannot be: emails, and sites that have not been updated."
+      />
+      <fieldset className="space-y-3">
+        <legend className="text-sm font-semibold">Button</legend>
+        <p className="text-xs text-muted-foreground">{redirects ? NOT_SHOWN : 'Optional. One button under the content.'}</p>
+        <TemplateInput id={`end-${id}-button-label`} label="Button label" value={button?.label ?? ''} onChange={(v) => setButton({ label: v })} definition={definition} placeholder="See our work" error={labelError} />
+        <FieldRow id={`end-${id}-button-url`} label="Button URL or path" help="A full http(s) URL, or a path on your site such as /work. Merge tags are URL-encoded, and only allowed after the host." error={buttonUrlError}>
+          <Input type="text" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={2000} value={button?.url ?? ''} onChange={(e) => setButton({ url: e.target.value })} placeholder="/work" className="h-11" />
+        </FieldRow>
+      </fieldset>
+      <FieldRow id={`end-${id}-url`} label="Redirect to" help="Optional. The respondent leaves for this address and sees no title, content or button. Merge tags are URL-encoded here." error={urlError}>
+        <Input type="url" inputMode="url" value={ending.redirect_url ?? ''} onChange={(e) => set({ redirect_url: e.target.value || undefined })} placeholder="https://example.com/thanks" className="h-11" />
       </FieldRow>
+      <section aria-label="Preview of this ending" className="space-y-2">
+        <h3 className="text-sm font-semibold">Preview</h3>
+        <p className="text-xs text-muted-foreground">As a site shows it, with sample values for the merge tags.</p>
+        <div className="rounded-lg border bg-card p-4 text-card-foreground">
+          <EndingView ending={ending} definition={definition} data={sample} />
+        </div>
+      </section>
       <div className="space-y-2">
         <h3 className="text-sm font-semibold">Show this ending when</h3>
         <ConditionBuilder value={ending.when} onChange={(c) => set({ when: c }, false)} definition={definition} idPrefix={`end-${id}-when`} addLabel="Only when… (otherwise it is a fallback)" lead="Show when" />

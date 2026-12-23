@@ -31,6 +31,26 @@ describe('FormBuilder', () => {
     expect(cardOrder()).toContain('phone');
   });
 
+  it('removes an ending from its chip, says which ending is the fallback, and undoes', () => {
+    mockFetch({});
+    renderInWorkspace(<FormBuilder />);
+    const rail = screen.getByRole('list', { name: 'Endings' });
+    const names = () => within(rail).getAllByRole('listitem').map((li) => li.textContent);
+    expect(names()).toHaveLength(2);
+    // The fallback is the first ending without a condition, and the help says so
+    expect(screen.getByText(/otherwise the first without a condition/i)).toBeTruthy();
+    expect(names()[0]).toMatch(/^if/);
+    expect(names()[1]).toMatch(/^else/);
+
+    fireEvent.click(within(rail).getByRole('button', { name: 'Remove ending: Thanks!' }));
+    expect(names()).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: /^undo/i }));
+    expect(names()).toHaveLength(2);
+
+    // Pages keep their own way of being removed: no such button on their chips
+    expect(screen.queryByRole('button', { name: /^Remove ending: Who/i })).toBeNull();
+  });
+
   it('moves, duplicates and deletes with buttons and keyboard shortcuts', () => {
     mockFetch({});
     renderInWorkspace(<FormBuilder />);

@@ -193,7 +193,15 @@ public sealed record FormSubmission
     public string? Website { get; init; }
 }
 
-public sealed record FormEnding(string Id, string? Title, string? Message, string? RedirectUrl);
+/// <summary>The button of an ending: <see cref="Url"/> is an http(s) URL or a path that starts with one <c>/</c>.</summary>
+public sealed record FormEndingButton(string Label, string Url);
+
+/// <summary>
+/// The ending the API answers to a submission, with the merge variables filled in. <see cref="BodyHtml"/> is rich
+/// content (p, br, strong, b, em, i, u, a, ul, ol, li, h3, h4, blockquote) with values already HTML-escaped: show it
+/// instead of <see cref="Message"/> when there is one, through your own HTML sanitizer like any rich text from the CMS.
+/// </summary>
+public sealed record FormEnding(string Id, string? Title, string? Message, string? RedirectUrl, string? BodyHtml = null, FormEndingButton? Button = null);
 
 public sealed record FormReceipt(bool Received, FormEnding? Ending = null);
 
