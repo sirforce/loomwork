@@ -9,7 +9,7 @@ paths:
 
 # Content model (spec 079)
 
-Design and decisions: `specs/079-content-model-editor.md`. Public description: `website/src/content/docs/content-modeling.md`.
+Design and decisions: `specs/implemented/079-content-model-editor.md`. Public description: `website/src/content/docs/content-modeling.md`.
 
 - **Never write `PageType.schema`, `Collection.schema` or `Component` directly** from a new route. Types go through
   `createPageType`/`updateType`, components through `components.ts`: content, retired fields and the library follow.
@@ -38,4 +38,9 @@ Design and decisions: `specs/079-content-model-editor.md`. Public description: `
   a minute than about 40 meet the API's rate limit).
 - The Admin screen edits a draft (`admin/src/lib/content-model/draft.ts`) whose fields know the path they came from
   (`was`). Never rebuild a draft from its fields halfway: renames would become a removal and an addition.
+- Presence on the Content model screen is spec 076's (`api/src/modules/presence/`), with the item types `PAGE_TYPE`,
+  `COLLECTION` and `COMPONENT` (a component under its row id, found by key in the caller's organization first). Admins
+  hold the lock; it is soft. `recordModel` calls `onModelSaved` **inside the transaction**: presence publishes `saved`
+  only once the version can be read. In the Admin UI the page holds `useEditingPresence`, not the editor (it is remade
+  after every save); `ownChangePending()` keeps a tab from reporting its own save.
 - Never send a page type's copies of library components back: `bodyOf` leaves them out, or the type gets its own.

@@ -1,5 +1,6 @@
 'use client';
 
+import { leaveEnvironment } from '@/lib/editing-presence';
 import { useState, useEffect } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -62,6 +63,8 @@ export function EnvironmentPicker({
     if (!confirmLeave()) return;
 
     try {
+      // Whoever is present in an editor leaves while this environment can still be reached (spec 076)
+      await leaveEnvironment();
       const response = await fetch('/api/session/switch', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

@@ -46,7 +46,10 @@ export async function adminModule(fastify: FastifyInstance): Promise<void> {
   // card and what it says, so a change to the content model asks for the cards to be brought up to date
   fastify.addHook('onResponse', async (request, reply) => {
     if (request.method === 'GET' || reply.statusCode >= 300) return;
-    if (!/^\/v2\/admin\/(page-types|collections|components)(\/|$)/.test(request.routeOptions.url ?? '')) return;
+    const route = request.routeOptions.url ?? '';
+    if (!/^\/v2\/admin\/(page-types|collections|components)(\/|$)/.test(route)) return;
+    // Who has a type open (spec 079 §6) changes no type: a heartbeat every ten seconds is not a reason to redraw
+    if (/\/presence\//.test(route)) return;
     const organizationId = (request as { user?: { organizationId?: string } }).user?.organizationId;
     if (organizationId) void requestShareCards(organizationId);
   });

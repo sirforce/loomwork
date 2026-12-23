@@ -13,10 +13,40 @@ export interface PresenceState {
   ttl_seconds: number;
 }
 
-export type PresenceItem = { type: 'page'; pageType: string; slug: string } | { type: 'post'; slug: string } | { type: 'collection_item'; collection: string; item: number };
+export type ContentPresenceItem = { type: 'page'; pageType: string; slug: string } | { type: 'post'; slug: string } | { type: 'collection_item'; collection: string; item: number };
+/** A page type, a collection or a component (spec 079): named as its routes name it, by id or by a component's key */
+export interface ModelPresenceItem { type: 'model'; kind: 'page-types' | 'collections' | 'components'; id: string }
+export type PresenceItem = ContentPresenceItem | ModelPresenceItem;
+
+/** What tells one item from another, for as long as an editor is open on it */
+export function itemKey(item: PresenceItem): string {
+  return item.type === 'model' ? `model=${item.kind}/${encodeURIComponent(item.id)}` : itemLookup(item);
+}
+
+/** Where a thing of the content model keeps its presence. (A content item's is found by its id: see the hook.) */
+export function modelPresenceBase(item: ModelPresenceItem): string {
+  return `/api/cms/admin/${item.kind}/${encodeURIComponent(item.id)}/presence/`;
+}
+
+/**
+ * Leaving before the environment is switched. The session's environment is the server's: once it has changed, a
+ * "leave" for the one before cannot be sent any more. Open editors say here how they leave, and whoever switches
+ * waits for them (a moment, never long: presence runs out by itself).
+ */
+const leavers = new Set<() => Promise<void>>();
+export function onLeavingEnvironment(leave: () => Promise<void>): () => void {
+  leavers.add(leave);
+  return () => {
+    leavers.delete(leave);
+  };
+}
+export async function leaveEnvironment(waitMs = 1500): Promise<void> {
+  if (leavers.size === 0) return;
+  await Promise.race([Promise.allSettled([...leavers].map((leave) => leave())), new Promise<void>((resolve) => setTimeout(resolve, waitMs))]);
+}
 
 /** The query that finds an item's id */
-export function itemLookup(item: PresenceItem): string {
+export function itemLookup(item: ContentPresenceItem): string {
   const q = new URLSearchParams({ type: item.type, page_size: '1' });
   if (item.type === 'page') {
     q.set('slug', item.slug);

@@ -55,6 +55,8 @@ Outside Development you are asked once more: usually you change the model in Dev
 
 **Removed fields** keeps fields that had values, to put back or delete for good; the API calls them *retired fields*. **History** compares versions and restores one. Both are explained [below](#changing-a-type-that-has-content).
 
+Two people can have the same page type, collection or component open. The screen shows who else is there, and one of them edits at a time: the first to open it. The others read it until they choose **Take over** (Admins and Owners), which the one who was editing is told. When someone saves, everyone else who has it open is told at once and offered the newest version; changes of your own that are not saved yet stay on the screen, and cannot be saved over the newer version. This is the same as in the editors of content: see [Editing together](/docs/editing-together/#the-content-model).
+
 ## Field types
 
 | Type | JSON value | Pages | Collections | Notes |

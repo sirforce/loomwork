@@ -1,13 +1,8 @@
 # Spec 079: Content model editor, and page types the API keeps whole
 
-Status: **step 1 (section 4.1, the API fix)** and the first part of step 2 (shared validator, report, check without
-saving) are built, merged and deployed (22 December 2026). **The rest of step 2, refusing what does not fit, is built,
-merged and deployed** (22 December 2026). **Step 3 (4.4) is built and
-merged** (22 December 2026). **Step 4 (4.2) is built** on branch
-`feat/079-content-model`, not merged. **Step 5 (4.6) is built**
-on the same branch, and so is **step 6 (4.3)**. **Step 7, the gates,
-has passed** (23 December 2026). Open: two Admins on one type do not see each other (section 6), so this spec stays here
-until that is built or dropped. Written 21 December 2026 from a question of Brent's
+Status: **implemented and deployed** (22 and 23 December 2026): the API fix, content checked against its type,
+types that change together with their content, the component library, history, the Content model screen, a second
+review, and editing presence. Written 21 December 2026 from a question of Brent's
 ("how do page types get created, and is that missing in the API and UI?") and an interview the same day. Every
 decision in section 5 was given or confirmed by Brent then.
 
@@ -143,8 +138,19 @@ fresh install, `admin/e2e/content-model.spec.ts`):
 - The slug of a page type and the key of a collection are fixed from the start, not only once pages use them: the
   API has no way to change them.
 - Use counts per field come from `GET …/usage/`, counted in the newest version of each item.
-- Not built: two Admins on one type do not see each other (section 6 asks for presence as in spec 076). The second
-  save is refused, and the screen keeps what was typed.
+- As built (23 December 2026): two people on one type see each other (section 6, presence as in spec 076). The
+  presence service and store of spec 076 have three more item types (`PAGE_TYPE`, `COLLECTION`, `COMPONENT`; keys
+  `presence:<organizationId>:<TYPE>:<row id>`, a component by its row and not its key), with routes at
+  `/v2/admin/{page-types|collections}/:id/presence/` and `/v2/admin/components/:key/presence/` (`modelPresenceRoutes`
+  in `api/src/modules/presence/presence.routes.ts`). Viewers are present; Admins and Owners hold the lock and take
+  over; the lock is soft and `STALE_MODEL` protects. `recordModel` tells presence of every version it writes
+  (`onModelSaved`), and presence passes it on once the version is committed. The page keeps the presence
+  (`useEditingPresence` in `[kind]/[name]/page.tsx`), since the editor is made anew after every save; the editor
+  shows the content editors' `EditingBanner`, is read-only while someone else edits, and treats a save by someone
+  else as it treats a refused one. Tests: `api/tests/db/model-presence.db.test.ts`, the last part of
+  `admin/tests/unit/app/content-model-page.test.tsx`, and two people in two browsers in
+  `admin/e2e/content-model.spec.ts`. Not built: a mark in the lists for what is being edited (it needs a route that
+  reads the presence of every type).
 
 ### 4.4 Changes to a type that has content
 

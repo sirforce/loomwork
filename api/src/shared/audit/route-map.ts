@@ -190,6 +190,12 @@ export const AUDIT_ROUTES: Record<string, AuditRouteSpec> = {
   'POST /v2/content/:contentType/:contentId/presence/': r('content.presence.heartbeat', undefined, 'contentId', { resourceTypeParam: 'contentType', skip: 'a heartbeat: who is present changes nothing and expires by itself' }),
   'DELETE /v2/content/:contentType/:contentId/presence/': r('content.presence.left', undefined, 'contentId', { resourceTypeParam: 'contentType', skip: 'leaving: who is present changes nothing' }),
   'POST /v2/content/:contentType/:contentId/presence/take-over/': r('content.lock.taken_over', undefined, 'contentId', { resourceTypeParam: 'contentType' }),
+  // Spec 079 §6: the same on a page type, a collection and a component
+  ...Object.fromEntries(([['page_type', 'page-types/:id', 'id'], ['collection', 'collections/:id', 'id'], ['component', 'components/:key', 'key']] as const).flatMap(([kind, of, param]) => [
+    [`POST /v2/admin/${of}/presence/`, r(`schema.${kind}.presence.heartbeat`, kind, param, { skip: 'a heartbeat: who is present changes nothing and expires by itself' })],
+    [`DELETE /v2/admin/${of}/presence/`, r(`schema.${kind}.presence.left`, kind, param, { skip: 'leaving: who is present changes nothing' })],
+    [`POST /v2/admin/${of}/presence/take-over/`, r(`schema.${kind}.lock_taken_over`, kind, param)],
+  ])),
   'POST /v2/content/:contentType/:contentId/validate/': r('content.validated', undefined, 'contentId', { resourceTypeParam: 'contentType', skip: 'a check: nothing is saved' }),
   'POST /v2/content/:contentType/:contentId/draft/discard/': r('content.draft.discarded', undefined, 'contentId', { resourceTypeParam: 'contentType' }),
   // Spec 075

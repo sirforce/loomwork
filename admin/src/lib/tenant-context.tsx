@@ -1,5 +1,6 @@
 'use client';
 
+import { leaveEnvironment } from '@/lib/editing-presence';
 import {
   createContext,
   useContext,
@@ -152,6 +153,7 @@ export function TenantProvider({
 
   const switchTenant = useCallback(async (tenantId: string) => {
     try {
+      await leaveEnvironment();
       const response = await fetch('/api/session/switch', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -175,6 +177,7 @@ export function TenantProvider({
       if (!currentTenant) return;
 
       try {
+        await leaveEnvironment();
         const response = await fetch('/api/session/switch', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },

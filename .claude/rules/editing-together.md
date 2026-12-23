@@ -21,7 +21,9 @@ paths:
 - **Presence** is `api/src/modules/presence/`: `presence.store.ts` (Valkey and in-memory, one contract;
   `PRESENCE_STORE`), `presence.service.ts`, `presence.routes.ts` (the SSE stream hijacks the reply only after
   every refusal has been answered as JSON). Keys are `presence:<organizationId>:<TYPE>:<itemId>`; the item is
-  looked up in the caller's organization first, on every route.
+  looked up in the caller's organization first, on every route. `TYPE` is a content type, or `PAGE_TYPE`,
+  `COLLECTION`, `COMPONENT` (spec 079: `modelPresenceRoutes`; there only Admins hold the lock). The demo visitor's
+  answers and stream events go through `maskPresence`.
 - The lock is **soft**: no save is refused for not holding it. Do not turn it into an authorization check.
 - In `updateNow` of the three content services the item's own row is changed by `applyRow()`, **after** the
   versions are written (and "supersede the previous version" comes after the insert). A refused save must leave

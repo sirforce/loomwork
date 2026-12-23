@@ -70,6 +70,12 @@ test.describe('the content model screen', () => {
   test.beforeEach(async ({ page }) => {
     H = { 'X-Loomwork-Environment': (await useEnvironment(page, 'Development')).environmentId };
   });
+  // Leave the editor as a person does, by going elsewhere: the tab says so on its way out (spec 079 §6). A browser
+  // that is simply ended says nothing, and whoever opens the type next reads for up to thirty seconds.
+  test.afterEach(async ({ page }) => {
+    await page.goto('/settings/content-model').catch(() => undefined);
+    await page.getByRole('heading', { level: 1, name: 'Content model' }).waitFor({ timeout: 15_000 }).catch(() => undefined);
+  });
 
   test('builds a component, a collection and a page type, and an editor fills a page in', async ({ page }) => {
     test.setTimeout(180_000);
@@ -167,7 +173,7 @@ test.describe('the content model screen', () => {
     expect(await fieldsOf(page)).toMatchObject({ level: 'Easy', title: 'Fjord by boat', stops: [{ place: 'Quay' }] });
   });
 
-  test('a component is renamed with the blocks that use it, and a change made to an older version is refused', async ({ page, context }) => {
+  test('a component is renamed with the blocks that use it, and a change made to an older version is refused', async ({ page }) => {
     await open(page, 'components', KEY.component);
     await page.getByRole('tab', { name: 'Settings' }).click();
     await page.getByLabel('Key', { exact: true }).fill(`alert-${tag}`);
@@ -176,14 +182,17 @@ test.describe('the content model screen', () => {
     await expect(page).toHaveURL(new RegExp(`components/alert-${tag}`));
     expect((await fieldsOf(page)).blocks).toMatchObject([{ type: `alert-${tag}`, fields: { heading: 'Bring a coat' } }]);
 
+    // Without word of it: this tab's stream of who is here and what was saved does not arrive (the test below has
+    // it), so that the refusal itself is what protects
+    await page.route('**/presence/stream/**', (route) => route.abort());
     await open(page);
-    const other = await context.newPage();
-    await open(other);
-    for (const [who, name] of [[other, 'Boat tour'], [page, 'Sea tour']] as const) {
-      await who.getByRole('tab', { name: 'Settings' }).click();
-      await who.getByLabel('Name', { exact: true }).fill(name);
-    }
-    await save(other);
+    await page.getByRole('tab', { name: 'Settings' }).click();
+    await page.getByLabel('Name', { exact: true }).fill('Sea tour');
+    // Meanwhile it is changed elsewhere (a script, or a tab that took over)
+    const types = ((await (await page.request.get('/api/cms/admin/page-types/', { headers: H })).json()) as { data: Array<{ id: string; slug: string; version: number }> }).data;
+    const type = types.find((t) => t.slug === KEY.type)!;
+    const elsewhere = await page.request.patch(`/api/cms/admin/page-types/${type.id}`, { headers: H, data: { name: 'Boat tour', base_version: type.version } });
+    expect(elsewhere.status(), await elsewhere.text()).toBe(200);
     await page.getByRole('button', { name: 'Review and save' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click({ timeout: 30_000 });
     await expect(page.getByRole('dialog').getByRole('alert')).toContainText('saved a newer version while you were editing. Nothing was saved.');
@@ -297,6 +306,90 @@ test.describe('the content model screen', () => {
     await ask.getByRole('button', { name: 'Delete', exact: true }).click();
     await expect(page).toHaveURL(/settings\/content-model\?show=page-types$/);
     await expect(page.getByRole('link', { name: new RegExp(slug) })).toHaveCount(0);
+  });
+
+  test('two Admins on one page type: the second reads and takes over, the first is told, and a save reaches the other', async ({ page, browser, request }) => {
+    test.setTimeout(240_000);
+    const { tenantId } = await useEnvironment(page, 'Development');
+    const email = `robin-${tag}@example.com`;
+    const me = process.env.E2E_ADMIN_EMAIL ?? 'e2e-admin@loomwork.local';
+
+    // A colleague who may change the model too
+    await request.delete(`${MAIL}/messages`);
+    expect((await page.request.post(`/api/tenants/${tenantId}/invites`, { data: { email, role: 'ADMIN' } })).status()).toBe(201);
+    const invite = linkIn(await mailTo(request, email, 'invited'), '/invite/');
+    const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const robin = await context.newPage();
+    expect((await context.request.post('/api/auth/sign-up/email', { data: { email, password: 'admin-password-not-secret-123', name: 'Robin Admin' } })).ok()).toBeTruthy();
+    await robin.goto(linkIn(await mailTo(request, email, 'Verify your email'), '/api/auth/verify-email'));
+    expect((await context.request.post(`/api/invites/${invite.split('/invite/')[1]}/accept`)).ok()).toBeTruthy();
+    await useEnvironment(robin, 'Development');
+
+    // A page type of its own
+    const slug = `ferry-${tag}`;
+    const made = await page.request.post('/api/cms/admin/page-types/', { headers: H, data: { name: 'Ferry', slug, schema: { fields: [{ key: 'title', name: 'Title', type: 'short_text' }, { key: 'pier', name: 'Pier', type: 'short_text' }] } } });
+    expect(made.status(), await made.text()).toBe(201);
+    const id = ((await made.json()) as { data: { id: string } }).data.id;
+    const presence = async () => ((await (await page.request.get(`/api/cms/admin/page-types/${id}/presence/`, { headers: H })).json()) as { data: { present: Array<{ who: { name: string } }>; lock: { who: { name: string } } | null } }).data;
+
+    // The first opens it and holds the lock
+    await open(page, 'page-types', slug);
+    await expect.poll(async () => (await presence()).lock?.who.name, { timeout: 30_000 }).toBe(me);
+    await expect(page.getByTestId('editing-banner')).toHaveCount(0);
+
+    // The second opens it: told who is editing, and read-only
+    await open(robin, 'page-types', slug);
+    const robinBanner = robin.getByTestId('editing-banner');
+    await expect(robinBanner).toContainText(`${me} is editing this page type. You are reading it; your editor is read-only.`, { timeout: 30_000 });
+    await expect(robin.getByRole('button', { name: /Add a field|^Remove|^Move|^Drag/ })).toHaveCount(0);
+    await robin.locator('li[data-field="pier"]').getByRole('button', { name: /^Pier/ }).click();
+    await expect(robin.locator('li[data-field="pier"]').getByLabel('Label', { exact: true })).toBeDisabled();
+    // (It is their turn that is missing, not their rights)
+    await expect(robin.getByText(/only Admins can change it/)).toHaveCount(0);
+    // And the first sees the second arrive
+    await expect(page.getByTestId('editing-banner')).toContainText(`${email} is also here`, { timeout: 30_000 });
+    await shot(robin, '079-model-someone-is-editing');
+
+    // The second takes over; the first is told and reads
+    await robinBanner.getByRole('button', { name: 'Take over' }).click();
+    await expect(robin.getByRole('button', { name: 'Add a field', exact: true })).toBeVisible({ timeout: 30_000 });
+    await expect(robin.locator('li[data-field="pier"]').getByLabel('Label', { exact: true })).toBeEnabled();
+    const pageBanner = page.getByTestId('editing-banner');
+    await expect(pageBanner).toContainText(`${email} took over editing from you.`, { timeout: 30_000 });
+    await expect(pageBanner).toContainText(`${email} is editing this page type.`);
+    await expect(page.getByRole('button', { name: /Add a field|^Remove|^Move|^Drag/ })).toHaveCount(0);
+    await expect.poll(async () => (await presence()).lock?.who.name, { timeout: 30_000 }).toBe(email);
+    await shot(page, '079-model-taken-over');
+    // In the audit log, once; no heartbeat is
+    await expect
+      .poll(async () => ((await (await page.request.get('/api/cms/admin/audit/?action=schema.page_type&page_size=50', { headers: H })).json()) as { data: Array<{ action: string; resource: { id: string } }> }).data.filter((e) => e.resource.id === id && /lock|presence/.test(e.action)).map((e) => e.action), { timeout: 30_000 })
+      .toEqual(['schema.page_type.lock_taken_over']);
+
+    // The first takes it back, changes the type and saves: the second is told, and offered the new version
+    await pageBanner.getByRole('button', { name: 'Take over' }).click();
+    await expect(page.getByRole('button', { name: 'Add a field', exact: true })).toBeVisible({ timeout: 30_000 });
+    await expect(robinBanner).toContainText(`${me} took over editing from you.`, { timeout: 30_000 });
+    await page.locator('li[data-field="pier"]').getByRole('button', { name: /^Pier/ }).click();
+    await page.locator('li[data-field="pier"]').getByLabel('Label', { exact: true }).fill('Pier number');
+    await save(page);
+    // (The one who saved is not told of their own save)
+    await expect(page.getByText(/saved a newer version/)).toHaveCount(0);
+    await expect(robinBanner).toContainText(`${me} saved a newer version of this page type. What you see is older.`, { timeout: 30_000 });
+    await expect(robin.locator('li[data-field="pier"]').getByRole('button', { name: /^Pier/ })).not.toContainText('Pier number');
+    await shot(robin, '079-model-newer-version');
+    await robinBanner.getByRole('button', { name: 'Load the newest' }).click();
+    await expect(robin.locator('li[data-field="pier"]').getByRole('button', { name: /^Pier number/ })).toBeVisible({ timeout: 30_000 });
+    await expect(robin.getByText('This is the newest version.')).toBeVisible();
+    await expect(robin.getByText(/saved a newer version/)).toHaveCount(0);
+
+    // The first goes elsewhere: gone from the type at once, and the lock is the second's with their next heartbeat
+    await page.goto('/settings/content-model');
+    await expect.poll(async () => (await presence()).present.map((p) => p.who.name), { timeout: 30_000 }).toEqual([email]);
+    await expect.poll(async () => (await presence()).lock?.who.name, { timeout: 30_000 }).toBe(email);
+    await expect(robin.getByRole('button', { name: 'Add a field', exact: true })).toBeVisible({ timeout: 30_000 });
+    await context.close();
+    await expect.poll(async () => (await presence()).present.length, { timeout: 45_000 }).toBe(0);
+    expect((await page.request.delete(`/api/cms/admin/page-types/${id}`, { headers: H })).ok()).toBeTruthy();
   });
 
   test('a Viewer reads the model and can change nothing', async ({ page, browser, request }) => {

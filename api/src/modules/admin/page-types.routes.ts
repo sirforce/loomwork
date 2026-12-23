@@ -5,6 +5,7 @@ import { separateRoute } from '../content-model/components.routes.js';
 import { changesMeta, renamesSchema, typeChangeRoutes } from '../content-model/change-type.routes.js';
 import type { Schema } from '../content-model/groups.js';
 import { countableBy } from '../visitor-access/access.js';
+import { modelPresenceRoutes } from '../presence/presence.routes.js';
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../../shared/database/client.js';
@@ -76,6 +77,7 @@ const answer = async <T extends { schema: unknown }>(organizationId: string, dat
 export async function pageTypesRoutes(fastify: FastifyInstance): Promise<void> {
   typeChangeRoutes(fastify, 'page_type');
   historyRoutes(fastify, 'page_type');
+  modelPresenceRoutes(fastify, 'page_type');
   separateRoute(fastify);
 
   /**

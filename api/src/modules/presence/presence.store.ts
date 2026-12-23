@@ -30,7 +30,7 @@ export interface PresenceLock {
 
 export type PresenceEvent =
   | { type: 'state' }
-  | { type: 'saved'; version: number; locale: string; saved_by: { type: string; name: string } | null }
+  | { type: 'saved'; version: number; /** Of content; the content model has none */ locale?: string; saved_by: { type: string; name: string } | null }
   | { type: 'lock'; by: PresenceWho; from: PresenceWho | null; from_session: string | null }
   | { type: 'closed'; session: string; reason: 'role' | 'left' };
 

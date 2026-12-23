@@ -76,7 +76,22 @@ export async function recordModel(tx: Tx, organizationId: string, about: Recordi
       ...(about.restored?.of === of && { restoredFrom: about.restored.number }), ...savedByNow(),
     });
   }
-  if (rows.length) await tx.modelVersion.createMany({ data: rows });
+  if (!rows.length) return;
+  await tx.modelVersion.createMany({ data: rows });
+  savedListener?.(now.flatMap((t) => {
+    const row = rows.find((r) => r[OWNER[t.kind]] === t.id);
+    return row ? [{ organizationId, kind: t.kind, id: t.id, version: row.number, saved_by: savedByView(row.savedBy) }] : [];
+  }));
+}
+
+type ModelSavedListener = (versions: Array<{ organizationId: string; kind: ModelKind; id: string; version: number; saved_by: ReturnType<typeof savedByView> }>) => void;
+let savedListener: ModelSavedListener | null = null;
+/**
+ * Presence (spec 079 §6) tells the open editors of a page type, a collection or a component that it has a new
+ * version. The listener is called **inside the transaction**: the versions are not committed yet, and may never be.
+ */
+export function onModelSaved(listener: ModelSavedListener | null): void {
+  savedListener = listener;
 }
 
 /** Earlier versions name a component by the key it has now, so that restoring one does not bring the old key back. */

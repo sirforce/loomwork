@@ -222,6 +222,21 @@ export function maskSavedBy<T>(value: T): T {
   })) as T;
 }
 
+const PRESENCE_PEOPLE = new Set(['who', 'by', 'from', 'saved_by']);
+/**
+ * Who is present on an item or on a thing of the content model (specs 076 and 079): the state, and the events of
+ * its stream. People are named by their address. Their ids, and which session is the caller's, stay.
+ */
+export function maskPresence<T>(value: T): T {
+  if (Array.isArray(value)) return (value as unknown[]).map((v) => maskPresence(v)) as T;
+  if (value === null || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([key, v]) => {
+    if (!PRESENCE_PEOPLE.has(key) || v === null || typeof v !== 'object') return [key, maskPresence(v)];
+    const name = (v as { name?: unknown }).name;
+    return [key, { ...v, ...(typeof name === 'string' && { name: name.includes('@') ? maskEmail(name) : maskName(name) }) }];
+  })) as T;
+}
+
 /** A refused stale save (`STALE_DRAFT`, `STALE_MODEL`) names who saved the newer version, in its message too. */
 export function maskStaleError<T extends { message: string; details?: Record<string, unknown> | undefined }>(body: T): T {
   const who = body.details?.saved_by as { name?: unknown } | null | undefined;

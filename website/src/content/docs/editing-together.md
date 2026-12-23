@@ -41,6 +41,10 @@ The lock is released when its holder closes the editor, and expires by itself th
 
 The lock is a courtesy between people, not a wall. A script with an API key is not stopped by it. What protects text is the version check above.
 
+## The content model
+
+**Settings → Content model** works the same way for a page type, a collection and a component: who else has it open is shown, the first to open it edits and the others read, and a save by one is told to the others at once. Here only Admins and Owners take the lock or take it over, since only they change the model; Editors and Viewers see who is there. A change made to an older version is refused with `409 STALE_MODEL`, with or without the lock. With the API, the five presence routes below are also at `/v2/admin/page-types/{id}/presence/`, `/v2/admin/collections/{id}/presence/` and `/v2/admin/components/{key}/presence/` (take over: Admin role), and their `saved` event carries `version` and `saved_by`.
+
 ## With the API
 
 Read an item with a write key and `preview=1`. The answer has `version`, `version_saved_at` and `version_saved_by` (on collection items, under `meta`; on doc pages, where `version` is the documentation's version, they are `text_version`, `text_saved_at` and `text_saved_by`).

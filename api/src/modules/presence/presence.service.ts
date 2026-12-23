@@ -1,13 +1,16 @@
 /**
- * Who has an item open, and who is editing it (spec 076 §2 and §3).
+ * Who has an item open, and who is editing it (spec 076 §2 and §3). An item is a page, a post or a collection
+ * item, or a thing of the content model: a page type, a collection or a component (spec 079 §6).
  *
  * A soft lock: it tells editors to wait, and the API does not refuse a save from someone who does not hold it.
  * What protects text is `base_version` (versions/stale.ts).
  */
 import { z } from 'zod';
 import { ApiError } from '../../shared/errors/api-error.js';
+import { prisma } from '../../shared/database/client.js';
 import { redis } from '../../shared/redis/index.js';
-import type { Actor } from '../../shared/actor/index.js';
+import { actorHasRole, type Actor } from '../../shared/actor/index.js';
+import { onModelSaved, OWNER, type ModelKind } from '../content-model/history-store.js';
 import { requireContent } from '../content/by-id.js';
 import type { ContentType } from '@prisma/client';
 import { onContentSaved, type VersionedKind } from '../versions/stale.js';
@@ -71,15 +74,53 @@ export function whoOf(actor: Actor): PresenceWho {
   return { type: 'system', id: actor.id, name: 'Loomwork' };
 }
 const roleOf = (actor: Actor): string => (actor.type === 'admin_user' ? (actor.super_admin ? 'SUPER' : actor.role) : 'KEY');
-/** Editors and above (and a bare key, which is the environment's Admin) may hold the lock */
-const mayEdit = (actor: Actor): boolean => actor.type !== 'admin_user' || actor.super_admin === true || actor.role !== 'VIEWER';
 
-export const presenceKey = (organizationId: string, type: ContentType, contentId: string): string => `${organizationId}:${type}:${contentId}`;
+/** The things of the content model that presence is kept for (spec 079 §6), beside the three kinds of content */
+export const MODEL_ITEMS = {
+  PAGE_TYPE: { kind: 'page_type', what: 'Page type' },
+  COLLECTION: { kind: 'collection', what: 'Collection' },
+  COMPONENT: { kind: 'component', what: 'Component' },
+} as const satisfies Record<string, { kind: ModelKind; what: string }>;
+export type ModelItemType = keyof typeof MODEL_ITEMS;
+export type PresenceType = ContentType | ModelItemType;
+const isModel = (type: PresenceType): type is ModelItemType => Object.hasOwn(MODEL_ITEMS, type);
+const MODEL_TYPE: Record<ModelKind, ModelItemType> = { page_type: 'PAGE_TYPE', collection: 'COLLECTION', component: 'COMPONENT' };
+
+/**
+ * Who may hold the lock: whoever may change the thing. Content: Editors and above. The content model: Admins and
+ * Owners. (A super admin anywhere, and a bare key, which is the environment's Admin.)
+ */
+export const mayEdit = (actor: Actor, type: PresenceType): boolean =>
+  actor.type !== 'admin_user' || actor.super_admin === true || (isModel(type) ? actorHasRole(actor, 'ADMIN') : actor.role !== 'VIEWER');
+
+/**
+ * The row of a page type or a collection (by id) or of a component (by key, as its routes name it), in this
+ * organization or not at all. Presence is kept under the row's id: what the address said never reaches the store.
+ */
+async function locateModel(organizationId: string, type: ModelItemType, named: string): Promise<string | null> {
+  // (No id or key holds a control character, and the database refuses to be asked about a NUL)
+  if (typeof named !== 'string' || named.length === 0 || named.length > 100 || /[\u0000-\u001f\u007f]/.test(named)) return null;
+  const select = { id: true } as const;
+  const found =
+    type === 'PAGE_TYPE'
+      ? await prisma.pageType.findFirst({ where: { id: named, organizationId }, select })
+      : type === 'COLLECTION'
+        ? await prisma.collection.findFirst({ where: { id: named, organizationId }, select })
+        : await prisma.component.findFirst({ where: { key: named, organizationId }, select });
+  return found?.id ?? null;
+}
+
+export const presenceKey = (organizationId: string, type: PresenceType, contentId: string): string => `${organizationId}:${type}:${contentId}`;
 const shown = (who: PresenceWho) => ({ type: who.type, id: who.type === 'person' ? who.id : undefined, name: who.name });
 
 export class PresenceService {
   /** The item, in the caller's environment or not at all */
-  private async key(organizationId: string, type: ContentType, contentId: string): Promise<string> {
+  private async key(organizationId: string, type: PresenceType, contentId: string): Promise<string> {
+    if (isModel(type)) {
+      const id = await locateModel(organizationId, type, contentId);
+      if (!id) throw ApiError.notFound(MODEL_ITEMS[type].what);
+      return presenceKey(organizationId, type, id);
+    }
     const item = await requireContent(organizationId, type, contentId);
     return presenceKey(organizationId, type, item.id);
   }
@@ -97,18 +138,18 @@ export class PresenceService {
     };
   }
 
-  async state(organizationId: string, type: ContentType, contentId: string, actor: Actor, session: string | null) {
+  async state(organizationId: string, type: PresenceType, contentId: string, actor: Actor, session: string | null) {
     const key = await this.key(organizationId, type, contentId);
     return reach(() => this.view(key, session, whoOf(actor).id));
   }
 
-  async heartbeat(organizationId: string, type: ContentType, contentId: string, actor: Actor, input: z.infer<typeof heartbeatSchema>) {
+  async heartbeat(organizationId: string, type: PresenceType, contentId: string, actor: Actor, input: z.infer<typeof heartbeatSchema>) {
     const key = await this.key(organizationId, type, contentId);
     const who = whoOf(actor);
     return reach(async () => {
       const s = presenceStore();
       const now = clock();
-      const editing = input.editing && mayEdit(actor);
+      const editing = input.editing && mayEdit(actor, type);
       const { result, before } = await s.beat(key, { session: input.session, who, role: roleOf(actor), editing, since: now, seen: now }, TTL_MS, MAX_SESSIONS_PER_ITEM);
       if (result === 'not_yours') throw ApiError.forbidden('This session belongs to someone else');
       if (result === 'full') throw new ApiError({ status: 429, code: 'PRESENCE_FULL', message: `An item shows at most ${MAX_SESSIONS_PER_ITEM} people at once` });
@@ -123,7 +164,7 @@ export class PresenceService {
     });
   }
 
-  async leave(organizationId: string, type: ContentType, contentId: string, actor: Actor, session: string): Promise<void> {
+  async leave(organizationId: string, type: PresenceType, contentId: string, actor: Actor, session: string): Promise<void> {
     const key = await this.key(organizationId, type, contentId);
     await reach(async () => {
       const s = presenceStore();
@@ -135,7 +176,7 @@ export class PresenceService {
   }
 
   /** The lock moves to the caller's session. Answers with the state and who held it before. */
-  async takeOver(organizationId: string, type: ContentType, contentId: string, actor: Actor, session: string) {
+  async takeOver(organizationId: string, type: PresenceType, contentId: string, actor: Actor, session: string) {
     const key = await this.key(organizationId, type, contentId);
     const who = whoOf(actor);
     return reach(async () => {
@@ -158,7 +199,7 @@ export class PresenceService {
    */
   async follow(
     organizationId: string,
-    type: ContentType,
+    type: PresenceType,
     contentId: string,
     actor: Actor,
     session: string,
@@ -201,7 +242,8 @@ export class PresenceService {
     const onEvent = (event: PresenceEvent) => {
       if (stopped) return;
       if (event.type === 'state') return state();
-      if (event.type === 'saved') return send('saved', { version: event.version, locale: event.locale, saved_by: event.saved_by });
+      // (A version of the content model has no locale)
+      if (event.type === 'saved') return send('saved', { version: event.version, ...(event.locale !== undefined && { locale: event.locale }), saved_by: event.saved_by });
       if (event.type === 'lock') return send('lock', { by: shown(event.by), from: event.from ? shown(event.from) : null, you_lost_it: event.from_session === session });
       if (event.session === session) finish(event.reason);
     };
@@ -231,4 +273,27 @@ onContentSaved((saved) => {
   void presenceStore()
     .publish(key, { type: 'saved', version: saved.version, locale: saved.locale, saved_by: saved.saved_by })
     .catch(() => undefined);
+});
+
+/**
+ * The same for the content model. The word comes from inside the transaction that writes the version, so it is
+ * passed on only once that version can be read from outside it: a change that is rolled back was never saved.
+ * Nothing is asked of the database when nobody has the thing open.
+ */
+const COMMIT_WAITS_MS = [20, 80, 200, 500, 1000, 2000, 4000, 8000];
+async function tellOfModelVersion(saved: { organizationId: string; kind: ModelKind; id: string; version: number; saved_by: { type: string; name: string } | null }): Promise<void> {
+  const key = presenceKey(saved.organizationId, MODEL_TYPE[saved.kind], saved.id);
+  if ((await presenceStore().entries(key, clock(), TTL_MS)).length === 0) return;
+  for (const wait of COMMIT_WAITS_MS) {
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, wait).unref();
+    });
+    const written = await prisma.modelVersion.findFirst({ where: { [OWNER[saved.kind]]: saved.id, number: saved.version }, select: { id: true } });
+    if (!written) continue;
+    await presenceStore().publish(key, { type: 'saved', version: saved.version, saved_by: saved.saved_by });
+    return;
+  }
+}
+onModelSaved((versions) => {
+  for (const saved of versions) void tellOfModelVersion(saved).catch(() => undefined);
 });

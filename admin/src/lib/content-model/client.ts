@@ -83,7 +83,28 @@ export class ModelError extends Error {
   }
 }
 
+/**
+ * Changes this tab has sent whose result is not on the screen yet: on their way, or made and waiting for the model
+ * to be read again. While there are any, word of a new version (the editor's stream brings it, spec 079 §6) is this
+ * tab's own doing; and whatever anyone else saved in the meantime comes with the read that follows.
+ */
+let unread = 0;
+export const ownChangePending = (): boolean => unread > 0;
+const changes = (method: string, path: string) => method !== 'GET' && !path.endsWith('/preview/');
+
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+  if (!changes(method, path)) return send<T>(method, path, body);
+  unread += 1;
+  try {
+    return await send<T>(method, path, body);
+  } catch (error) {
+    // Nothing was changed: nothing to wait for
+    unread = Math.max(0, unread - 1);
+    throw error;
+  }
+}
+
+async function send<T>(method: string, path: string, body?: unknown): Promise<T> {
   let response: Response;
   try {
     response = await proxyFetch(`/api/cms/admin/${path}`, { method, credentials: 'include', ...(body !== undefined && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) });
@@ -114,9 +135,12 @@ const componentFrom = (c: RawComponent): ModelThing => ({
 
 export interface Model { 'page-types': ModelThing[]; collections: ModelThing[]; components: ModelThing[] }
 export async function loadModel(): Promise<Model> {
+  const before = unread;
   const [types, collections, components] = await Promise.all([
     call<{ data: RawType[] }>('GET', 'page-types/'), call<{ data: RawType[] }>('GET', 'collections/'), call<{ data: RawComponent[] }>('GET', 'components/'),
   ]);
+  // (Counted before the reads were sent: a change made while they were on their way is not in them)
+  unread = Math.max(0, unread - before);
   return { 'page-types': types.data.map((t) => typeFrom('page-types', t)), collections: collections.data.map((t) => typeFrom('collections', t)), components: components.data.map(componentFrom) };
 }
 

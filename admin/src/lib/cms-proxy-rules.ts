@@ -30,6 +30,9 @@ export function cmsRequiredRole(method: string, path: string[]): TenantRole {
   // by the API from the signed identity (Editors and above).
   if (path[0] === 'content' && path[3] === 'presence') return 'VIEWER';
   if (path[0] !== 'admin') return read ? 'VIEWER' : 'EDITOR';
+  // Spec 079 §6: everyone who can open a page type, a collection or a component is present on it, and leaves it.
+  // Who may hold or take over the edit lock is decided by the API from the signed identity (Admins and Owners).
+  if (isModelPresence(path)) return 'VIEWER';
 
   const area = path[1] ?? '';
   const rest = path.slice(2);
@@ -54,6 +57,13 @@ export function cmsRequiredRole(method: string, path: string[]): TenantRole {
   // Anything new under admin/ stays Admin-only until it is added above
   return 'ADMIN';
 }
+
+/** `admin/(page-types|collections|components)/:name/presence`, and its `take-over` and `stream` */
+export function isModelPresence(path: readonly string[]): boolean {
+  if (path[0] !== 'admin' || !MODEL_AREAS.has(path[1] ?? '') || path[3] !== 'presence') return false;
+  return path.length === 4 || (path.length === 5 && (path[4] === 'take-over' || path[4] === 'stream'));
+}
+const MODEL_AREAS = new Set(['page-types', 'collections', 'components']);
 
 /**
  * `POST admin/imports/blog`: the upload of a blog export file (spec 074), up to 100 MB.

@@ -94,6 +94,10 @@ When implementing specifications:
 - [x] **075** - Versioned Documentation Workspaces
 - [x] **076** - Stale-Draft Protection, Editing Presence and Edit Locks
 - [x] **078** - Copy and Sync Between Environments
+- [x] **079** - Content Model Editor, Component Library and Model History
+- [x] **080** - Form Endings with Content, and Endings on a Page
+- [x] **081** - File Uploads in Forms on Sites
+- [x] **082** - The Life of a Form Upload: Purge, Reconcile, Expire, Safer Downloads
 
 ---
 
@@ -194,6 +198,30 @@ When implementing specifications:
 - Form builder: an ending can be removed from its chip; the chips and the help say which ending is the fallback (the
   first without a condition, not the last). A condition's field has a row of its own, so its name can be read in the
   side panel.
+
+### Spec 079: editing presence on the Content model screen
+
+- **Who else has a page type, a collection or a component open** is shown on its screen in Settings → Content model,
+  with the banner of the content editors. The first to open it edits; the others read until they **Take over**
+  (Admins and Owners; Editors and Viewers see who is there). The one who was editing is told, and keeps what was not
+  saved for when the turn comes back.
+- **A save by one is told to the others at once.** With nothing unsaved, **Load the newest** shows it. With unsaved
+  changes, the bar says they cannot be saved over the newer version and lists what discarding them loses, as after
+  a refused save. A person's own save is not reported to them as someone else's.
+- API: the presence routes of spec 076 for the content model, with the same store and service:
+  `GET`, `POST` (heartbeat) and `DELETE` (leave) on `/v2/admin/page-types/{id}/presence/`,
+  `/v2/admin/collections/{id}/presence/` and `/v2/admin/components/{key}/presence/`, with `take-over/` (Admin role,
+  audited as `schema.<kind>.lock_taken_over`) and `stream/` (server-sent events). The thing is looked up in the
+  caller's environment first on every route. The lock stays soft: `409 STALE_MODEL` is what protects a definition.
+- The stream's `saved` event comes from every way a version of the content model is written (a save, a restore, an
+  import, a sync), once that version is committed. It carries the version number and who saved; no definition.
+- The read-only demo visitor is shown no address in presence, in the answers and on the stream. This now holds for
+  the presence of content items too, which showed them.
+- Presence ends when the tab is closed and before the environment is switched (in the content editors too), not
+  only when the editor is left. Heartbeats on the content model do not ask for share cards to be redrawn.
+- A screen whose page type, collection or component was deleted or renamed by someone else says so.
+- Not built: a mark in the lists of Settings → Content model for what is being edited. It would take one more route
+  that reads the presence of every type.
 
 ### Spec 079, step 7: second review before release
 

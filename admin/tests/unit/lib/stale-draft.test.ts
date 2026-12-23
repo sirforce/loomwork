@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CMSApiError } from '@/lib/cms-api';
 import { fieldDifferences, shownValue, staleFrom, staleWords } from '@/lib/stale-draft';
-import { itemLookup, lockedByOther, newSession, others, othersWords, readEvents, type PresenceState } from '@/lib/editing-presence';
+import { itemKey, itemLookup, leaveEnvironment, lockedByOther, modelPresenceBase, newSession, onLeavingEnvironment, others, othersWords, readEvents, type PresenceState } from '@/lib/editing-presence';
 
 describe('stale drafts (spec 076)', () => {
   it('reads the refusal of a stale save, and nothing else as one', () => {
@@ -42,6 +42,31 @@ describe('editing presence (spec 076)', () => {
     expect(itemLookup({ type: 'page', pageType: '*', slug: 'about' })).toBe('type=page&page_size=1&slug=about&page_type=*');
     expect(itemLookup({ type: 'post', slug: 'hello' })).toBe('type=post&page_size=1&slug=hello');
     expect(itemLookup({ type: 'collection_item', collection: 'faq', item: 3 })).toBe('type=collection_item&page_size=1&collection=faq&item=3');
+  });
+
+  it('knows a page type, a collection and a component by what their routes call them (spec 079)', () => {
+    expect(modelPresenceBase({ type: 'model', kind: 'page-types', id: 'cmabc123' })).toBe('/api/cms/admin/page-types/cmabc123/presence/');
+    expect(modelPresenceBase({ type: 'model', kind: 'components', id: 'hero_big-2' })).toBe('/api/cms/admin/components/hero_big-2/presence/');
+    // Whatever a key holds stays one segment of the address
+    expect(modelPresenceBase({ type: 'model', kind: 'components', id: '../x?y#z' })).toBe('/api/cms/admin/components/..%2Fx%3Fy%23z/presence/');
+    const keys = [itemKey({ type: 'model', kind: 'page-types', id: 'a' }), itemKey({ type: 'model', kind: 'collections', id: 'a' }), itemKey({ type: 'model', kind: 'components', id: 'a' }), itemKey({ type: 'post', slug: 'a' })];
+    expect(new Set(keys).size).toBe(4);
+    expect(itemKey({ type: 'page', pageType: '*', slug: 'about' })).toBe(itemLookup({ type: 'page', pageType: '*', slug: 'about' }));
+  });
+
+  it('lets open editors leave before the environment is switched, and never waits long for them', async () => {
+    const left: string[] = [];
+    const stop = onLeavingEnvironment(async () => { left.push('a'); });
+    onLeavingEnvironment(() => Promise.reject(new Error('offline')));
+    const never = onLeavingEnvironment(() => new Promise<void>(() => undefined));
+    const before = Date.now();
+    await leaveEnvironment(40);
+    expect(left).toEqual(['a']);
+    expect(Date.now() - before).toBeLessThan(1000);
+    stop();
+    never();
+    await leaveEnvironment(40);
+    expect(left).toEqual(['a']);
   });
 
   it('makes sessions nobody can guess', () => {

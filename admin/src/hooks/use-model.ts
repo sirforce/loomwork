@@ -48,5 +48,5 @@ export function useModel() {
 
   const user = session?.user as { isSuperAdmin?: boolean; isDemoVisitor?: boolean } | undefined;
   const canEdit = user?.isDemoVisitor !== true && (user?.isSuperAdmin === true || role === 'ADMIN' || role === 'OWNER');
-  return { model, error, loads, reload, canEdit, known: role !== undefined && !!session, environment: currentEnvironment ? { name: currentEnvironment.name, type: currentEnvironment.type } : null };
+  return { model, error, loads, reload, canEdit, visitor: user?.isDemoVisitor === true, known: role !== undefined && !!session, environment: currentEnvironment ? { name: currentEnvironment.name, type: currentEnvironment.type } : null };
 }

@@ -2,6 +2,7 @@ import { recordModel } from '../content-model/history-store.js';
 import { assertSignedRole } from '../../shared/actor/route.js';
 import { LIMITS, lockModel } from '../content-model/library-store.js';
 import { historyRoutes } from '../content-model/history.routes.js';
+import { modelPresenceRoutes } from '../presence/presence.routes.js';
 import { updateType } from '../content-model/change-type.js';
 import { changesMeta, renamesSchema, typeChangeRoutes } from '../content-model/change-type.routes.js';
 import type { Schema } from '../content-model/groups.js';
@@ -70,6 +71,7 @@ const TYPE_DOC = {
 export async function adminCollectionsRoutes(fastify: FastifyInstance): Promise<void> {
   typeChangeRoutes(fastify, 'collection');
   historyRoutes(fastify, 'collection');
+  modelPresenceRoutes(fastify, 'collection');
 
   /**
    * GET /v2/admin/collections

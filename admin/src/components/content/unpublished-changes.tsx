@@ -3,12 +3,12 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { proxyFetch } from '@/lib/proxy-fetch';
-import { itemLookup, type PresenceItem } from '@/lib/editing-presence';
+import { itemLookup, type ContentPresenceItem } from '@/lib/editing-presence';
 import { fieldDifferences, type FieldDifference } from '@/lib/stale-draft';
 
 interface Props {
   /** The item open in the editor */
-  item: PresenceItem;
+  item: ContentPresenceItem;
   /** "page", "post", "item" */
   what: string;
   labels: ReadonlyArray<{ key: string; label: string }>;

@@ -1,4 +1,5 @@
 /** `/v2/admin/components/`: the component library of an environment (spec 079, 4.2). */
+import { modelPresenceRoutes } from '../presence/presence.routes.js';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { ApiError } from '../../shared/errors/api-error.js';
@@ -64,6 +65,7 @@ export function componentsRoutes(fastify: FastifyInstance): Promise<void> {
   const common = { tags: ['Admin Components'], security: [{ bearerAuth: [] }] };
   const what = 'changing a component';
   historyRoutes(fastify, 'component');
+  modelPresenceRoutes(fastify, 'component');
 
   fastify.get('/', {
     preHandler: adminAuth(undefined, { allowReadKey: true }),

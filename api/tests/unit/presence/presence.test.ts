@@ -2,8 +2,9 @@
 import { describe, it, expect, vi } from 'vitest';
 import { baseFor, baseVersionSchema, guarded, savedByView, versionView } from '../../../src/modules/versions/stale.js';
 import { MemoryPresenceStore, type PresenceEntry, type PresenceEvent } from '../../../src/modules/presence/presence.store.js';
-import { heartbeatSchema, presenceKey, presenceStoreKind, sessionSchema, whoOf } from '../../../src/modules/presence/presence.service.js';
+import { heartbeatSchema, mayEdit, presenceKey, presenceStoreKind, sessionSchema, whoOf } from '../../../src/modules/presence/presence.service.js';
 import { Prisma } from '@prisma/client';
+import { maskPresence } from '../../../src/shared/privacy/mask.js';
 
 describe('the base of a save', () => {
   it('is one number, or one per locale', () => {
@@ -75,6 +76,36 @@ describe('presence: names and input', () => {
   it('who someone is, as others see them', () => {
     expect(whoOf({ type: 'admin_user', id: 'usr_1', email: 'ada@example.com', role: 'EDITOR' })).toEqual({ type: 'person', id: 'usr_1', name: 'ada@example.com' });
     expect(whoOf({ type: 'api_key', id: 'tok_1' })).toEqual({ type: 'api_key', id: 'tok_1', name: 'An API key' });
+  });
+});
+
+describe('presence on the content model (spec 079 §6)', () => {
+  const person = (role: 'VIEWER' | 'EDITOR' | 'ADMIN' | 'OWNER', superAdmin = false) => ({ type: 'admin_user' as const, id: 'usr_1', email: 'ada@example.com', role, ...(superAdmin && { super_admin: true }) });
+
+  it('has keys of its own beside those of content', () => {
+    expect(presenceKey('org_1', 'PAGE_TYPE', 'abc')).toBe('org_1:PAGE_TYPE:abc');
+    expect(new Set([presenceKey('o', 'PAGE', 'x'), presenceKey('o', 'PAGE_TYPE', 'x'), presenceKey('o', 'COLLECTION', 'x'), presenceKey('o', 'COLLECTION_ITEM', 'x'), presenceKey('o', 'COMPONENT', 'x')]).size).toBe(5);
+  });
+
+  it('the lock is for who may change the thing: Editors for content, Admins for the model', () => {
+    for (const type of ['PAGE', 'POST', 'COLLECTION_ITEM'] as const) expect(['VIEWER', 'EDITOR', 'ADMIN', 'OWNER'].map((r) => mayEdit(person(r as 'VIEWER'), type))).toEqual([false, true, true, true]);
+    for (const type of ['PAGE_TYPE', 'COLLECTION', 'COMPONENT'] as const) {
+      expect(['VIEWER', 'EDITOR', 'ADMIN', 'OWNER'].map((r) => mayEdit(person(r as 'VIEWER'), type))).toEqual([false, false, true, true]);
+      expect(mayEdit(person('VIEWER', true), type)).toBe(true);
+      expect(mayEdit({ type: 'api_key', id: 'tok_1' }, type)).toBe(true);
+    }
+  });
+
+  it('masked for the demo visitor: names of people, in the state and in every event; nothing else', () => {
+    const who = { type: 'person', id: 'usr_1', name: 'ada@example.com' };
+    const state = { present: [{ who, you: false, editing: true, since: '2026-12-23T10:00:00.000Z' }], lock: { who, you: false, since: '2026-12-23T10:00:00.000Z' }, heartbeat_seconds: 10, ttl_seconds: 30 };
+    const masked = maskPresence({ data: state });
+    expect(JSON.stringify(masked)).not.toContain('ada@');
+    expect(masked.data).toEqual({ ...state, present: [{ ...state.present[0], who: { ...who, name: 'a•••@e•••.com' } }], lock: { ...state.lock, who: { ...who, name: 'a•••@e•••.com' } } });
+    expect(maskPresence({ by: who, from: null, you_lost_it: true })).toEqual({ by: { ...who, name: 'a•••@e•••.com' }, from: null, you_lost_it: true });
+    expect(maskPresence({ version: 3, saved_by: { type: 'api_key', name: 'Ada Lovelace CI' } })).toEqual({ version: 3, saved_by: { type: 'api_key', name: 'A••• L••• C•••' } });
+    expect(maskPresence({ reason: 'left' })).toEqual({ reason: 'left' });
+    expect(maskPresence(null)).toBeNull();
   });
 });
 

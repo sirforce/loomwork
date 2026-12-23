@@ -127,6 +127,22 @@ const table: Row[] = [
   ['GET', 'content/collection_item/abc/presence/stream', 'VIEWER'],
   ['POST', 'content/page/abc/presence/take-over', 'VIEWER'],
 
+  // Who has a page type, a collection or a component open (spec 079): everyone who can read the content model;
+  // the API decides who may hold the lock (Admins and Owners)
+  ['GET', 'admin/page-types/t1/presence', 'VIEWER'],
+  ['POST', 'admin/page-types/t1/presence', 'VIEWER'],
+  ['DELETE', 'admin/collections/c1/presence', 'VIEWER'],
+  ['GET', 'admin/components/hero/presence/stream', 'VIEWER'],
+  ['POST', 'admin/components/hero/presence/take-over', 'VIEWER'],
+  // ...and nothing else that has the word in it
+  ['PATCH', 'admin/components/presence', 'ADMIN'],
+  ['DELETE', 'admin/components/presence', 'ADMIN'],
+  ['POST', 'admin/page-types/t1/presence/restore', 'ADMIN'],
+  ['POST', 'admin/page-types/t1/presence/take-over/more', 'ADMIN'],
+  ['POST', 'admin/page-types/t1/versions/presence', 'ADMIN'],
+  ['POST', 'admin/webhooks/w1/presence', 'ADMIN'],
+  ['POST', 'admin/tokens/t1/presence', 'ADMIN'],
+
   // Documentation (spec 075): Viewers read, Editors write pages and reach the version routes (the API lets only
   // maintainers and Admins through there), Admins manage workspaces
   ['GET', 'admin/docs', 'VIEWER'],

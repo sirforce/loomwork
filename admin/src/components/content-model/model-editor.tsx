@@ -6,7 +6,9 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { EditingBanner } from '@/components/content/editing-banner';
 import { DeleteConfirmDialog } from '@/components/shared/delete-confirm-dialog';
+import type { EditingPresence } from '@/hooks/use-editing-presence';
 import { bodyOf, kindOf, ModelError, modelApi, type Model, type ModelThing } from '@/lib/content-model/client';
 import { draftChanges, problemsIn, renamesOf, seoKeysNow, slugFrom, toDraft, toFields, type Draft } from '@/lib/content-model/draft';
 import { counted } from '@/lib/content-model/words';
@@ -24,7 +26,10 @@ import { ThingSettings, type Basics } from './thing-settings';
 interface Props {
   thing: ModelThing;
   model: Model;
+  /** May change the content model at all (Admins and Owners) */
   canEdit: boolean;
+  /** Who else has it open, and whose turn it is to edit (spec 079 §6) */
+  presence: EditingPresence;
   environment: { name: string; type: string } | null;
   reload: () => Promise<void>;
   /** The tab that is shown. Kept by the page: the editor starts over after every save, and should stay where it was */
@@ -76,7 +81,7 @@ function SeparateDialog({ component, type, taken, environment, onClose, onDone }
 }
 
 /** Editing one page type, collection or component. Mounted anew after every save, with what was saved. */
-export function ModelEditor({ thing, model, canEdit, environment, reload, tab, onTab, said, say }: Props) {
+export function ModelEditor({ thing, model, canEdit: allowed, presence, environment, reload, tab, onTab, said, say }: Props) {
   const router = useRouter();
   const kind = kindOf(thing.kind)!;
   const component = thing.kind === 'components';
@@ -92,7 +97,13 @@ export function ModelEditor({ thing, model, canEdit, environment, reload, tab, o
   const [usage, setUsage] = useState<Record<string, number> | null>(null);
   const [asking, setAsking] = useState<Asking | null>(null);
   const [error, setError] = useState<unknown>(null);
-  const [stale, setStale] = useState(false);
+  const [refused, setRefused] = useState(false);
+  // Someone else is editing, or the thing is gone: shown, and not changed here. What is not saved stays in the
+  // draft, for when the turn comes back.
+  const waiting = presence.lockedBy !== null;
+  const canEdit = allowed && !waiting && !presence.gone;
+  // A save was refused as stale, or the stream told of a newer version
+  const stale = refused || presence.savedByOther !== null;
 
   const library = model.components;
   const known = useMemo(() => {
@@ -158,7 +169,7 @@ export function ModelEditor({ thing, model, canEdit, environment, reload, tab, o
       <div>
         <h1 ref={heading} tabIndex={-1} className="text-2xl font-bold focus:outline-none">{thing.name || thing.key}</h1>
         <p className="text-sm text-muted-foreground">
-          <span className="font-mono">{thing.key}</span> · {kind.one} · {component ? `used by ${counted(thing.count, kind.uses)}` : <Link href={content} className="inline-flex min-h-[44px] items-center underline">{counted(thing.count, kind.uses)}</Link>} · version {thing.version}{canEdit ? '' : ' · only Admins can change it'}
+          <span className="font-mono">{thing.key}</span> · {kind.one} · {component ? `used by ${counted(thing.count, kind.uses)}` : <Link href={content} className="inline-flex min-h-[44px] items-center underline">{counted(thing.count, kind.uses)}</Link>} · version {thing.version}{allowed ? '' : ' · only Admins can change it'}
         </p>
         {!component && thing.count === 0 && thing.fields.length > 0 && (
           <p className="text-sm">It has no {kind.uses[1]} yet. <Link href={content} className="inline-flex min-h-[44px] items-center font-medium underline">{thing.kind === 'page-types' ? 'Make the first page' : 'Add the first item'}</Link></p>
@@ -170,6 +181,8 @@ export function ModelEditor({ thing, model, canEdit, environment, reload, tab, o
           <button key={id} id={`tab-${id}`} type="button" role="tab" aria-selected={tab === id} tabIndex={tab === id ? 0 : -1} aria-controls="model-panel" onClick={() => setTab(id)} className={cn('min-h-[44px] whitespace-nowrap border-b-2 border-transparent px-4 text-sm font-medium text-muted-foreground', tab === id && 'border-primary text-foreground')}>{label}</button>
         ))}
       </div>
+      {presence.gone && <p role="alert" className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm">This {kind.one} is no longer here: it was deleted, or given another key, while you had it open. <Link href={`/settings/content-model?show=${thing.kind}`} className="inline-flex min-h-[44px] items-center font-medium underline">All {kind.many.toLowerCase()}</Link></p>}
+      <EditingBanner presence={presence} what={kind.one} canTakeOver={allowed} onReload={() => { if (dirty) setAsking({ what: 'newest' }); else { say('This is the newest version.'); void reload(); } }} />
       <Problem error={error} />
       <div id="model-panel" role="tabpanel" tabIndex={0} aria-labelledby={`tab-${tab}`} className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
         {tab === 'fields' && (
@@ -206,7 +219,7 @@ export function ModelEditor({ thing, model, canEdit, environment, reload, tab, o
         {tab === 'history' && <HistoryPanel thing={thing} canEdit={canEdit} dirty={dirty} environment={environment} onRestored={async (words) => { say(words); await reload(); }} />}
       </div>
 
-      {canEdit && dirty && (
+      {allowed && dirty && (
         <div className="sticky bottom-0 z-30 border-t bg-background py-3" role="region" aria-label="Unsaved changes">
           <div className="flex flex-wrap items-center justify-end gap-3">
             {stale ? (
@@ -214,6 +227,8 @@ export function ModelEditor({ thing, model, canEdit, environment, reload, tab, o
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
                 Someone saved a newer version. Your changes are still here, but can’t be saved over it.
               </p>
+            ) : !canEdit ? (
+              <p className="mr-auto text-sm text-muted-foreground" role="status">{presence.gone ? 'You have changes that are not saved, and nothing to save them to.' : 'You have changes that are not saved. Take over editing to save them.'}</p>
             ) : (
               // On a phone the buttons say it; the sentence stays for screen readers
               <p className={cn('mr-auto text-sm text-muted-foreground', ready && 'max-sm:sr-only')} role="status">{ready ? 'You have changes that are not saved.' : problems.size ? `${counted(problems.size, ['field needs', 'fields need'])} attention before you can save.` : 'It needs a name.'}</p>
@@ -221,7 +236,7 @@ export function ModelEditor({ thing, model, canEdit, environment, reload, tab, o
             {stale
               ? <Button type="button" variant="outline" className="h-11" onClick={() => setAsking({ what: 'newest' })}>Discard my changes and load the newest version…</Button>
               : <Button type="button" variant="outline" className="h-11" onClick={discard}>Discard</Button>}
-            <Button type="button" className="h-11" disabled={!ready || stale} onClick={() => setAsking({ what: 'save' })}>Review and save</Button>
+            <Button type="button" className="h-11" disabled={!ready || stale || !canEdit} onClick={() => setAsking({ what: 'save' })}>Review and save</Button>
           </div>
         </div>
       )}
@@ -234,7 +249,7 @@ export function ModelEditor({ thing, model, canEdit, environment, reload, tab, o
             try {
               await modelApi.save(thing, basics.name.trim(), body());
             } catch (e) {
-              if (e instanceof ModelError && e.code === 'STALE_MODEL') setStale(true);
+              if (e instanceof ModelError && e.code === 'STALE_MODEL') setRefused(true);
               throw e;
             }
             await done('Your changes are saved.');

@@ -23,6 +23,8 @@ const BODYLESS = [
   'POST /v2/admin/docs/:workspace/versions/:label/make-latest/',
   'POST /v2/admin/docs/review-workflow/',
   'DELETE /v2/content/:contentType/:contentId/presence/',
+  // Leaving a page type, a collection or a component (spec 079 §6)
+  ...['page-types/:id', 'collections/:id', 'components/:key'].map((of) => `DELETE /v2/admin/${of}/presence/`),
 ];
 
 describe('typed shapes in the API reference', () => {
@@ -44,8 +46,8 @@ describe('typed shapes in the API reference', () => {
   };
   const body = (key: string) => operation(key).requestBody?.content?.['application/json']?.schema;
 
-  it('documents 120 operations, each of which is a real route', () => {
-    expect(documentedRoutes()).toHaveLength(120);
+  it('documents 132 operations, each of which is a real route', () => {
+    expect(documentedRoutes()).toHaveLength(132);
     for (const key of documentedRoutes()) expect(operation(key), key).toBeTruthy();
   });
 

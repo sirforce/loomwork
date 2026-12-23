@@ -18,6 +18,8 @@ import { problems } from './conforms.js';
 import { setPreviewMailer } from '../../src/modules/preview/preview.service.js';
 import { setWorkflowMailer } from '../../src/modules/workflow/workflow.service.js';
 import { AuditWriter, prismaAuditSink, setAuditWriter, getAuditWriter } from '../../src/shared/audit/writer.js';
+import { setPresenceStore } from '../../src/modules/presence/presence.service.js';
+import { MemoryPresenceStore } from '../../src/modules/presence/presence.store.js';
 import { createAccessFixture, createPageType, inProduction, REVIEW_PIPELINE, type AccessFixture, type EnvName, type PersonName } from './fixtures.js';
 import type { ActorRole } from '../../src/shared/actor/index.js';
 
@@ -114,6 +116,13 @@ const ROUTES: RouteCase[] = [
     { name: `preview a restore (${t})`, method: 'POST', url: (s) => `/v2/admin/${t}/${of(s)}/versions/1/preview/`, body: () => ({}), min: 'ADMIN', ok: 200, scope: 'id', changes: false },
     { name: `restore a version (${t})`, method: 'POST', url: (s) => `/v2/admin/${t}/${of(s)}/versions/1/restore/`, body: () => ({}), min: 'ADMIN', ok: 200, scope: 'id' },
   ]),
+  // Who has it open, and the edit lock (spec 079 §6). Its stream is in model-presence.db.test.ts
+  ...([['page-types', (s: Seed) => s.pageType], ['collections', (s: Seed) => s.collection], ['components', (s: Seed) => s.component]] as const).flatMap(([t, of]): RouteCase[] => [
+    { name: `who has it open (${t})`, method: 'GET', url: (s) => `/v2/admin/${t}/${of(s)}/presence/`, min: 'VIEWER', ok: 200, scope: 'id' },
+    { name: `be present (${t})`, method: 'POST', url: (s) => `/v2/admin/${t}/${of(s)}/presence/`, body: () => ({ session: 'session-matrix-01', editing: true }), min: 'VIEWER', ok: 200, scope: 'id', changes: false },
+    { name: `leave (${t})`, method: 'DELETE', url: (s) => `/v2/admin/${t}/${of(s)}/presence/?session=session-matrix-01`, min: 'VIEWER', ok: 200, scope: 'id', changes: false },
+    { name: `take over editing (${t})`, method: 'POST', url: (s) => `/v2/admin/${t}/${of(s)}/presence/take-over/`, body: () => ({ session: 'session-matrix-02' }), min: 'ADMIN', ok: 200, scope: 'id' },
+  ]),
   { name: 'separate a component', method: 'POST', url: (s) => `/v2/admin/page-types/${s.pageType}/components/${s.component}/separate/`, body: () => ({ key: 'apart' }), min: 'ADMIN', ok: 200, scope: 'id' },
   { name: 'check an item', method: 'POST', url: (s) => `/v2/content/page/${s.page}/validate/`, body: () => ({}), min: 'EDITOR', ok: 200, scope: 'id', changes: false },
   // Bulk operations
@@ -190,6 +199,8 @@ describe('authorization matrix: workflow, bulk operations, preview links', () =>
     setBulkEnqueue(async () => undefined);
     setPreviewMailer(async () => undefined);
     setWorkflowMailer(async () => undefined);
+    // Presence in this process, also for the requests made as in production (where it is in Valkey)
+    setPresenceStore(new MemoryPresenceStore());
     seed = await seedEnvironment('aDev', 'aEditor');
     prod = await seedEnvironment('aProd', null);
     await getAuditWriter().flush();
@@ -333,6 +344,8 @@ describe('authorization matrix: workflow, bulk operations, preview links', () =>
     const tested = new Set(ROUTES.map((r) => `${r.method} ${patternOf(r)}`));
     const registered = app.routeInventory
       .flatMap((r) => (Array.isArray(r.method) ? r.method : [r.method]).map((m) => `${m} ${r.url}`))
+      // A stream of events is not an answer this table can hold: every refusal of it is in model-presence.db.test.ts
+      .filter((k) => !/^GET \/v2\/admin\/(page-types\/:id|collections\/:id|components\/:key)\/presence\/stream\/$/.test(k))
       // The library itself is for any key, like page types: components.db.test.ts
       .filter((k) => !['GET /v2/admin/components/', 'GET /v2/admin/components/:key/'].includes(k))
       .filter((k) => !k.startsWith('HEAD ') && /\/v2\/(workflows|bulk|preview|admin\/content-model|admin\/(page-types|collections)\/:id\/|admin\/components)|\/v2\/content\/.*\/(workflow|preview|validate)\//.test(k));

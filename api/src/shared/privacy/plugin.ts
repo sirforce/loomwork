@@ -20,6 +20,7 @@ import {
   maskLegacySubmission,
   maskOrder,
   maskPeople,
+  maskPresence,
   maskNotes,
   maskReport,
   maskSavedBy,
@@ -123,6 +124,8 @@ export const MASKERS: Record<string, Masker> = {
   'POST /v2/content/:contentType/:contentId/notes/:noteId/replies/': (_r, p) => maskNotes(p),
   'PATCH /v2/content/:contentType/:contentId/notes/:noteId/replies/:replyId/': (_r, p) => maskNotes(p),
   'GET /v2/admin/content-notes/mentionable/': (_r, p) => maskNotes(p),
+  // Specs 076 and 079: who has an item, a page type, a collection or a component open (their streams mask themselves)
+  ...Object.fromEntries(['content/:contentType/:contentId', 'admin/page-types/:id', 'admin/collections/:id', 'admin/components/:key'].flatMap((of) => [`GET /v2/${of}/presence/`, `POST /v2/${of}/presence/`, `POST /v2/${of}/presence/take-over/`].map((route) => [route, (_r: FastifyRequest, p: Obj) => maskPresence(p)]))),
   // Spec 079: who saved a version of the content model
   ...Object.fromEntries(['page-types/:id', 'collections/:id', 'components/:key'].flatMap((of) => ['', 'compare/', ':number/'].map((rest) => [`GET /v2/admin/${of}/versions/${rest}`, (_r: FastifyRequest, p: Obj) => maskSavedBy(p)]))),
 };

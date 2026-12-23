@@ -1,5 +1,6 @@
 'use client';
 
+import { leaveEnvironment } from '@/lib/editing-presence';
 import { useState, useEffect } from 'react';
 import { Building2, ChevronDown, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -95,6 +96,8 @@ export function TenantEnvironmentSwitcher({
 
   async function switchTenant(tenantId: string) {
     try {
+      // Whoever is present in an editor leaves while this environment can still be reached (spec 076)
+      await leaveEnvironment();
       const response = await fetch('/api/session/switch', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -111,6 +114,8 @@ export function TenantEnvironmentSwitcher({
 
   async function switchEnvironment(environmentId: string) {
     try {
+      // Whoever is present in an editor leaves while this environment can still be reached (spec 076)
+      await leaveEnvironment();
       const response = await fetch('/api/session/switch', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
