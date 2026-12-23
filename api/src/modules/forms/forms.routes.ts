@@ -18,9 +18,13 @@ import { FORM_KEY, parseSubmission } from './forms.schemas.js';
 import { verifyTurnstile } from './turnstile.js';
 import { listSubmissions, submitForm } from './forms.service.js';
 import { actorOf } from './actor.js';
-import { requestActor } from '../../shared/actor/index.js';
+import { actorHasRole, requestActor } from '../../shared/actor/index.js';
 import { checkReviewLink, type Decider } from './review.service.js';
 import { MAX_UPLOAD_BYTES, storeUpload } from './uploads.js';
+import { DEFAULT_SWEEP_LIMIT, MAX_SWEEP_LIMIT, graceHours, sweepFormUploads } from './upload-sweep.js';
+import { DOWNLOAD_HEADERS, openSubmissionFile } from './upload-download.js';
+import { readRetention } from '../retention/retention.service.js';
+import { sweepSchedule } from '../../jobs/form-upload-sweep/index.js';
 import { publicDefinition } from './definition.js';
 import {
   findPublishedForm,
@@ -289,6 +293,72 @@ export async function adminFormsRoutes(fastify: FastifyInstance): Promise<void> 
   // --- Forms ----------------------------------------------------------------------------
   /** Who is deciding: the verified person the Admin UI named (403 when the name does not verify), else the key */
   const deciderOf = (request: FastifyRequest): Decider => ({ label: actorOf(request), actor: requestActor(request), writeKey: request.tokenType === 'WRITE' });
+
+  // --- Spec 082: the life of a form upload ----------------------------------------------
+  fastify.get('/uploads/policy/', { preHandler: write, schema: s('What happens to uploaded files here', 'Read-only: `{ grace_hours, form_uploads_days, form_submissions_days, sweep_schedule }`. A file no response or draft uses is removed `grace_hours` after it was uploaded; with `form_uploads_days`, the files of older responses are removed and the responses stay; with `form_submissions_days`, older responses are removed with their files. The installation sets the first and the schedule; the days are the environment\'s retention settings.') }, async (request) => {
+    const retention = await readRetention(org(request));
+    return { data: { grace_hours: graceHours(), form_uploads_days: retention.form_uploads_days, form_submissions_days: retention.form_submissions_days, sweep_schedule: sweepSchedule() } };
+  });
+
+  fastify.post(
+    '/uploads/reconcile/',
+    {
+      preHandler: write,
+      schema: s(
+        'Reconcile uploaded files with storage',
+        `Runs the sweep of form uploads for this environment now. Body \`{ dry_run?, limit? }\`: \`dry_run\` is true unless it is exactly \`false\`, and then nothing is changed; \`limit\` is the most removals in the run (default ${DEFAULT_SWEEP_LIMIT}, at most ${MAX_SWEEP_LIMIT}). Answers counts and bytes: \`unused_deleted\`, \`expired\`, \`objects_without_record_deleted\`, \`objects_without_record_adopted\`, \`records_without_object_removed\` (each \`{ count, bytes }\`), \`answers_marked_missing\`, \`failed\`, \`stopped_early\`, and \`skipped\` (\`busy\` when a sweep of this environment is already running, \`no_storage\`). Needs the Owner role, or the write key on its own (403 \`OWNER_REQUIRED\`). Removed files cannot be recovered.`
+      ),
+    },
+    async (request) => {
+      const decider = deciderOf(request);
+      const actor = decider.actor;
+      const owner = !!actor && (actor.type === 'api_key' ? decider.writeKey : actor.type === 'admin_user' && (actor.super_admin === true || actorHasRole(actor, 'OWNER')));
+      if (!owner) throw new ApiError({ status: 403, code: 'OWNER_REQUIRED', message: 'Reconciling uploaded files needs the Owner role in this environment' });
+      const body = (request.body ?? {}) as { dry_run?: unknown; limit?: unknown };
+      if (typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some((k) => k !== 'dry_run' && k !== 'limit')) throw ApiError.validationError({ body: ['Send { dry_run?, limit? }'] });
+      if (body.dry_run !== undefined && typeof body.dry_run !== 'boolean') throw ApiError.validationError({ dry_run: ['Must be true or false'] });
+      if (body.limit !== undefined && (typeof body.limit !== 'number' || !Number.isInteger(body.limit) || body.limit < 1 || body.limit > MAX_SWEEP_LIMIT)) throw ApiError.validationError({ limit: [`Must be a whole number from 1 to ${MAX_SWEEP_LIMIT}`] });
+      const data = await sweepFormUploads(org(request), { dryRun: body.dry_run !== false, ...(typeof body.limit === 'number' && { limit: body.limit }) });
+      // Counts only: never the name of a file
+      request.auditContext = {
+        ...request.auditContext,
+        metadata: {
+          dry_run: data.dry_run,
+          unused_deleted: data.unused_deleted.count,
+          expired: data.expired.count,
+          objects_without_record_deleted: data.objects_without_record_deleted.count,
+          objects_without_record_adopted: data.objects_without_record_adopted.count,
+          records_without_object_removed: data.records_without_object_removed.count,
+          answers_marked_missing: data.answers_marked_missing,
+          failed: data.failed,
+          stopped_early: data.stopped_early,
+          ...(data.skipped && { skipped: data.skipped }),
+        },
+      };
+      return { data };
+    }
+  );
+
+  fastify.get<{ Params: { id: string; submissionId: string; field: string } }>(
+    '/:id/submissions/:submissionId/files/:field/',
+    {
+      preHandler: write,
+      schema: s(
+        'Download the file of a response',
+        'The file a respondent uploaded for the file field `field`, as a download (`Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`, a sandbox policy, `Cache-Control: private, no-store`). 404 `FILE_EXPIRED` or `FILE_MISSING` (with a message for people) when the response no longer has the file, 404 `NOT_FOUND` for anything that is not a file of this response of this form, 503 `STORAGE_UNAVAILABLE`. Refused (403) with masked personal data.'
+      ),
+    },
+    async (request, reply) => {
+      // The person the Admin UI named must verify (403 otherwise); any role may read a response's file
+      requestActor(request);
+      const file = await openSubmissionFile(org(request), request.params.id, request.params.submissionId, request.params.field);
+      for (const [name, value] of Object.entries(DOWNLOAD_HEADERS)) reply.header(name, value);
+      reply.header('content-disposition', `attachment; filename="${file.filename}"`);
+      reply.header('content-length', file.size);
+      reply.type(file.type);
+      return reply.send(file.body);
+    }
+  );
 
   fastify.get('/', { preHandler: write, schema: s('List forms', 'Filters: `status` (draft, published, closed), `q` (name or key).') }, async (request) => {
     const q = request.query as { status?: string; q?: string };

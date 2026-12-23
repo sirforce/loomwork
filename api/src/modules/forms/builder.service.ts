@@ -16,6 +16,7 @@ import { FORM_TEMPLATES, templateByKey } from './templates.js';
 import { emitFormWebhook } from './form-events.js';
 import { stableJson } from './definition.js';
 import { endingPageWarnings } from './ending-page.js';
+import { removeFormUploadsNow } from './upload-sweep.js';
 import { assertEnvironmentAdmin, type Decider } from './review.service.js';
 
 export const FORM_EXPORT_FORMAT = 'loomwork-form';
@@ -186,6 +187,9 @@ export async function updateForm(organizationId: string, id: string, body: unkno
 export async function deleteForm(organizationId: string, id: string) {
   await getFormOrThrow(organizationId, id);
   await prisma.form.delete({ where: { id } });
+  // Spec 082: its responses and drafts went with it, so nothing uses its files any more. They go now, where they
+  // can; what cannot be removed now (and files from before uploads were recorded) is left to the sweep.
+  await removeFormUploadsNow(organizationId, id);
 }
 
 /** Publish the draft: validate it (and the pipeline), then snapshot it unless it equals the latest version. */

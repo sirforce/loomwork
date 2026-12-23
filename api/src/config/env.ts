@@ -53,6 +53,11 @@ export const envSchema = z.object({
   BACKUP_S3_REGION: z.string().optional(),
   BACKUP_RETENTION_DAYS: z.coerce.number().int().positive().optional(),
 
+  // Form uploads (spec 082): how long a file nothing uses is kept before the daily sweep removes it, and when
+  // that sweep runs (a cron pattern, UTC)
+  FORM_UPLOAD_GRACE_HOURS: z.coerce.number().int().min(1).default(24),
+  FORM_UPLOAD_SWEEP_SCHEDULE: z.string().regex(/^(\S+\s+){4}\S+$/, 'Must be a cron pattern of five fields').default('40 4 * * *'),
+
   // Imageflow (image processing)
   IMAGEFLOW_URL: z.string().default('http://localhost:8080'),
   IMAGEFLOW_SECURITY_KEY: z.string().optional(),

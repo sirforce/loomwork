@@ -53,7 +53,7 @@ const NOTE_TYPES = new Set<string>(NOTE_TYPE_LIST);
 const VERSION_STATUSES = new Set(['DRAFT', 'PUBLISHED', 'RESTORED', 'SUPERSEDED']);
 const SCHEDULE_TYPES = new Set(['ONE_TIME', 'RECURRING', 'EMBARGO']);
 const SCHEDULE_STATUSES = new Set(['PENDING', 'ACTIVE', 'INACTIVE', 'COMPLETED', 'CANCELLED']);
-const RETENTION_KEYS = ['form_submissions_days', 'test_orders_days'] as const;
+const RETENTION_KEYS = ['form_submissions_days', 'test_orders_days', 'form_uploads_days'] as const;
 
 // ---------------------------------------------------------------- export
 

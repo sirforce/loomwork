@@ -99,6 +99,33 @@ When implementing specifications:
 
 ## [Unreleased]
 
+### Spec 082: the life of a form upload
+
+- **Every upload is recorded** (table `FormUpload`, one migration), in the request that stores the file. An upload
+  whose record cannot be written is taken out of storage again and fails.
+- **A daily sweep** (`form-upload-sweep`, 04:40 UTC, `FORM_UPLOAD_SWEEP_SCHEDULE`) removes files that no response and
+  no draft uses once they are older than `FORM_UPLOAD_GRACE_HOURS` (24 by default): files never sent, replaced, or
+  left by an expired draft or a deleted form. Use is read from the answers each time. The file goes first, its record
+  second; at most 500 removals per environment and run; one sweep per environment at a time.
+- **Expiry:** the retention setting gains `form_uploads_days`. Files of older responses are removed, the responses
+  stay, and the answer keeps name, type and size with `expired: true` and no `url`. Backups carry the setting, and a
+  restore never shortens it.
+- **Reconcile:** the storage drivers can list (`list(prefix)`, paged, S3 and Azure) and stream (`getStream`). A file
+  in storage with no record gets one when a response or draft uses it and is removed after the grace time otherwise;
+  a record whose file is gone is removed and the answer gains `missing: true`. `POST
+  /v2/admin/forms/uploads/reconcile/` runs it for one environment (`dry_run` by default; Owner role; audited with
+  counts). `GET /v2/admin/forms/uploads/policy/` says what is in force.
+- **Deleting promptly:** deleting a form, and retention deleting responses and drafts, remove their files then and
+  there. A draft's file that a kept response still uses is kept.
+- **Safer downloads:** `GET /v2/admin/forms/:id/submissions/:submissionId/files/:field/` streams a response's file
+  as a download with `nosniff`, a sandbox policy, `Cache-Control: private, no-store`, `Referrer-Policy: no-referrer`
+  and `Cross-Origin-Resource-Policy: same-site`; refused with masked personal data. The Admin UI downloads through
+  it and shows "Expired" or "Missing"; it no longer links to the storage address. Merge tags, emails and the CSV and
+  JSON exports name the file and do not give its address. Uploads are stored with `Cache-Control: private, no-store`.
+- **Form settings** in the Admin UI show the grace time, the expiry and the retention in force, read-only.
+- **Guide:** "Forms" (what happens to a file, the reconcile route, the download), "Security" (the headers to add for
+  `/form-uploads/` on the media host), "Backups" (a backup holds responses, not their files), "Deploying" (settings).
+
 ### Spec 081: file uploads in forms on sites
 
 - **TypeScript client:** `forms.uploadFile(key, field, file, { filename?, visitorIp?, visitorUserAgent? })` uploads

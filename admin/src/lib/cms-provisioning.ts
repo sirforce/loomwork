@@ -128,7 +128,7 @@ export async function previewAuditRetention(environmentId: string, retention: st
 /** Personal data retention (spec 058 §3): days before form submissions and test orders are pruned; null keeps them. */
 export async function setEnvironmentRetention(
   environmentId: string,
-  retention: { form_submissions_days: number | null; test_orders_days: number | null }
+  retention: { form_submissions_days: number | null; test_orders_days: number | null; /** Spec 082: files of responses older than this are removed, the responses stay */ form_uploads_days?: number | null }
 ): Promise<void> {
   await call('PUT', `/organizations/${encodeURIComponent(environmentId)}/retention`, retention);
 }

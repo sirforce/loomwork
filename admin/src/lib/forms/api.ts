@@ -318,6 +318,16 @@ export const formsApi = {
   async report(formId: string, range: { from?: string; to?: string } = {}): Promise<FormReport> {
     return toReport(data<Json>(await request(`/${formId}/report/${query(range)}`)));
   },
+  /** Where a response's file is downloaded from: the API, through the proxy (spec 082). Never the storage address. */
+  fileUrl(formId: string, submissionId: string, field: string): string {
+    return `${FORMS_PROXY}/${encodeURIComponent(formId)}/submissions/${encodeURIComponent(submissionId)}/files/${encodeURIComponent(field)}/`;
+  },
+  /** What happens to uploaded files in this environment (spec 082): read-only. */
+  async uploadPolicy(): Promise<UploadPolicyInfo> {
+    const d = data<Json>(await request('/uploads/policy/'));
+    const days = (v: unknown) => (typeof v === 'number' ? v : null);
+    return { graceHours: typeof d.grace_hours === 'number' ? d.grace_hours : 24, formUploadsDays: days(d.form_uploads_days), formSubmissionsDays: days(d.form_submissions_days), sweepSchedule: String(d.sweep_schedule ?? '') };
+  },
   exportUrl(formId: string, format: 'csv' | 'json', filters: SubmissionFilters = {}): string {
     const { page: _p, page_size: _s, ...rest } = filters;
     void _p;
@@ -325,6 +335,13 @@ export const formsApi = {
     return `${FORMS_PROXY}/${formId}/export.${format}${query(rest)}`;
   },
 };
+
+export interface UploadPolicyInfo {
+  graceHours: number;
+  formUploadsDays: number | null;
+  formSubmissionsDays: number | null;
+  sweepSchedule: string;
+}
 
 /** The JSON file a form exports to and imports from (definition and settings). */
 export interface FormExportFile {

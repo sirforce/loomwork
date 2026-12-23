@@ -1,15 +1,14 @@
 import { BlobServiceClient, type ContainerClient } from '@azure/storage-blob';
 import type { AzureStorageConfig } from './config.js';
-import type { StorageDriver, StorageObjectInfo, StoragePutOptions } from './types.js';
+import type { Readable } from 'node:stream';
+import type { StorageDriver, StorageListPage, StorageObjectInfo, StorageObjectStream, StoragePutOptions } from './types.js';
 
 export class AzureBlobDriver implements StorageDriver {
   readonly name = 'azure' as const;
   private container: ContainerClient;
 
-  constructor(private config: AzureStorageConfig) {
-    this.container = BlobServiceClient.fromConnectionString(config.connectionString).getContainerClient(
-      config.container
-    );
+  constructor(private config: AzureStorageConfig, container?: ContainerClient) {
+    this.container = container ?? BlobServiceClient.fromConnectionString(config.connectionString).getContainerClient(config.container);
   }
 
   async ensureReady(): Promise<void> {
@@ -25,6 +24,7 @@ export class AzureBlobDriver implements StorageDriver {
       blobHTTPHeaders: {
         blobContentType: contentType,
         ...(options?.contentDisposition && { blobContentDisposition: options.contentDisposition }),
+        ...(options?.cacheControl && { blobCacheControl: options.cacheControl }),
       },
     });
   }
@@ -36,6 +36,21 @@ export class AzureBlobDriver implements StorageDriver {
   async head(key: string): Promise<StorageObjectInfo> {
     const props = await this.container.getBlockBlobClient(key).getProperties();
     return { size: props.contentLength ?? 0, contentType: props.contentType ?? 'application/octet-stream' };
+  }
+
+  async getStream(key: string): Promise<StorageObjectStream> {
+    const res = await this.container.getBlockBlobClient(key).download();
+    return { body: res.readableStreamBody as Readable, size: res.contentLength ?? 0, contentType: res.contentType ?? 'application/octet-stream' };
+  }
+
+  async list(prefix: string, cursor?: string, limit = 1000): Promise<StorageListPage> {
+    if (!prefix) throw new Error('A storage listing needs a prefix');
+    const pages = this.container.listBlobsFlat({ prefix }).byPage({ maxPageSize: Math.min(5000, Math.max(1, limit)), ...(cursor && { continuationToken: cursor }) });
+    for await (const page of pages) {
+      const objects = page.segment.blobItems.map((b) => ({ key: b.name, size: b.properties.contentLength ?? 0, lastModified: b.properties.lastModified ?? null }));
+      return { objects, next: page.continuationToken || null };
+    }
+    return { objects: [], next: null };
   }
 
   async delete(key: string): Promise<void> {

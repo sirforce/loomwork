@@ -23,7 +23,12 @@ export function displayValue(field: Field | undefined, v: unknown): string {
     const p = v as Record<string, string>;
     return ADDRESS_PARTS.map((k) => p[k]).filter(Boolean).join(', ');
   }
-  if (field?.type === 'file' && typeof v === 'object') return String((v as { name?: string; url?: string; id: string }).name ?? (v as { url?: string }).url ?? (v as { id: string }).id);
+  // A file is named, never given by its storage address (spec 082): emails, exports and merge tags are for people
+  if (field?.type === 'file' && typeof v === 'object') {
+    const file = v as { name?: unknown; expired?: unknown; missing?: unknown };
+    const name = typeof file.name === 'string' && file.name ? file.name : 'file';
+    return file.expired === true ? `${name} (expired)` : file.missing === true ? `${name} (no longer in storage)` : name;
+  }
   if (typeof v === 'boolean') return v ? 'Yes' : 'No';
   if (Array.isArray(v)) return v.map(String).join(', ');
   return String(v);

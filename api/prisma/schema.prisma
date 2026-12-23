@@ -54,6 +54,7 @@ model Organization {
   redirects           Redirect[]
   formSubmissions     FormSubmission[]
   forms               Form[]
+  formUploads         FormUpload[]
   orders              Order[]
   commerceCredentials CommerceCredential[]
   shareCards          ShareCard[]
@@ -152,7 +153,7 @@ model Component {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @default(now()) @updatedAt
 
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   versions     ModelVersion[]
 
   @@unique([organizationId, key])
@@ -1228,6 +1229,27 @@ model FormDraft {
   submission FormSubmission? @relation(fields: [submissionId], references: [id], onDelete: SetNull)
 
   @@index([formId, expiresAt])
+}
+
+/// A file a form took (spec 082): written in the request that stores the object, read by the sweep that removes
+/// files nothing uses. Whether a file is in use is worked out from the answers of responses and drafts, never
+/// kept here. No relation to Form: the rows of a deleted form are how its files are found and removed.
+model FormUpload {
+  /// The upload's id: the one in its storage key and in the answer
+  id             String   @id
+  organizationId String
+  formId         String
+  field          String
+  storageKey     String   @unique
+  name           String
+  type           String
+  size           Int
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+  @@index([organizationId, formId])
 }
 
 /// Audit trail of the API (spec 056): who did what, where and when. Never holds content values or secrets.

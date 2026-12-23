@@ -8,7 +8,7 @@
 import { safeMailtoHref } from '@/lib/forms/safe-mailto';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, ExternalLink, Loader2, Mail, MailOpen, MessageSquarePlus, Printer, RefreshCw, ShieldAlert, ShieldCheck, Star } from 'lucide-react';
+import { ArrowLeft, Download, Loader2, Mail, MailOpen, MessageSquarePlus, Printer, RefreshCw, ShieldAlert, ShieldCheck, Star } from 'lucide-react';
 import { displayValue, renderTemplate, type Field, type FormDefinition } from '@loomwork-cms/forms';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -47,30 +47,50 @@ export function useEntryDefinition(formId: string, draft: FormDefinition, versio
   return def;
 }
 
-export function AnswerValue({ field, value }: { field: Field | undefined; value: unknown }) {
-  if (value === undefined || value === null || value === '') return <span className="text-muted-foreground">—</span>;
-  if (field?.type === 'file') {
-    const files = (Array.isArray(value) ? value : [value]) as Array<string | { id?: string; url?: string; name?: string }>;
+const FIELD_KEY = /^[a-z][a-z0-9_]{0,39}$/;
+const fileSize = (bytes: unknown) => (typeof bytes !== 'number' || !Number.isFinite(bytes) || bytes <= 0 ? null : bytes < 1024 ? `${bytes} B` : bytes < 1024 * 1024 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`);
+
+/**
+ * A file answer (spec 082): named, and downloaded through the API when `download` says which response it is.
+ * The storage address an answer holds is never shown and never made a link. An expired or missing file says so.
+ */
+function FileAnswer({ field, value, download }: { field: Field; value: unknown; download?: { formId: string; submissionId: string } | undefined }) {
+  const file = value && typeof value === 'object' && !Array.isArray(value) ? (value as { id?: unknown; name?: unknown; size?: unknown; expired?: unknown; missing?: unknown }) : null;
+  const name = typeof file?.name === 'string' && file.name ? file.name : 'file';
+  if (!file) return <span className="text-muted-foreground">A file answer that cannot be shown</span>;
+  const size = fileSize(file.size);
+  const mark = file.expired === true ? 'Expired' : file.missing === true ? 'Missing' : null;
+  if (mark) {
     return (
-      <ul className="space-y-1">
-        {files.map((f, i) => {
-          const url = typeof f === 'string' ? (/^https?:\/\//.test(f) ? f : null) : f.url ?? null;
-          const name = typeof f === 'string' ? f : f.name ?? f.id ?? 'file';
-          return (
-            <li key={i}>
-              {url ? (
-                <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-primary underline-offset-4 hover:underline">
-                  {name} <ExternalLink className="h-3 w-3" />
-                </a>
-              ) : (
-                name
-              )}
-            </li>
-          );
-        })}
-      </ul>
+      <span className="inline-flex flex-wrap items-center gap-2">
+        <span>{name}</span>
+        <span className="rounded border border-amber-600/50 px-1.5 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400">{mark}</span>
+        <span className="text-xs text-muted-foreground">{mark === 'Expired' ? 'The file was removed when it expired.' : 'The file is no longer in storage.'}</span>
+      </span>
     );
   }
+  const linkable = download && FIELD_KEY.test(field.key) && typeof file.id === 'string' && /^[0-9a-f-]{36}$/.test(file.id);
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <span>{name}</span>
+      {size && <span className="text-xs text-muted-foreground">{size}</span>}
+      {linkable && (
+        <a
+          href={formsApi.fileUrl(download.formId, download.submissionId, field.key)}
+          download
+          aria-label={`Download ${name}`}
+          className="inline-flex min-h-11 items-center gap-1 rounded-md border px-3 text-sm font-medium text-primary hover:bg-accent print:hidden"
+        >
+          <Download className="h-4 w-4" /> Download
+        </a>
+      )}
+    </span>
+  );
+}
+
+export function AnswerValue({ field, value, download }: { field: Field | undefined; value: unknown; download?: { formId: string; submissionId: string } | undefined }) {
+  if (value === undefined || value === null || value === '') return <span className="text-muted-foreground">—</span>;
+  if (field?.type === 'file') return <FileAnswer field={field} value={value} download={download} />;
   if (field?.type === 'url' && typeof value === 'string' && /^https?:\/\//.test(value)) {
     return (
       <a href={value} target="_blank" rel="noopener noreferrer" className="break-all text-primary underline-offset-4 hover:underline">
@@ -285,7 +305,7 @@ export function SubmissionDetail({ sid }: { sid: string }) {
                     {f.admin_only && <span className="ml-1 rounded bg-secondary px-1 text-[10px] uppercase">internal</span>}
                   </dt>
                   <dd className="text-sm">
-                    <AnswerValue field={f} value={s.answers[f.key]} />
+                    <AnswerValue field={f} value={s.answers[f.key]} download={{ formId: form.id, submissionId: s.id }} />
                   </dd>
                 </div>
               ))}

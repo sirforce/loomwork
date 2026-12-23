@@ -1,6 +1,7 @@
 'use client';
 
 /** Form settings: general, workflow, spam, limits and scheduling, confirmation, integrations. */
+import { UploadPolicy } from './upload-policy';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowDown, ArrowUp, ExternalLink, Loader2, Plus, RotateCcw, Save, Trash2, Webhook } from 'lucide-react';
@@ -122,6 +123,7 @@ export function FormSettingsView() {
           </FieldRow>
           <ToggleRow label="Save and continue later" help="Respondents get a resume link valid for 30 days." checked={settings.save_and_continue === true} onChange={(v) => set('save_and_continue', v)} />
           <ToggleRow label="Partial entries" help="Step-by-step forms save progress on each step, so you can see where people drop off." checked={settings.partial_entries === true} onChange={(v) => set('partial_entries', v)} />
+          <UploadPolicy />
         </TabsContent>
 
         <TabsContent value="workflow" className="space-y-6 pt-4">

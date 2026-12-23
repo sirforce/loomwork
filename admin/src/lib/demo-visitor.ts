@@ -33,6 +33,8 @@ const CMS_ADMIN_BLOCKED = new Set(['tokens', 'webhooks', 'hooks', 'backups', 'ex
 export function visitorBlockReason(area: ProxyArea, method: string, path: string[]): string | null {
   if (method !== 'GET' && method !== 'HEAD') return READ_ONLY_MESSAGE;
   if (path.some((segment) => EXPORT.test(segment))) return 'Exports are not available in the read-only demo.';
+  // Spec 082: a respondent's file is personal data that cannot be masked
+  if (area === 'forms' && path[1] === 'submissions' && path[3] === 'files') return 'Files of responses are not available in the read-only demo.';
   if (area === 'cms' && path[0] === 'admin' && CMS_ADMIN_BLOCKED.has(path[1] ?? '')) {
     return 'API keys, webhooks, backups and settings are not available in the read-only demo.';
   }

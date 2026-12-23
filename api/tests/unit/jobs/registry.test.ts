@@ -33,7 +33,7 @@ describe('worker registry (spec 058 §8b)', () => {
 
   it('registers the scheduling and version-cleanup workers alongside the others', () => {
     const names = workerRegistry().map((e) => e.name);
-    expect(names).toEqual(expect.arrayContaining(['content', 'search', 'media', 'webhooks', 'dead-letter', 'forms', 'audit-prune', 'retention-prune', 'backups-nightly', 'scheduling', 'version-cleanup', 'share-cards']));
+    expect(names).toEqual(expect.arrayContaining(['content', 'search', 'media', 'webhooks', 'dead-letter', 'forms', 'audit-prune', 'retention-prune', 'form-upload-sweep', 'backups-nightly', 'scheduling', 'version-cleanup', 'share-cards']));
   });
 
   it('starts every worker and schedules the recurring jobs', async () => {
@@ -41,7 +41,7 @@ describe('worker registry (spec 058 §8b)', () => {
     expect(workerQueues).toEqual(expect.arrayContaining([QUEUE_NAMES.SCHEDULING, QUEUE_NAMES.VERSION_CLEANUP, QUEUE_NAMES.BACKUPS_NIGHTLY]));
     expect(result.started).toEqual(workerRegistry().map((e) => e.name));
     const scheduled = queue.add.mock.calls.map((c) => c[0]);
-    expect(scheduled).toEqual(expect.arrayContaining(['process-schedules', 'daily-cleanup', 'daily-retention-prune', 'backups:nightly']));
+    expect(scheduled).toEqual(expect.arrayContaining(['process-schedules', 'daily-cleanup', 'daily-retention-prune', 'daily-form-upload-sweep', 'backups:nightly']));
   });
 
   it('keeps going when a schedule fails', async () => {

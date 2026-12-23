@@ -3,6 +3,7 @@
  * the timeline, review decisions, reruns, resending notifications, reports, exports and pipeline dry runs.
  * Every change is a timeline event with its actor.
  */
+import { fileAnswers } from './upload-sweep.js';
 import { decideReview, reviewInfo, type Decider, assertEnvironmentAdmin } from './review.service.js';
 import { adminBaseUrl, formEntryLink } from './admin-links.js';
 import type { Prisma, FormSubmission } from '@prisma/client';
@@ -540,11 +541,19 @@ export async function formReport(organizationId: string, formId: string, query: 
 
 const EXPORT_LIMIT = 10_000;
 
+/** The answers with every file answer's `url` left out (it keeps id, name, type, size and its marks). */
+export function withoutFileAddresses(answers: unknown): unknown {
+  if (!answers || typeof answers !== 'object' || Array.isArray(answers)) return answers;
+  const files = new Set(fileAnswers(answers).map((f) => f.field));
+  return Object.fromEntries(Object.entries(answers as Record<string, unknown>).map(([k, v]) => (files.has(k) ? [k, Object.fromEntries(Object.entries(v as object).filter(([p]) => p !== 'url'))] : [k, v])));
+}
+
 export async function exportSubmissions(organizationId: string, formId: string, query: unknown, format: 'csv' | 'json') {
   const form = await getFormOrThrow(organizationId, formId);
   const q = parseListQuery(query);
   const rows = await prisma.formSubmission.findMany({ where: await whereFor(formId, q), orderBy: orderFor(q.sort), take: EXPORT_LIMIT });
-  if (format === 'json') return { filename: `${form.key}-submissions.json`, body: { data: rows.map(formatSubmission), meta: { count: rows.length } } };
+  // Spec 082: an export is for people, and people are not given a file's storage address: the file is named
+  if (format === 'json') return { filename: `${form.key}-submissions.json`, body: { data: rows.map((r) => ({ ...formatSubmission(r), answers: withoutFileAddresses(r.answers) })), meta: { count: rows.length } } };
   const def = form.definition as unknown as FormDefinition;
   return { filename: `${form.key}-submissions.csv`, body: toCsv(def, rows) };
 }

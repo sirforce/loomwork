@@ -35,6 +35,7 @@ Loomwork is pre-1.0. Security fixes go into the latest release only.
 | `HOOKS_TIMEOUT_MS` | API, worker | `2000` | Default timeout of a code hook, at most `10000`. |
 | `VISITOR_IP_TRUSTED_PROXIES` | API | empty | Callers allowed to send `X-Loomwork-Visitor-IP`: addresses, CIDRs or `private`. Empty means any caller with a key. |
 | `RATE_LIMIT_STORE` | API | `redis` in production | `redis` shares rate-limit counts between API replicas; `memory` keeps them per process. |
+| `FORM_UPLOAD_GRACE_HOURS` | API, worker | `24` | How long a file uploaded with a form is kept when no response or draft uses it (at least 1). After that the daily sweep removes it. |
 | `MEDIA_INLINE_PDF` | API | off | PDFs are downloads by default, like every file that is not an image, video or audio. `true` lets browsers show them (menus, brochures); use it only when the media host shares nothing with the Admin UI. |
 | `X-Loomwork-Visitor-IP` | Site → API | (header) | Sites send one visitor IP on form and commerce calls. Derive it from the connection remote address or the right-most `X-Forwarded-For` after `LOOMWORK_TRUSTED_PROXY_HOPS` (default `1`). Honour `CF-Connecting-IP` only when `LOOMWORK_TRUST_CF_CONNECTING_IP=true` (default off). |
 | Rich-text sanitization | Starters, website | on | CMS HTML is sanitized at render time; `javascript:` and unsafe schemes are blocked in links. |
@@ -67,6 +68,26 @@ Give people the lowest role that lets them work, and use per-environment roles t
 ## Media is public
 
 Media containers and buckets are publicly readable by design, so sites can use media URLs directly. Don't put private documents in the media library. This holds for [members-only content](/docs/members-only-content/) too: restricting a page does not restrict its images or files. Backups are stored in the database, not in the media bucket.
+
+### Files from forms on the media host
+
+Files that respondents upload with a form are in the same storage as media, under `<environment>/form-uploads/`, at
+addresses that cannot be guessed but are not private. People read them through the API (the Admin UI's download),
+which sends every protective header. The storage itself keeps two things with each file and sends them back:
+`Content-Disposition: attachment`, so a browser saves the file and never shows it, and
+`Cache-Control: private, no-store`. It cannot send the other two. Add them where the media host is served (a CDN
+rule, a reverse proxy, a response-header policy of the storage's front end), for every path that contains
+`/form-uploads/`:
+
+```
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'none'; sandbox
+```
+
+Where the storage offers it, a separate private bucket for form uploads is the stronger choice: nothing is then
+readable by address at all. Loomwork does not do this yet; files uploaded with forms and the media library share one
+bucket. Files nothing uses, and files past the environment's retention, are removed by a daily job: see
+[Forms](/docs/forms/#what-happens-to-a-file).
 
 ## Rate limits and headers
 

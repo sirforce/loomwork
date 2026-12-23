@@ -169,7 +169,11 @@ curl -X POST "$LOOMWORK_API_URL/v2/admin/backups/" \
 - **The hint is stored unencrypted** with the backup and shown to anyone who can restore it. A hint that contains
   the password is refused.
 - The encrypted sections have checksums like the others, over the ciphertext, so **Verify works without the
-  password**. Files uploaded with form answers are not in a backup.
+  password**. Files uploaded with form answers are not in a backup: it holds the responses, with each file's name,
+  type and size, and not the files. After a restore, a response whose file is no longer in the environment's storage
+  says so (the daily check of form uploads marks the answer `missing`; see
+  [Forms](/docs/forms/#what-happens-to-a-file)), and a response copied into another environment never brings its
+  files. Back up the storage bucket itself if the files matter.
 - Payment provider keys stay sealed with the installation's own key inside the encrypted section. Another
   installation cannot open them, even with the password.
 

@@ -1,7 +1,7 @@
 # Spec 081: File uploads in forms on sites
 
-Status: **built and deployed** (23 December 2026). Open: files that are uploaded and never sent are never
-removed (section 5), and the hardening headers on stored files are not sent by storage itself. Written the same day, after Brent found that a form with a required file
+Status: **built and deployed** (23 December 2026). What it left open (files never removed, headers on stored files)
+is spec 082.
 field could not be sent from www: the API takes form uploads, the site starters never did.
 
 ## 1. What is asked

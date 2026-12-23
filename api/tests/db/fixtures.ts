@@ -30,14 +30,29 @@ export async function createPage(organizationId: string, slug: string, status: '
 
 /** In-memory storage driver for tests (spec 041 interface). */
 export function memoryStorage(base = 'http://blob.test/media') {
-  const files = new Map<string, { body: Buffer; contentType: string }>();
+  const files = new Map<string, { body: Buffer; contentType: string; options?: Record<string, string | undefined>; lastModified?: Date }>();
   return {
     files,
     driver: {
       name: 'azure' as const,
       ensureReady: async () => {},
-      put: async (key: string, body: Buffer, contentType: string) => {
-        files.set(key, { body, contentType });
+      put: async (key: string, body: Buffer, contentType: string, options?: Record<string, string | undefined>) => {
+        files.set(key, { body, contentType, ...(options && { options }), lastModified: new Date() });
+      },
+      getStream: async (key: string) => {
+        const f = files.get(key);
+        if (!f) throw Object.assign(new Error('The specified object does not exist.'), { name: 'NotFound', statusCode: 404 });
+        const { Readable } = await import('node:stream');
+        return { body: Readable.from([f.body]), size: f.body.length, contentType: f.contentType };
+      },
+      /** Pages of two, to make callers page */
+      list: async (prefix: string, cursor?: string, limit = 2) => {
+        if (!prefix) throw new Error('A storage listing needs a prefix');
+        const all = [...files.entries()].filter(([k]) => k.startsWith(prefix)).sort(([a], [b]) => (a < b ? -1 : 1));
+        const start = cursor ? Number(cursor) : 0;
+        const size = Math.min(limit, 2);
+        const page = all.slice(start, start + size);
+        return { objects: page.map(([key, f]) => ({ key, size: f.body.length, lastModified: f.lastModified ?? null })), next: start + size < all.length ? String(start + size) : null };
       },
       get: async (key: string) => {
         const f = files.get(key);

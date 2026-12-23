@@ -419,11 +419,58 @@ A submission accepts a file answer only when it is an upload of that form and th
 plain text included, answers `422` "Please upload the file again" at the field. When storage cannot be reached the
 answer is `503 STORAGE_UNAVAILABLE` and nothing is stored: send the same answers again.
 
-Files are stored in the environment's storage under an unguessable address, outside the media library, and linked
-from the response in the inbox. They are stored to be served as a download (`Content-Disposition: attachment`).
-Files that come from the public deserve a virus scan before anyone opens them. Retention
-(`form_submissions_days`) deletes a response's files with the response; a file that was uploaded and never submitted
-is not removed.
+Files are stored in the environment's storage under an unguessable address, outside the media library. Files that
+come from the public deserve a virus scan before anyone opens them.
+
+#### What happens to a file
+
+Every upload is recorded when it is stored. From then on:
+
+- **In the Admin UI** a response's file is downloaded through the API, never from the storage address:
+  `GET /v2/admin/forms/{form id}/submissions/{submission id}/files/{field key}/` with a write key (any role of the
+  environment; refused for the read-only demo visitor, whose personal data is masked). It is always a download
+  (`Content-Disposition: attachment`), with `X-Content-Type-Options: nosniff`, a sandbox policy,
+  `Cache-Control: private, no-store`, `Referrer-Policy: no-referrer` and `Cross-Origin-Resource-Policy: same-site`.
+  Notification emails, merge tags and exports name the file and do not give its address. The answer in the API still
+  holds `url`: sites submit it back, and the API checks it.
+- **A file nothing uses is removed.** A file is in use while a response or a saved draft of its form has it as an
+  answer. One that is not (never sent, replaced before sending, left by a draft that expired) is removed
+  `FORM_UPLOAD_GRACE_HOURS` after it was uploaded (24 by default, at least 1).
+- **Deleting removes files at once.** Deleting a form removes its files; so does retention when it deletes responses
+  and drafts.
+- **Files can expire before their response.** With `form_uploads_days` in the environment's
+  [retention](#retention), the files of older responses are removed and the responses stay. The answer keeps the
+  file's name, type and size and gains `expired: true`; it has no `url` any more, and the download answers
+  `404 FILE_EXPIRED`.
+- **A file that is gone is said to be gone.** When storage no longer has a response's file (a restored backup holds
+  the answers, not the files), the answer gains `missing: true`, and the download answers `404 FILE_MISSING`.
+
+A daily job in the worker, `form-upload-sweep` (04:40 UTC; `FORM_UPLOAD_SWEEP_SCHEDULE` takes another cron pattern),
+does the removing. It also compares the records with what storage holds under the environment's `form-uploads/`
+folder: a file with no record that a response or draft uses gets a record, one that nothing uses is removed after the
+grace time (this is how files from before uploads were recorded are cleaned up), and a record whose file is gone is
+removed. It removes at most 500 things per environment in a run, the file first and its record second, so a run
+that is interrupted is finished by the next one. Removed files cannot be recovered.
+
+To run it for one environment when you choose, and to see first what it would do:
+
+```bash
+curl -X POST "https://cms.example.com/v2/admin/forms/uploads/reconcile/" \
+  -H "Authorization: Bearer $LOOMWORK_WRITE_KEY" -H "Content-Type: application/json" \
+  -d '{ "dry_run": true }'
+```
+
+`dry_run` is true unless you send `false`. The answer is counts and bytes: `unused_deleted`, `expired`,
+`objects_without_record_deleted`, `objects_without_record_adopted`, `records_without_object_removed` (each
+`{ count, bytes }`), `answers_marked_missing`, `failed`, and `stopped_early` when the run reached its limit (`limit`,
+500 by default, at most 5000). It needs the Owner role, or the write key on its own, and is recorded in the audit log
+with the counts. `GET /v2/admin/forms/uploads/policy/` answers what is in force (`grace_hours`,
+`form_uploads_days`, `form_submissions_days`, `sweep_schedule`); a form's settings in the Admin UI show the same.
+
+The storage address of a form upload is still a public address of your media host, unguessable but not private.
+Storage keeps the file as a download and tells caches not to keep it; it cannot send `nosniff` or a sandbox policy
+by itself. Add those where your media host is served: see
+[Security](/docs/security/#files-from-forms-on-the-media-host).
 
 ### Handling files yourself
 
@@ -709,8 +756,9 @@ Viewer access in an environment with real responses only to people who should se
 ## Backups and retention
 
 Form definitions and settings (draft and published versions) are part of exports, backups and restores. **Responses
-are not**: they stay in the environment that received them. Restoring with replace removes only forms that have no
-responses.
+are not in a package export or an ordinary backup**: they stay in the environment that received them. A backup made
+at the `personal` level holds them, encrypted, without their uploaded files; see [Backups](/docs/backups/). Restoring
+with replace removes only forms that have no responses.
 
 ### Retention
 
@@ -719,3 +767,7 @@ Responses are kept until someone deletes them. An installation can prune them pe
 everything), with their timelines, drafts and uploaded files. The setting is managed by the installation through the
 internal `PUT /v2/internal/organizations/{id}/retention` route; there is no Admin UI screen for it yet. Pruned
 responses cannot be recovered.
+
+The same setting has `form_uploads_days`: the files of responses older than that are removed, while the responses
+stay and say that the file expired (see [What happens to a file](#what-happens-to-a-file)). Set both to keep
+responses for a long time and their files for a short one. A restore never shortens either.

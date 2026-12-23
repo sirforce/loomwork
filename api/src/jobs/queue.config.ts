@@ -138,6 +138,7 @@ export const QUEUE_NAMES = {
   FORMS: 'forms',
   AUDIT_PRUNE: 'audit-prune',
   RETENTION_PRUNE: 'retention-prune', // Spec 058: demo personal data retention
+  FORM_UPLOAD_SWEEP: 'form-upload-sweep', // Spec 082: files of forms that nothing uses, or that expired
   BACKUPS_NIGHTLY: 'backups-nightly',
   SHARE_CARDS: 'share-cards', // Spec 070: generated share images
   CONTENT_IMPORT: 'content-import', // Spec 074: a site imported from a blog export file

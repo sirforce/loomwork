@@ -43,6 +43,8 @@ export const MASKED_EXPORT_ROUTES = new Set([
   'GET /v2/admin/forms/:id/export.csv/',
   'GET /v2/admin/forms/:id/export.json',
   'GET /v2/admin/forms/:id/export.json/',
+  // Spec 082: a respondent's file is personal data that cannot be masked
+  'GET /v2/admin/forms/:id/submissions/:submissionId/files/:field/',
   'GET /v2/admin/commerce/orders/export.csv',
   'GET /v2/admin/commerce/orders/export.csv/',
   'GET /v2/admin/audit/export.csv',

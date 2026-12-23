@@ -57,11 +57,11 @@ describe('retention prune (spec 058 §3)', () => {
   it('stores and reads the per-environment setting without touching other settings', async () => {
     const org = await prisma.organization.create({ data: { name: 'A', slug: 'a', settings: { forms: { notify_to: 'x@example.com' } } } });
     await setRetention(org.id, { form_submissions_days: 7, test_orders_days: 7 });
-    expect(await readRetention(org.id)).toEqual({ form_submissions_days: 7, test_orders_days: 7 });
+    expect(await readRetention(org.id)).toEqual({ form_submissions_days: 7, test_orders_days: 7, form_uploads_days: null });
     const again = await prisma.organization.findUniqueOrThrow({ where: { id: org.id } });
     expect((again.settings as { forms: unknown }).forms).toEqual({ notify_to: 'x@example.com' });
     await setRetention(org.id, { form_submissions_days: null, test_orders_days: null });
-    expect(await readRetention(org.id)).toEqual({ form_submissions_days: null, test_orders_days: null });
+    expect(await readRetention(org.id)).toEqual({ form_submissions_days: null, test_orders_days: null, form_uploads_days: null });
   });
 
   it('deletes older submissions (with events, drafts and files) and older test orders only', async () => {
@@ -86,7 +86,7 @@ describe('retention prune (spec 058 §3)', () => {
 
     await writer.flush();
     expect(events).toEqual([
-      expect.objectContaining({ organizationId: a.org.id, actorType: 'system', action: 'retention.pruned', metadata: { submissions: 1, orders: 1, files: 1, form_submissions_days: 7, test_orders_days: 7 } }),
+      expect.objectContaining({ organizationId: a.org.id, actorType: 'system', action: 'retention.pruned', metadata: { submissions: 1, orders: 1, files: 1, form_submissions_days: 7, test_orders_days: 7, form_uploads_days: null } }),
     ]);
   });
 
@@ -103,13 +103,18 @@ describe('retention prune (spec 058 §3)', () => {
     const put = (body: unknown) => app.inject({ method: 'PUT', url: '/v2/internal/organizations/env-1/retention', headers: auth, payload: body as object });
     const ok = await put({ form_submissions_days: 7, test_orders_days: 7 });
     expect(ok.statusCode).toBe(200);
-    expect(ok.json().data).toEqual({ form_submissions_days: 7, test_orders_days: 7 });
-    expect(await readRetention(org.id)).toEqual({ form_submissions_days: 7, test_orders_days: 7 });
+    expect(ok.json().data).toEqual({ form_submissions_days: 7, test_orders_days: 7, form_uploads_days: null });
+    expect(await readRetention(org.id)).toEqual({ form_submissions_days: 7, test_orders_days: 7, form_uploads_days: null });
+    // Spec 082: the files of responses can expire before the responses do
+    expect((await put({ form_submissions_days: 365, test_orders_days: 7, form_uploads_days: 30 })).json().data).toEqual({ form_submissions_days: 365, test_orders_days: 7, form_uploads_days: 30 });
+    expect((await put({ form_uploads_days: 0 })).statusCode).toBe(422);
+    expect((await put({ form_uploads_days: '30' })).statusCode).toBe(422);
+    await put({ form_submissions_days: 7, test_orders_days: 7 });
     expect((await prisma.organization.findUniqueOrThrow({ where: { id: org.id } })).settings).toMatchObject({ site: { base_url: 'https://x.example' } });
     expect((await put({ form_submissions_days: 0 })).statusCode).toBe(422);
     expect((await put({ test_orders_days: 'week' })).statusCode).toBe(422);
     const get = await app.inject({ method: 'GET', url: '/v2/internal/organizations/env-1/retention', headers: auth });
-    expect(get.json().data).toEqual({ form_submissions_days: 7, test_orders_days: 7 });
+    expect(get.json().data).toEqual({ form_submissions_days: 7, test_orders_days: 7, form_uploads_days: null });
     expect((await app.inject({ method: 'PUT', url: '/v2/internal/organizations/env-1/retention', payload: {} })).statusCode).toBe(401);
   });
 

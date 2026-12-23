@@ -43,6 +43,7 @@ Only the API (for your sites) and the Admin UI (for editors) need public HTTPS e
 | `STORAGE_DRIVER` and storage settings | API, worker | See [Media and storage](/docs/media-storage/) |
 | `AUDIT_RETENTION_UNSCOPED` | API, worker, Admin UI | Optional: how long to keep audit entries that belong to no tenant (`30d` … `730d`); unset keeps them |
 | Form email (`RESEND_API_KEY`, `FORMS_FROM`, optional `FORMS_NOTIFY_TO`) and form spam protection (`TURNSTILE_SECRET_KEY`) | API, worker | Optional; see [Forms](/docs/forms/#email-notifications) |
+| `FORM_UPLOAD_GRACE_HOURS`, `FORM_UPLOAD_SWEEP_SCHEDULE` | API, worker | Optional: hours a form upload that nothing uses is kept (24; at least 1), and when the daily sweep of form uploads runs (a cron pattern, UTC; `40 4 * * *`). See [Forms](/docs/forms/#what-happens-to-a-file) |
 | `COMMERCE_SECRET_KEY` | API, worker | Required to sell; see [Checkout and payments](/docs/commerce/#api-settings) |
 | Email (`RESEND_API_KEY`, `EMAIL_FROM`: password reset, verification, invitations) and Google sign-in (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`) | Admin UI | Optional |
 
@@ -79,7 +80,7 @@ Railway, Render and Fly.io can each run the three containers with managed Postgr
 
 ## Scheduled jobs
 
-The worker schedules its own daily jobs, including the API's audit prune. The Admin UI has one job you schedule yourself: `audit:prune`, which deletes Admin audit entries older than each tenant's retention setting. Run it once a day with your platform's scheduler (a cron job, a scheduled container task, or a cron service), using the admin `tools` image and the admin `DATABASE_URL`. It does nothing for tenants that keep entries forever, the default. Pruned entries cannot be recovered; see [Audit log and retention](/docs/audit-log/#retention-and-pruning).
+The worker schedules its own daily jobs, including the API's audit prune and the sweep of form uploads (files nothing uses, and files past an environment's retention, are removed; they cannot be recovered). The Admin UI has one job you schedule yourself: `audit:prune`, which deletes Admin audit entries older than each tenant's retention setting. Run it once a day with your platform's scheduler (a cron job, a scheduled container task, or a cron service), using the admin `tools` image and the admin `DATABASE_URL`. It does nothing for tenants that keep entries forever, the default. Pruned entries cannot be recovered; see [Audit log and retention](/docs/audit-log/#retention-and-pruning).
 
 ## Scaling
 

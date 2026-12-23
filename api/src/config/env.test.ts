@@ -93,6 +93,28 @@ describe('Environment Configuration', () => {
     expect(loadEnv().BACKUP_S3_BUCKET).toBeUndefined();
   });
 
+  it('reads the grace time and the schedule of the form upload sweep, and refuses less than an hour (spec 082)', async () => {
+    const { loadEnv, resetEnvCache } = await import('./env.js');
+    resetEnvCache();
+    delete process.env.FORM_UPLOAD_GRACE_HOURS;
+    delete process.env.FORM_UPLOAD_SWEEP_SCHEDULE;
+    expect(loadEnv()).toMatchObject({ FORM_UPLOAD_GRACE_HOURS: 24, FORM_UPLOAD_SWEEP_SCHEDULE: '40 4 * * *' });
+    resetEnvCache();
+    process.env.FORM_UPLOAD_GRACE_HOURS = '72';
+    process.env.FORM_UPLOAD_SWEEP_SCHEDULE = '5 3 * * 0';
+    expect(loadEnv()).toMatchObject({ FORM_UPLOAD_GRACE_HOURS: 72, FORM_UPLOAD_SWEEP_SCHEDULE: '5 3 * * 0' });
+    for (const [name, bad] of [['FORM_UPLOAD_GRACE_HOURS', '0'], ['FORM_UPLOAD_GRACE_HOURS', '1.5'], ['FORM_UPLOAD_SWEEP_SCHEDULE', 'nightly']] as const) {
+      resetEnvCache();
+      process.env.FORM_UPLOAD_GRACE_HOURS = '24';
+      process.env.FORM_UPLOAD_SWEEP_SCHEDULE = '40 4 * * *';
+      process.env[name] = bad;
+      expect(() => loadEnv(), `${name}=${bad}`).toThrow(new RegExp(name));
+    }
+    delete process.env.FORM_UPLOAD_GRACE_HOURS;
+    delete process.env.FORM_UPLOAD_SWEEP_SCHEDULE;
+    resetEnvCache();
+  });
+
   it('rejects a retention that is not a positive number of days', async () => {
     process.env.DATABASE_URL = 'postgresql://user:pass@localhost:5432/cms';
     process.env.BACKUP_RETENTION_DAYS = '-3';

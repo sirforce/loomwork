@@ -105,6 +105,9 @@ export const AUDIT_ROUTES: Record<string, AuditRouteSpec> = {
   'POST /v2/admin/forms/:id/duplicate/': r('forms.form.duplicated', 'form', 'id'),
   'POST /v2/admin/forms/:id/pipeline/test/': r('forms.pipeline.tested', 'form', 'id'),
   'PATCH /v2/admin/forms/:id/submissions/': r('forms.submission.bulk_updated', 'form', 'id'),
+  // Spec 082: a response's file read by a person, and the sweep of uploads run on request (counts in metadata)
+  'GET /v2/admin/forms/:id/submissions/:submissionId/files/:field/': r('forms.submission.file_downloaded', 'form_submission', 'submissionId'),
+  'POST /v2/admin/forms/uploads/reconcile/': r('forms.uploads.reconciled', 'form_upload'),
   'PATCH /v2/admin/forms/submissions/:sid/': r('forms.submission.updated', 'form_submission', 'sid'),
   'POST /v2/admin/forms/submissions/:sid/notes/': r('forms.submission.note_added', 'form_submission', 'sid'),
   'POST /v2/admin/forms/submissions/:sid/review/': r('forms.submission.reviewed', 'form_submission', 'sid'),

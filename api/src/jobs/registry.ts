@@ -16,6 +16,7 @@ import { createAuditPruneWorker, closeAuditPruneWorker, scheduleAuditPrune, clos
 import { startSchedulingWorker, stopSchedulingWorker, startScheduleProcessing, closeSchedulingQueue } from './scheduling/index.js';
 import { startVersionCleanupWorker, stopVersionCleanupWorker, scheduleVersionCleanup, closeVersionCleanupQueue } from './version-cleanup/index.js';
 import { createRetentionPruneWorker, closeRetentionPruneWorker, scheduleRetentionPrune, closeRetentionPruneQueue } from './retention-prune/index.js';
+import { createFormUploadSweepWorker, closeFormUploadSweepWorker, scheduleFormUploadSweep, closeFormUploadSweepQueue } from './form-upload-sweep/index.js';
 import { createBackupsNightlyWorker, closeBackupsNightlyWorker, scheduleBackupsNightly, closeBackupsNightlyQueue } from './backups-nightly/index.js';
 import { startBulkWorker, stopBulkWorker, closeBulkQueue } from './bulk/index.js';
 import { createShareCardsWorker, closeShareCardsWorker, closeShareCardsQueue } from './share-cards/index.js';
@@ -97,6 +98,16 @@ export function workerRegistry(): WorkerEntry[] {
       close: async () => {
         await closeRetentionPruneWorker();
         await closeRetentionPruneQueue();
+      },
+    },
+    {
+      name: 'form-upload-sweep',
+      description: 'daily, 04:40 UTC (FORM_UPLOAD_SWEEP_SCHEDULE): form uploads nothing uses, expired files, records against storage (spec 082)',
+      start: createFormUploadSweepWorker,
+      schedule: scheduleFormUploadSweep,
+      close: async () => {
+        await closeFormUploadSweepWorker();
+        await closeFormUploadSweepQueue();
       },
     },
     {

@@ -222,3 +222,20 @@ describe('security hardening', () => {
     expect(renderTemplate('{all_fields}', def, { answers: { name: 'Ada', note: 'secret' } })).toBe('Name: Ada');
   });
 });
+
+describe('a file answer as text (spec 082)', () => {
+  const def = { fields: [{ key: 'cv', type: 'file', label: 'CV' }] } as unknown as FormDefinition;
+  const text = (cv: unknown) => renderTemplate('{cv} | {all_fields}', def, { answers: { cv } });
+
+  it('is the name of the file, never its storage address', () => {
+    const url = 'https://media.example/o/form-uploads/f/0f8fad5b-d9cb-469f-a165-70867728950e/cv.pdf';
+    expect(text({ id: '0f8fad5b-d9cb-469f-a165-70867728950e', name: 'cv.pdf', size: 9, type: 'application/pdf', url })).toBe('cv.pdf | CV: cv.pdf');
+    expect(text({ id: 'x', url })).toBe('file | CV: file');
+    expect(text({ id: 'x', url })).not.toContain('media.example');
+  });
+
+  it('says when the file expired or is no longer in storage', () => {
+    expect(text({ id: 'x', name: 'cv.pdf', size: 9, type: 'application/pdf', expired: true })).toBe('cv.pdf (expired) | CV: cv.pdf (expired)');
+    expect(text({ id: 'x', name: 'cv.pdf', missing: true })).toBe('cv.pdf (no longer in storage) | CV: cv.pdf (no longer in storage)');
+  });
+});

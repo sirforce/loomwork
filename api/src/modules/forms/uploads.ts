@@ -7,6 +7,7 @@
 import { randomUUID } from 'node:crypto';
 import type { FormDefinition } from '@loomwork-cms/forms';
 import { getStorageDriver } from '../../shared/storage/index.js';
+import { prisma } from '../../shared/database/client.js';
 import { ApiError } from '../../shared/errors/api-error.js';
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
@@ -55,6 +56,21 @@ export function sniffType(buf: Buffer): string | null {
 
 const safeStem = (name: string) => (name.replace(/\.[^.]+$/, '').replace(/[^\w.-]+/g, '_').replace(/^\.+/, '').slice(-80) || 'file');
 const prefix = (organizationId: string, formId: string) => `${organizationId}/form-uploads/${formId}`;
+/** Where an environment keeps every file its forms took (spec 082: what the sweep lists) */
+export const uploadsPrefix = (organizationId: string) => `${organizationId}/form-uploads/`;
+/** The storage key of an upload, from what an answer says about it */
+export const uploadKey = (organizationId: string, formId: string, id: string, name: string) => `${prefix(organizationId, formId)}/${id}/${name}`;
+/** The type a stored file has, from the extension the API gave it */
+export const typeOfName = (name: string): string | null => Object.entries(EXT).find(([, e]) => e === (name.split('.').pop()?.toLowerCase() ?? ''))?.[0] ?? null;
+/** `<environment>/form-uploads/<form>/<upload id>/<name>` → its parts, or null for anything else under the prefix */
+export function parseUploadKey(organizationId: string, key: string): { formId: string; id: string; name: string } | null {
+  const base = uploadsPrefix(organizationId);
+  if (!key.startsWith(base)) return null;
+  const m = /^([^/]+)\/([0-9a-f-]{36})\/([^/]+)$/.exec(key.slice(base.length));
+  return m ? { formId: m[1]!, id: m[2]!, name: m[3]! } : null;
+}
+/** How a form's files are stored (spec 082, 2.5): a download, never shown in place, never kept by a cache */
+export const UPLOAD_CACHE_CONTROL = 'private, no-store';
 
 export interface UploadedFile {
   id: string;
@@ -90,7 +106,16 @@ export async function storeUpload(
     contentDisposition: `attachment; filename="${name.replace(/"/g, '')}"`,
     contentTypeOptions: 'nosniff',
     contentSecurityPolicy: "default-src 'none'; sandbox",
+    cacheControl: UPLOAD_CACHE_CONTROL,
   });
+  // Spec 082: every stored file has a record, written in this request. A file without one is taken out again:
+  // nothing would ever find it. (If that fails too, the reconcile removes it after the grace time.)
+  try {
+    await prisma.formUpload.create({ data: { id, organizationId, formId, field: field.key, storageKey: key, name, type, size: file.buffer.length } });
+  } catch {
+    await driver.delete(key).catch(() => {});
+    throw new ApiError({ status: 503, code: 'UPLOAD_NOT_RECORDED', message: 'The file could not be kept. Please try again in a moment.' });
+  }
   return { id, name, size: file.buffer.length, type, url: driver.publicUrl(key) };
 }
 
