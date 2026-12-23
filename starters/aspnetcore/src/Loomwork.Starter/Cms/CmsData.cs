@@ -129,8 +129,7 @@ public sealed class CmsData(
     }
 
     /// <summary>
-    /// An author by slug, from the (cached) author list. The single-author route currently returns the author
-    /// without the { "data": … } envelope the client expects, so Authors.GetAsync yields null.
+    /// An author by slug, from the cached author list, so author pages and post bylines share one request.
     /// </summary>
     public async Task<Author?> AuthorAsync(string slug, CancellationToken ct = default)
     {
@@ -150,24 +149,29 @@ public sealed class CmsData(
         var site = await SiteAsync(ct);
         var schema = await SchemaAsync(ct);
         var entries = new List<RouteEntry>();
+        var detailCollections = schema.Collections.Where(c => UrlPatterns.IsDetail(c.UrlPattern)).ToList();
         var pageTypes = schema.PageTypes.Count > 0
             ? schema.PageTypes
             : [new ContentTypeDef("home", "Home", false, [], new Dictionary<string, ComponentDef>(), "/"),
                new ContentTypeDef("landing-page", "Landing page", false, [], new Dictionary<string, ComponentDef>(), "/{slug}"),
                new ContentTypeDef("contact-page", "Contact page", false, [], new Dictionary<string, ComponentDef>(), "/{slug}")];
-        foreach (var type in pageTypes)
+        // Every list is read at once (each is its own request): the route index is ready after the slowest one
+        var pageLists = pageTypes.Select(t => PagesOfTypeAsync(t.Key, locale, ct)).ToList();
+        var itemLists = detailCollections.Select(c => ItemsAsync(c.Key, locale, ct)).ToList();
+        await Task.WhenAll(pageLists.Cast<Task>().Concat(itemLists));
+        foreach (var (type, pages) in pageTypes.Zip(pageLists, (t, l) => (t, l.Result)))
         {
             var pattern = type.UrlPattern ?? $"/{type.Key}/{{slug}}";
-            foreach (var p in await PagesOfTypeAsync(type.Key, locale, ct))
+            foreach (var p in pages)
             {
                 var fields = ToNode(p.Fields) as JsonObject;
                 if (UrlPatterns.Build(pattern, p.Slug, fields) is not { } path) continue;
                 entries.Add(new RouteEntry(path, RouteKind.Page, type.Key, p.Slug, null, PageTitle(p, fields)));
             }
         }
-        foreach (var col in schema.Collections.Where(c => UrlPatterns.IsDetail(c.UrlPattern)))
+        foreach (var (col, items) in detailCollections.Zip(itemLists, (c, l) => (c, l.Result)))
         {
-            foreach (var item in await ItemsAsync(col.Key, locale, ct))
+            foreach (var item in items)
             {
                 var slug = Html.Str(item, "slug") ?? ItemId(item).ToString();
                 if (UrlPatterns.Build(col.UrlPattern, slug, item) is not { } path) continue;

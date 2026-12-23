@@ -14,6 +14,8 @@ Then, in the terminal:
 docker compose up                 # the whole product; the Admin UI password is in `docker compose logs bootstrap`
 # or
 pnpm demo ember-and-oak           # API and Admin UI with sample content (keys in .env.demo)
+cp starters/nextjs/.env.example starters/nextjs/.env.local
+# copy LOOMWORK_READ_TOKEN and LOOMWORK_PREVIEW_TOKEN from .env.demo into starters/nextjs/.env.local
 pnpm starters:nextjs              # the Next.js starter on :4100
 ```
 

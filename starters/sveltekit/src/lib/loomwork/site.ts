@@ -222,6 +222,12 @@ export function relatedFormKeys(path: string): string[] {
   return /(event|catering|private-dining|party|function)/i.test(path) ? ['catering-inquiry'] : /(project|work|services|brief)/i.test(path) ? ['project-brief'] : [];
 }
 
+/** The document title of a page that was not found, or is gone: "Page not found | Harbor Table". */
+export function notFoundTitle(chrome: Pick<Chrome, 'siteName' | 't'>, gone = false): string {
+  const what = (gone ? chrome.t?.gone : chrome.t?.notFound) || 'Page not found';
+  return chrome.siteName ? `${what} | ${chrome.siteName}` : what;
+}
+
 export async function resolvePage(path: string, o: ResolveOptions): Promise<ResolvedPage> {
   const { load, config } = o;
   let { view, chrome } = (o.shop && (await o.shop(path))) || (await load(path));

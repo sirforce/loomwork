@@ -44,7 +44,7 @@
     {#if poster}<img class="video-hero-poster" src={poster.src} alt="" width={poster.width} height={poster.height} fetchpriority="high" decoding="async" />{/if}
     {#if play && sources.length}
       <video bind:this={video} class="video-hero-video" autoplay muted loop playsinline preload="metadata" poster={poster?.src} aria-hidden="true" tabindex="-1">
-        {#each sources as s (s.src)}<source src={s.src} type={s.type} media={s.media} />{/each}
+        {#each sources as s, i (i)}<source src={s.src} type={s.type} media={s.media} />{/each}
       </video>
     {/if}
   </div>
@@ -54,7 +54,7 @@
     {#if hero.subtitle}<p class="lead">{hero.subtitle}</p>{/if}
     {#if hero.actions.length}
       <p class="actions">
-        {#each hero.actions as a, i (a.href)}<a href={a.href} class="button" class:button-secondary={i > 0}>{a.label}</a>{/each}
+        {#each hero.actions as a, i (i)}<a href={a.href} class="button" class:button-secondary={i > 0}>{a.label}</a>{/each}
       </p>
     {/if}
     <DemoNotice text={hero.notice} />

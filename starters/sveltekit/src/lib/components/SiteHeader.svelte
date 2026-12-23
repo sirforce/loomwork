@@ -76,7 +76,7 @@
       </button>
       <nav class="site-nav" aria-label={chrome.t.menu} id="site-menu" data-lw-nav-menu>
         <ul role="list" data-lw-nav-list>
-          {#each chrome.nav as link (link.href)}
+          {#each chrome.nav as link, i (i)}
             <li><a href={link.href} aria-current={link.href === currentPath ? 'page' : undefined}>{link.label}</a></li>
           {/each}
         </ul>

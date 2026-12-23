@@ -3,6 +3,8 @@ import { ZodError } from 'zod';
 import { ApiError } from './api-error.js';
 import { HTTP_STATUS, ERROR_CODES } from '../../config/constants.js';
 import { getConfig } from '../../config/index.js';
+import { wantsMasking } from '../privacy/plugin.js';
+import { maskStaleError } from '../privacy/mask.js';
 
 export function setupErrorHandler(fastify: FastifyInstance): void {
   fastify.setErrorHandler(
@@ -14,7 +16,8 @@ export function setupErrorHandler(fastify: FastifyInstance): void {
 
       // Handle ApiError
       if (error instanceof ApiError) {
-        return reply.status(error.status).send(error.toJSON());
+        // Who saved the newer version is a person's address: not for the demo visitor (spec 058)
+        return reply.status(error.status).send(wantsMasking(request) ? maskStaleError(error.toJSON()) : error.toJSON());
       }
 
       // Handle Zod validation errors

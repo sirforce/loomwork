@@ -12,6 +12,7 @@ import { adminLocalesRoutes } from './locales.routes.js';
 import { webhooksRoutes } from '../webhooks/webhooks.routes.js';
 import { overviewRoutes } from './overview.routes.js';
 import { contentItemsRoutes } from './content-items.routes.js';
+import { componentsRoutes } from '../content-model/components.routes.js';
 import { contentReportRoutes } from '../content-model/validate.routes.js';
 import { hooksRoutes } from '../hooks/hooks.routes.js';
 import { transferRoutes } from '../transfer/index.js';
@@ -45,7 +46,7 @@ export async function adminModule(fastify: FastifyInstance): Promise<void> {
   // card and what it says, so a change to the content model asks for the cards to be brought up to date
   fastify.addHook('onResponse', async (request, reply) => {
     if (request.method === 'GET' || reply.statusCode >= 300) return;
-    if (!/^\/v2\/admin\/(page-types|collections)(\/|$)/.test(request.routeOptions.url ?? '')) return;
+    if (!/^\/v2\/admin\/(page-types|collections|components)(\/|$)/.test(request.routeOptions.url ?? '')) return;
     const organizationId = (request as { user?: { organizationId?: string } }).user?.organizationId;
     if (organizationId) void requestShareCards(organizationId);
   });
@@ -53,6 +54,7 @@ export async function adminModule(fastify: FastifyInstance): Promise<void> {
   // Content model: read keys may GET (clients and codegen); mutations need a write key
   await fastify.register(pageTypesRoutes, { prefix: '/page-types' });
   await fastify.register(adminCollectionsRoutes, { prefix: '/collections' });
+  await fastify.register(componentsRoutes, { prefix: '/components' });
 
   // Everything else under /v2/admin needs a write key (or a JWT when legacy auth is on)
   await fastify.register(webhooksRoutes, { prefix: '/webhooks' });

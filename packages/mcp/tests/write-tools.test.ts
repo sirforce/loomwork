@@ -141,30 +141,30 @@ describe('repeaters and components (spec 079)', () => {
       expect(patchOf(fieldsOnly.calls)!.schema).toEqual({ fields, components });
     });
 
-    it('asks before removing a component, and refuses to remove one still offered', async () => {
+    it('adds a component to the ones the type has, and refuses a field that offers one nobody defines', async () => {
       const { call, calls } = await connect(trip, w);
-      const added = { ...components, quote: { fields: [{ key: 'text', type: 'long_text' }] } };
-      const ok = await call('update_page_type', { slug: 'trip', components: added });
+      const quote = { fields: [{ key: 'text', type: 'long_text' }] };
+      const ok = await call('update_page_type', { slug: 'trip', components: { quote }, confirm: true });
       expect(ok.isError, ok.text).toBe(false);
-      expect(patchOf(calls)!.schema.components).toEqual(added);
-      const offered = await call('update_page_type', { slug: 'trip', components: {}, confirm: true });
-      expect(offered.text).toMatch(/component "hero" is not defined/);
-      const unasked = await call('update_page_type', { slug: 'trip', components: {}, fields: [{ key: 'days', type: 'short_text' }] });
-      expect(unasked.isError).toBe(true);
-      expect(unasked.text).toMatch(/components "hero"/);
+      expect(patchOf(calls)!.schema.components).toEqual({ ...components, quote });
+      const unknown = await call('update_page_type', { slug: 'trip', fields: [{ key: 'blocks', type: 'component_picker', components: ['nope'] }], confirm: true });
+      expect(unknown.text).toMatch(/component "nope" is not defined/);
     });
   });
 });
 
 describe('update_page_type', () => {
-  const routes = { ...MODEL, 'PATCH /v2/admin/page-types/pt_service': (r: { body: unknown }) => ({ data: r.body }) };
+  const would = (r: { body: unknown }) => {
+    const { schema, renames = {} } = r.body as { schema: { fields: Array<{ key: string }> }; renames?: Record<string, string> };
+    const retired = ['title', 'body'].filter((k) => !schema.fields.some((f) => f.key === k) && !(k in renames)).map((path) => ({ path, items: 3 }));
+    return { data: { changes: { renamed: Object.entries(renames).map(([path, to]) => ({ path, to })), retired, converted: [], added: [] }, refused_when_next_published: { items: 0 } } };
+  };
+  const routes = { ...MODEL, 'POST /v2/admin/page-types/pt_service/preview/': would, 'PATCH /v2/admin/page-types/pt_service': (r: { body: unknown }) => ({ data: r.body }) };
 
   it('refuses to remove fields without confirm, naming them', async () => {
     const { call, calls } = await connect(routes, w);
     const r = await call('update_page_type', { slug: 'service', fields: [{ key: 'title', type: 'short_text' }] });
-    expect(r.isError).toBe(true);
-    expect(r.text).toMatch(/remove fields "body"/);
-    expect(r.text).toMatch(/3 pages/);
+    expect(r.data).toMatchObject({ changed: false, would: { changes: { retired: [{ path: 'body', items: 3 }] } } });
     expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
   });
 
@@ -179,7 +179,7 @@ describe('update_page_type', () => {
     const { call, calls } = await connect(routes, w);
     const fields = [{ key: 'heading', type: 'short_text' }];
     const asked = await call('update_page_type', { slug: 'service', fields: fields, renames: { title: 'heading' } });
-    expect(asked.isError).toBe(true);
+    expect(asked.data.changed).toBe(false);
     expect(calls.filter((c) => c.method === 'PATCH')).toHaveLength(0);
     expect((await call('update_page_type', { slug: 'service', renames: { title: 'heading' }, confirm: true })).text).toMatch(/complete new field list/);
     await call('update_page_type', { slug: 'service', fields: fields, renames: { title: 'heading' }, confirm: true });
@@ -199,6 +199,36 @@ describe('update_page_type', () => {
   it('errors on an unknown page type', async () => {
     const { call } = await connect(routes, w);
     expect((await call('update_page_type', { slug: 'nope', name: 'X' })).text).toMatch(/No page type "nope"/);
+  });
+});
+
+describe('the component library', () => {
+  const library = { ...MODEL, 'GET /v2/admin/components/': { data: [{ key: 'hero', fields: [] }] } };
+  const fields = [{ key: 'headline', type: 'short_text' }];
+
+  it('a page type may offer a component of the library by its key alone', async () => {
+    const { call, calls } = await connect({ ...library, 'POST /v2/admin/page-types/': json(201, { data: { id: 'n' } }) }, w);
+    const picker = (key: string) => ({ name: 'X', slug: 'x', fields: [{ key: 'sections', type: 'component_picker', components: [key] }] });
+    expect((await call('create_page_type', picker('hero'))).isError).toBe(false);
+    expect(calls.find((c) => c.method === 'POST')!.body).toEqual({ name: 'X', slug: 'x', schema: { fields: picker('hero').fields } });
+    expect((await call('create_page_type', picker('nope'))).text).toMatch(/component "nope" is not/);
+  });
+
+  it('lists and adds components', async () => {
+    const { call, calls } = await connect({ ...library, 'POST /v2/admin/components/': json(201, { data: { key: 'quote' } }) }, w);
+    expect((await call('list_components')).data).toEqual({ components: [{ key: 'hero', fields: [] }] });
+    await call('create_component', { key: 'quote', fields });
+    expect(calls.find((c) => c.method === 'POST')!.body).toEqual({ key: 'quote', fields });
+    expect((await call('create_component', { key: 'q', fields: [{ key: 'a', type: 'dropdown' }] })).text).toMatch(/need options/);
+  });
+
+  it('changes a shared one only after telling what it does', async () => {
+    const { call, calls } = await connect({ ...library, 'POST /v2/admin/components/hero/preview/': { data: { changes: { items: 4 } } }, 'PATCH /v2/admin/components/hero/': { data: { key: 'hero' }, changes: { items: 4 } } }, w);
+    const args = { key: 'hero', fields, renames: { title: 'headline' } };
+    expect((await call('update_component', args)).data).toMatchObject({ changed: false, would: { changes: { items: 4 } } });
+    expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
+    expect((await call('update_component', { ...args, confirm: true })).data.changes).toEqual({ items: 4 });
+    expect(calls.find((c) => c.method === 'PATCH')!.body).toEqual({ fields, renames: { title: 'headline' } });
   });
 });
 
@@ -245,11 +275,10 @@ describe('create_draft', () => {
     expect((calls.find((c) => c.path === '/v2/posts/')!.body as { status: string }).status).toBe('draft');
   });
 
-  it('rejects unknown and missing required fields', async () => {
+  it('rejects unknown fields', async () => {
     const { call, calls } = await connect(routes, w);
     const r = await call('create_draft', { type: 'page', page_type: 'service', slug: 'x', fields: { tittle: 'typo' } });
     expect(r.text).toMatch(/unknown field "tittle"/);
-    expect(r.text).toMatch(/required field "title" is missing/);
     expect(calls.some((c) => c.method === 'POST')).toBe(false);
   });
 

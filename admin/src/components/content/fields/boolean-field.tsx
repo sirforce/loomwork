@@ -22,7 +22,7 @@ export function BooleanField({
         />
         <Label htmlFor={field.key} className="font-normal">
           {field.name}
-          {field.required && <span className="text-red-500 ml-1">*</span>}
+          {field.required && <span className="text-red-700 dark:text-red-400 ml-1">*</span>}
         </Label>
       </div>
       {field.description && (

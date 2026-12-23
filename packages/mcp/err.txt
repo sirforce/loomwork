@@ -1,1 +1,0 @@
-loomwork-mcp: connected to http://localhost:3960 (read-only tools)

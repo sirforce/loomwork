@@ -78,7 +78,7 @@
   {/if}
   {#if view.details.length}<div class="container"><FieldViews views={view.details} /></div>{/if}
   <SectionList sections={videoHero ? view.sections.slice(1) : view.sections} {ctx} />
-  {#each view.listings as l (l.key)}<ListingBlock listing={l} showTitle={view.listings.length > 1 || view.sections.length > 0} />{/each}
+  {#each view.listings as l, i (i)}<ListingBlock listing={l} showTitle={view.listings.length > 1 || view.sections.length > 0} />{/each}
   {#if view.posts}<PostListBlock posts={view.posts} t={chrome.t} blogHref={chrome.blogHref} />{/if}
   {#if share}<div class="container share-slot">{@html share}</div>{/if}
 {:else if view.kind === 'item'}
@@ -99,7 +99,7 @@
   </div>
 {:else if view.kind === 'listing'}
   <HeroBlock hero={view.hero} />
-  {#each view.listings as l (l.key)}<ListingBlock listing={l} showTitle={view.listings.length > 1} />{/each}
+  {#each view.listings as l, i (i)}<ListingBlock listing={l} showTitle={view.listings.length > 1} />{/each}
 {:else if view.kind === 'blog'}
   {@const author = view.author}
   <HeroBlock hero={view.hero}>
@@ -133,8 +133,8 @@
     <footer class="container narrow post-footer">
       {#if view.terms.categories.length || view.terms.tags.length}
         <ul class="tag-list" role="list">
-          {#each view.terms.categories as c (c.href)}<li><a href={c.href} class="badge badge-strong">{c.label}</a></li>{/each}
-          {#each view.terms.tags as c (c.href)}<li><a href={c.href} class="badge">{c.label}</a></li>{/each}
+          {#each view.terms.categories as c, i (i)}<li><a href={c.href} class="badge badge-strong">{c.label}</a></li>{/each}
+          {#each view.terms.tags as c, i (i)}<li><a href={c.href} class="badge">{c.label}</a></li>{/each}
         </ul>
       {/if}
       <aside class="author-card">
@@ -163,6 +163,6 @@
 {/if}
 {#if formLinks.length && view.kind !== 'notfound'}
   <aside class="container form-links">
-    {#each formLinks as l (l.key)}<p><strong>Planning something?</strong> <a href={l.href} class="button button-secondary">{l.name}</a></p>{/each}
+    {#each formLinks as l, i (i)}<p><strong>Planning something?</strong> <a href={l.href} class="button button-secondary">{l.name}</a></p>{/each}
   </aside>
 {/if}

@@ -6,8 +6,12 @@ import { generateApiToken } from '../../../src/shared/auth/token.js';
 import { resetEnvCache } from '../../../src/config/env.js';
 import { resetConfigCache } from '../../../src/config/index.js';
 
-vi.mock('../../../src/shared/database/client.js', () => ({
-  prisma: {
+// Its history is tested on a real database (tests/db)
+vi.mock('../../../src/modules/content-model/history-store.js', async (original) => ({ ...(await original<object>()), recordModel: vi.fn() }));
+vi.mock('../../../src/shared/database/client.js', () => {
+  const prisma = {
+    $transaction: vi.fn((work: (tx: unknown) => unknown) => work(prisma)),
+    $executeRaw: vi.fn(),
     user: {
       findUnique: vi.fn(),
     },
@@ -20,8 +24,9 @@ vi.mock('../../../src/shared/database/client.js', () => ({
       findFirst: vi.fn(),
       create: vi.fn(),
     },
-  },
-}));
+  };
+  return { prisma };
+});
 
 import { prisma } from '../../../src/shared/database/client.js';
 

@@ -84,7 +84,7 @@
         onchange={(e) => onupdate(text(e) || undefined)}
       >
         <option value="" selected={!value}>{f.placeholder ?? 'Choose…'}</option>
-        {#each choices as c (c.value)}<option value={c.value} selected={choiceValue(value) === c.value}>{c.label}</option>{/each}
+        {#each choices as c, i (i)}<option value={c.value} selected={choiceValue(value) === c.value}>{c.label}</option>{/each}
       </select>
     {:else if control === 'output'}
       <output id={ids.id} class="form-output" aria-describedby={described}>{calculated ?? '–'}</output>
@@ -130,7 +130,7 @@
       {#if control === 'radios'}
         {#if f.labels?.min || f.labels?.max}<p class="scale-labels muted"><span>{f.labels?.min}</span><span>{f.labels?.max}</span></p>{/if}
         <div class="choices" class:scale={['rating', 'nps', 'scale'].includes(f.type)}>
-          {#each choices as c (c.value)}
+          {#each choices as c, i (i)}
             <label class="choice">
               <input
                 type="radio"
@@ -146,7 +146,7 @@
         </div>
       {:else if control === 'checkboxes'}
         <div class="choices">
-          {#each choices as c (c.value)}
+          {#each choices as c, i (i)}
             <label class="choice">
               <input
                 type="checkbox"
@@ -162,7 +162,7 @@
         </div>
       {:else if control === 'parts'}
         <div class="parts">
-          {#each partsFor(f) as part (part)}
+          {#each partsFor(f) as part, i (i)}
             <label class="part">
               <span>{PART_LABELS[part] ?? part}</span>
               <input

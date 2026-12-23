@@ -157,7 +157,7 @@
                     </address>
                 }
                 @* The site's social profiles (spec 062); nothing when it has none. *@
-                @Html.Raw(Loomwork.Starter.Rendering.Social.SocialLinksHtml(site.Social, className: "lw-social--footer"))
+                @Html.Raw(Loomwork.Starter.Rendering.Social.SocialLinksHtml(DemoNotices.SocialLinks(site.Social, new RenderContext { Demo = Shell.Options.Demo, LocalePrefix = Shell.LocalePrefix }), className: "lw-social--footer"))
             </div>
             <nav aria-label="Footer">
                 <ul>

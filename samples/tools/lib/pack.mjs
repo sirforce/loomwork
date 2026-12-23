@@ -8,6 +8,7 @@
  *   "@page/<slug>"           a page reference field value: becomes "/v2/pages/<type>/<slug>/"
  *   "@<collection>/<id>"     a collection reference field value: becomes the item's numeric ref
  */
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,6 +21,15 @@ export const DIST_DIR = path.join(SAMPLES_DIR, 'dist');
 export const MEDIA_BASE = 'https://samples.loomwork.local';
 
 export const mediaUrl = (slug, file) => `${MEDIA_BASE}/${slug}/${file}`;
+
+/**
+ * The origin key (spec 078) of a thing in a sample set: the same in every build, so an import finds what an
+ * earlier import of the set made (and updates it) instead of adding it again. Media and items of a collection
+ * without a `slug` field have nothing else to be known by. `kind` is media, page, post or item; `id` is the file
+ * name, the slug, or `<collection>/<id in the sources>` (never the item's position, which moves when items are
+ * added).
+ */
+export const sampleOriginKey = (slug, kind, id) => createHash('sha256').update(`loomwork-sample:${slug}:${kind}:${id}`).digest('hex').slice(0, 32);
 
 /** Slugs of every sample set (a directory under samples/ with content/pack.json). */
 export function listSets(root = SAMPLES_DIR) {
@@ -157,6 +167,7 @@ export function buildPack(slug, { root = SAMPLES_DIR, inlineMedia = true, export
 
   const pages = pageSources.map((src) => ({
     slug: src.slug,
+    origin_key: sampleOriginKey(slug, 'page', src.slug),
     page_type: src.page_type ?? null,
     status: src.status ?? 'published',
     published_at: src.published_at ?? defaultDate,
@@ -175,6 +186,7 @@ export function buildPack(slug, { root = SAMPLES_DIR, inlineMedia = true, export
   const collection_items = itemSources.map((src) => ({
     collection: src.collection,
     ref: src.ref,
+    origin_key: sampleOriginKey(slug, 'item', `${src.collection}/${src.id}`),
     status: src.status ?? 'published',
     published_at: src.published_at ?? defaultDate,
     versions: localesOf(src).map(([locale, v]) => {
@@ -193,7 +205,7 @@ export function buildPack(slug, { root = SAMPLES_DIR, inlineMedia = true, export
   const postFiles = listFiles(postsDir, '.md');
   const posts = [];
   for (const file of postFiles.filter((f) => !/\.[a-z]{2}(-[A-Z]{2})?\.md$/.test(f))) {
-    const slug = file.replace(/\.md$/, '');
+    const postSlug = file.replace(/\.md$/, '');
     const { meta: m, body } = parsePostFile(fs.readFileSync(path.join(postsDir, file), 'utf8'), `posts/${file}`);
     const status = m.status ?? 'published';
     const version = (locale, v, text) => ({
@@ -209,13 +221,14 @@ export function buildPack(slug, { root = SAMPLES_DIR, inlineMedia = true, export
       is_draft: status !== 'published',
     });
     const versions = [version(defaultLocale, m, body)];
-    for (const tf of postFiles.filter((f) => f.startsWith(`${slug}.`) && f !== file)) {
-      const locale = tf.slice(slug.length + 1, -3);
+    for (const tf of postFiles.filter((f) => f.startsWith(`${postSlug}.`) && f !== file)) {
+      const locale = tf.slice(postSlug.length + 1, -3);
       const t = parsePostFile(fs.readFileSync(path.join(postsDir, tf), 'utf8'), `posts/${tf}`);
       versions.push(version(locale, { ...m, ...t.meta, seo: { ...(m.seo ?? {}), ...(t.meta.seo ?? {}) } }, t.body));
     }
     posts.push({
-      slug,
+      slug: postSlug,
+      origin_key: sampleOriginKey(slug, 'post', postSlug),
       status,
       published_at: m.published_at ?? defaultDate,
       author: m.author,
@@ -255,6 +268,7 @@ export function buildPack(slug, { root = SAMPLES_DIR, inlineMedia = true, export
     const height = size.height ?? (typeof recorded?.height === 'number' ? recorded.height : null);
     return {
       ref: file,
+      origin_key: sampleOriginKey(slug, 'media', file),
       filename: file,
       mime_type: mime,
       size: buf.length,

@@ -14,6 +14,7 @@
           "text": "One new story, one useful tip and a short note from the editors, every other Thursday morning.",
           "placeholder": "you@example.com",
           "button_label": "Subscribe free",
+          "button_url": "/forms/newsletter",
           "frequency": "fortnightly",
           "privacy_note": "We only use your email to send the Dispatch. No ads, no sharing, one-click unsubscribe in every issue."
         }

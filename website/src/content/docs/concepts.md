@@ -1,7 +1,7 @@
 ---
 title: Concepts
 description: Tenants, environments, users and roles, read and write API keys, and the content types Loomwork stores, explained in one page.
-updated: 2026-12-16
+updated: 2026-12-23
 ---
 
 ## Tenants
@@ -17,7 +17,7 @@ Every tenant has environments, by default **Development**, **Staging** and **Pro
 - its own pages, posts, collections, media, webhooks, locales and settings;
 - its own read and write API keys, which only ever see that environment's content.
 
-Content written in Development is invisible in Production until you move it there, for example by [exporting and importing a package](/docs/backups/). See [Environments and keys](/docs/environments-keys/) for how environments are provisioned.
+Content written in Development is invisible in Production until you move it there, with [Copy and sync](/docs/copy-and-sync/) or by [exporting and importing a package](/docs/backups/). See [Environments and keys](/docs/environments-keys/) for how environments are provisioned.
 
 ## Users and roles
 
@@ -26,7 +26,7 @@ People sign in to the Admin UI with email and password or Google. Members have a
 | Role | Can |
 |------|-----|
 | Owner | Full control of the tenant and its environments |
-| Admin | Manage members, environments, API keys, webhooks and backups |
+| Admin | Manage members, environments, API keys, the content model, webhooks and backups |
 | Editor | Create, edit and publish content |
 | Viewer | Read content in the Admin UI |
 
@@ -41,7 +41,7 @@ Sites and apps authenticate with environment API keys. There are two kinds:
 | Read | `cms_read_` | Fetching content from sites and apps |
 | Write | `cms_write_` | Creating and changing content from scripts, imports and CI |
 
-A write key can also read. Send a key as `Authorization: Bearer <key>` (recommended) or as the `auth_token` query parameter. The API stores only a SHA-256 hash of each key.
+A write key can also read. Send a key as `Authorization: Bearer <key>` (recommended). A read key can also go in the `auth_token` query parameter; a write key is refused there. The API stores only a SHA-256 hash of each key.
 
 Keep write keys on the server. Read keys return published content only; drafts (`preview=1`) need a write key (see [Preview mode](/docs/preview/)).
 
@@ -51,7 +51,7 @@ Loomwork has three kinds of content, plus media and blog taxonomies.
 
 ### Pages and page types
 
-**Pages** are for most of a site: landing pages, case studies, product pages. A **page type** is a schema (a list of fields) that pages of that type share, for example `case-study` with `client`, `hero_image` and `body`. Pages without a type are **single pages**; in URLs their type is written as `*`.
+**Pages** are for most of a site: landing pages, case studies, product pages. A **page type** is a schema (a list of fields) that pages of that type share, for example `case-study` with `client`, `hero_image` and `body`. Pages without a type are **single pages**; in URLs their type is written as `*`. Admins make page types, collections and the components they share under **Settings → Content model**, or through the API.
 
 Pages support every field type, including components and repeaters. See [Content modeling](/docs/content-modeling/).
 

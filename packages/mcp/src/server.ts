@@ -7,12 +7,15 @@ import { registerReadTools } from './tools/read.js';
 import { registerWriteTools } from './tools/write.js';
 
 export const SERVER_NAME = 'loomwork';
-export const SERVER_VERSION = '0.1.0';
+declare const __LOOMWORK_MCP_VERSION__: string | undefined;
+/** From package.json when built; the fallback is for running from source */
+export const SERVER_VERSION = typeof __LOOMWORK_MCP_VERSION__ === 'string' ? __LOOMWORK_MCP_VERSION__ : '0.1.0';
 
 const INSTRUCTIONS = [
   'Loomwork is a headless CMS. This server reads and (with a write key) drafts content in ONE Loomwork environment.',
   'Start with describe_content_model. Read with list_content, get_content and search_content.',
   'Writes create drafts; publish and edits to published content need the user to agree first (confirm: true).',
+  'With a write key you can also build the content model (create_page_type, create_collection, create_component and their update tools); a model change that touches content first answers what it would do and needs confirm: true. Run content_report before asking the user to publish.',
   'Never put API keys, form submissions or other personal data into code, commits or logs.',
   'The developer guide is available as loomwork://guide/{page} resources.',
 ].join(' ');

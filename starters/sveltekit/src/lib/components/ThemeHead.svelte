@@ -12,8 +12,8 @@
 
 <svelte:head>
   <meta name="color-scheme" content={theme.colorScheme} />
-  {#each theme.colors as c (c.content + (c.media ?? ''))}<meta name="theme-color" content={c.content} media={c.media} />{/each}
+  {#each theme.colors as c, i (i)}<meta name="theme-color" content={c.content} media={c.media} />{/each}
   <link rel="manifest" href="/manifest.webmanifest" />
-  {#each theme.preloads as href (href)}<link rel="preload" {href} as="font" type="font/woff2" crossorigin="" />{/each}
+  {#each theme.preloads as href, i (i)}<link rel="preload" {href} as="font" type="font/woff2" crossorigin="" />{/each}
   {@html style}
 </svelte:head>

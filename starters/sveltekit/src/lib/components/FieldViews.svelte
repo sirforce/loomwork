@@ -19,7 +19,7 @@
 <div class="fields">
   {#if facts.length}
     <dl class="facts">
-      {#each facts as v (v.key)}
+      {#each facts as v, i (i)}
         <div>
           <dt>{v.label}</dt>
           {#if v.type === 'text'}<dd>{v.text}</dd>
@@ -28,7 +28,7 @@
       {/each}
     </dl>
   {/if}
-  {#each rest as v (v.key)}
+  {#each rest as v, i (i)}
     {#if v.type === 'html'}
       <div class="field prose">
         {#if !nested && v.key !== 'body' && v.key !== 'description'}<h3>{v.label}</h3>{/if}

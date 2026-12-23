@@ -30,6 +30,7 @@ const pageArgs = {
 const summarizeType = (t: PageTypeSchema) => ({
   slug: t.slug,
   name: t.name,
+  ...(t.version !== undefined && { version: t.version }),
   page_count: t.page_count,
   fields: t.schema?.fields ?? [],
   ...(t.schema?.components && { components: t.schema.components }),
@@ -38,6 +39,7 @@ const summarizeType = (t: PageTypeSchema) => ({
 const summarizeCollection = (c: CollectionSchema) => ({
   key: c.key,
   name: c.name,
+  ...(c.version !== undefined && { version: c.version }),
   item_count: c.item_count,
   fields: c.schema?.fields ?? [],
   ...(c.schema?.seo && { seo: c.schema.seo }),
@@ -70,7 +72,7 @@ export function registerReadTools(server: McpServer, ctx: Context): void {
       title: 'Describe the content model',
       description:
         'Lists the page types and collections of this Loomwork environment with their field schemas (field keys, types, required, references, options) and SEO settings. ' +
-        'Call this first, before reading, creating or rendering content, so you use the real field keys. ' +
+        'Call this first, before reading, creating or rendering content, so you use the real field keys. `components` of a page type are the blocks it offers; most come from the shared library (list_components). `version` is what to send as base_version when changing a type. ' +
         'Pages are typed by a page type (slug); collection items belong to a collection (key); blog posts have a fixed schema (title, body, summary, author, categories, tags, featured_image, SEO).',
       inputSchema: {
         include: z
@@ -96,6 +98,19 @@ export function registerReadTools(server: McpServer, ctx: Context): void {
           }),
         };
       }, ctx.maxChars)
+  );
+
+  server.registerTool(
+    'list_components',
+    {
+      title: 'List the component library',
+      description:
+        'Lists the components (blocks such as "hero") that page types of this environment share, with their fields, the page types that use each (used_by) and those with a definition of their own under the same key (differs_in). ' +
+        'A page type offers one by naming its key in a component field or picker.',
+      inputSchema: {},
+      annotations: { title: 'List the component library', ...READ },
+    },
+    async () => run(async () => ({ components: (await ctx.api.call<{ data: unknown[] }>('/admin/components/', { key: 'read', tool: 'list_components' })).data }), ctx.maxChars)
   );
 
   server.registerTool(

@@ -81,7 +81,7 @@ export function planChange(before: Schema, after: Schema, renames: Record<string
       if (how !== 'as_is') plan.convert.push({ container, key: old.key, how, from: old.type, to: next.type });
       const [held, holds] = [groupOf(old, container, before), groupOf(next, into, after)];
       // A shared component is compared once, below
-      if (held && holds && !held.container.startsWith('components.')) compare(held.container, holds.container, held.defs, holds.defs);
+      if (held && holds && !held.shared) compare(held.container, holds.container, held.defs, holds.defs);
     }
     const known = new Set(was.map((d) => newKey(container, d.key)));
     for (const d of now) if (!known.has(d.key)) plan.added.push(join(into, d.key));
@@ -89,7 +89,7 @@ export function planChange(before: Schema, after: Schema, renames: Record<string
 
   compare('', '', before.fields ?? [], after.fields ?? []);
   for (const [name, component] of Object.entries(before.components ?? {})) {
-    const next = after.components?.[name];
+    const next = after.components && Object.hasOwn(after.components, name) ? after.components[name] : undefined;
     if (next) compare(`components.${name}`, `components.${name}`, component.fields ?? [], next.fields ?? []);
   }
   for (const path of Object.keys(renames)) if (!used.has(path)) errors[`renames.${path}`] = ['There is no such field in the type as it is'];
@@ -100,15 +100,20 @@ export function planChange(before: Schema, after: Schema, renames: Record<string
 const TITLES = new Set(['title', 'slug', 'summary', 'site_name', 'separator', 'fields', 'id', 'type', 'body', 'featured_image', 'published', 'updated']);
 
 /** The names of renamed fields in SEO settings: `{item.price}`, `fields.price`, and `{price}` where a title takes it. */
-export function renameInSeo<T>(seo: T, renames: Map<string, string> | undefined): T {
+export function renameInSeo<T>(seo: T, renames: Map<string, string> | undefined, /** Only settings that are the same as in these: the others were written with the new keys in mind */ sameAs?: unknown): T {
   if (!renames?.size || !isObject(seo)) return seo;
   const named = (key: string) => renames.get(key) ?? key;
   const text = (value: string, property: string) => {
+    // A field named without `fields.`, as older settings do
+    if (property === 'description_field' || property === 'image_field') { if (/^\w+$/.test(value)) return TITLES.has(value) ? value : named(value); }
     if (/^fields\.\w/.test(value)) return value.replace(/^fields\.(\w+)/, (_m, key: string) => `fields.${named(key)}`);
     return value.replace(/\{(item\.|fields\.)?(\w+)((?:\.\w+)*(?::\w+)?)\}/g, (m, scope: string | undefined, key: string, rest: string) =>
       scope || (property === 'title_template' && !TITLES.has(key)) ? `{${scope ?? ''}${named(key)}${rest}}` : m);
   };
-  const walk = (value: unknown, property: string): unknown =>
-    typeof value === 'string' ? text(value, property) : Array.isArray(value) ? value.map((v: unknown) => walk(v, property)) : isObject(value) ? Object.fromEntries(Object.entries(value).map(([k, v]) => [k, walk(v, k)])) : value;
-  return walk(seo, '') as T;
+  const walk = (value: unknown, property: string, was: unknown): unknown => {
+    if (typeof value === 'string') return sameAs !== undefined && was !== value ? value : text(value, property);
+    if (Array.isArray(value)) return value.map((v: unknown, i) => walk(v, property, Array.isArray(was) ? (was as unknown[])[i] : undefined));
+    return isObject(value) ? Object.fromEntries(Object.entries(value).map(([k, v]) => [k, walk(v, k, isObject(was) ? was[k] : undefined)])) : value;
+  };
+  return walk(seo, '', sameAs) as T;
 }

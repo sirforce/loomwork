@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Database, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -60,7 +61,7 @@ export default function CollectionsListPage() {
             </div>
           ) : collections.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
-              No collections found
+              <p>No collections yet. Make one under <Link href="/settings/content-model?show=collections" className="font-medium underline">Settings → Content model</Link>.</p>
             </div>
           ) : (
             <div className="space-y-3">

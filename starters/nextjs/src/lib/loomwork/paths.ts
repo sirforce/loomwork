@@ -39,6 +39,17 @@ export function splitLocale(path: string, locales: string[], defaultLocale: stri
   return { locale: defaultLocale, path: clean };
 }
 
+/**
+ * Pages the site serves in its default locale only: its own /privacy, /demo and /forms/<key>, and the shop
+ * (/shop, a product, the cart) when the CMS has a commerce catalog. Links to them carry no locale prefix and they
+ * offer no language switcher, so a visitor reading another locale is never sent to an address that does not exist.
+ */
+export function defaultLocaleOnly(path: string, commerce: boolean): boolean {
+  const p = normalizePath(path);
+  if (p === '/privacy' || p === '/demo' || /^\/forms\/[^/]+$/.test(p)) return true;
+  return commerce && (p === '/shop' || p.startsWith('/shop/'));
+}
+
 /** Add a locale prefix to a local path for non-default locales. External URLs pass through. */
 export function localizePath(path: string, locale: string, defaultLocale: string): string {
   if (!path.startsWith('/') || path.startsWith('//')) return path;

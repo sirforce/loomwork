@@ -1,7 +1,8 @@
 /** Create a project folder from a starter template. */
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { FRAMEWORK_INFO, type Framework, type Sample } from './frameworks.js';
+import { COMPOSE_STACK, FRAMEWORK_INFO, renderNote, type Framework, type Sample } from './frameworks.js';
+import { standaloneReadme, transformAgents } from './docs.js';
 import { buildEnv, parseEnv } from './env.js';
 import { loadTemplate, type LoadOptions, type Template, type TemplateFile } from './source.js';
 import {
@@ -47,7 +48,22 @@ export function isEmptyDir(dir: string): boolean {
   return !existsSync(dir) || readdirSync(dir).every((name) => HARMLESS.has(name));
 }
 
-/** The project's files: the starter's, made standalone, plus .env, .dockerignore and a standalone Dockerfile. */
+/** The notice that carries the starter code's licence into a project whose own licence is its owner's choice. */
+export function starterNotice(framework: Framework, license: string): string {
+  return [
+    `This project was created from the Loomwork ${FRAMEWORK_INFO[framework].name} starter (https://www.loomwork.link).`,
+    'The starter code is MIT licensed: the notice below covers the code that came from it and must stay with',
+    'copies of that code. Your own code and content are yours, under whatever licence you choose.',
+    '',
+    license.trim(),
+    '',
+  ].join('\n');
+}
+
+/**
+ * The project's files: the starter's, made standalone, plus .env, .dockerignore, a standalone Dockerfile, a README
+ * of its own (the starter's describes the Loomwork repository) and a notice with the starter's licence.
+ */
 export function buildFiles(
   template: Template,
   options: { dir: string; sample: Sample; demoEnv?: Record<string, string> | null; secret?: () => string }
@@ -64,8 +80,24 @@ export function buildFiles(
     else if (f.path.endsWith('.slnx')) put(f.path, transformSlnx(text(f)));
     else if (f.path === 'railway.json') put(f.path, transformRailwayJson(text(f)));
     else if (f.path === '.gitignore') put(f.path, ensureGitignore(text(f)));
+    else if (f.path === 'AGENTS.md') continue; // written below, once every other file is known
     else put(f.path, f.content, f.executable);
   }
+  const agents = template.files.find((f) => f.path === 'AGENTS.md');
+  if (agents) put('AGENTS.md', transformAgents(text(agents), { framework: template.framework, files: new Set(files.keys()) }));
+  const pkg = files.get('package.json');
+  const envExample = files.get('.env.example');
+  put(
+    'README.md',
+    standaloneReadme({
+      framework: template.framework,
+      name,
+      sample: options.sample,
+      ...(pkg ? { scripts: (JSON.parse(text(pkg)) as { scripts?: Record<string, string> }).scripts ?? {} } : {}),
+      ...(envExample ? { envExample: text(envExample) } : {}),
+    })
+  );
+  if (template.starterLicense) put('NOTICE', starterNotice(template.framework, template.starterLicense));
   if (!files.has('.gitignore')) put('.gitignore', ensureGitignore(undefined));
   put('Dockerfile', DOCKERFILES[template.framework]);
   put('.dockerignore', DOCKERIGNORE[template.framework]);
@@ -139,13 +171,23 @@ export function nextSteps(options: {
   const run = (script: string) => (pm === 'npm' ? `npm run ${script}` : `${pm} ${script}`);
   const info = FRAMEWORK_INFO[options.framework];
   const cd = options.relativeDir && options.relativeDir !== '.' ? [`  cd ${options.relativeDir.includes(' ') ? `"${options.relativeDir}"` : options.relativeDir}`] : [];
+  const note = renderNote(options.framework, options.sample);
+  // .env is written for the demo stack; the root compose file serves the product on other ports
+  const compose = [
+    `LOOMWORK_API_URL=${COMPOSE_STACK.apiUrl}`,
+    ...(info.mediaVar ? [`${info.mediaVar}=${COMPOSE_STACK.mediaOrigin}`] : []),
+    ...(info.adminOrigin ? [`LOOMWORK_ADMIN_ORIGIN=${COMPOSE_STACK.adminUrl}`] : []),
+  ];
   const lines = [
-    `Created a ${info.label.split(' (')[0]} site in ${options.dir}`,
+    `Created ${/^[AEIOU]/.test(info.name) ? 'an' : 'a'} ${info.name} site in ${options.dir}`,
+    ...(note ? [note] : []),
     '',
     '1. Start Loomwork with the sample content (in a Loomwork checkout):',
     `     pnpm demo ${options.sample}        # API :3960, Admin UI :3961, keys in .env.demo`,
     '   or the whole product without samples:',
-    '     docker compose up',
+    `     docker compose up        # API :${new URL(COMPOSE_STACK.apiUrl).port}, Admin UI :${new URL(COMPOSE_STACK.adminUrl).port}`,
+    '   .env is written for the first. For "docker compose up", set these in .env (and use keys from its Admin UI):',
+    ...compose.map((line) => `     ${line}`),
   ];
   lines.push(
     options.keysFromDemo
@@ -155,15 +197,16 @@ export function nextSteps(options: {
   const step = options.keysFromDemo ? 2 : 3;
   lines.push(`${step}. Run the site:`, ...cd);
   if (info.runtime === 'dotnet') {
-    lines.push('  dotnet run --project src/Loomwork.Starter -f net11.0 --urls http://localhost:4300');
+    lines.push(`  dotnet run --project src/Loomwork.Starter -f net11.0 --urls http://localhost:${info.port}`);
   } else {
     lines.push(`  ${pm} install`, `  ${run('dev')}`);
   }
   lines.push(
     '',
     `Open http://localhost:${info.port}. Edit content in the Admin UI and watch the site change.`,
-    'Deploy: see "Deploy on Railway" in README.md, or build the Dockerfile anywhere.',
-    'Types for your content model: npx @loomwork-cms/cli codegen'
+    'Deploy: see "Deploy" in README.md (railway.json builds the Dockerfile on Railway; it builds anywhere else too).',
+    `Types for your content model: npx @loomwork-cms/cli codegen${info.runtime === 'dotnet' ? ' --lang csharp' : ''}`,
+    'Documentation: https://www.loomwork.link/docs/'
   );
   return lines.join('\n');
 }

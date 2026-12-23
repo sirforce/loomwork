@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** Packages with "from" prices and what is included, then add-ons with their prices. */
 import { computed } from 'vue';
+import { humanize } from '../../../shared/loomwork/content';
 import { formatPrice } from '../../../shared/loomwork/showcase';
 import type { SectionView } from '../../../shared/loomwork/types';
 import AppLink from '../AppLink.vue';
@@ -11,7 +12,7 @@ const f = computed(() => props.section.fields);
 const list = (v: unknown) => ((Array.isArray(v) ? v : []) as Array<Record<string, any>>).filter((x) => x && typeof x === 'object');
 const packages = computed(() => list(f.value.packages));
 const addOns = computed(() => list(f.value.add_ons));
-const human = (s: unknown) => (typeof s === 'string' ? s.replace(/_/g, ' ') : '');
+const human = (s: unknown) => (typeof s === 'string' ? humanize(s) : '');
 </script>
 
 <template>
@@ -21,11 +22,11 @@ const human = (s: unknown) => (typeof s === 'string' ? s.replace(/_/g, ' ') : ''
       <p v-if="f.intro" class="lead">{{ f.intro }}</p>
     </header>
     <ul class="package-grid" role="list" data-lightbox-group="">
-      <li v-for="p in packages" :id="p.__anchor ?? undefined" :key="p.slug ?? p.name" :class="['package', { 'package-featured': p.featured }]">
+      <li v-for="(p, i) in packages" :id="p.__anchor ?? undefined" :key="i" :class="['package', { 'package-featured': p.featured }]">
         <LwImage v-if="p.image" :image="p.image" class="package-image" sizes="(min-width: 1024px) 33vw, 100vw" lightbox />
         <div class="package-body">
           <p v-if="p.featured" class="badge badge-strong">Most booked</p>
-          <h3>{{ p.name }}</h3>
+          <h3 v-if="p.name">{{ p.name }}</h3>
           <p v-if="p.event_type" class="muted package-type">{{ human(p.event_type) }}</p>
           <p class="package-price">
             <span class="muted">From</span> <strong>{{ formatPrice(p.price_from, p.currency) }}</strong><span v-if="p.hours" class="muted"> · {{ p.hours }} hours</span>
@@ -40,7 +41,7 @@ const human = (s: unknown) => (typeof s === 'string' ? s.replace(/_/g, ' ') : ''
     <template v-if="addOns.length">
       <h3 class="addons-title">Add-ons</h3>
       <ul class="addons" role="list">
-        <li v-for="a in addOns" :id="a.__anchor ?? undefined" :key="a.slug ?? a.name" class="addon">
+        <li v-for="(a, i) in addOns" :id="a.__anchor ?? undefined" :key="i" class="addon">
           <span class="addon-name">{{ a.name }}</span>
           <span class="addon-price">+{{ formatPrice(a.price, a.currency) }}{{ a.unit === 'per_hour' ? ' per hour' : '' }}</span>
           <span v-if="a.summary" class="addon-summary muted">{{ a.summary }}</span>

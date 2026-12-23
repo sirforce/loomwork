@@ -5,128 +5,150 @@ import { routeDoc } from '../http/route-docs.js';
 import scalarReference from '@scalar/fastify-api-reference';
 import { getConfig } from '../../config/index.js';
 
-const API_DESCRIPTION = `
+const ERRORS: Array<{ status: number; code: string; description: string }> = [
+  { status: 400, code: 'VALIDATION_ERROR', description: 'The request is not shaped as the route asks. `details.errors` lists what is wrong by path' },
+  { status: 401, code: 'INVALID_TOKEN', description: 'No API key, or one that is not valid' },
+  { status: 403, code: 'INSUFFICIENT_PERMISSIONS', description: 'The key or the person may not do this' },
+  { status: 404, code: 'NOT_FOUND', description: 'Nothing is there' },
+  { status: 409, code: 'ALREADY_EXISTS', description: 'A slug or key is in use' },
+  { status: 409, code: 'CONFLICT', description: 'The state of what is changed does not allow it. Features have codes of their own here, such as `STALE_DRAFT` and `STALE_MODEL` when someone saved a newer version' },
+  { status: 422, code: 'VALIDATION_ERROR', description: 'Well shaped, but refers to something that does not exist or cannot be combined' },
+  { status: 422, code: 'CONTENT_INVALID', description: 'Content that does not fit its page type or collection. `details.problems` lists each problem by path, never a value' },
+  { status: 429, code: 'RATE_LIMITED', description: 'Too many requests. `details.retryAfter` is in seconds' },
+  { status: 500, code: 'INTERNAL_ERROR', description: 'Something went wrong on the server' },
+];
+
+const ERROR_CODES_DESCRIPTION = `
+## Errors
+
+Every error has this shape. \`code\` is stable and meant for programs; \`message\` is for people.
+
+\`\`\`json
+{
+  "status": 422,
+  "code": "VALIDATION_ERROR",
+  "message": "Validation failed",
+  "details": { "errors": { "schema.fields[2].colour": ["Unknown property"] } }
+}
+\`\`\`
+
+| Status | Code | When |
+|--------|------|------|
+${ERRORS.map((e) => `| ${e.status} | \`${e.code}\` | ${e.description} |`).join('\n')}
+`;
+
+const rateLimitDescription = (max: number, windowMs: number) => `
+## Rate limits
+
+${max} requests per ${windowMs === 60_000 ? 'minute' : `${Math.round(windowMs / 1000)} seconds`} for each client, for reads and writes alike (\`RATE_LIMIT_MAX\`, \`RATE_LIMIT_WINDOW_MS\`). Form submissions and checkout have tighter limits of their own for each visitor.
+
+Responses carry \`X-RateLimit-Limit\`, \`X-RateLimit-Remaining\` and \`X-RateLimit-Reset\` (seconds until the count starts again). Over the limit the answer is \`429\` with a \`Retry-After\` header:
+
+\`\`\`json
+{ "status": 429, "code": "RATE_LIMITED", "message": "Rate limit exceeded. Try again in 30 seconds.", "details": { "retryAfter": 30 } }
+\`\`\`
+`;
+
+const apiDescription = (max: number, windowMs: number) => `
 # Introduction
 
-A headless CMS REST API. It provides content management capabilities with support for pages, blog posts, collections, and media files.
+The REST API of Loomwork, a headless CMS: pages, blog posts, collections, media and forms for sites to read, and the routes that manage them. Paths start with \`/v2/\` and end with a slash. The [developer guide](https://www.loomwork.link/docs/) explains the ideas behind them.
 
 ## Authentication
 
-All API requests require authentication via API token. You can pass the token in two ways:
+Every request needs an API key of one environment.
 
-### Query Parameter (for GET requests)
+| Key | Looks like | May | Send it |
+|-----|-----------|-----|---------|
+| Read | \`cms_read_\` + 32 hex | Read published content | \`Authorization: Bearer\`, or \`?auth_token=\` |
+| Write | \`cms_write_\` + 32 hex | Read drafts (\`preview=1\`), write content, use \`/v2/admin/*\` | \`Authorization: Bearer\` only |
+
+Write keys are refused in the query string, where they would end up in logs: send a write key in the header. Never put one in a browser.
+
 \`\`\`
-GET /v2/pages/?auth_token=YOUR_TOKEN
+GET /v2/pages/landing-page/home/?auth_token=YOUR_READ_KEY
+Authorization: Bearer YOUR_WRITE_KEY
 \`\`\`
 
-### Authorization Header (recommended)
-\`\`\`
-Authorization: Bearer YOUR_TOKEN
-\`\`\`
-
-## Token Types
-
-| Type | Permissions | Use Case |
-|------|-------------|----------|
-| Read | Read published content only | Frontend applications |
-| Write | Read/write all content including drafts | Admin operations, CI/CD |
-
-## Response Format
-
-All successful responses follow this structure:
+## Answers
 
 \`\`\`json
 {
-  "data": { ... },
-  "meta": {
-    "count": 100,
-    "previous_page": null,
-    "next_page": 2
-  }
+  "data": { },
+  "meta": { "count": 100, "previous_page": null, "next_page": 2 }
 }
 \`\`\`
 
-## Async Operations
+Lists carry \`meta\`. \`levels\` (1 to 5) sets how deep references are expanded.
 
-Write operations (POST, PATCH, DELETE) return \`202 Accepted\` with a job ID:
+## Writes
 
-\`\`\`json
-{
-  "job_id": "job_abc123",
-  "status": "pending"
-}
-\`\`\`
+Writes of content answer \`202 Accepted\`. The change is made before the answer is sent: there is nothing to poll. What follows from it (webhooks, share images, search) happens in the background.
 
-Poll \`GET /v2/jobs/{job_id}/\` to check completion status.
-
-## Client Usage
-
-The API is plain REST over HTTPS, so any HTTP client works. Example:
+Content that does not fit its page type or collection is refused with \`422 CONTENT_INVALID\`.
+${ERROR_CODES_DESCRIPTION}${rateLimitDescription(max, windowMs)}
+## Example
 
 \`\`\`javascript
-const res = await fetch('https://your-cms-api.com/v2/pages/landing_page/homepage/?auth_token=YOUR_TOKEN');
+const res = await fetch('https://your-cms-api.com/v2/pages/landing-page/home/?auth_token=YOUR_READ_KEY');
 const { data } = await res.json();
 \`\`\`
 `;
 
-const ERROR_CODES_DESCRIPTION = `
-## Error Response Format
+const ERROR_SHAPE = {
+  type: 'object',
+  required: ['status', 'code', 'message'],
+  properties: {
+    status: { type: 'integer', example: 422 },
+    code: { type: 'string', example: 'VALIDATION_ERROR', description: 'Stable, for programs' },
+    message: { type: 'string', example: 'Validation failed', description: 'For people' },
+    details: { type: 'object', additionalProperties: true, description: 'What is wrong, by path. Never a value of content' },
+  },
+};
+const ERROR_RESPONSE = { description: 'An error: `status`, `code`, `message` and sometimes `details`. The codes are listed under Errors in the introduction', ...ERROR_SHAPE };
 
-All errors follow this structure:
-
-\`\`\`json
-{
-  "error": "error_code",
-  "message": "Human readable description",
-  "details": { ... },
-  "request_id": "req_abc123"
-}
-\`\`\`
-
-## Error Codes
-
-| Status | Code | Description |
-|--------|------|-------------|
-| 400 | validation_error | Request validation failed |
-| 401 | unauthorized | Invalid or missing API token |
-| 403 | forbidden | Token lacks required permissions |
-| 404 | not_found | Resource does not exist |
-| 409 | conflict | Resource state conflict (e.g., slug already exists) |
-| 422 | unprocessable | Valid syntax but cannot process |
-| 429 | rate_limited | Too many requests |
-| 500 | internal_error | Server error |
-`;
-
-const RATE_LIMIT_DESCRIPTION = `
-## Rate Limits
-
-| Token Type | Read Limit | Write Limit |
-|------------|------------|-------------|
-| Read | 1000 req/min | N/A |
-| Write | 1000 req/min | 100 req/min |
-
-### Rate Limit Headers
-
-All responses include these headers:
-
-\`\`\`
-X-RateLimit-Limit: 1000
-X-RateLimit-Remaining: 950
-X-RateLimit-Reset: 1705312800
-\`\`\`
-
-### Exceeding Limits
-
-When rate limited, you'll receive a 429 response:
-
-\`\`\`json
-{
-  "error": "rate_limited",
-  "message": "Rate limit exceeded. Please try again later.",
-  "retry_after": 30
-}
-\`\`\`
-`;
+const TAGS: Array<{ name: string; description: string }> = [
+  { name: 'Health', description: 'Whether the API is up' },
+  { name: 'Pages', description: 'Pages: content shaped by a page type' },
+  { name: 'Posts', description: 'Blog posts, with authors, categories and tags' },
+  { name: 'Authors', description: 'Authors of blog posts' },
+  { name: 'Categories', description: 'Categories of blog posts' },
+  { name: 'Tags', description: 'Tags of blog posts' },
+  { name: 'Collections', description: 'Collection items: lists of things with a schema of their own, such as team members or locations' },
+  { name: 'Content', description: 'Checking content against its page type or collection' },
+  { name: 'Media', description: 'Files: upload, read, delete' },
+  { name: 'Feeds', description: 'RSS, Atom and sitemaps' },
+  { name: 'SEO', description: 'Robots, sitemaps, llms.txt and share images for sites' },
+  { name: 'Docs', description: 'Versioned documentation workspaces' },
+  { name: 'Forms', description: 'Public forms: published definitions, submissions, view and start counters, save and continue' },
+  { name: 'Commerce', description: 'Commerce: products from the catalog collections, cart quotes, hosted checkout (Stripe, PayPal, Shopify, Amazon Pay), order status, and the providers\' signed webhooks. Money is integer minor units' },
+  { name: 'Versions', description: 'Versions of a page, post or collection item: list, compare, restore' },
+  { name: 'Workflow', description: 'Approval pipelines' },
+  { name: 'Scheduling', description: 'Publishing and unpublishing at a set time' },
+  { name: 'Review notes', description: 'Notes that reviewers leave on drafts' },
+  { name: 'Presence', description: 'Who is editing an item now, and edit locks' },
+  { name: 'Preview links', description: 'Links that show a draft to someone without an account' },
+  { name: 'Bulk operations', description: 'One change to many items' },
+  { name: 'Admin Page Types', description: 'Page types: their fields, changes with a preview, retired fields, versions and usage (write key; read keys may read the definitions)' },
+  { name: 'Admin Collections', description: 'Collections: the same for collection schemas' },
+  { name: 'Admin Components', description: 'The component library that page types share' },
+  { name: 'Admin', description: 'The content report, and other routes for the whole environment' },
+  { name: 'Admin Authors', description: 'Managing authors' },
+  { name: 'Admin Locales', description: 'The languages of an environment' },
+  { name: 'Admin SEO', description: 'SEO settings, the audit and share cards' },
+  { name: 'Admin Redirects', description: 'Redirects for sites' },
+  { name: 'Admin Forms', description: 'Form builder: forms, versions, templates, the processing pipeline, the inbox, reports and exports (write key)' },
+  { name: 'Admin Commerce', description: 'Commerce settings (write-only provider credentials, connection tests, the catalog template) and orders: list, detail, fulfillment, notes and CSV export (write key)' },
+  { name: 'Admin Transfer', description: 'Packages and backups: export, import, restore' },
+  { name: 'Copy and sync', description: 'Comparing two environments and copying content and the content model between them' },
+  { name: 'Admin Webhooks', description: 'Webhooks: where events are sent' },
+  { name: 'Hooks', description: 'Process hooks that run when content is saved' },
+  { name: 'Admin Audit', description: 'The audit log' },
+  { name: 'Admin Users', description: 'People and their roles' },
+  { name: 'Admin Tokens', description: 'API keys' },
+  { name: 'Admin Organization', description: 'The environment itself: name, branding, settings' },
+  { name: 'Admin Auth', description: 'Signing requests for the Admin UI' },
+];
 
 async function swaggerPlugin(fastify: FastifyInstance): Promise<void> {
   const config = getConfig();
@@ -137,14 +159,18 @@ async function swaggerPlugin(fastify: FastifyInstance): Promise<void> {
     transform: ({ schema, url, route }) => {
       const methods = Array.isArray(route.method) ? route.method : [route.method];
       const doc = methods.map((m) => routeDoc(m, url)).find(Boolean);
-      if (!doc || !schema) return { schema, url };
-      return { schema: { ...schema, ...(doc.body && { body: doc.body }), ...(doc.querystring && { querystring: doc.querystring }), ...(doc.response && { response: doc.response }) }, url };
+      if (!schema || schema.hide) return { schema, url };
+      const typed = doc ? { ...schema, ...(doc.body && { body: doc.body }), ...(doc.querystring && { querystring: doc.querystring }), ...(doc.response && { response: doc.response }) } : schema;
+      // Every route answers its errors in one shape; which codes, the route's description says
+      const response = { ...(typed.response as Record<string, unknown> | undefined) };
+      if (!Object.keys(response).some((status) => /^4/.test(status))) response['4XX'] = ERROR_RESPONSE;
+      return { schema: { ...typed, response }, url };
     },
     openapi: {
       openapi: '3.1.0',
       info: {
         title: 'Loomwork API',
-        description: API_DESCRIPTION,
+        description: apiDescription(config.rateLimit.max, config.rateLimit.windowMs),
         version: '2.0.0',
         contact: {
           name: 'Loomwork',
@@ -155,70 +181,30 @@ async function swaggerPlugin(fastify: FastifyInstance): Promise<void> {
           url: 'https://www.gnu.org/licenses/agpl-3.0.html',
         },
       },
-      servers: [
-        {
-          url: `http://localhost:${config.server.port}`,
-          description: 'Development server',
-        },
-        {
-          url: 'https://api.example.com',
-          description: 'Production server',
-        },
-      ],
-      tags: [
-        { name: 'Health', description: 'Health check and status endpoints' },
-        { name: 'Pages', description: 'Page content management - flexible content types with custom schemas' },
-        { name: 'Posts', description: 'Blog posts - standard blog functionality with authors, categories, and tags' },
-        { name: 'Authors', description: 'Blog post authors' },
-        { name: 'Categories', description: 'Blog post categories' },
-        { name: 'Tags', description: 'Blog post tags' },
-        { name: 'Collections', description: 'Collections - repeatable content items with custom schemas' },
-        { name: 'Media', description: 'Media file management - upload, retrieve, and delete files' },
-        { name: 'Webhooks', description: 'Webhook management - configure event notifications' },
-        { name: 'Feeds', description: 'RSS, Atom, and Sitemap feeds' },
-        { name: 'Jobs', description: 'Async job status tracking' },
-        { name: 'Forms', description: 'Public forms (spec 052, 053): published definitions, submissions, view and start counters, save and continue' },
-        { name: 'Admin Forms', description: 'Form builder (spec 053): forms, versions, templates, the processing pipeline, the inbox, reports and exports (write key)' },
-        { name: 'Commerce', description: 'Commerce (spec 057): products from the catalog collections, cart quotes, hosted checkout (Stripe, PayPal, Shopify, Amazon Pay), order status, and the providers\' signed webhooks. Money is integer minor units' },
-        { name: 'Admin Commerce', description: 'Commerce settings (write-only provider credentials, connection tests, the catalog template) and orders: list, detail, fulfillment, notes and CSV export (write key)' },
-      ],
+      servers: [{ url: '/', description: 'This server' }],
+      tags: TAGS,
       components: {
         securitySchemes: {
           bearerAuth: {
             type: 'http',
             scheme: 'bearer',
-            description: 'Bearer token in Authorization header (recommended)',
+            description: 'An API key in the Authorization header. Write keys must be sent this way',
           },
           apiKeyQuery: {
             type: 'apiKey',
             in: 'query',
             name: 'auth_token',
-            description: 'API token as query parameter',
+            description: 'A read key as a query parameter. Write keys are refused here',
           },
         },
         schemas: {
-          Error: {
-            type: 'object',
-            properties: {
-              error: { type: 'string', example: 'validation_error' },
-              message: { type: 'string', example: 'Invalid request parameters' },
-              details: { type: 'object' },
-              request_id: { type: 'string', example: 'req_abc123' },
-            },
-          },
+          Error: ERROR_SHAPE as never,
           PaginationMeta: {
             type: 'object',
             properties: {
               count: { type: 'integer', example: 100 },
               previous_page: { type: 'integer', nullable: true, example: null },
               next_page: { type: 'integer', nullable: true, example: 2 },
-            },
-          },
-          JobResponse: {
-            type: 'object',
-            properties: {
-              job_id: { type: 'string', example: 'job_abc123' },
-              status: { type: 'string', enum: ['pending', 'processing', 'completed', 'failed'] },
             },
           },
         },
@@ -275,38 +261,6 @@ async function swaggerPlugin(fastify: FastifyInstance): Promise<void> {
     return yaml;
   });
 
-  // Changelog endpoint
-  fastify.get('/docs/changelog', {
-    schema: { hide: true },
-  }, async () => {
-    return {
-      versions: [
-        {
-          version: '2.0.0',
-          date: '2024-01-15',
-          changes: [
-            {
-              type: 'added',
-              description: 'Initial release',
-            },
-            {
-              type: 'added',
-              description: 'Support for pages, posts, collections, and media',
-            },
-            {
-              type: 'added',
-              description: 'Webhook management endpoints',
-            },
-            {
-              type: 'added',
-              description: 'RSS, Atom, and Sitemap feed generation',
-            },
-          ],
-        },
-      ],
-    };
-  });
-
   // SDK examples endpoint
   fastify.get('/docs/sdk-examples', {
     schema: { hide: true },
@@ -314,45 +268,45 @@ async function swaggerPlugin(fastify: FastifyInstance): Promise<void> {
     return {
       javascript: {
         example: `const BASE = 'https://your-cms-api.com/v2';
-const TOKEN = 'your_api_token';
+const TOKEN = 'your_read_key';
 const get = (path, params = {}) =>
   fetch(\`\${BASE}\${path}?\${new URLSearchParams({ ...params, auth_token: TOKEN })}\`)
     .then((res) => res.json());
 
 // Fetch a page
-const page = await get('/pages/landing_page/homepage/');
+const page = await get('/pages/landing-page/home/');
 
 // Fetch blog posts
 const posts = await get('/posts/', { page: 1, page_size: 10 });
 
 // Fetch a collection
-const team = await get('/content/', { keys: 'team_members' });`,
+const team = await get('/content/', { keys: 'team-members' });`,
       },
       python: {
         install: 'pip install requests',
         example: `import requests
 
 BASE = 'https://your-cms-api.com/v2'
-TOKEN = 'your_api_token'
+TOKEN = 'your_read_key'
 
 def get(path, **params):
     return requests.get(f'{BASE}{path}', params={**params, 'auth_token': TOKEN}).json()
 
 # Fetch a page
-page = get('/pages/landing_page/homepage/')
+page = get('/pages/landing-page/home/')
 
 # Fetch blog posts
 posts = get('/posts/', page=1, page_size=10)
 
 # Fetch a collection
-content = get('/content/', keys='team_members')`,
+content = get('/content/', keys='team-members')`,
       },
       ruby: {
         example: `require 'net/http'
 require 'json'
 
 BASE = 'https://your-cms-api.com/v2'
-TOKEN = 'your_api_token'
+TOKEN = 'your_read_key'
 
 def get(path, params = {})
   uri = URI("#{BASE}#{path}")
@@ -361,26 +315,26 @@ def get(path, params = {})
 end
 
 # Fetch a page
-page = get('/pages/landing_page/homepage/')
+page = get('/pages/landing-page/home/')
 
 # Fetch blog posts
 posts = get('/posts/', page: 1, page_size: 10)
 
 # Fetch a collection
-content = get('/content/', keys: 'team_members')`,
+content = get('/content/', keys: 'team-members')`,
       },
       curl: {
         example: `# Fetch a page
-curl "https://your-cms-api.com/v2/pages/landing_page/homepage/?auth_token=YOUR_TOKEN"
+curl "https://your-cms-api.com/v2/pages/landing-page/home/?auth_token=YOUR_TOKEN"
 
 # Fetch blog posts
 curl "https://your-cms-api.com/v2/posts/?auth_token=YOUR_TOKEN"
 
-# Create content (requires write token)
-curl -X POST "https://your-cms-api.com/v2/pages/landing_page/" \\
-  -H "Authorization: Bearer YOUR_WRITE_TOKEN" \\
+# Create a page as a draft (a write key, in the header only)
+curl -X POST "https://your-cms-api.com/v2/pages/" \\
+  -H "Authorization: Bearer YOUR_WRITE_KEY" \\
   -H "Content-Type: application/json" \\
-  -d '{"slug": "new-page", "fields": {"title": "New Page"}}'`,
+  -d '{"page_type": "landing-page", "slug": "new-page", "status": "draft", "fields": {"title": "New page"}}'`,
       },
     };
   });
@@ -391,16 +345,7 @@ curl -X POST "https://your-cms-api.com/v2/pages/landing_page/" \\
   }, async () => {
     return {
       description: ERROR_CODES_DESCRIPTION,
-      codes: [
-        { status: 400, code: 'validation_error', description: 'Request validation failed' },
-        { status: 401, code: 'unauthorized', description: 'Invalid or missing API token' },
-        { status: 403, code: 'forbidden', description: 'Token lacks required permissions' },
-        { status: 404, code: 'not_found', description: 'Resource does not exist' },
-        { status: 409, code: 'conflict', description: 'Resource state conflict' },
-        { status: 422, code: 'unprocessable', description: 'Valid syntax but cannot process' },
-        { status: 429, code: 'rate_limited', description: 'Too many requests' },
-        { status: 500, code: 'internal_error', description: 'Server error' },
-      ],
+      codes: ERRORS,
     };
   });
 
@@ -409,15 +354,13 @@ curl -X POST "https://your-cms-api.com/v2/pages/landing_page/" \\
     schema: { hide: true },
   }, async () => {
     return {
-      description: RATE_LIMIT_DESCRIPTION,
-      limits: [
-        { tokenType: 'Read', readLimit: '1000 req/min', writeLimit: 'N/A' },
-        { tokenType: 'Write', readLimit: '1000 req/min', writeLimit: '100 req/min' },
-      ],
+      description: rateLimitDescription(config.rateLimit.max, config.rateLimit.windowMs),
+      limits: [{ applies_to: 'Every client, reads and writes alike', max: config.rateLimit.max, window_ms: config.rateLimit.windowMs }],
       headers: [
-        { name: 'X-RateLimit-Limit', description: 'Maximum requests per window' },
-        { name: 'X-RateLimit-Remaining', description: 'Remaining requests in current window' },
-        { name: 'X-RateLimit-Reset', description: 'Unix timestamp when window resets' },
+        { name: 'X-RateLimit-Limit', description: 'Requests allowed in a window' },
+        { name: 'X-RateLimit-Remaining', description: 'Requests left in this window' },
+        { name: 'X-RateLimit-Reset', description: 'Seconds until the count starts again' },
+        { name: 'Retry-After', description: 'On a 429: seconds to wait' },
       ],
     };
   });

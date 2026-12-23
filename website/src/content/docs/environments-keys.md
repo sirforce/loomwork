@@ -2,7 +2,7 @@
 title: Environments and API keys
 nav: Environments and keys
 description: How environments are provisioned with isolated content and their own keys, and how to create, rotate, extend and revoke API keys without downtime.
-updated: 2026-12-16
+updated: 2026-12-23
 ---
 
 ## Provisioning
@@ -13,7 +13,7 @@ Creating an environment in the Admin UI does three things:
 2. creates a **read key** and a **write key** for it;
 3. registers both keys with the API, which stores only their SHA-256 hashes.
 
-The Admin UI keeps an encrypted copy of each key (AES-256-GCM, with a key derived from `KEY_ENCRYPTION_SECRET`) so it can show it to admins and use it for its own requests to the API. The Admin UI talks to the API's provisioning routes (`/v2/internal/*`) with a shared `PROVISIONING_SECRET`; set the same value on both.
+The Admin UI keeps an encrypted copy of each key (AES-256-GCM, with a key derived from `KEY_ENCRYPTION_SECRET`) so it can use it for its own requests to the API. A key's value is shown once, when it is created; after that the Admin UI shows only its first characters. The Admin UI talks to the API's provisioning routes (`/v2/internal/*`) with a shared `PROVISIONING_SECRET`; set the same value on both.
 
 If you upgrade an installation whose environments predate provisioning, run `pnpm --filter admin provision:backfill` once.
 

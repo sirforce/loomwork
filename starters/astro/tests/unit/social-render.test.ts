@@ -51,7 +51,10 @@ describe('footer social links', () => {
     const nav = html.indexOf('<nav class="lw-social lw-social--footer" aria-label="Social media">');
     expect(nav).toBeGreaterThan(html.indexOf('site-footer__inner'));
     expect(nav).toBeLessThan(html.indexOf('</footer>'));
-    expect(html).toContain('href="https://instagram.com/wayfarer.example" rel="me noopener"');
+    // On a demo the business is fictional, so its profiles lead to the demo page; a real site links them
+    expect(html).toContain('href="/demo" data-lw-network="instagram"');
+    const real = await container.renderToString(Base, { props: { seo: { title: 'x' }, chrome: siteChrome(index, '/', false) }, slots: { default: '<p>Hi</p>' } });
+    expect(real).toContain('href="https://instagram.com/wayfarer.example" rel="me noopener"');
     expect(html).toContain('<span class="lw-social__label">Bluesky</span>');
     expect(html).not.toContain('insecure.example');
     safe(html);

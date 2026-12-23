@@ -83,4 +83,18 @@ describe('Pages list: filters work on every page, not on the ten shown', () => {
     await waitFor(() => expect(screen.queryByText('Page 1')).toBeNull());
     expect(screen.getByText('Page 3')).toBeTruthy();
   });
+
+  it('with no page types yet, says where they are made; and shows the pages of the type a link asks for', async () => {
+    const asked: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      asked.push(new URL(String(input), 'http://x').pathname);
+      return Response.json({ meta: { count: 0, previous_page: null, next_page: null }, data: [] });
+    }));
+    window.history.replaceState(null, '', '/content/pages?type=tour');
+    render(<PagesListPage />);
+    const link = await screen.findByRole('link', { name: 'Settings → Content model' });
+    expect(link.getAttribute('href')).toBe('/settings/content-model');
+    await waitFor(() => expect(asked.some((path) => path.endsWith('/pages/tour/'))).toBe(true));
+    window.history.replaceState(null, '', '/');
+  });
 });

@@ -2,14 +2,14 @@
   /** A playlist of mix previews. Play hands the whole list to the persistent player (#lib/loomwork/player). */
   import { player } from '#lib/loomwork/player';
   import { formatTime } from '#lib/loomwork/player';
-  import { trackFromMix, type SectionContext } from '#lib/loomwork/showcase';
+  import { rowsOf, trackFromMix, type SectionContext } from '#lib/loomwork/showcase';
   import type { SectionView } from '#lib/loomwork/types';
   import LwImage from '../LwImage.svelte';
   import Waveform from '../Waveform.svelte';
 
   let { section, ctx = {} }: { section: SectionView; ctx?: SectionContext } = $props();
   const f = $derived(section.fields);
-  const mixes = $derived(((f.mixes ?? []) as Array<Record<string, any>>).filter((m) => m && typeof m === 'object'));
+  const mixes = $derived(rowsOf(f.mixes));
   const tracks = $derived(mixes.map((m) => trackFromMix(m, ctx.siteName)).filter((t): t is NonNullable<typeof t> => !!t));
   const ps = $derived($player);
   const current = $derived(ps.queue[ps.index]?.src);
@@ -30,7 +30,7 @@
     </header>
   {/if}
   <ol class="mixes" role="list">
-    {#each tracks as t, i (t.src)}
+    {#each tracks as t, i (i)}
       {@const m = mixes.find((x) => trackFromMix(x)?.src === t.src) ?? {}}
       <li class="mix" id={m.__anchor ?? undefined} class:mix-current={current === t.src}>
         {#if m.cover_image}<LwImage image={{ ...m.cover_image, alt: '' }} class="mix-cover" sizes="96px" />{/if}

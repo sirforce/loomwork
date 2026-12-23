@@ -1,4 +1,7 @@
 import { ContentRefusedError, describeProblems } from '../content-model/enforce.js';
+import { adopt, lockModel } from '../content-model/library-store.js';
+import { recordModel, type ModelSource } from '../content-model/history-store.js';
+import { importComponents } from './components.js';
 import { problemsOf, type Entry, type TypedKind } from '../content-model/validate.js';
 import { DOC_LABEL, DOC_SLUG, MAX_DOC_DEPTH, MAX_DOC_PAGES, urlPattern } from '../docs/docs.types.js';
 import { generatedPageSlug, placePages } from '../docs/places.js';
@@ -94,6 +97,8 @@ export interface ImportOptions {
   remapSchemas?: { pageTypes: Record<string, unknown>; collections: Record<string, unknown> } | undefined;
   /** Spec 078: credits and licence of a file that is here already follow the package's */
   updateKnownMedia?: boolean | undefined;
+  /** What the history of the content model says made its changes (spec 079). Default `import` */
+  modelSource?: ModelSource | undefined;
   /** Spec 078: runs first inside the import's transaction; a throw ends the import with nothing written */
   before?: ((tx: Prisma.TransactionClient) => Promise<void>) | undefined;
   /** Spec 078: runs inside the import's transaction after the content is written (and is rolled back with it) */
@@ -147,6 +152,7 @@ function validatePackage(pkg: unknown): asserts pkg is LoomworkPackage {
       throw ApiError.validationError({ package: [`"${kind}" must be a list`] });
     }
   }
+  if (p.components !== undefined && !Array.isArray(p.components)) throw ApiError.validationError({ package: ['"components" must be a list'] });
   if (p.docs !== undefined && !Array.isArray(p.docs)) throw ApiError.validationError({ package: ['"docs" must be a list'] });
 }
 
@@ -459,6 +465,8 @@ export async function importPackage(
     return found;
   };
   const run = async (tx: Tx) => {
+    // Before the first write: a change to the model takes this lock first and the content after it
+    await lockModel(tx, organizationId);
     if (options.before) await options.before(tx);
     if (mode === 'replace') {
       // Spec 073: Replace deletes and makes again. A package from before there was any access says nothing of
@@ -508,6 +516,8 @@ export async function importPackage(
     };
 
     // --- Schemas and taxonomy ---------------------------------------------------
+    // A sync has brought the library already, and by what the source says it is, not by what its page types carry
+    if (options.modelSource !== 'sync') await importComponents(tx, organizationId, pkg, mode, mode === 'replace' && pkg.scope?.kind === 'full', report);
     const pageTypeIds = new Map<string, string>();
     for (const t of pkg.page_types) {
       const existing = await tx.pageType.findUnique({ where: { slug_organizationId: { slug: t.slug, organizationId } } });
@@ -516,6 +526,8 @@ export async function importPackage(
         async (e) => pageTypeIds.set(t.slug, (await tx.pageType.update({ where: { id: e.id }, data: { name: t.name, schema: json(t.schema) } })).id));
       if (existing && mode === 'skip_existing') pageTypeIds.set(t.slug, existing.id);
     }
+    // What the types carry and the library has none of (a type the package does not hold may, after Replace)
+    await adopt(tx, organizationId);
     const collectionIds = new Map<string, { id: string; refFields: string[] }>();
     for (const c of pkg.collections) {
       const existing = await tx.collection.findUnique({ where: { key_organizationId: { key: c.key, organizationId } } });
@@ -524,6 +536,7 @@ export async function importPackage(
         async (e) => collectionIds.set(c.key, { id: (await tx.collection.update({ where: { id: e.id }, data: { name: c.name, schema: json(c.schema) } })).id, refFields: collectionReferenceFields(c.schema) }));
       if (existing && mode === 'skip_existing') collectionIds.set(c.key, { id: existing.id, refFields: collectionReferenceFields(existing.schema) });
     }
+    await recordModel(tx, organizationId, { source: options.modelSource ?? 'import' });
     for (const a of content.authors) {
       const data = {
         firstName: a.first_name, lastName: a.last_name, email: a.email, bio: a.bio, title: a.title, profileImage: a.profile_image,
@@ -639,8 +652,8 @@ export async function importPackage(
 
     for (const { item, numericId, existingId, wasLive, origin } of itemPlans) {
       const col = (await collection(item.collection))!;
-      const schema = pkg.collections.find((c) => c.key === item.collection)?.schema
-        ?? options.remapSchemas?.collections[item.collection]
+      const schema = options.remapSchemas?.collections[item.collection]
+        ?? pkg.collections.find((c) => c.key === item.collection)?.schema
         ?? (await tx.collection.findUnique({ where: { id: col.id } }))?.schema;
       const versions = item.versions.map((v) => ({ ...v, fields: remapAll(v.fields, schema) }));
       const data = { status: dbStatus(item.status), publishedAt: date(item.published_at), ...packageAccess(item.access, `collection item ${item.collection} #${item.ref}`, sameEnvironment ? kept(`item:${item.collection}#${numericId}`, item.access) : undefined) };
@@ -724,7 +737,7 @@ export async function importPackage(
         continue;
       }
       const schema = page.page_type
-        ? pkg.page_types.find((t) => t.slug === page.page_type)?.schema ?? options.remapSchemas?.pageTypes[page.page_type] ?? (await tx.pageType.findUnique({ where: { id: typeId! } }))?.schema
+        ? options.remapSchemas?.pageTypes[page.page_type] ?? pkg.page_types.find((t) => t.slug === page.page_type)?.schema ?? (await tx.pageType.findUnique({ where: { id: typeId! } }))?.schema
         : null;
       const versions = page.versions.map((v) => ({ locale: v.locale, isDraft: v.is_draft, title: v.title, fields: remapAll(v.fields, schema), seo: v.seo }));
       const data = { status: dbStatus(page.status), publishedAt: date(page.published_at), pageTypeId: typeId ?? null, ...packageAccess(page.access, `page ${page.slug}`, kept(`page:${page.slug}`, page.access)), ...packageImportRef(page.import_ref) };

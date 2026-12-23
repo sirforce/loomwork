@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { confirmLeave } from '@/lib/theme/use-unsaved-guard';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -57,6 +58,8 @@ export function EnvironmentPicker({
 
   async function handleSelect(environment: Environment) {
     if (environment.id === currentEnvironment?.id) return;
+    // A screen with unsaved changes starts over in the other environment
+    if (!confirmLeave()) return;
 
     try {
       const response = await fetch('/api/session/switch', {

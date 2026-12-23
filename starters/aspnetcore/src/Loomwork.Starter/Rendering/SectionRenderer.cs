@@ -50,6 +50,9 @@ public static class SectionRenderer
         var bg = type == "cta_banner" ? $" section--{Html.E(Html.Slugify(Html.Str(f, "background") ?? "primary"))}" : "";
         sb.Append($"<section class=\"section section--{Html.E(type)}{bg}\" data-section=\"{Html.E(type)}\"");
         if (!CoreComponents.Contains(type)) sb.Append(FieldRenderer.SettingAttributes(f));
+        // A target for in-page links ("#open-roles"): the section's anchor field, or its heading, the first time it appears
+        var id = (Html.Str(f, "anchor") is { } named ? ctx.TakeId(named) : null) ?? ctx.TakeId(Html.Str(f, "heading"));
+        if (id is not null) sb.Append($" id=\"{Html.E(id)}\"");
         if (Html.Str(f, "heading") is { } heading) sb.Append($" aria-label=\"{Html.E(heading)}\"");
         sb.Append("><div class=\"container\">");
         sb.Append(inner);
@@ -64,7 +67,7 @@ public static class SectionRenderer
     private static void SocialLinksSection(StringBuilder sb, JsonObject f, RenderContext ctx)
     {
         var own = Social.SocialLinks(f["links"], allowPaths: true);
-        var links = own.Count > 0 ? own : ctx.SiteSocial;
+        var links = Demo.DemoNotices.SocialLinks(own.Count > 0 ? own : ctx.SiteSocial, ctx);
         if (links.Count == 0) return;
         var heading = Html.Str(f, "heading");
         var anchor = Html.Str(f, "anchor") is { } a && Html.Slugify(a) is { Length: > 0 } slug ? $" id=\"{Html.E(slug)}\"" : "";
@@ -234,7 +237,7 @@ public static class SectionRenderer
         var introKey = new[] { "intro", "subheading", "text", "description" }.FirstOrDefault(k => Html.Str(f, k) is { } s && !s.Contains('<'));
         if (introKey is not null) Intro(sb, f, introKey);
         var defs = owner?.Component(type)?.Fields ?? FieldInference.Infer(f);
-        var skip = new HashSet<string> { "eyebrow", "caption", "limit" };
+        var skip = new HashSet<string> { "eyebrow", "caption", "limit", "anchor" };
         if (titleKey is not null) skip.Add(titleKey);
         if (introKey is not null) skip.Add(introKey);
         // The caption belongs under the section's (last) image or gallery; without one it closes the section.

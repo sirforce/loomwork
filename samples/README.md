@@ -47,8 +47,10 @@ pnpm samples:load ember-and-oak --api http://localhost:3800 --key <write key> --
 You can also upload a built package in the Admin UI (Settings → Backups, then Import),
 or pick one from the gallery (Settings → Sample content, below).
 
-`--mode merge` (the default) creates what's missing and updates what exists, matched
-by slug or key. `--mode replace` first deletes the environment's content (a restore),
+`--mode merge` (the default) creates what's missing and updates what exists, so loading a set again adds
+nothing: page types, collections, pages, posts, authors and taxonomy are matched by slug or key, and media files and
+collection items by the origin key the build gives each of them (below). `--mode skip_existing` creates what's
+missing and leaves what exists alone. `--mode replace` first deletes the environment's content (a restore),
 so only use it on an environment you can wipe. `--dry-run` reports what would
 happen and writes nothing. `LOOMWORK_API` and `LOOMWORK_WRITE_KEY` can stand in
 for `--api` and `--key`.
@@ -104,10 +106,10 @@ Where the gallery comes from (Admin UI environment):
 |----------|---------|--|
 | `SAMPLES_DIR` | unset | A folder of `*.loomwork.json` packages, with or without an `index.json`. When set, only this folder is read (offline installs, the demo stack). Without an index, entries are built from the packages, and `<set>.preview.png` next to a package is its preview. |
 | `SAMPLES_INDEX_URL` | `https://www.loomwork.link/samples/index.json` | The published index, when `SAMPLES_DIR` isn't set. Cached for five minutes. |
-| `SAMPLES_MAX_BYTES` | `16777216` (16 MiB) | Largest package the Admin downloads. |
+| `SAMPLES_MAX_BYTES` | `67108864` (64 MiB) | Largest package the Admin downloads. |
 
-The API's import body limit is `IMPORT_MAX_BYTES` (default 16 MiB, which fits the largest sample with room to
-spare); keep `SAMPLES_MAX_BYTES` at or below it.
+The API's import body limit is `IMPORT_MAX_BYTES` (default 64 MiB; the largest sample, with its video inline, is
+about 28 MiB); keep `SAMPLES_MAX_BYTES` at or below it.
 
 ## How a set is organized
 
@@ -251,6 +253,20 @@ Markdown body: ## headings, **bold**, *italic*, [links](/x), lists, > quotes, an
 with < pass through as HTML. Fenced code blocks (```bash … ```) become <pre><code class="language-bash">.
 ```
 
+### Origin keys
+
+The build gives every media file, page, post and collection item an `origin_key` (spec 078): a hash of the set's
+slug, the kind and the thing's own name (the file name, the slug, or `<collection>/<id>` from the items file), so
+it is the same in every build. The importer knows by it what an earlier import of the set made. Without it, media
+(whose addresses in a package are placeholders) and items of a collection with no `slug` field (Ember & Oak's
+`reviews`) would be added again by every import. Renaming a media file or changing an item's `id` gives it a new
+key, so the next import adds it as new and leaves the old one in place. `pnpm samples:test` fails when a key is
+missing or repeated.
+
+An environment that was filled from a package built before the keys existed has none of them: the first import
+of a newer package there adds the media, and items without a `slug`, once more (pages, posts and items with a
+`slug` are still matched by slug); later imports add nothing. Use `--mode replace` for that one import, on an environment you can wipe.
+
 ### Field values
 
 | Field type | Value |
@@ -266,7 +282,7 @@ with < pass through as HTML. Fenced code blocks (```bash … ```) become <pre><c
 | `repeater` | a list of objects with the repeater's sub-`fields` |
 | any field with `multiple: true` | a list of values |
 
-Collections can't have `component`, `component_picker` or `repeater` fields.
+Collections can't have `component` or `component_picker` fields; they can have `repeater` fields.
 
 ### The core schema
 
@@ -285,8 +301,8 @@ least `title` (up to 60 characters), `description` (50 to 160), `og_image`,
 `og_image_alt` and `schema_type`, plus `answer` (40 to 60 words), `faq` and `howto`
 where they fit. Every page type and collection has `schema.seo` with `url_pattern`,
 `title_template`, `schema_type`, `json_ld_map`, `og_type` and `sitemap`. `pack.json`
-holds the site settings (`site`) and `redirects`. Until the API stores them, the
-importer ignores these keys.
+holds the site settings (`site`) and `redirects`. The importer applies both: the site
+settings are stored on the environment, and redirects are matched by their source path.
 
 ## Tools
 
@@ -294,7 +310,7 @@ importer ignores these keys.
 |---------|--------------|
 | `pnpm samples:build [slug…] [--check] [--no-media]` | Validate and build packages into `samples/dist/` |
 | `pnpm samples:test` | Build and validate every set (Node test runner) |
-| `pnpm samples:load <slug\|file> --api … --key … [--mode …] [--dry-run]` | Import a package through `POST /v2/admin/import/` |
+| `pnpm samples:load <slug\|file> --api … --key … [--mode merge\|skip_existing\|replace] [--dry-run]` | Import a package through `POST /v2/admin/import/` |
 | `pnpm samples:index` | Write `samples/dist/index.json` (the gallery index) and preview images for the built packages |
 | `pnpm samples:graphics [slug…]` | Regenerate logos, share images, avatars and icons from `brand.json` |
 | `pnpm samples:av <slug> [--only video\|clips\|audio\|press]` | Regenerate a set's video, audio and downloads from `tools/sets/<slug>.av.mjs` (needs `ffmpeg` with libx264, libvpx-vp9 and AAC); run after `samples:graphics` |

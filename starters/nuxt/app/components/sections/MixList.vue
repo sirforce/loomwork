@@ -2,7 +2,7 @@
 /** A playlist of mix previews. Play hands the whole list to the persistent player (shared/loomwork/player). */
 import { computed } from 'vue';
 import { formatTime } from '../../../shared/loomwork/player';
-import { trackFromMix, type SectionContext } from '../../../shared/loomwork/showcase';
+import { rowsOf, trackFromMix, type SectionContext } from '../../../shared/loomwork/showcase';
 import type { SectionView } from '../../../shared/loomwork/types';
 import { usePlayer } from '../../composables/usePlayer';
 import AppLink from '../AppLink.vue';
@@ -12,8 +12,7 @@ import Waveform from '../Waveform.vue';
 const props = withDefaults(defineProps<{ section: SectionView; ctx?: SectionContext }>(), { ctx: () => ({}) });
 const f = computed(() => props.section.fields);
 const items = computed(() =>
-  ((f.value.mixes ?? []) as Array<Record<string, any>>)
-    .filter((m) => m && typeof m === 'object')
+  rowsOf(f.value.mixes)
     .flatMap((m) => {
       const track = trackFromMix(m, props.ctx.siteName);
       return track ? [{ mix: m, track }] : [];

@@ -68,7 +68,7 @@ const themeColor = themeColors(theme);
       )
     }
     <a class="skip-link" href="#main">Skip to content</a>
-    {chrome.demo && <DemoBanner name={chrome.name} />}
+    {chrome.demo && <DemoBanner name={chrome.name} note={chrome.demoNote} />}
     {chrome.banners?.length ? <div class="lw-banners" data-lw-banners="" tabindex="-1" set:html={bannersHtml(chrome.banners)} /> : null}
     <SiteHeader chrome={chrome} />
     <main id="main" tabindex="-1">

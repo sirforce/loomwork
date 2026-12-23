@@ -1,7 +1,7 @@
 ---
 title: Versioned docs
 description: Keep documentation in versions, with a tree of pages per version, a latest alias, and older versions kept out of search results.
-updated: 2026-12-19
+updated: 2026-12-23
 ---
 
 Product documentation changes with the product, and people on an older release still need the pages that match it. A **documentation workspace** keeps one set of docs in **versions**. Each version has its own tree of pages. One version is the **latest**.
@@ -108,4 +108,4 @@ Workspaces, versions and each page's place travel in [packages and backups](/doc
 - A version cannot be called `latest`.
 - Publishing a version, switching the latest and renaming a label send no webhook. If your site caches docs until a webhook arrives, revalidate them on a timer too.
 - A page is written in the workspace's default locale (the environment's, unless the workspace has its own) when no `locale` is given. "Publish all" publishes that locale.
-- Renaming a page changes its address. No redirect is made for it; add one under **Settings → SEO** when a published page moves.
+- Renaming a page changes its address. No redirect is made for it; add one under **Settings → Redirects** when a published page moves.

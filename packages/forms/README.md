@@ -37,4 +37,23 @@ const ending = endingFor(form, answers, hidden);     // { id, title, message, re
 | `captureOutputs`, `readPath` | Values taken from a JSON response by path (`data.items[0].id`) |
 | `validateDefinition`, `validateCondition` | Structural checks for the builder and the API |
 
+## Checking content against its type
+
+The same package holds the rules the API uses to check a page or collection item against its page type or
+collection (required fields, numbers and their limits, choices, the shape of lists, components and references), so
+a site or a script can check content before sending it:
+
+```ts
+import { checkContent, contentReferences } from '@loomwork-cms/forms';
+
+const problems = checkContent(fields, pageType.schema, { builtIn: ['title'] });
+// [{ path: 'days[1].place', code: 'required', message: 'Place is required' }]
+const targets = contentReferences(fields, pageType.schema);   // what the reference fields point at
+```
+
+Codes: `unknown_field`, `required`, `not_a_number`, `below_min`, `above_max`, `not_a_choice`, `wrong_shape`,
+`unknown_component`, `missing_target`, `wrong_target`. Messages never repeat a value. Whether a reference's target
+exists is not checked here (`contentReferences` lists them; the API looks them up). `builtIn` names fields every
+item has whatever its type lists: a page's `title`.
+
 MIT licensed.

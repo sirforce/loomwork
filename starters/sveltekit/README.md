@@ -2,7 +2,7 @@
 
 A server-rendered [SvelteKit 3](https://svelte.dev/docs/kit) site (Svelte 5, `adapter-node`) for
 Loomwork content. It reads its routes, page layouts and `<head>` from the CMS, so it renders any
-Loomwork environment without code changes, including all six sample sets in `samples/`.
+Loomwork environment without code changes, including the sample sets in `samples/` (its tests cover six of them).
 
 - **Schema-driven.** Page types and collections come from the API with their fields and
   `schema.seo.url_pattern`. The home page, landing pages, contact page, the eight core section
@@ -27,18 +27,23 @@ Loomwork environment without code changes, including all six sample sets in `sam
 
 ## Quick start
 
+Needs Node 22 or later, pnpm and, for the demo stack, Docker.
+
 ```bash
-# 1. In the repository root: start the demo API with sample content
+# 1. At the repository root: install, then start the demo stack with a sample set (needs Docker)
 pnpm install
-pnpm demo                 # writes .env.demo with the API URL and keys
+pnpm demo ember-and-oak   # API http://localhost:3960, Admin UI http://localhost:3961; writes the keys to .env.demo
 
-# 2. Configure and run the starter (port 4201)
-cd starters/sveltekit
-cp .env.example .env      # paste LOOMWORK_API_URL, LOOMWORK_READ_TOKEN (and the preview key) from ../../.env.demo
-pnpm dev                  # http://localhost:4201
+# 2. Give the starter its settings: it reads starters/sveltekit/.env, not .env.demo
+cp starters/sveltekit/.env.example starters/sveltekit/.env
+#    Open .env.demo and paste its LOOMWORK_READ_TOKEN and LOOMWORK_PREVIEW_TOKEN into starters/sveltekit/.env.
+#    LOOMWORK_API_URL is already http://localhost:3960 there.
 
-# Production build (adapter-node)
-pnpm build && pnpm start
+# 3. Run it
+pnpm --filter @loomwork-cms/starter-sveltekit dev   # http://localhost:4201
+
+# Production build
+pnpm --filter @loomwork-cms/starter-sveltekit build && pnpm --filter @loomwork-cms/starter-sveltekit start
 ```
 
 `pnpm dev` and `pnpm build` build `@loomwork-cms/client` and `@loomwork-cms/forms` from `packages/` first. For `pnpm start`,
@@ -58,13 +63,20 @@ Declared in `src/env.ts` (SvelteKit 3 environment variables) and read only by se
 | `LOOMWORK_WEBHOOK_SECRET` | for revalidation | The secret set on the Loomwork webhook |
 | `SITE_URL` | recommended | This site's public URL. Replaces the CMS `base_url` in canonicals, sitemaps and llms.txt |
 | `LOOMWORK_DEMO` | no | `true` on a demo site: the yellow demo bar and "SAMPLE SITE" badge, inline "Fictitious" notices, "(Loomwork demo)" titles, buy/book buttons lead to `/demo` |
-| `LOOMWORK_DEMO_LINKS` | no | Demo sites: the footer's "More demos" list, `Label|https://url,Label|https://url`. Unset: the seven Loomwork showcase demos, without this site (matched by `SITE_URL`) |
+| `LOOMWORK_DEMO_LINKS` | no | Demo sites: the footer's "More demos" list, `Label\|https://url` pairs separated by commas. Unset: the seven Loomwork showcase demos, without this site (matched by `SITE_URL`) |
 | `TURNSTILE_SITE_KEY` | no | Cloudflare Turnstile site key (public) for forms. The secret key goes on the CMS API |
 | `LOOMWORK_SITE_ID` | no | A `site` property on every analytics event (e.g. `restaurant`); demos also leave the demo with this subdomain out of "More demos" |
 | `POSTHOG_KEY`, `POSTHOG_HOST` | no | PostHog, cookieless (host defaults to `https://us.i.posthog.com`) |
 | `PLAUSIBLE_DOMAIN`, `PLAUSIBLE_SRC` | no | Plausible, cookieless (`PLAUSIBLE_SRC` for self-hosted) |
 | `GA4_MEASUREMENT_ID` | no | Google Analytics 4 (`G-…`); loads only after cookie consent |
 | `GTM_CONTAINER_ID` | no | Google Tag Manager (`GTM-…`); loads only after cookie consent |
+| `LOOMWORK_API_INTERNAL_URL` | no | The API's private address for server-to-server calls at run time (builds still use `LOOMWORK_API_URL`). Lets the API tell your site's server from other callers |
+| `LOOMWORK_ADMIN_ORIGIN` | no | The Admin UI's origin, allowed to show this site in its preview frame (CSP `frame-ancestors`), e.g. `https://cms.example.com` |
+| `LOOMWORK_MEDIA_ORIGIN` | no | The origin media is served from, when it is not the API's: added to the CSP `connect-src` (images over `https:` are allowed already). |
+| `LOOMWORK_REDIRECT_HOSTS` | no | Comma-separated hosts that redirects managed in Loomwork may send visitors to. Without it only paths on this site are followed |
+| `LOOMWORK_TRUSTED_PROXY_HOPS` | no | How many reverse proxies add to `X-Forwarded-For` in front of this site (default 1). Used to find the visitor's IP for the per-visitor limits on forms and commerce |
+| `LOOMWORK_TRUST_CF_CONNECTING_IP` | no | `true` only behind Cloudflare: take the visitor's IP from `CF-Connecting-IP` (default off) |
+| `KEEP_ALIVE_TIMEOUT` | no | Milliseconds the server keeps an idle connection open (default 65000 in the Docker image, longer than the proxy in front; read by `scripts/keep-alive.cjs`, which the Docker image preloads) |
 | `PORT`, `HOST` | no | adapter-node server settings (`pnpm start` uses 4201) |
 
 The API URL and read key are checked on the first request rather than at build time, so the site
@@ -372,7 +384,7 @@ Images and files stay public. Restricting a page does not restrict its media.
 ## Tests
 
 ```bash
-pnpm test         # unit tests: routing, security, SEO, cache, demo notices, analytics, forms, the submit route, and the loader + components against all six sample sets
+pnpm test         # unit tests: routing, security, SEO, cache, demo notices, analytics, forms, the submit route, and the loader + components against six of the sample sets
 pnpm test:smoke   # smoke test against the running demo API (run pnpm build first)
 pnpm screenshots  # light/dark, desktop/mobile screenshots of home, a post and the FAQ page (server must be running)
 ```
@@ -411,10 +423,6 @@ The Loomwork server it talks to is AGPL-3.0; see [LICENSING.md](../../LICENSING.
 
 ## Deploy on Railway
 
-[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/new/template/loomwork-sveltekit)
-
-<!-- Placeholder: replace the link with the template's URL once it is published (see deploy/railway/starters.md). -->
-
 [`railway.json`](railway.json) is the service's config as code: it builds this starter's `Dockerfile`, checks
 `/robots.txt` before switching traffic and restarts on failure. In this repository set the service's config file
 path to `/starters/sveltekit/railway.json` and leave the root directory empty (the Dockerfile builds from the
@@ -426,10 +434,9 @@ project's own `Dockerfile`. Then set these variables and generate a domain:
 | `LOOMWORK_API_URL` | your Loomwork API, e.g. `https://cms.example.com` |
 | `LOOMWORK_READ_TOKEN` | an environment read key (`cms_read_…`) |
 | `LOOMWORK_PREVIEW_TOKEN` | a write key, server-side only, for draft preview (optional) |
-| `LOOMWORK_PREVIEW_SECRET` | `${{ secret(32) }}` in the template |
-| `LOOMWORK_WEBHOOK_SECRET` | `${{ secret(32) }}` in the template; use the same value on the Loomwork webhook |
+| `LOOMWORK_PREVIEW_SECRET` | a long random value (`openssl rand -hex 32`) |
+| `LOOMWORK_WEBHOOK_SECRET` | another long random value; use the same one on the Loomwork webhook |
 | `SITE_URL` | `https://${{RAILWAY_PUBLIC_DOMAIN}}` (or your custom domain) |
-| `CONTACT_FORM_ACTION` | where the contact form posts (optional) |
 
 The API must be reachable from Railway (the health check renders a route that reads from it). Template steps and
 variables for all five starters: [deploy/railway/starters.md](https://github.com/sirforce/loomwork/blob/main/deploy/railway/starters.md).
@@ -441,6 +448,10 @@ becomes a page, how to add a page type and its component, preview, revalidation,
 run. [CLAUDE.md](CLAUDE.md) points to it, so tools that read either file find it.
 
 Connect the Loomwork MCP server (`@loomwork-cms/mcp`, MIT) so the agent can work with your content too:
+
+The examples use `http://localhost:3800`, the API of the product stack (`docker compose up` at the repository root:
+API 3800, Admin UI 3801, media 10000). With the demo stack from the quick start (`pnpm demo <set>`: API 3960,
+Admin UI 3961, media 10160), use `http://localhost:3960` and the keys in `.env.demo`.
 
 ```bash
 # Claude Code

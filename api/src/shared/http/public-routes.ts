@@ -14,7 +14,6 @@ export const PUBLIC_ROUTES: Record<string, string> = {
   'GET /': 'Redirects to the API reference',
   'GET /docs': docs,
   'GET /docs/': docs,
-  'GET /docs/changelog': docs,
   'GET /docs/errors': docs,
   'GET /docs/js/scalar.js': 'The API reference viewer script: a static asset',
   'GET /docs/openapi.json': spec,

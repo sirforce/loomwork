@@ -512,6 +512,11 @@
                 "type": "short_text"
               },
               {
+                "name": "Button URL",
+                "key": "button_url",
+                "type": "short_text"
+              },
+              {
                 "name": "Frequency",
                 "key": "frequency",
                 "type": "dropdown",
@@ -1059,6 +1064,11 @@
               {
                 "name": "Button label",
                 "key": "button_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Button URL",
+                "key": "button_url",
                 "type": "short_text"
               },
               {
@@ -1625,6 +1635,11 @@
               {
                 "name": "Button label",
                 "key": "button_label",
+                "type": "short_text"
+              },
+              {
+                "name": "Button URL",
+                "key": "button_url",
                 "type": "short_text"
               },
               {

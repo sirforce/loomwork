@@ -3,7 +3,9 @@ import { localizePath, normalizePath, parsePageRef, postsBasePath, splitLocale, 
 import { affectedPaths, buildRss, matchRedirect, signWebhook, verifyWebhook } from '@/lib/loomwork/site';
 import { headElements, listingSeo, renderHead, withNoindex } from '@/lib/loomwork/seo';
 import { collectionKeysFromSitemap, commonParent } from '@/lib/loomwork/site-index';
-import { describeField, describeFields, HERO_KEYS, heroView, sectionView } from '@/lib/loomwork/content';
+import { describeField, describeFields, HERO_KEYS, heroView, sectionsOf, sectionView } from '@/lib/loomwork/content';
+import type { MotionSectionView } from '@/lib/loomwork/motion';
+import { motionSectionHtml } from '@/lib/loomwork/motion-html';
 import { toMetadata } from '@/lib/metadata';
 import { fixture } from '../fixtures';
 
@@ -146,6 +148,43 @@ describe('field inference', () => {
     const many = describeField(ctx, 'products', [expanded], {});
     expect(one?.kind).toBe('cards');
     expect(many?.kind === 'cards' && many.cards.length).toBe(1);
+  });
+  it('keeps the loaded entries of a partly expanded reference list and drops the raw ids (spec 079)', () => {
+    const product = index.collections.find((c) => c.key === 'products')!.items[0] as { meta: { id: number } };
+    const expanded = { ...product, meta: { id: product.meta.id, collection: 'products', locale: 'en' } };
+    const mixed = describeField(ctx, 'products', [expanded, 987654321], {});
+    expect(mixed?.kind === 'cards' && mixed.cards.length).toBe(1);
+    const page = { slug: 'pour-over', page_type: 'brew-guide', fields: { title: 'Pour over' } };
+    const pages = describeField(ctx, 'guides', [page, '/v2/pages/brew-guide/gone/', 987654321], {});
+    expect(pages?.kind === 'cards' && pages.cards.length).toBe(1);
+    // Never "[object Object]": a list of anything else keeps only its strings and numbers
+    const odd = describeField(ctx, 'notes', ['a', { x: 1 }, 2, [3]], {});
+    expect(odd?.kind === 'list' && odd.items).toEqual(['a', '2']);
+    expect(describeField(ctx, 'notes', [[1], true], {})).toBeNull();
+  });
+  it('does not show the id of a reference whose target is gone as a number fact', () => {
+    // The key names a collection, so an id that resolves to nothing is a dead reference, not a number
+    expect(describeField(ctx, 'related_product', 987654321, {})).toBeNull();
+    expect(describeField(ctx, 'products', [987654321, 987654322], {})).toBeNull();
+    // Any other number stays a fact
+    const floor = describeField(ctx, 'floor', 987654, {});
+    expect(floor?.kind === 'number' && floor.text).toBe('987,654');
+    expect(describeField(ctx, 'floors', [987654, 987655], {})?.kind).toBe('list');
+  });
+  it('leaves out a section or element whose main value is absent (a retired field)', () => {
+    const page = { sections: [
+      { type: 'quote', fields: { attribution: 'Ana' } },
+      { type: 'rich_text', fields: {} },
+      { type: 'rich_text', fields: { heading: 'Kept' } },
+      { type: 'quote', fields: { quote: 'Good.' } },
+    ] };
+    expect(sectionsOf(ctx, page).map((s) => (s.type === 'rich_text' ? s.heading : s.type === 'quote' ? s.quote : s.type))).toEqual(['Kept', 'Good.']);
+    const list = sectionView(ctx, { type: 'faq_list', fields: { faqs: [{ answer: 'No question' }, { question: 'Why?', answer: 'Because.' }] } });
+    expect(list.type === 'faq_list' && list.faqs.map((f) => f.id)).toEqual(['why']);
+    const hero = sectionView(ctx, { type: 'parallax_hero', fields: { text: 'Only text' } }, 0);
+    const html = motionSectionHtml(hero as MotionSectionView);
+    expect(html).not.toMatch(/<h1[^>]*><\/h1>/);
+    expect(html).toContain('Only text');
   });
   it('turns repeaters, components and unknown sections into generic views', () => {
     expect(describeField(ctx, 'steps', [{ title: 'Heat', text: 'Boil' }], {})?.kind).toBe('repeater');

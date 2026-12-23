@@ -142,6 +142,22 @@ public class ClientTests
         var cols = await client2.Schema.CollectionsAsync();
         Assert.Equal("/v2/admin/collections/", handler2.Requests[0].AbsolutePath);
         Assert.Equal(("faqs", 3), (cols[0].Key, cols[0].ItemCount));
+        Assert.Null(cols[0].Version);
+    }
+
+    [Fact]
+    public async Task Lists_the_component_library_and_reads_versions()
+    {
+        var (client, handler) = Create("""{"data":[{"key":"hero","name":"Hero","description":null,"fields":[{"key":"headline","type":"short_text"}],"version":2,"used_by":["guide"],"differs_in":[],"created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-02T00:00:00Z"}]}""");
+        var parts = await client.Schema.ComponentsAsync();
+        Assert.Equal("/v2/admin/components/", handler.Requests[0].AbsolutePath);
+        Assert.Equal(("hero", 2, "guide"), (parts[0].Key, parts[0].Version, parts[0].UsedBy[0]));
+        Assert.Equal("headline", parts[0].Fields[0].GetProperty("key").GetString());
+
+        var (client2, _) = Create("""{"data":[{"id":"p","slug":"guide","name":"Guide","schema":{},"page_count":2,"version":4,"created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-02T00:00:00Z"}]}""");
+        var types = await client2.Schema.PageTypesAsync();
+        Assert.Equal(4, types[0].Version);
+        Assert.Equal(2026, types[0].UpdatedAt!.Value.Year);
     }
 
     [Fact]

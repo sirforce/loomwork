@@ -25,7 +25,7 @@
     "10160": { "label": "Demo media (pnpm demo)" }
   },
   "postCreateCommand": "corepack enable && pnpm install",
-  "postStartCommand": "echo 'Loomwork: docker compose up (whole product, Admin UI on :3801) or pnpm demo ember-and-oak (sample content), then pnpm starters:nextjs (:4100). See README.md.'",
+  "postStartCommand": "echo 'Loomwork: docker compose up (whole product, Admin UI on :3801) or pnpm demo ember-and-oak (sample content), then copy starters/nextjs/.env.example to starters/nextjs/.env.local, paste LOOMWORK_READ_TOKEN and LOOMWORK_PREVIEW_TOKEN from .env.demo into it, and run pnpm starters:nextjs (:4100). See README.md.'",
   "customizations": {
     "vscode": {
       "extensions": [

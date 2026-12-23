@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Loomwork.Starter.Cms;
 
 namespace Loomwork.Starter.Rendering;
@@ -11,7 +12,7 @@ namespace Loomwork.Starter.Rendering;
 /// reference, repeater, component and component_picker. Used for page types and collections the starter has no
 /// dedicated template for.
 /// </summary>
-public static class FieldRenderer
+public static partial class FieldRenderer
 {
     private static readonly HashSet<string> Scalar = ["short_text", "number", "date", "dropdown", "boolean"];
 
@@ -50,28 +51,36 @@ public static class FieldRenderer
         ContentTypeDef? owner = null, ISet<string>? skip = null, int headingLevel = 2, bool labelReferences = true,
         (string MediaKey, string Text)? caption = null, bool row = false)
     {
-        var facts = new List<(FieldDef Def, string Html)>();
+        var facts = new List<(string Label, string Html)>();
+        var plan = Plan(fields, defs);
         // In a repeater row (a step, a stage) the short facts are one compact line after the row's text
         void Flush()
         {
             if (facts.Count == 0) return;
             sb.Append(row ? "<dl class=\"facts facts--inline\">" : "<dl class=\"facts\">");
             foreach (var (d, h) in facts)
-                sb.Append($"<div><dt>{Html.E(d.Name)}</dt><dd>{h}</dd></div>");
+                sb.Append($"<div><dt>{Html.E(d)}</dt><dd>{h}</dd></div>");
             sb.Append("</dl>");
             facts.Clear();
         }
 
         // In a section, a repeater that is the section's only content needs no label: the section heading names it
-        var blocks = defs.Where((d) => skip?.Contains(d.Key) != true && !Consumed(d, fields, defs) && !IsEmpty(fields[d.Key])
+        var blocks = defs.Where((d) => skip?.Contains(d.Key) != true && !plan.Hidden.Contains(d.Key) && !Consumed(d, fields, defs) && !IsEmpty(fields[d.Key])
             && !IsSetting(d.Key, fields[d.Key]) && !(Scalar.Contains(d.Type) && !(d.Type == "short_text" && d.Multiple))).ToList();
         var soleRepeater = !labelReferences && blocks.Count == 1 && blocks[0].Type == "repeater" ? blocks[0].Key : null;
 
         foreach (var def in defs)
         {
-            if (skip?.Contains(def.Key) == true || Consumed(def, fields, defs)) continue;
+            if (skip?.Contains(def.Key) == true || plan.Hidden.Contains(def.Key) || Consumed(def, fields, defs)) continue;
             var value = fields[def.Key];
             if (IsEmpty(value) || IsSetting(def.Key, value)) continue;
+
+            // "Salary minimum" and "Salary maximum" are one fact: "$118,000 to $138,000 a year"
+            if (plan.Ranges.TryGetValue(def.Key, out var range))
+            {
+                facts.Add((range.Label, range.Html(ctx)));
+                continue;
+            }
 
             // A row's main text is its body, not a labelled field
             if (row && RowTextKeys.Contains(def.Key) && def.Type is "long_text" or "wysiwyg" or "short_text")
@@ -90,7 +99,7 @@ public static class FieldRenderer
             if (Scalar.Contains(def.Type) && !(def.Type == "short_text" && def.Multiple))
             {
                 var html = Value(def, value, fields, ctx, owner);
-                if (html.Length > 0) facts.Add((def, html));
+                if (html.Length > 0) facts.Add((plan.Labels.GetValueOrDefault(def.Key) ?? FactLabel(def, value), html));
                 continue;
             }
 
@@ -103,13 +112,113 @@ public static class FieldRenderer
                     : block.Replace("</figure>", $"<figcaption>{Html.E(caption.Value.Text)}</figcaption></figure>");
             // In a section, references and logo rows speak for themselves under the section heading
             var unlabelled = !labelReferences && (def.Type == "reference" || (def.Type == "media" && def.Key.Contains("logo", StringComparison.OrdinalIgnoreCase)));
-            if (def.Type == "component_picker" || unlabelled || def.Key == soleRepeater) { sb.Append(block); continue; }
+            // One image needs no heading: its alt text says what it shows
+            var loneImage = def.Type == "media" && ItemSummary.FirstUrl(value) is { } only && Html.IsImageUrl(only) && value is not JsonArray { Count: > 1 };
+            if (def.Type == "component_picker" || unlabelled || loneImage || def.Key == soleRepeater) { sb.Append(block); continue; }
             sb.Append($"<div class=\"field field--{Html.E(def.Type)}\" data-field=\"{Html.E(def.Key)}\">");
-            sb.Append($"<h{headingLevel} class=\"field__label\">{Html.E(def.Name)}</h{headingLevel}>");
+            sb.Append($"<h{headingLevel} class=\"field__label\">{Html.E(Html.Label(def.Name))}</h{headingLevel}>");
             sb.Append(block).Append("</div>");
         }
         Flush();
     }
+
+    /// <summary>What <see cref="Fields"/> shows differently from "one field, one fact": see <see cref="Plan"/>.</summary>
+    private sealed record FieldPlan(HashSet<string> Hidden, Dictionary<string, RangeFact> Ranges, Dictionary<string, string> Labels);
+
+    /// <summary>A minimum and a maximum shown as one fact, with their currency and unit ("a year").</summary>
+    private sealed record RangeFact(string Label, string Key, double Min, double Max, string? Currency, string? Per)
+    {
+        public string Html(RenderContext ctx)
+        {
+            string One(double d) => Currency is null ? Number(JsonValue.Create(d), ctx, Key) : Rendering.Html.E(Money(d, Currency, ctx));
+            var text = Min == Max ? One(Min) : $"{One(Min)} to {One(Max)}";
+            return Per is null ? text : $"{text} {Rendering.Html.E(Per)}";
+        }
+    }
+
+    /// <summary>
+    /// Reads the fields as a person would: <c>x_min</c> and <c>x_max</c> are one range (with <c>x_unit</c> and the
+    /// currency); a written <c>x_label</c> ("5 to 7 weeks") replaces the number it describes (<c>typical_x_weeks</c>); the
+    /// currency of a price is part of the price; and a form's settings (a placeholder, a button label) are not facts.
+    /// </summary>
+    private static FieldPlan Plan(JsonObject fields, IReadOnlyList<FieldDef> defs)
+    {
+        var plan = new FieldPlan([], [], []);
+        bool Has(string key) => !IsEmpty(fields[key]);
+        double? Num(string key) => fields[key] is JsonValue v && v.GetValueKind() == JsonValueKind.Number && v.TryGetValue(out double d) ? d : null;
+        var currency = Html.Str(fields, "currency") is { Length: 3 } c && c.All(char.IsLetter) ? c.ToUpperInvariant() : null;
+        var money = false;
+
+        foreach (var def in defs)
+        {
+            var k = def.Key;
+            if (def.Type == "number" && k.EndsWith("_min", StringComparison.Ordinal) && Num(k) is { } min && Num(k[..^4] + "_max") is { } max)
+            {
+                var stem = k[..^4];
+                var isMoney = MoneyKey().IsMatch(stem);
+                var unit = Html.Str(fields, stem + "_unit");
+                plan.Ranges[k] = new RangeFact(Html.Humanize(stem), k, min, max, isMoney ? currency ?? CurrencyIn(def.Name) ?? "USD" : null, Per(unit));
+                plan.Hidden.Add(stem + "_max");
+                if (unit is not null) plan.Hidden.Add(stem + "_unit");
+                money |= isMoney;
+            }
+            else if (def.Type == "number" && Has(k) && (def.Format == "money" || MoneyKey().IsMatch(k))) money = true;
+
+            if (def.Type == "short_text" && !def.Multiple && k.EndsWith("_label", StringComparison.Ordinal) && Has(k) && fields[k[..^6] + "_url"] is null)
+            {
+                var stem = k[..^6];
+                var twin = defs.FirstOrDefault(d => d.Type == "number" && Has(d.Key) && UnitSuffix().Replace(d.Key, "") is var bare
+                    && (bare == stem || bare.EndsWith("_" + stem, StringComparison.Ordinal)));
+                if (twin is not null)
+                {
+                    plan.Hidden.Add(twin.Key);
+                    plan.Labels[k] = FactLabel(twin, fields[twin.Key]);
+                }
+            }
+
+            if (FormSettingKey().IsMatch(k) || (k is "button_label" or "submit_label" && fields[k[..^6] + "_url"] is null && defs.Any(d => FormSettingKey().IsMatch(d.Key))))
+                plan.Hidden.Add(k);
+        }
+        if (money && currency is not null) plan.Hidden.Add("currency");
+        return plan;
+    }
+
+    /// <summary>"YEAR" → "a year", "HOUR" → "an hour"; null for anything that isn't a period.</summary>
+    private static string? Per(string? unit) => unit?.Trim().ToLowerInvariant() switch
+    {
+        "hour" or "hourly" => "an hour",
+        "day" or "daily" => "a day",
+        "week" or "weekly" => "a week",
+        "month" or "monthly" => "a month",
+        "year" or "yearly" or "annual" or "annually" => "a year",
+        _ => null,
+    };
+
+    /// <summary>A currency code an editor's note names: "Starting price (USD)" → "USD".</summary>
+    private static string? CurrencyIn(string name) => CurrencyNote().Match(name) is { Success: true } m ? m.Groups[1].Value : null;
+
+    /// <summary>
+    /// The label of a fact: the field's name without editor notes ("Joined (year)" → "Joined"), without the unit the
+    /// value now carries ("Prep minutes" → "Prep") and, for a link, without "URL" ("Project URL" → "Project").
+    /// </summary>
+    private static string FactLabel(FieldDef def, JsonNode? value)
+    {
+        var label = Html.Label(def.Name);
+        if (def.Type == "number" && UnitSuffix().Match(def.Key) is { Success: true } unit
+            && label.EndsWith(" " + unit.Groups[1].Value, StringComparison.OrdinalIgnoreCase) && label.Length > unit.Groups[1].Length + 1)
+            label = label[..^(unit.Groups[1].Length + 1)];
+        if (def.Type == "short_text" && label.EndsWith(" URL", StringComparison.OrdinalIgnoreCase) && Html.Str(value) is { } s
+            && (s.StartsWith("http://") || s.StartsWith("https://")))
+            label = label[..^4];
+        return label;
+    }
+
+    [GeneratedRegex(@"(^|_)(price|prices|salary|fee|fees|cost|costs)(_|$)", RegexOptions.IgnoreCase)] private static partial Regex MoneyKey();
+    [GeneratedRegex(@"(^|_)(year|since|founded|established|joined|opened|vintage)(_|$)", RegexOptions.IgnoreCase)] private static partial Regex YearKey();
+    [GeneratedRegex(@"_(days|nights|hours|minutes|weeks|months|years|km|miles|kg|people|guests)$")] private static partial Regex UnitSuffix();
+    [GeneratedRegex(@"\(([A-Z]{3})\)")] private static partial Regex CurrencyNote();
+    [GeneratedRegex(@"\((g|grams|kg|ml|l|m|cm|mm|km|°C|°F|seconds|minutes|hours|days|weeks|months|years)\)\s*$")] private static partial Regex UnitNote();
+    [GeneratedRegex(@"(^|_)placeholder$")] private static partial Regex FormSettingKey();
 
     /// <summary>Keys holding a repeater row's main text, shown as its body without a label.</summary>
     private static readonly HashSet<string> RowTextKeys = ["text", "body", "description", "summary", "details", "content"];
@@ -134,7 +243,8 @@ public static class FieldRenderer
             case "short_text":
             {
                 var s = Html.Str(value) ?? "";
-                if (s.StartsWith("http://") || s.StartsWith("https://")) return $"<a href=\"{Html.Url(s)}\">{Html.E(s)}</a>";
+                // A bare address: shown without its scheme; on demos a made-up host leads to /demo
+                if (s.StartsWith("http://") || s.StartsWith("https://")) return $"<a href=\"{Html.Url(ctx.OutboundHref(s))}\">{Html.E(Html.LinkText(s))}</a>";
                 if (def.Key.Contains("email") && s.Contains('@')) return $"<a href=\"mailto:{Html.E(s)}\">{Html.E(s)}</a>";
                 if (def.Key.Contains("phone")) return $"<a href=\"tel:{Html.E(s.Replace(" ", ""))}\">{Html.E(s)}</a>";
                 return Html.E(s);
@@ -144,11 +254,11 @@ public static class FieldRenderer
             case "wysiwyg":
                 return $"<div class=\"prose\">{SafeHtml.Rich(Html.Str(value))}</div>";
             case "number":
-                return Number(value, ctx);
+                return NumberFact(def, value, siblings, ctx);
             case "date":
                 return Date(Html.Str(value), ctx);
             case "dropdown":
-                return $"<span class=\"badge\">{Html.E(Html.Humanize(Html.Str(value)))}</span>";
+                return $"<span class=\"badge\">{Html.E(Html.Choice(Html.Str(value), def.Options))}</span>";
             case "boolean":
                 return value is JsonValue b && b.GetValueKind() == JsonValueKind.True ? ctx.T("yes") : ctx.T("no");
             case "media":
@@ -184,11 +294,54 @@ public static class FieldRenderer
         return string.Concat(paras.Select(p => $"<p>{Html.E(p).Replace("\n", "<br>")}</p>"));
     }
 
-    public static string Number(JsonNode? value, RenderContext ctx)
+    /// <summary>
+    /// A number as a person writes it: grouped ("118,000"), except a year ("2025": a whole number from 1000 to 2999
+    /// under a key that names a year, such as <c>year</c>, <c>joined_year</c> or <c>founded</c>).
+    /// </summary>
+    public static string Number(JsonNode? value, RenderContext ctx, string? key = null)
     {
         if (value is JsonValue v && v.TryGetValue(out double d))
+        {
+            if (key is not null && d % 1 == 0 && d is >= 1000 and <= 2999 && YearKey().IsMatch(key))
+                return ((int)d).ToString(CultureInfo.InvariantCulture);
             return Html.E(d % 1 == 0 ? d.ToString("#,0", ctx.Culture) : d.ToString("#,0.##", ctx.Culture));
+        }
         return Html.E(Html.Str(value));
+    }
+
+    /// <summary>A number field: money under a price key ("$18,000"), with its unit under a unit key ("6 weeks"), else <see cref="Number"/>.</summary>
+    private static string NumberFact(FieldDef def, JsonNode? value, JsonObject? siblings, RenderContext ctx)
+    {
+        if (value is not JsonValue v || !v.TryGetValue(out double d)) return Number(value, ctx, def.Key);
+        var money = def.Format == "money";
+        if (money || MoneyKey().IsMatch(def.Key))
+        {
+            var code = Html.Str(siblings, "currency") is { Length: 3 } c && c.All(char.IsLetter) ? c.ToUpperInvariant() : CurrencyIn(def.Name) ?? "USD";
+            // The schema's "money" format (the commerce catalog) is in minor units: 1850 is $18.50
+            return Html.E(money && d % 1 == 0 ? Loomwork.Starter.Commerce.Money.Format((long)d, code, ctx.Locale) : Money(d, code, ctx));
+        }
+        if (UnitSuffix().Match(def.Key) is { Success: true } unit)
+        {
+            var word = unit.Groups[1].Value;
+            return $"{Number(value, ctx)} {Html.E(d == 1 && word.EndsWith('s') ? word[..^1] : word)}";
+        }
+        // A unit the editor's note names moves to the value: "Weight (g)" 250 reads "Weight: 250 g"
+        if (UnitNote().Match(def.Name) is { Success: true } note)
+            return $"{Number(value, ctx)} {Html.E(note.Groups[1].Value)}";
+        return Number(value, ctx, def.Key);
+    }
+
+    /// <summary>"$18,000", "€12.50": whole amounts without decimals; a currency without a known symbol as "CHF 1,200".</summary>
+    public static string Money(double amount, string currency, RenderContext ctx)
+    {
+        var digits = amount % 1 == 0 ? 0 : 2;
+        var nfi = (NumberFormatInfo)ctx.Culture.NumberFormat.Clone();
+        nfi.CurrencyDecimalDigits = digits;
+        nfi.NumberDecimalDigits = digits;
+        if (Loomwork.Starter.Commerce.Money.Symbols.GetValueOrDefault(currency) is not { } symbol)
+            return $"{currency} {amount.ToString("N", nfi)}";
+        nfi.CurrencySymbol = symbol;
+        return amount.ToString("C", nfi);
     }
 
     public static string Date(string? s, RenderContext ctx)
@@ -254,7 +407,15 @@ public static class FieldRenderer
         var title = Html.Str(r, "title") ?? "";
         var image = Html.Str(r, "image");
         var summary = Html.Str(r, "summary");
-        var sb = new StringBuilder("<article class=\"card\">");
+        // An item that lives at an anchor ("/work#bea-lindahl") has no page of its own: the card is the anchor
+        // (once per page) and its title isn't a link. Questions keep their link: the FAQ page lists every one.
+        string? anchor = null;
+        if (href is not null && href.IndexOf('#') is var hash and > 0 && Html.Str(r, "type") != "faqs")
+        {
+            anchor = ctx.TakeId(href[(hash + 1)..]);
+            href = null;
+        }
+        var sb = new StringBuilder(anchor is null ? "<article class=\"card\">" : $"<article class=\"card\" id=\"{Html.E(anchor)}\">");
         if (image is not null && Html.IsImageUrl(image))
         {
             var alt = Html.Str(r, "image_alt") ?? "";
@@ -303,6 +464,8 @@ public static class FieldRenderer
     {
         var k = def.Key;
         if (k is "slug" or "sort_order") return true;
+        // One alt text for a media field under another name ("images" with "image_alt") is shown with the images
+        if (k == "image_alt" && defs.Any(d => d.Type == "media")) return true;
         if (k.EndsWith("_alt", StringComparison.Ordinal))
         {
             var target = k[..^4];

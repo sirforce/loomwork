@@ -9,7 +9,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import type { VerifyReport } from '@/lib/transfer-client';
 
 const LABELS: Record<string, string> = {
-  page_types: 'page types', collections: 'collections', authors: 'authors', categories: 'categories', tags: 'tags',
+  components: 'components', page_types: 'page types', collections: 'collections', authors: 'authors', categories: 'categories', tags: 'tags',
   pages: 'pages', posts: 'blog posts', collection_items: 'collection items', media: 'the media list',
   redirects: 'redirects', forms: 'forms', site: 'site settings', manifest: 'the manifest',
 };

@@ -2112,7 +2112,6 @@ body:has(.lw-player) .sample-badge-region {
 }
 
 .package-type {
-  text-transform: capitalize;
   margin: 0;
 }
 
@@ -3249,4 +3248,66 @@ body:has(.sample-badge-region:not([hidden])) .lw-demo-panel .lw-demo-panel__inne
   .lw-demo-panel {
     display: none;
   }
+}
+
+/* Comparison table (comparison_table section): the first column of values is the site's own. */
+.comparison-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.comparison-table {
+  width: 100%;
+  min-width: 40rem;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.comparison-table :is(th, td) {
+  padding: 0.8rem 1rem;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border);
+}
+
+.comparison-table tbody tr:last-child :is(th, td) {
+  border-bottom: 0;
+}
+
+.comparison-table thead th {
+  font-size: 1rem;
+  white-space: nowrap;
+}
+
+.comparison-table tbody th {
+  font-weight: 600;
+  width: 26%;
+}
+
+.comparison-table .comparison-us {
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  font-weight: 600;
+}
+
+.comparison-note {
+  display: block;
+  font-weight: 400;
+  font-size: 0.85rem;
+  margin-top: 0.2rem;
+}
+
+.comparison-footnote {
+  margin-top: 0.75rem;
+  font-size: 0.9rem;
+}
+
+.plan-cta {
+  margin: 1rem 0 0;
+}
+
+.pricing-discount,
+.pricing-note {
+  margin-block: 0.75rem;
 }

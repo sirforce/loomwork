@@ -6,7 +6,7 @@
 
 {#if chrome.locales.length}
   <ul class="locales" role="list" aria-label={chrome.t.language}>
-    {#each chrome.locales as l (l.locale)}
+    {#each chrome.locales as l, i (i)}
       <li>
         <a href={l.href} hreflang={l.locale} lang={l.locale} aria-current={l.current ? 'true' : undefined} data-sveltekit-reload>
           {chrome.t[`locale:${l.locale}`] ?? l.locale}

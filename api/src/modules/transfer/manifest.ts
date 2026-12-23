@@ -49,6 +49,8 @@ function sectionsOf(pkg: LoomworkPackage): Record<string, ManifestSection> {
     out[kind] = section(list, list.length);
   }
   if (pkg.site !== undefined) out.site = section(pkg.site, 1);
+  // Spec 079: the component library
+  if (pkg.components !== undefined) out.components = section(pkg.components, pkg.components.length);
   // Spec 075: documentation workspaces and their versions
   if (pkg.docs !== undefined) out.docs = section(pkg.docs, pkg.docs.length);
   // Sections only a complete package has (spec 064): counted in items a person would recognise

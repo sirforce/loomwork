@@ -2,37 +2,50 @@
 
 A complete website for any Loomwork environment, built with ASP.NET Core Razor Pages and the
 [`Loomwork.Client`](../../packages/dotnet/) .NET client. It reads the content model at runtime, so it
-renders every sample set (and your own content) without code changes. It targets **.NET 8 (LTS)** and
-**.NET 11**, and has no Node build step: the CSS is one plain file.
+renders every sample set (and your own content) without code changes. The project builds for two target
+frameworks, `net8.0` and `net11.0`, and has no Node build step: the CSS is one plain file.
+
+**What you need:** the .NET 11 SDK. It builds both targets, and `pnpm starter:aspnetcore`, the tests and the
+Dockerfile use `net11.0`. To *run* the `net8.0` build you also need the .NET 8 runtime (or pass the Dockerfile's
+.NET 8 build arguments, see [Deploy](#deploy)).
 
 ![Home page, light](screenshots/home-desktop-light.jpg)
 
 ## Quick start
 
 ```bash
-pnpm demo                    # from the repository root: API on :3960 with sample content, writes .env.demo
+pnpm demo northlight-studio  # from the repository root: the demo stack (API on :3960) with a sample set, writes .env.demo
 pnpm starter:aspnetcore      # http://localhost:4300 (or: cd starters/aspnetcore && dotnet run --project src/Loomwork.Starter -f net11.0)
 ```
+
+`pnpm demo <set>` starts a separate demo stack (needs Docker) on its own ports, API `http://localhost:3960` and
+Admin UI `http://localhost:3961`, so it does not clash with the product stack from `docker compose up`, whose API
+is on `http://localhost:3800`. Examples in this README that use `:3960` mean the demo stack; `:3800` means the
+product stack. Without `LOOMWORK_API_URL` the site assumes `http://localhost:3960`.
 
 When run from source the site reads, in order (the first value wins): real environment variables, a `.env` in the
 current folder, `src/Loomwork.Starter/.env`, `starters/aspnetcore/.env`, then the demo stack's `.env.demo` at the
 repository root. For your own environment, copy `.env.example` to `.env` and fill it in.
 
-Pick the framework with `-f net8.0` or `-f net11.0`; the project builds for both.
+Pick the target framework with `-f net11.0` or `-f net8.0`; the project builds for both.
 
 ## Environment variables
 
 | Variable | Required | Purpose |
 |----------|----------|---------|
 | `LOOMWORK_API_URL` | yes | API base URL, e.g. `https://cms.example.com` |
+| `LOOMWORK_API_INTERNAL_URL` | no | The API's private address for the site server's own calls (for example the internal hostname on the same host or network). Browsers and the Content-Security-Policy keep using `LOOMWORK_API_URL` |
 | `LOOMWORK_READ_TOKEN` | yes | A read key of the environment to show |
 | `LOOMWORK_PREVIEW_TOKEN` | for preview | A **write** key, used only on the server for draft preview |
 | `LOOMWORK_PREVIEW_SECRET` | for preview | Shared secret for `/api/preview` |
 | `LOOMWORK_WEBHOOK_SECRET` | for revalidation | The secret of the webhook that calls `/api/revalidate` |
 | `SITE_URL` | no | Public URL of the site. Defaults to the base URL in **Settings → SEO**. When it differs, robots.txt, sitemaps, llms.txt and RSS are rewritten to it |
 | `LOOMWORK_DEMO` | no | `true` for a public demo: a compact high-visibility demo bar, a fixed "SAMPLE SITE" badge, fictitious-content notes, `(Loomwork demo)` titles, `/demo` and a "More demos" footer list (see [Demo mode](#demo-mode)) |
-| `LOOMWORK_DEMO_LINKS` | no | The footer's "More demos" list: `Label|https://url,Label|https://url`. Defaults to the Loomwork showcase demos, without this site |
+| `LOOMWORK_DEMO_LINKS` | no | The footer's "More demos" list: `Label\|https://url,Label\|https://url`. Defaults to the Loomwork showcase demos, without this site |
 | `TURNSTILE_SITE_KEY` | no | Cloudflare Turnstile site key (public). The widget appears on the last step of forms. The secret belongs on the CMS API (`TURNSTILE_SECRET_KEY`) |
+| `LOOMWORK_EMBED_HOSTS` | no | Comma-separated host names whose `<iframe>` players are kept in rich text and allowed by the Content-Security-Policy `frame-src` (https only). Default: `www.youtube.com,www.youtube-nocookie.com,player.vimeo.com` |
+| `LOOMWORK_TRUSTED_PROXY_HOPS` | no | How many reverse proxies sit in front of the site (default `1`). Sets how far `X-Forwarded-For` / `X-Forwarded-Proto` are trusted, so the visitor's address sent to the CMS API for rate limits (forms, commerce) is the real one |
+| `LOOMWORK_TRUST_CF_CONNECTING_IP` | no | `true` to take the visitor's address from `CF-Connecting-IP`. Only when every request reaches the site through Cloudflare; off by default |
 | `LOOMWORK_SITE_ID` | no | Sent with every analytics event as the `site` property (for example `agency`); demos also leave the demo with this subdomain out of "More demos" |
 | `POSTHOG_KEY`, `POSTHOG_HOST` | no | PostHog, cookieless. Host defaults to `https://us.i.posthog.com` |
 | `GA4_MEASUREMENT_ID` | no | Google Analytics 4 (`G-…`). Loads only after cookie consent |
@@ -40,7 +53,9 @@ Pick the framework with `-f net8.0` or `-f net11.0`; the project builds for both
 | `PLAUSIBLE_DOMAIN`, `PLAUSIBLE_SRC` | no | Plausible, cookieless. `PLAUSIBLE_SRC` for a self-hosted script (default `https://plausible.io/js/script.js`) |
 | `PORT` | no | Port to listen on (Railway and similar hosts set it). Otherwise `ASPNETCORE_HTTP_PORTS` / launch settings apply |
 
-Every launch setting is optional: unset means the feature is off.
+Every launch setting is optional: unset means the feature is off. The site refuses to start when
+`LOOMWORK_PREVIEW_SECRET` or `LOOMWORK_WEBHOOK_SECRET` contains `change-me`; leave them empty to turn preview or
+revalidation off.
 
 `Starter:CacheSeconds` (300), `Starter:SeoFileCacheSeconds` (3600) and `Starter:PostsPerPage` (9) are in
 `appsettings.json` (or `Starter__CacheSeconds` and so on as environment variables).
@@ -82,8 +97,11 @@ Navigation is built from content: home, the landing pages, the blog, the FAQ and
   dropdown, boolean, media, reference, repeater, component, component_picker) and `ReferenceExpander`, which
   resolves references, including those inside sections, into cards.
 - Without the schema the renderers fall back to guessing field types from values.
-- Rich text (wysiwyg fields and post bodies) is output as the editor stored it. Add an HTML sanitizer in
-  `FieldRenderer` if people you don't trust can edit content.
+- Rich text (wysiwyg fields, post bodies, FAQ answers, product descriptions) is sanitized before it is output:
+  every renderer goes through `SafeHtml.Rich` / `SafeHtml.Sanitize` (`Rendering/SafeHtml.cs`). Formatting, links,
+  images, figures and tables stay; scripts, styles, event handlers, forms and `javascript:` / `data:` URLs are
+  removed. An `<iframe>` stays only when it points, over https, at a host in `LOOMWORK_EMBED_HOSTS` (by default
+  the YouTube and Vimeo players).
 
 Restyle in `wwwroot/css/site.css`: colours and spacing are custom properties at the top, and light and dark
 mode follow the system setting. Interface strings (English and French) are in `Rendering/Strings.cs`.
@@ -341,8 +359,10 @@ GTM_CONTAINER_ID=GTM-XXXXXXX
 Every response has a Content-Security-Policy built from configuration (`Security/ContentSecurityPolicy.cs`):
 `script-src 'self'` plus the hosts of Turnstile and of each enabled analytics provider, images from `'self'`,
 `data:` and any https host, `object-src 'none'`, `frame-ancestors 'self'`. The cart page alone adds the enabled
-payment providers' hosts (see [Commerce](#commerce)). To embed content from another host (a
-video player, say), add it there. Site themes add nothing: their tokens and fonts come from `/theme.css` and
+payment providers' hosts (see [Commerce](#commerce)). `frame-src` is `'self'` plus `https://<host>` for each
+host in `LOOMWORK_EMBED_HOSTS` (by default the YouTube and Vimeo players), the same list the rich-text sanitizer
+uses, so a player an editor embeds is neither stripped nor blocked. To embed a player from another host, add its
+host name to that variable (setting it replaces the defaults, so list those you still want). Site themes add nothing: their tokens and fonts come from `/theme.css` and
 `/fonts` on this site. Notification banners add nothing either: `/lw-banners.js` and `css/banners.css` are on this site; nor does the share bar (`/lw-share.js`, `css/social.css`, no inline handlers). GTM tags that inject inline scripts need their hosts added too.
 
 ## SEO
@@ -421,11 +441,12 @@ Images and files stay public. Restricting a page does not restrict its media.
 pnpm starter:aspnetcore:test     # or: dotnet test starters/aspnetcore/Loomwork.Starter.slnx
 ```
 
-- **Renderer tests** read all five sample sets straight from `samples/*/content` (no build step): every page and
-  collection item of every set renders, every section appears, core components have their markup, references
+- **Renderer tests** read five of the sample sets (`ember-and-oak`, `harbor-table`, `northlight-studio`, `relay`
+  and `wayfarer-journal`, listed in `SampleSet.Names` in `tests/Loomwork.Starter.Tests/SampleSets.cs`) straight
+  from `samples/<set>/content` (no build step): every page and collection item of each of those sets renders, every section appears, core components have their markup, references
   resolve, every field type is used and rendered, text is encoded, images have alt, width and height.
-- **Smoke tests** start the site in memory (`WebApplicationFactory`) against a live API (`pnpm demo`, or the
-  `LOOMWORK_*` variables): home, a landing page, the blog index and page 2, a post, an author and a category,
+- **Smoke tests** start the site in memory (`WebApplicationFactory`) against a live API (the demo stack from
+  `pnpm demo <set>` on :3960, or the one your `LOOMWORK_*` variables point at): home, a landing page, the blog index and page 2, a post, an author and a category,
   the FAQ, the contact page, a collection item and index, each non-default locale's home, robots, sitemaps,
   llms and RSS, `/contact` and `/privacy`. They check status, `<title>`, canonical, `og:image`, JSON-LD (parses,
   has `@type`), that no write key appears anywhere, preview and revalidation. They are skipped when no API is
@@ -441,7 +462,9 @@ Screenshots: with the site on :4300, run `node ../starters/aspnetcore/scripts/sc
 
 ## Deploy
 
-Build the container from the **repository root**, since the starter references `packages/dotnet` by project:
+In this repository, build the container from the **repository root**, since the starter references
+`packages/dotnet` by project (a site made with `create-loomwork-site` has its own `Dockerfile` and builds from its
+own folder):
 
 ```bash
 docker build -f starters/aspnetcore/Dockerfile -t loomwork-site .
@@ -449,7 +472,7 @@ docker run -p 8080:8080 --env-file starters/aspnetcore/.env loomwork-site
 # .NET 8: --build-arg DOTNET_VERSION=8.0 --build-arg TARGET_FRAMEWORK=net8.0
 ```
 
-- **Azure App Service** (Linux, .NET 8 or 11): `dotnet publish src/Loomwork.Starter -c Release -f net8.0` and
+- **Azure App Service** (Linux; pick a runtime stack that matches the target framework you publish): `dotnet publish src/Loomwork.Starter -c Release -f net8.0` and
   deploy the folder (zip deploy, GitHub Actions or `az webapp deploy`), or deploy the container. Set the variables
   as application settings and the health check path to `/healthz`.
 - **Railway / Render / similar**: build with the Dockerfile above (repository root as context). The container
@@ -458,19 +481,23 @@ docker run -p 8080:8080 --env-file starters/aspnetcore/.env loomwork-site
 - **Azure Container Apps / any container host**: use the image above; the container listens on 8080 (or `$PORT`). Put the
   write key and secrets in the host's secret store, not in the image.
 - **Behind a proxy**: the site generates absolute URLs from the CMS base URL or `SITE_URL`, not from request
-  headers, so no forwarded-headers setup is needed for SEO; add `UseForwardedHeaders` if you need HTTPS detection
-  for the preview cookie's `Secure` flag.
+  headers. `Program.cs` already calls `UseForwardedHeaders` for `X-Forwarded-For` and `X-Forwarded-Proto`, trusting
+  `LOOMWORK_TRUSTED_PROXY_HOPS` proxies (default 1), so HTTPS is detected behind a TLS-terminating proxy (the
+  preview and consent cookies get their `Secure` flag) and the visitor's address is the real one. Set the variable
+  to the number of proxies in front of the site when there is more than one.
 
-Nothing in this starter needs Node at build or run time. Once the .NET client is on NuGet, swap the
-`ProjectReference` in `Loomwork.Starter.csproj` for a `PackageReference`.
+Nothing in this starter needs Node at build or run time.
 
-MIT licensed.
+**The .NET client.** [`Loomwork.Client`](https://www.nuget.org/packages/Loomwork.Client) is on NuGet (0.1.0).
+Inside this repository the starter uses the client's source through a `ProjectReference` to
+`packages/dotnet/src/Loomwork.Client`, so the two change together. A site made with `npx create-loomwork-site`
+gets a `PackageReference` to the NuGet package instead; if you copy this folder out by hand, make the same swap in
+`src/Loomwork.Starter/Loomwork.Starter.csproj`.
+
+MIT licensed ([LICENSE](../LICENSE)); the Loomwork server it reads from is AGPL-3.0 (see
+[LICENSING.md](../../LICENSING.md)).
 
 ## Deploy on Railway
-
-[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/new/template/loomwork-aspnetcore)
-
-<!-- Placeholder: replace the link with the template's URL once it is published (see deploy/railway/starters.md). -->
 
 [`railway.json`](railway.json) is the service's config as code: it builds this starter's `Dockerfile`, checks
 `/healthz` before switching traffic and restarts on failure. In this repository set the service's config file
@@ -501,6 +528,7 @@ Connect the Loomwork MCP server (`@loomwork-cms/mcp`, MIT) so the agent can work
 
 ```bash
 # Claude Code
+# Local: http://localhost:3800 is the product stack (docker compose up); use http://localhost:3960 for the demo stack (pnpm demo)
 claude mcp add loomwork -e LOOMWORK_API_URL=http://localhost:3800 -e LOOMWORK_READ_TOKEN=cms_read_... -- npx -y @loomwork-cms/mcp
 # Hosted (the API runs with MCP_ENABLED=true)
 claude mcp add --transport http loomwork https://cms.example.com/mcp --header "Authorization: Bearer cms_read_..."

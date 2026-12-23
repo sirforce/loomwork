@@ -2,6 +2,8 @@
  * Install the "Commerce catalog" template into an environment (idempotent): creates the `products` and
  * `product-categories` collections, or adds the template's missing fields to existing ones.
  */
+import { recordModel } from '../content-model/history-store.js';
+import { LIMITS, lockModel } from '../content-model/library-store.js';
 import type { Prisma } from '@prisma/client';
 import { requestShareCards } from '../share-cards/request.js';
 import { prisma } from '../../shared/database/client.js';
@@ -34,19 +36,23 @@ export async function catalogStatus(organizationId: string): Promise<{ installed
 export async function installCatalog(organizationId: string) {
   const created: string[] = [];
   const updated: string[] = [];
-  for (const t of CATALOG_COLLECTIONS) {
-    const existing = await prisma.collection.findUnique({ where: { key_organizationId: { key: t.key, organizationId } } });
-    if (!existing) {
-      await prisma.collection.create({ data: { organizationId, key: t.key, name: t.name, schema: t.schema as unknown as Prisma.InputJsonValue } });
-      created.push(t.key);
-      continue;
+  await prisma.$transaction(async (tx) => {
+    await lockModel(tx, organizationId);
+    for (const t of CATALOG_COLLECTIONS) {
+      const existing = await tx.collection.findUnique({ where: { key_organizationId: { key: t.key, organizationId } } });
+      if (!existing) {
+        await tx.collection.create({ data: { organizationId, key: t.key, name: t.name, schema: t.schema as unknown as Prisma.InputJsonValue } });
+        created.push(t.key);
+        continue;
+      }
+      const merged = mergeTemplateSchema(existing.schema, t.schema);
+      if (merged) {
+        await tx.collection.update({ where: { id: existing.id }, data: { schema: merged as Prisma.InputJsonValue } });
+        updated.push(t.key);
+      }
     }
-    const merged = mergeTemplateSchema(existing.schema, t.schema);
-    if (merged) {
-      await prisma.collection.update({ where: { id: existing.id }, data: { schema: merged as Prisma.InputJsonValue } });
-      updated.push(t.key);
-    }
-  }
+    await recordModel(tx, organizationId, { source: 'install' });
+  }, LIMITS);
   // Spec 070: a collection's SEO settings decide which items get a share card
   if (created.length || updated.length) void requestShareCards(organizationId);
   return { created, updated, ...(await catalogStatus(organizationId)) };

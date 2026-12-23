@@ -12,12 +12,12 @@ export interface Schema { fields?: Def[]; components?: Record<string, { fields?:
 export const isObject = (v: unknown): v is Json => !!v && typeof v === 'object' && !Array.isArray(v);
 export const join = (container: string, key: string) => (container ? `${container}.${key}` : key);
 
-/** The container of what a field holds, and its fields; null for a field that holds no group */
-export function groupOf(def: Def, container: string, schema: Schema): { container: string; defs: Def[] } | null {
-  if (def.type === 'repeater') return { container: join(container, def.key), defs: def.fields ?? [] };
+/** The container of what a field holds, and its fields; null for a field that holds no group. `shared`: a component's, which other fields may hold too */
+export function groupOf(def: Def, container: string, schema: Schema): { container: string; defs: Def[]; shared: boolean } | null {
+  if (def.type === 'repeater') return { container: join(container, def.key), defs: def.fields ?? [], shared: false };
   if (def.type !== 'component') return null;
-  const shared = (name: string | undefined) => (name && Object.hasOwn(schema.components ?? {}, name) ? { container: `components.${name}`, defs: schema.components![name]!.fields ?? [] } : null);
-  return shared(def.component) ?? (def.fields ? { container: join(container, def.key), defs: def.fields } : shared(def.key));
+  const shared = (name: string | undefined) => (name && Object.hasOwn(schema.components ?? {}, name) ? { container: `components.${name}`, defs: schema.components![name]!.fields ?? [], shared: true } : null);
+  return shared(def.component) ?? (def.fields ? { container: join(container, def.key), defs: def.fields, shared: false } : shared(def.key));
 }
 
 /** The field list a container names, or undefined when the type has no such place */
@@ -74,3 +74,14 @@ export function mapGroups(fields: Json, schema: Schema, visit: (group: Group) =>
   };
   return group(fields, schema.fields ?? [], '', '', '');
 }
+
+/** Components that this content has blocks of */
+export function componentsIn(fields: Json, schema: Schema): Set<string> {
+  const found = new Set<string>();
+  mapGroups(fields, schema, (g) => { const c = /^components\.([^.]+)$/.exec(g.container)?.[1]; if (c) found.add(c); });
+  return found;
+}
+
+/** The same text for the same value, whatever the order of its keys */
+export const stable = (v: unknown): string =>
+  Array.isArray(v) ? `[${v.map(stable).join()}]` : isObject(v) ? `{${Object.keys(v).filter((k) => v[k] !== undefined).sort().map((k) => `${JSON.stringify(k)}:${stable(v[k])}`).join()}}` : (JSON.stringify(v) ?? 'null');

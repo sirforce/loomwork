@@ -56,12 +56,10 @@
         "type": "image_text",
         "fields": {
           "heading": "Get our newsletter",
-          "body": "<p>One email a month: what is coming onto the menu, event tickets before they go on general sale, and the odd recipe. No more than that.</p>",
+          "body": "<p>One email a month: what is coming onto the menu, event tickets before they go on general sale, and the odd recipe. No more than that.</p><p>To sign up, send us a note with the form on this page and we will add you.</p>",
           "image": "media:lighthouse-dusk.jpg",
           "image_alt": "The harbor breakwater and lighthouse at dusk",
-          "image_position": "right",
-          "cta_label": "Sign up",
-          "cta_url": "/contact#newsletter"
+          "image_position": "right"
         }
       },
       {

@@ -17,6 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import Link from 'next/link';
 import { cmsApi, type Page, type PageType } from '@/lib/cms-api';
 import { fetchAll, pageOf } from '@/lib/list-paging';
 
@@ -30,7 +31,8 @@ export default function PagesListPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedPageType, setSelectedPageType] = useState<string>('all');
+  // A link from Settings → Content model names the type whose pages it wants: ?type=<slug>
+  const [selectedPageType, setSelectedPageType] = useState<string>(() => (typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('type')) ?? 'all');
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
   const [createOpen, setCreateOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
@@ -187,7 +189,9 @@ export default function PagesListPage() {
             </div>
           ) : filteredPages.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
-              No pages found
+              {pageTypes.length === 0 ? (
+                <p>Pages are made from page types, and there are none yet. Make one under <Link href="/settings/content-model" className="font-medium underline">Settings → Content model</Link>.</p>
+              ) : 'No pages found'}
             </div>
           ) : (
             <div className="space-y-3">

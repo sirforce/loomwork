@@ -115,7 +115,7 @@ export function WysiwygField({
     <div className="space-y-2">
       <Label>
         {field.name}
-        {field.required && <span className="text-red-500 ml-1">*</span>}
+        {field.required && <span className="text-red-700 dark:text-red-400 ml-1">*</span>}
       </Label>
 
       <div className="border rounded-lg overflow-hidden">

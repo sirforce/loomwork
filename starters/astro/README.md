@@ -1,6 +1,6 @@
 # Loomwork starter: Astro
 
-A complete website for any Loomwork environment, built with Astro 6 and the Node adapter
+A complete website for any Loomwork environment, built with Astro 7 and the Node adapter
 (standalone). By default every content page is prerendered: `astro build` fetches everything from
 the delivery API and writes HTML, optimised images and feeds to `dist/client/`. Rebuild it when
 content changes. A few routes run on demand in the Node server (`dist/server/entry.mjs`): the form
@@ -16,15 +16,20 @@ resolved `seo` block.
 
 ## Quick start
 
-From the repository root, start the demo stack (API, Admin UI and a sample content set) and then
-the starter:
+Needs Node 22 or later, pnpm and, for the demo stack, Docker.
 
 ```bash
+# 1. At the repository root: install, then start the demo stack with a sample set (needs Docker)
 pnpm install
-pnpm demo                                     # writes .env.demo with the API URL and keys
+pnpm demo ember-and-oak   # API http://localhost:3960, Admin UI http://localhost:3961; writes the keys to .env.demo
+
+# 2. Give the starter its settings: it reads starters/astro/.env.local, not .env.demo
 cp starters/astro/.env.example starters/astro/.env.local
-# copy LOOMWORK_API_URL, LOOMWORK_READ_TOKEN (and LOOMWORK_PREVIEW_TOKEN for server mode) from .env.demo
-pnpm --filter @loomwork-cms/starter-astro dev     # http://localhost:4101
+#    Open .env.demo and paste its LOOMWORK_READ_TOKEN and LOOMWORK_PREVIEW_TOKEN into starters/astro/.env.local.
+#    LOOMWORK_API_URL is already http://localhost:3960 there.
+
+# 3. Run it
+pnpm --filter @loomwork-cms/starter-astro dev   # http://localhost:4101
 pnpm --filter @loomwork-cms/starter-astro build   # prerendered pages in dist/client, server in dist/server
 pnpm --filter @loomwork-cms/starter-astro start   # serve both on port 4101
 ```
@@ -55,6 +60,11 @@ bundled into client code and, in server mode, are read at runtime.
 | `LOOMWORK_BUILD_HOOK_URL` | | Server mode: a static host's build hook to call after a verified webhook |
 | `LOOMWORK_CACHE_TTL` | | Server mode: seconds API responses stay in the in-memory cache (default 300) |
 | `LOOMWORK_PAGE_TYPES`, `LOOMWORK_COLLECTIONS` | | Extra page types or collections, if discovery misses one |
+| `LOOMWORK_API_INTERNAL_URL` |  | The API's private address for server-to-server calls at run time (builds still use `LOOMWORK_API_URL`). Lets the API tell your site's server from other callers |
+| `LOOMWORK_ADMIN_ORIGIN` |  | The Admin UI's origin, allowed to show this site in its preview frame (CSP `frame-ancestors`), e.g. `https://cms.example.com` |
+| `LOOMWORK_TRUSTED_PROXY_HOPS` |  | How many reverse proxies add to `X-Forwarded-For` in front of this site (default 1). Used to find the visitor's IP for the per-visitor limits on forms and commerce |
+| `LOOMWORK_TRUST_CF_CONNECTING_IP` |  | `true` only behind Cloudflare: take the visitor's IP from `CF-Connecting-IP` (default off) |
+| `KEEP_ALIVE_TIMEOUT` |  | Milliseconds the server keeps an idle connection open (default 65000 in the Docker image, longer than the proxy in front; read by `scripts/keep-alive.cjs`, which the Docker image preloads) |
 
 ### Launch variables
 
@@ -304,6 +314,11 @@ a branch there to give it a custom layout.
 | `/demo` | Where demo buy/book/sign-up buttons lead |
 | `/shop`, `/shop/<slug>`, `/shop/cart`, `/shop/thanks`, `/api/commerce/*` | On demand: the shop when the CMS has a catalog, else the CMS content at those URLs (see Commerce) |
 | `/api/forms/<key>`, `/api/forms/<key>/events`, `/api/site-config` | On demand: form proxy (definition, submit, view/start events) and the public run-time config |
+| `/favicon.ico` | On demand: redirects to the icon the pages name (the site's logo, else `public/favicon.svg`) |
+
+`/privacy`, `/demo`, `/forms/<key>` and the shop exist in the default locale only. Links to them from a page in
+another locale have no locale prefix, and those pages show no language switcher (`defaultLocaleOnly` in
+`src/lib/loomwork/paths.ts`).
 
 ### SEO
 
@@ -381,7 +396,7 @@ Images and files stay public. Restricting a page does not restrict its media.
 ## Tests
 
 ```bash
-pnpm --filter @loomwork-cms/starter-astro test           # unit tests: all 5 sample sets via the container API
+pnpm --filter @loomwork-cms/starter-astro test           # unit tests: six of the sample sets via the container API
 pnpm --filter @loomwork-cms/starter-astro build && pnpm --filter @loomwork-cms/starter-astro start &
 SMOKE_BASE_URL=http://localhost:4101 SMOKE_SCAN_DIR=dist LOOMWORK_PREVIEW_TOKEN=… \
   pnpm --filter @loomwork-cms/starter-astro test:smoke
@@ -413,10 +428,6 @@ Outside this monorepo, replace `"@loomwork-cms/client": "workspace:*"` with the 
 
 ## Deploy on Railway
 
-[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/new/template/loomwork-astro)
-
-<!-- Placeholder: replace the link with the template's URL once it is published (see deploy/railway/starters.md). -->
-
 [`railway.json`](railway.json) is the service's config as code: it builds this starter's `Dockerfile`, checks
 `/robots.txt` before switching traffic and restarts on failure. In this repository set the service's config file
 path to `/starters/astro/railway.json` and leave the root directory empty (the Dockerfile builds from the
@@ -428,8 +439,8 @@ project's own `Dockerfile`. Then set these variables and generate a domain:
 | `LOOMWORK_API_URL` | your Loomwork API, e.g. `https://cms.example.com` |
 | `LOOMWORK_READ_TOKEN` | an environment read key (`cms_read_…`) |
 | `LOOMWORK_PREVIEW_TOKEN` | a write key, server-side only, for draft preview (optional) |
-| `LOOMWORK_PREVIEW_SECRET` | `${{ secret(32) }}` in the template |
-| `LOOMWORK_WEBHOOK_SECRET` | `${{ secret(32) }}` in the template; use the same value on the Loomwork webhook |
+| `LOOMWORK_PREVIEW_SECRET` | a long random value (`openssl rand -hex 32`) |
+| `LOOMWORK_WEBHOOK_SECRET` | another long random value; use the same one on the Loomwork webhook |
 | `SITE_URL` | `https://${{RAILWAY_PUBLIC_DOMAIN}}` (or your custom domain) |
 | `LOOMWORK_MEDIA_ORIGINS` | where media is served from, if not the API's origin |
 | `LOOMWORK_CACHE_TTL` | seconds pages stay cached in memory (default 300; the webhook clears the cache) |
@@ -444,6 +455,10 @@ becomes a page, how to add a page type and its component, preview, revalidation,
 run. [CLAUDE.md](CLAUDE.md) points to it, so tools that read either file find it.
 
 Connect the Loomwork MCP server (`@loomwork-cms/mcp`, MIT) so the agent can work with your content too:
+
+The examples use `http://localhost:3800`, the API of the product stack (`docker compose up` at the repository root:
+API 3800, Admin UI 3801, media 10000). With the demo stack from the quick start (`pnpm demo <set>`: API 3960,
+Admin UI 3961, media 10160), use `http://localhost:3960` and the keys in `.env.demo`.
 
 ```bash
 # Claude Code

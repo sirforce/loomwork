@@ -9,6 +9,9 @@ import { problems } from '../../db/conforms.js';
  * knows only "an object". Their shapes are documented apart and must reach the API reference.
  */
 const BODYLESS = [
+  // Restoring a version of the content model, and seeing what that would do
+  ...['page-types/:id', 'collections/:id', 'components/:key'].flatMap((of) => [`POST /v2/admin/${of}/versions/:number/preview/`, `POST /v2/admin/${of}/versions/:number/restore/`]),
+  
   'POST /v2/bulk/:bulkId/cancel/',
   'POST /v2/admin/hooks/gates/:gateId/rotate-secret/',
   'POST /v2/content/:contentType/:contentId/notes/:noteId/resolve/',
@@ -41,8 +44,8 @@ describe('typed shapes in the API reference', () => {
   };
   const body = (key: string) => operation(key).requestBody?.content?.['application/json']?.schema;
 
-  it('documents 92 operations, each of which is a real route', () => {
-    expect(documentedRoutes()).toHaveLength(92);
+  it('documents 120 operations, each of which is a real route', () => {
+    expect(documentedRoutes()).toHaveLength(120);
     for (const key of documentedRoutes()) expect(operation(key), key).toBeTruthy();
   });
 

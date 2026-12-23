@@ -39,6 +39,10 @@ interface Seed {
   retiredPageField: string;
   collection: string;
   retiredItemField: string;
+  /** A component the page type shows, one nothing shows, and a field `gone` retired from the first */
+  component: string;
+  spareComponent: string;
+  retiredBlockField: string;
   /** A finished export operation */
   exported: string;
   preview: string;
@@ -86,12 +90,31 @@ const ROUTES: RouteCase[] = [
     const type = (s: Seed) => (t === 'page-types' ? s.pageType : s.collection);
     const field = (s: Seed) => (t === 'page-types' ? s.retiredPageField : s.retiredItemField);
     return [
-      { name: `preview a change (${t})`, method: 'POST', url: (s) => `/v2/admin/${t}/${type(s)}/preview/`, body: () => ({ schema: { fields: [] } }), min: 'ADMIN', ok: 200, scope: 'id', changes: false },
+      { name: `preview a change (${t})`, method: 'POST', url: (s) => `/v2/admin/${t}/${type(s)}/preview/`, body: (s) => ({ schema: { fields: t === 'page-types' ? [{ key: 'parts', type: 'component_picker', components: [s.component] }, { key: 'more', type: 'short_text' }] : [] } }), min: 'ADMIN', ok: 200, scope: 'id', changes: false },
+      { name: `count the use of fields (${t})`, method: 'GET', url: (s) => `/v2/admin/${t}/${type(s)}/usage/`, min: 'VIEWER', ok: 200, scope: 'id' },
       { name: `list retired fields (${t})`, method: 'GET', url: (s) => `/v2/admin/${t}/${type(s)}/retired-fields/`, min: 'VIEWER', ok: 200, scope: 'id' },
       { name: `restore a retired field (${t})`, method: 'POST', url: (s) => `/v2/admin/${t}/${type(s)}/retired-fields/${field(s)}/restore/`, body: () => ({}), min: 'ADMIN', ok: 200, scope: 'id' },
       { name: `purge a retired field (${t})`, method: 'DELETE', url: (s) => `/v2/admin/${t}/${type(s)}/retired-fields/${field(s)}/?confirm=gone`, min: 'ADMIN', ok: 200, scope: 'id' },
     ];
   }),
+  // The component library (spec 079)
+  { name: 'add a component', method: 'POST', url: () => '/v2/admin/components/', body: () => ({ key: 'fresh', fields: [] }), min: 'ADMIN', ok: 201, scope: 'create' },
+  { name: 'change a component', method: 'PATCH', url: (s) => `/v2/admin/components/${s.component}/`, body: () => ({ name: 'Other' }), min: 'ADMIN', ok: 200, scope: 'id' },
+  { name: 'preview a component change', method: 'POST', url: (s) => `/v2/admin/components/${s.component}/preview/`, body: () => ({ name: 'Other' }), min: 'ADMIN', ok: 200, scope: 'id', changes: false },
+  { name: 'delete a component', method: 'DELETE', url: (s) => `/v2/admin/components/${s.spareComponent}/`, min: 'ADMIN', ok: 200, scope: 'id' },
+  { name: 'count the use of the fields of a component', method: 'GET', url: (s) => `/v2/admin/components/${s.component}/usage/`, min: 'VIEWER', ok: 200, scope: 'id' },
+  { name: 'list retired fields of a component', method: 'GET', url: (s) => `/v2/admin/components/${s.component}/retired-fields/`, min: 'VIEWER', ok: 200, scope: 'id' },
+  { name: 'restore a retired field of a component', method: 'POST', url: (s) => `/v2/admin/components/${s.component}/retired-fields/${s.retiredBlockField}/restore/`, body: () => ({}), min: 'ADMIN', ok: 200, scope: 'id' },
+  { name: 'purge a retired field of a component', method: 'DELETE', url: (s) => `/v2/admin/components/${s.component}/retired-fields/${s.retiredBlockField}/?confirm=gone`, min: 'ADMIN', ok: 200, scope: 'id' },
+  // History (spec 079)
+  ...([['page-types', (s: Seed) => s.pageType], ['collections', (s: Seed) => s.collection], ['components', (s: Seed) => s.component]] as const).flatMap(([t, of]): RouteCase[] => [
+    { name: `list versions (${t})`, method: 'GET', url: (s) => `/v2/admin/${t}/${of(s)}/versions/`, min: 'VIEWER', ok: 200, scope: 'id' },
+    { name: `compare versions (${t})`, method: 'GET', url: (s) => `/v2/admin/${t}/${of(s)}/versions/compare/?from=1&to=1`, min: 'VIEWER', ok: 200, scope: 'id' },
+    { name: `read a version (${t})`, method: 'GET', url: (s) => `/v2/admin/${t}/${of(s)}/versions/1/`, min: 'VIEWER', ok: 200, scope: 'id' },
+    { name: `preview a restore (${t})`, method: 'POST', url: (s) => `/v2/admin/${t}/${of(s)}/versions/1/preview/`, body: () => ({}), min: 'ADMIN', ok: 200, scope: 'id', changes: false },
+    { name: `restore a version (${t})`, method: 'POST', url: (s) => `/v2/admin/${t}/${of(s)}/versions/1/restore/`, body: () => ({}), min: 'ADMIN', ok: 200, scope: 'id' },
+  ]),
+  { name: 'separate a component', method: 'POST', url: (s) => `/v2/admin/page-types/${s.pageType}/components/${s.component}/separate/`, body: () => ({ key: 'apart' }), min: 'ADMIN', ok: 200, scope: 'id' },
   { name: 'check an item', method: 'POST', url: (s) => `/v2/content/page/${s.page}/validate/`, body: () => ({}), min: 'EDITOR', ok: 200, scope: 'id', changes: false },
   // Bulk operations
   { name: 'start bulk operation', method: 'POST', url: () => '/v2/bulk/', body: (s) => ({ operation: 'publish', content_type: 'page', content_ids: [s.page] }), min: 'EDITOR', ok: 202, scope: 'create' },
@@ -144,11 +167,20 @@ describe('authorization matrix: workflow, bulk operations, preview links', () =>
     await bulkService.run(exported);
     const model = { schema: { fields: [] }, organizationId: fx.env[env].id };
     const gone = { organizationId: fx.env[env].id, container: '', key: 'gone', definition: { key: 'gone', type: 'short_text' }, reason: 'removed' };
-    const pageType = (await prisma.pageType.create({ data: { ...model, name: 'Tour', slug: 'tour' } })).id;
+    const pageType = (await prisma.pageType.create({ data: { ...model, name: 'Tour', slug: 'tour', schema: { fields: [{ key: 'parts', type: 'component_picker', components: [`hero-${env.toLowerCase()}`] }], components: { [`hero-${env.toLowerCase()}`]: { fields: [] } } } } })).id;
+    // Keys that differ per environment: another one's is not found here
+    const [component, spareComponent] = [`hero-${env.toLowerCase()}`, `spare-${env.toLowerCase()}`];
+    await prisma.component.createMany({ data: [component, spareComponent].map((key) => ({ key, fields: [], organizationId: fx.env[env].id })) });
     const collection = (await prisma.collection.create({ data: { ...model, name: 'Boxes', key: 'boxes' } })).id;
     const retiredPageField = (await prisma.retiredField.create({ data: { ...gone, pageTypeId: pageType } })).id;
     const retiredItemField = (await prisma.retiredField.create({ data: { ...gone, collectionId: collection } })).id;
-    return { page, inReview, workflow, unused, bulk, exported, preview, pageType, collection, retiredPageField, retiredItemField };
+    const retiredBlockField = (await prisma.retiredField.create({ data: { ...gone, container: `components.${component}`, pageTypeId: pageType } })).id;
+    const was = { organizationId: fx.env[env].id, number: 1, name: 'Then', definition: { fields: [{ key: 'then', type: 'short_text' }] }, source: 'start' };
+    const shown = await prisma.component.findFirstOrThrow({ where: { organizationId: fx.env[env].id, key: component } });
+    // (the page type keeps the field that shows its component: that one has a retired field, and so cannot go)
+    const parts = { key: 'parts', type: 'component_picker', components: [component] };
+    await prisma.modelVersion.createMany({ data: [{ ...was, definition: { fields: [parts, ...was.definition.fields] }, pageTypeId: pageType }, { ...was, collectionId: collection }, { ...was, componentId: shown.id }] });
+    return { page, inReview, workflow, unused, bulk, exported, preview, pageType, collection, retiredPageField, retiredItemField, component, spareComponent, retiredBlockField };
   }
 
   beforeEach(async () => {
@@ -295,13 +327,15 @@ describe('authorization matrix: workflow, bulk operations, preview links', () =>
     }
   });
 
-  const patternOf = (r: RouteCase) => r.url({ page: ':contentId', inReview: ':contentId', workflow: ':workflowId', unused: ':workflowId', bulk: ':bulkId', exported: ':bulkId', preview: ':previewId', pageType: ':id', collection: ':id', retiredPageField: ':fieldId', retiredItemField: ':fieldId' }).split('?')[0]!.replace('/page/', '/:contentType/');
+  const patternOf = (r: RouteCase) => r.url({ page: ':contentId', inReview: ':contentId', workflow: ':workflowId', unused: ':workflowId', bulk: ':bulkId', exported: ':bulkId', preview: ':previewId', pageType: ':id', collection: ':id', retiredPageField: ':fieldId', retiredItemField: ':fieldId', component: ':key', spareComponent: ':key', retiredBlockField: ':fieldId' }).split('?')[0]!.replace('/page/', '/:contentType/').replace('/versions/1/', '/versions/:number/');
 
   it('covers every route of the groups', () => {
     const tested = new Set(ROUTES.map((r) => `${r.method} ${patternOf(r)}`));
     const registered = app.routeInventory
       .flatMap((r) => (Array.isArray(r.method) ? r.method : [r.method]).map((m) => `${m} ${r.url}`))
-      .filter((k) => !k.startsWith('HEAD ') && /\/v2\/(workflows|bulk|preview|admin\/content-model|admin\/(page-types|collections)\/:id\/)|\/v2\/content\/.*\/(workflow|preview|validate)\//.test(k));
+      // The library itself is for any key, like page types: components.db.test.ts
+      .filter((k) => !['GET /v2/admin/components/', 'GET /v2/admin/components/:key/'].includes(k))
+      .filter((k) => !k.startsWith('HEAD ') && /\/v2\/(workflows|bulk|preview|admin\/content-model|admin\/(page-types|collections)\/:id\/|admin\/components)|\/v2\/content\/.*\/(workflow|preview|validate)\//.test(k));
     expect([...tested].sort()).toEqual(registered.sort());
   });
 
@@ -316,6 +350,8 @@ describe('authorization matrix: workflow, bulk operations, preview links', () =>
       bulk: await prisma.bulkOperation.findMany({ where, orderBy: { id: 'asc' } }),
       links: await prisma.previewLink.findMany({ where, orderBy: { id: 'asc' } }),
       types: await prisma.pageType.findMany({ where, orderBy: { id: 'asc' }, select: { id: true, schema: true } }),
+      components: strip(await prisma.component.findMany({ where, orderBy: { id: 'asc' } })),
+      versions: strip(await prisma.modelVersion.findMany({ where, orderBy: { id: 'asc' } })),
       retired: await prisma.retiredField.findMany({ where, orderBy: { id: 'asc' } }),
       views: await prisma.previewView.count({ where: { previewLink: where } }),
       pages: (await prisma.page.findMany({ where, orderBy: { id: 'asc' } })).map((p) => [p.id, p.status, p.deletedAt]),

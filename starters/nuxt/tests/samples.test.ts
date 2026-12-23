@@ -4,7 +4,7 @@
  * collection with its own route, the blog and localized routes.
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { CORE_SECTIONS } from '../shared/loomwork/content';
+import { CORE_SECTIONS, LAYOUT_SECTIONS } from '../shared/loomwork/content';
 import { createLoader, type Loader } from '../shared/loomwork/loader';
 import { fillPattern } from '../shared/loomwork/routing';
 import { API, SETS, TOKEN, WRITE, fakeApi, loadPack, pagePaths } from './fixtures/samples';
@@ -34,7 +34,10 @@ for (const set of SETS) {
       expect(view.sections.map((s) => s.type)).toEqual(sections.map((s) => s.type));
       for (const s of view.sections) {
         expect(s.core).toBe((CORE_SECTIONS as readonly string[]).includes(s.type));
-        if (!s.core) expect(s.views.length).toBeGreaterThan(0);
+        const laidOut = (LAYOUT_SECTIONS as readonly string[]).includes(s.type);
+        // The plan grid and the comparison table have components that read `fields`; other non-core sections render from `views`.
+        if (laidOut) expect(Object.keys(s.fields).length).toBeGreaterThan(1);
+        else if (!s.core) expect(s.views.length).toBeGreaterThan(0);
         if (s.type === 'faq_list') {
           expect(s.fields.faqs.length).toBeGreaterThan(0);
           for (const f of s.fields.faqs) expect(typeof f.question).toBe('string');

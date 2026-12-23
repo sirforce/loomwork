@@ -5,14 +5,15 @@ import { ApiError } from '../../shared/errors/api-error.js';
 import { adminAuth } from '../../shared/middleware/admin-auth.js';
 import { actorWith, parsed } from '../../shared/actor/route.js';
 import { accepts, data, documentRoutes, int, list, nullable, obj, oneOf, str } from '../../shared/http/route-docs.js';
-import { listRetired, previewTypeChange, purgeRetired, restoreRetired, type TypeChanges, type TypeKind } from './change-type.js';
+import { restoreRetired } from './components.js';
+import { listRetired, previewTypeChange, purgeRetired, type TypeChanges, type TypeKind } from './change-type.js';
 import type { Schema } from './groups.js';
-import { collectionSchemaDefinition, pageTypeSchemaDefinition, problemsByPath } from './schema.js';
+import { collectionSchemaDefinition, componentVersionsSchema, pageTypeSchemaDefinition, problemsByPath } from './schema.js';
 
 const fieldKey = z.string().min(1).max(100).regex(/^[a-z][a-z0-9_]*$/);
 export const renamesSchema = z.record(z.string().min(1).max(500), fieldKey).refine((r) => Object.keys(r).length <= 200, 'At most 200 at once');
-const restoreBody = z.object({ key: fieldKey.optional() }).strict();
-const purgeQuery = z.object({ confirm: z.string().max(100).default('') }).strict();
+export const restoreBody = z.object({ key: fieldKey.optional() }).strict();
+export const purgeQuery = z.object({ confirm: z.string().max(100).default('') }).strict();
 
 /** For the audit log: which fields, and how much content. Names only. */
 export const changesMeta = (c: TypeChanges) => ({
@@ -21,18 +22,20 @@ export const changesMeta = (c: TypeChanges) => ({
 
 const counted = { path: { ...str, description: 'Its place in the type: `price`, `days.place`, `components.hero.headline`' }, name: nullable(str), items: int, versions: int };
 const problem = obj({ path: str, code: str, message: str });
-const previewDocs = {
+export const changesDoc = obj({
+  renamed: list(obj({ ...counted, to: str })),
+  retired: list(obj({ ...counted, reason: oneOf('removed', 'type_changed') })),
+  converted: list(obj({ ...counted, from: str, to: str })),
+  added: list(str),
+  items: { ...int, description: 'Items whose stored content changes' },
+  versions: int,
+  'page_types?': { ...list(obj({ slug: str, items: int, versions: int })), description: 'Of a component: the page types that share it' },
+});
+export const previewDocs = {
   response: {
     200: data(
       obj({
-        changes: obj({
-          renamed: list(obj({ ...counted, to: str })),
-          retired: list(obj({ ...counted, reason: oneOf('removed', 'type_changed') })),
-          converted: list(obj({ ...counted, from: str, to: str })),
-          added: list(str),
-          items: { ...int, description: 'Items whose stored content would change' },
-          versions: int,
-        }),
+        changes: changesDoc,
         refused_when_next_published: {
           ...obj({
             items: int, by_problem: { type: 'object', additionalProperties: int },
@@ -45,19 +48,19 @@ const previewDocs = {
     ),
   },
 };
-const retiredDocs = { response: { 200: obj({ data: list(obj({ id: str, path: str, key: str, definition: { type: 'object', additionalProperties: true }, reason: oneOf('removed', 'type_changed'), retired_at: str, items: int, versions: int })) }) } };
-const done = data(obj({ path: str, items: int, versions: int }));
+export const retiredDocs = { response: { 200: obj({ data: list(obj({ id: str, path: str, key: str, definition: { type: 'object', additionalProperties: true }, reason: oneOf('removed', 'type_changed'), retired_at: str, items: int, versions: int })) }) } };
+export const restoredDoc = data(obj({ path: str, items: int, versions: int }));
 
 const PREFIX: Record<TypeKind, string> = { page_type: '/v2/admin/page-types', collection: '/v2/admin/collections' };
-const previewBody = (kind: TypeKind) => z.object({ schema: kind === 'page_type' ? pageTypeSchemaDefinition : collectionSchemaDefinition, renames: renamesSchema.optional() }).strict();
+const previewBody = (kind: TypeKind) => z.object({ schema: kind === 'page_type' ? pageTypeSchemaDefinition : collectionSchemaDefinition, renames: renamesSchema.optional(), ...(kind === 'page_type' && { component_versions: componentVersionsSchema.optional() }) }).strict();
 const previewShape = { type: 'object', required: ['schema'], properties: { schema: { type: 'object', additionalProperties: true, description: 'The whole new schema, as for the update itself' }, renames: { type: 'object', additionalProperties: { type: 'string' }, description: 'As for the update itself' } } };
 
 for (const kind of ['page_type', 'collection'] as const) {
   documentRoutes({
     [`POST ${PREFIX[kind]}/:id/preview/`]: { body: previewShape, ...previewDocs },
     [`GET ${PREFIX[kind]}/:id/retired-fields/`]: retiredDocs,
-    [`POST ${PREFIX[kind]}/:id/retired-fields/:fieldId/restore/`]: { body: accepts(restoreBody), response: { 200: done } },
-    [`DELETE ${PREFIX[kind]}/:id/retired-fields/:fieldId/`]: { querystring: accepts(purgeQuery), response: { 200: done } },
+    [`POST ${PREFIX[kind]}/:id/retired-fields/:fieldId/restore/`]: { body: accepts(restoreBody), response: { 200: restoredDoc } },
+    [`DELETE ${PREFIX[kind]}/:id/retired-fields/:fieldId/`]: { querystring: accepts(purgeQuery), response: { 200: restoredDoc } },
   });
 }
 
@@ -81,7 +84,7 @@ export function typeChangeRoutes(fastify: FastifyInstance, kind: TypeKind): void
     actorWith(request, 'ADMIN', `changing a ${what}`);
     const body = previewBody(kind).safeParse(request.body);
     if (!body.success) throw ApiError.badRequest('Invalid request body', { errors: problemsByPath(body.error) });
-    return { data: await previewTypeChange(kind, request.organization!.id, request.params.id, { schema: body.data.schema as unknown as Schema, renames: body.data.renames }) };
+    return { data: await previewTypeChange(kind, request.organization!.id, request.params.id, { schema: body.data.schema as unknown as Schema, renames: body.data.renames, component_versions: (body.data as { component_versions?: Record<string, number> }).component_versions }) };
   });
 
   fastify.get<One>('/:id/retired-fields/', {
@@ -99,7 +102,7 @@ export function typeChangeRoutes(fastify: FastifyInstance, kind: TypeKind): void
     preHandler: adminAuth(),
     schema: {
       ...common, params: two, summary: 'Put a retired field back with its values',
-      description: 'The field returns to the end of the list it was in. Content saved since gets the last value it had. When its key is in use again, send another `key` (409 `FIELD_KEY_TAKEN` otherwise). Admin role.',
+      description: 'The field returns to the end of the list it was in. Content saved since gets the last value it had. When its key is in use again, send another `key` (409 `FIELD_KEY_TAKEN` otherwise). 409 `NO_PLACE_FOR_FIELD` when the list it was in is gone, 409 `COMPONENT_MISSING` when it uses components that are gone: put those back first. Admin role.',
     },
   }, async (request) => {
     actorWith(request, 'ADMIN', `changing a ${what}`);

@@ -11,7 +11,7 @@ import { requiredCommerceRole } from './commerce/proxy-rules';
 /** Admin areas that hold keys, secrets, members or whole-environment data: Admin for every method, reads included. */
 const ADMIN_AREAS = new Set(['auth', 'tokens', 'users', 'webhooks', 'hooks', 'backups', 'export', 'import', 'verify', 'audit']);
 /** Everyone reads them (the content editor needs schemas and locales); Admins change them. */
-const SETTINGS_AREAS = new Set(['organization', 'locales', 'page-types', 'collections', 'seo']);
+const SETTINGS_AREAS = new Set(['organization', 'locales', 'page-types', 'collections', 'components', 'seo']);
 /** Viewers read, Editors change. */
 const EDITOR_AREAS = new Set(['redirects', 'overview', 'content-items']);
 

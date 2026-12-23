@@ -23,7 +23,7 @@ export function DropdownField({
     <div className="space-y-2">
       <Label>
         {field.name}
-        {field.required && <span className="text-red-500 ml-1">*</span>}
+        {field.required && <span className="text-red-700 dark:text-red-400 ml-1">*</span>}
       </Label>
       <Select
         value={(value as string) || ''}
@@ -34,7 +34,8 @@ export function DropdownField({
           <SelectValue placeholder={field.placeholder || 'Select an option'} />
         </SelectTrigger>
         <SelectContent>
-          {options.map((option) => (
+          {/* The select can't hold an empty value: without one, nothing is chosen */}
+          {options.filter((option) => option.value !== '').map((option) => (
             <SelectItem key={option.value} value={option.value}>
               {option.label}
             </SelectItem>

@@ -226,8 +226,8 @@ export function Banners({ banners }: { banners?: Banner[] }) {
   return <div className={BANNERS_CONTAINER_ATTRS.class} data-lw-banners="" tabIndex={-1} dangerouslySetInnerHTML={{ __html: bannersHtml(banners) }} suppressHydrationWarning />;
 }
 
-export function DemoBanner({ name }: { name: string }) {
-  const b = demoBanner(name);
+export function DemoBanner({ name, note }: { name: string; note?: string }) {
+  const b = demoBanner(name, note);
   return (
     <aside className="demo-bar" aria-label="Demo site">
       <div className="demo-banner" role="note">
@@ -235,6 +235,12 @@ export function DemoBanner({ name }: { name: string }) {
           <strong>{b.lead}</strong>
           <span aria-hidden="true"> · </span>
           <span>{b.text}</span>
+          {b.note && (
+            <>
+              {' '}
+              <span>{b.note}</span>
+            </>
+          )}
           <span aria-hidden="true"> · </span>
           <a href={b.link.href}>{b.link.label}</a>
         </p>

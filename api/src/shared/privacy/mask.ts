@@ -210,6 +210,27 @@ function maskNoteValue(value: unknown): unknown {
   return out;
 }
 
+/** Versions of the content model (spec 079): who saved each. Other names are of types and fields, and stay. */
+export function maskSavedBy<T>(value: T): T {
+  if (Array.isArray(value)) return (value as unknown[]).map((v) => maskSavedBy(v)) as T;
+  if (value === null || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.entries(value as Record<string, unknown>).map(([key, v]) => {
+    if (key === 'definition') return [key, v];
+    if (key !== 'saved_by' || v === null || typeof v !== 'object') return [key, maskSavedBy(v)];
+    const name = (v as { name?: unknown }).name;
+    return [key, { ...v, ...(typeof name === 'string' && { name: name.includes('@') ? maskEmail(name) : maskName(name) }) }];
+  })) as T;
+}
+
+/** A refused stale save (`STALE_DRAFT`, `STALE_MODEL`) names who saved the newer version, in its message too. */
+export function maskStaleError<T extends { message: string; details?: Record<string, unknown> | undefined }>(body: T): T {
+  const who = body.details?.saved_by as { name?: unknown } | null | undefined;
+  if (!who || typeof who.name !== 'string') return body;
+  const details = maskSavedBy(body.details!);
+  const shown = (details.saved_by as { name: string }).name;
+  return { ...body, message: body.message.split(who.name).join(shown), details };
+}
+
 const PEOPLE_EMAIL_KEYS = new Set(['email', 'viewer_email']);
 
 /**

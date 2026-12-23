@@ -135,7 +135,11 @@ public sealed partial class SocialRenderTests
         var footer = Footer(html);
         var nav = footer.IndexOf("<nav class=\"lw-social lw-social--footer\" aria-label=\"Social media\">", StringComparison.Ordinal);
         Assert.True(nav > -1);
-        Assert.Contains("<a class=\"lw-social__link\" href=\"https://instagram.example/harbortable\" rel=\"me noopener\" data-lw-network=\"instagram\">", footer);
+        // On a demo the made-up profiles lead to the demo notice (nothing answers at instagram.example); a real site links them
+        Assert.Contains("<a class=\"lw-social__link\" href=\"/demo\" data-lw-network=\"instagram\">", footer);
+        Assert.DoesNotContain("instagram.example", footer);
+        await using (var real = Site())
+            Assert.Contains("<a class=\"lw-social__link\" href=\"https://instagram.example/harbortable\" rel=\"me noopener\" data-lw-network=\"instagram\">", Footer((await Get(real, "/privacy")).Html));
         Assert.Contains("<span class=\"lw-social__label\">Instagram</span><span class=\"lw-social__handle\">@harbortable</span>", footer);
         Assert.Contains("<span class=\"lw-social__label\">Bluesky</span>", footer);
         Assert.Contains("href=\"mailto:hello@harbor.example\" rel=\"me noopener\" data-lw-network=\"email\"", footer);

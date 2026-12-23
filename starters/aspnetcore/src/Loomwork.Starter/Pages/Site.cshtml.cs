@@ -25,6 +25,8 @@ public sealed class SiteModel(CmsData cms, PageShell shell, StarterOptions optio
     /// <summary>Rendered HTML for content pages, collection pages and the FAQ.</summary>
     public string Body { get; private set; } = "";
     public RenderContext Ctx { get; private set; } = new();
+    /// <summary>This request rendered a shop page (/shop, a product, the cart).</summary>
+    private bool IsShop { get; set; }
     public SiteInfo Site { get; private set; } = new();
 
     // Blog
@@ -61,7 +63,8 @@ public sealed class SiteModel(CmsData cms, PageShell shell, StarterOptions optio
         foreach (var key in cms.UsedCollections) HttpContext.Tag($"collection:{key}");
         shell.SocialSection = Body.Contains("<nav class=\"lw-social ", StringComparison.Ordinal) ||
             (ListIntroHtml?.Contains("<nav class=\"lw-social ", StringComparison.Ordinal) ?? false);
-        shell.Languages = PageShell.BuildLanguages(Site, PublicUrl, shell.Seo, rest, locale);
+        // The shop is served in the default locale only, so its pages offer no language switch (a link to /fr/shop would be a 404)
+        shell.Languages = PageShell.BuildLanguages(Site, PublicUrl, shell.Seo, rest, locale, localized: !IsShop);
         return result;
     }
 
@@ -318,7 +321,7 @@ public sealed class SiteModel(CmsData cms, PageShell shell, StarterOptions optio
             {
                 ["@type"] = "Person", ["name"] = ListTitle, ["jobTitle"] = Author.Title, ["image"] = Author.ProfileImage,
                 ["description"] = Author.Bio,
-                ["sameAs"] = new[] { Author.LinkedinUrl, Author.InstagramHandle }.Where(u => u is not null).ToArray(),
+                ["sameAs"] = SeoDefaults.AuthorProfiles(Author),
             },
         };
         if (shell.Seo is null || PageNumber > 1)
@@ -411,6 +414,7 @@ public sealed class SiteModel(CmsData cms, PageShell shell, StarterOptions optio
                 ShopRules.ProductJsonLd(product, url, Site.Name, options.Demo)), product.Seo);
             html += ShareBarFor("products", product.Title, path);
         }
+        IsShop = true;
         Body = $"<div class=\"container shop-view\">{html}</div>";
         return Page();
     }
@@ -429,6 +433,7 @@ public sealed class SiteModel(CmsData cms, PageShell shell, StarterOptions optio
     {
         Kind = ViewKind.NotFound;
         Response.StatusCode = StatusCodes.Status404NotFound;
+        if (!cms.IsPreview) HttpContext.Items[CmsCachePolicy.NotFoundKey] = true;
         var seo = SeoDefaults.For(Site, PublicUrl, Ctx.LocalePrefix, rest, Ctx.T("not_found"), null, locale);
         shell.Seo = seo with { Robots = "noindex", Canonical = null, Alternates = null };
         return Page();

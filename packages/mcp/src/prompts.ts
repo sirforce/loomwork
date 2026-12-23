@@ -49,7 +49,7 @@ export const STARTER_RECIPES: Record<Framework, string> = {
 const user = (text: string): GetPromptResult => ({ messages: [{ role: 'user', content: { type: 'text', text } }] });
 
 const FIELD_TYPES_NOTE =
-  'Field types: short_text, long_text, wysiwyg (HTML), number, date, dropdown (options), boolean, media, reference (reference_type page|collection with page_type or collection_key; multiple for lists), repeater (fields: the fields of each entry), and for page types only component (component: a key of the type\'s components) and component_picker (components: the keys it offers), with the blocks defined in the type\'s components. Field keys are lowercase snake_case.';
+  'Field types: short_text, long_text, wysiwyg (HTML), number, date, dropdown (options), boolean, media, reference (reference_type page|collection with page_type or collection_key; multiple for lists), repeater (fields: the fields of each entry), and for page types only component (component: a key of the type\'s components) and component_picker (components: the keys it offers), with the blocks taken from the component library (list_components, create_component) or defined in the type\'s components. Field keys are lowercase snake_case.';
 
 /** Parse a definition argument (JSON) and validate it with @loomwork-cms/forms. */
 export function checkFormDefinition(raw: string): { ok: boolean; errors: string[] } {
@@ -127,7 +127,7 @@ export function registerPrompts(server: McpServer, ctx: Context): void {
           FIELD_TYPES_NOTE,
           'Prefer references over duplicated data, and few, well-named fields over many. Mark only truly required fields as required.',
           '',
-          'Present the proposal as a table per type and wait for the user to agree. Only then create it with create_page_type and create_collection (write key), in a development environment. Never publish content without the user asking.',
+          'Present the proposal as a table per type and wait for the user to agree. Only then create it (write key), in a development environment: blocks that several page types share first with create_component, then create_page_type and create_collection. Change what exists with update_page_type, update_collection and update_component, which tell what a change does to content before saving it. Never publish content without the user asking.',
         ].join('\n')
       )
   );

@@ -35,4 +35,9 @@ describe('browser tab title: area | environment | tenant | Loomwork', () => {
     expect(pageTitle({ pathname: '/dashboard', environment: null, tenant: 'Ember & Oak' })).toBe('Dashboard | Ember & Oak | Loomwork');
     expect(pageTitle({ pathname: '/', environment: null, tenant: null })).toBe('Loomwork');
   });
+
+  it('names the page type, collection or component that is open in the content model', () => {
+    expect(areaForPath('/settings/content-model/page-types/tour')).toBe('tour · Content model');
+    expect(areaForPath('/settings/content-model')).toBe('Content model');
+  });
 });

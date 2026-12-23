@@ -90,7 +90,10 @@ describe('footer social links', () => {
     expect(nav).toBeLessThan(html.indexOf('</footer>'));
     const panel = html.indexOf('lw-demo-panel');
     if (panel > -1) expect(nav).toBeLessThan(panel);
-    expect(html).toContain('href="https://instagram.example/harbortable" rel="me noopener" data-lw-network="instagram"');
+    // On a demo a made-up profile leads to the demo page; on a real site it is the profile, with rel="me".
+    expect(html).toContain('href="/demo?action=Instagram%20(example)" data-lw-network="instagram"');
+    const real = await render(SiteFooter, { chrome: applySiteChrome((await loader.load('/')).chrome, { demo: false }) });
+    expect(real).toContain('href="https://instagram.example/harbortable" rel="me noopener" data-lw-network="instagram"');
     expect(html).toContain('<span class="lw-social__label">Instagram</span><span class="lw-social__handle">@harbortable</span>');
     expect(html).toContain('href="mailto:hello@harbor.example" rel="me noopener"');
     expect(html).toContain('<span class="lw-social__label">Bluesky</span>');

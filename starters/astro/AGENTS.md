@@ -1,6 +1,6 @@
 # AGENTS.md: Loomwork Astro starter
 
-An Astro 6 site that renders any Loomwork environment. Static by default (`astro build` writes `dist/`);
+An Astro 7 site that renders any Loomwork environment. Static by default (`astro build` writes `dist/`);
 `LOOMWORK_ADAPTER=node` switches to a Node server with draft preview and a revalidation webhook. It is
 content-model agnostic: it discovers page types, collections and URLs from the API and renders unknown
 types from their fields. Instructions for developers and coding agents working on a site built from it.
@@ -9,7 +9,7 @@ types from their fields. Instructions for developers and coding agents working o
 
 ```bash
 pnpm dev          # http://localhost:4101 (predev builds @loomwork-cms/client inside the monorepo)
-pnpm test         # vitest + Astro container API: every route of all five sample sets, no API needed
+pnpm test         # vitest + Astro container API: every route of six of the sample sets, no API needed
 pnpm typecheck    # astro sync && tsc --noEmit
 pnpm build        # static: dist/   (LOOMWORK_ADAPTER=node pnpm build && pnpm start for server mode)
 pnpm test:smoke   # against a running build: SMOKE_BASE_URL=http://localhost:4101 SMOKE_SCAN_DIR=dist

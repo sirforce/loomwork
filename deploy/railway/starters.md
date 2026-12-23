@@ -31,8 +31,10 @@ content. A project made with `create-loomwork-site` has `railway.json` at its ro
 
 Per starter: Next.js `LOOMWORK_MEDIA_ORIGINS`, `LOOMWORK_PRERENDER` (`true` prerenders at build time; the
 Dockerfile declares the API variables as build args, and Railway passes service variables to declared
-`ARG`s); Astro `LOOMWORK_MEDIA_ORIGINS`, `LOOMWORK_CACHE_TTL`; Nuxt `NUXT_PUBLIC_CONTACT_FORM_ACTION`;
-SvelteKit `CONTACT_FORM_ACTION`; ASP.NET Core `PORT=8080`.
+`ARG`s); Astro `LOOMWORK_MEDIA_ORIGINS`, `LOOMWORK_CACHE_TTL`; Nuxt and SvelteKit `LOOMWORK_MEDIA_ORIGIN`
+(singular: the public media origin, for their Content-Security-Policy); ASP.NET Core `PORT=8080`. The names
+that differ between starters are listed in [starters/README.md](../../starters/README.md); each starter's
+`.env.example` has its full list.
 
 After the first deploy, add a webhook in the Admin UI (Settings → Webhooks) to
 `https://<site>/api/revalidate` with the `LOOMWORK_WEBHOOK_SECRET` value, so published changes show at once.
@@ -48,12 +50,14 @@ After the first deploy, add a webhook in the Admin UI (Settings → Webhooks) to
 5. Create a template from the project (Project **Settings**, or **Templates → New Template**), mark
    `LOOMWORK_API_URL` and `LOOMWORK_READ_TOKEN` as required, add a short description and publish.
 6. Copy the template's deploy URL (`https://railway.com/new/template/<code>`, or the `/deploy/<name>`
-   URL shown after publishing) into the **Deploy on Railway** button at the end of the starter's README,
-   replacing the placeholder link.
+   URL shown after publishing) and add a **Deploy on Railway** button with it to the "Deploy on Railway"
+   section of the starter's README. No template is published yet, so a README must not show a button
+   before this step.
 
 Optional: a template with both the Loomwork services ([README.md](README.md)) and a starter, wiring
 `LOOMWORK_API_URL` to the gateway's domain, gives a full CMS plus site in one click; the read key still
 has to be created in the Admin UI after the first boot.
 
-Not yet validated on Railway: the `railway.json` files follow Railway's config-as-code schema, and the
-UI steps may be worded differently in Railway's current dashboard.
+The `railway.json` files are the ones the loomwork.link demo sites deploy with
+([loomwork-link.md](loomwork-link.md)). The one-click template steps above have not been carried out yet, and
+the UI steps may be worded differently in Railway's current dashboard.

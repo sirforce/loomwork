@@ -9,7 +9,7 @@
   const f = $derived(section.fields);
   const pdf = $derived(srcOf(f.pdf));
   const zip = $derived(srcOf(f.zip));
-  const photos = $derived(((f.photos ?? []) as unknown[]).filter((p): p is { src: string; alt: string } => !!srcOf(p) && typeof p === 'object'));
+  const photos = $derived(((Array.isArray(f.photos) ? f.photos : []) as unknown[]).filter((p): p is { src: string; alt: string } => !!srcOf(p) && typeof p === 'object'));
   // Each photo keeps its link to the full-size file (it opens in the lightbox with JavaScript, always: it is the
   // press kit's own full-size link). A photo without alt text is named by its link.
   const zoom = (p: { src: string; alt: string }, i: number) => ({
@@ -34,7 +34,7 @@
   {/if}
   {#if photos.length}
     <ul class="epk-photos" role="list" data-lightbox-group="">
-      {#each photos as p, i (p.src)}<li><a class="lw-lightbox-link" {...zoom(p, i)} target="_blank" rel="noopener"><LwImage image={p} sizes="(min-width: 1024px) 25vw, 50vw" /><span class="visually-hidden"> (full size)</span></a></li>{/each}
+      {#each photos as p, i (i)}<li><a class="lw-lightbox-link" {...zoom(p, i)} target="_blank" rel="noopener"><LwImage image={p} sizes="(min-width: 1024px) 25vw, 50vw" /><span class="visually-hidden"> (full size)</span></a></li>{/each}
     </ul>
   {/if}
   {#if f.rider}<div class="prose epk-rider"><h3>Tech rider</h3>{@html wrapHtmlImages(f.rider)}</div>{/if}

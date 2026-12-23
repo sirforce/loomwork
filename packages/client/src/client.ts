@@ -2,6 +2,7 @@ import { VISITOR_CLAIMS_HEADER } from './visitor.js';
 import type {
   Author,
   CollectionSchema,
+  ComponentSchema,
   Media,
   PageTypeSchema,
   CollectionItem,
@@ -187,10 +188,12 @@ function build(options: ClientOptions) {
 
   const text = async (path: string) => (await request(path)).text();
 
-  /** Content model: page types and collections with their schemas (a read key is enough). */
+  /** Content model: page types, collections and the component library with their schemas (a read key is enough). */
   const schema = {
     pageTypes: async () => (await getJson<{ data: PageTypeSchema[] }>('/admin/page-types/')).data,
     collections: async () => (await getJson<{ data: CollectionSchema[] }>('/admin/collections/')).data,
+    /** The component library. A page type's `schema.components` already holds a copy of each one it uses */
+    components: async () => (await getJson<{ data: ComponentSchema[] }>('/admin/components/')).data,
   };
 
   const media = {

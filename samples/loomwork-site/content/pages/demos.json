@@ -4,7 +4,7 @@
   "fields": {
     "eyebrow": "Live demos",
     "headline": "Seven live sites, one Loomwork",
-    "subheadline": "Each demo is one of the starters, deployed with a sample business on its own tenant: shops with a cart and test checkout, a video-led DJ site, a parallax product launch and more. The businesses are fictional: nothing can be bought or booked. The code, the CMS and the content workflow are real.",
+    "subheadline": "Each demo is one of the starters, deployed with a sample business on its own tenant: shops with a cart and test checkout, a video-led DJ site, a parallax product launch and more. The businesses are fictional: nothing can be bought or booked. The code, the CMS and the content workflow are real. A demo that has had no visitors for a while sleeps, so its first page can take a few seconds to wake.",
     "sections": [
       {
         "type": "collection_list",

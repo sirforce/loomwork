@@ -13,7 +13,8 @@ public sealed record FieldDef(
     IReadOnlyList<string>? Components = null,
     string? ReferenceType = null,
     string? CollectionKey = null,
-    string? PageType = null)
+    string? PageType = null,
+    string? Format = null)
 {
     public static FieldDef Parse(JsonNode node)
     {
@@ -28,7 +29,8 @@ public sealed record FieldDef(
             Components: o["components"] is JsonArray cs ? cs.Select(x => x?.ToString() ?? "").ToList() : null,
             ReferenceType: (string?)o["reference_type"],
             CollectionKey: (string?)o["collection_key"],
-            PageType: (string?)o["page_type"]);
+            PageType: (string?)o["page_type"],
+            Format: (string?)o["format"]);
     }
 }
 

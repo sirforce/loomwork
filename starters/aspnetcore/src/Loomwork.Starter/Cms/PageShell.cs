@@ -48,9 +48,10 @@ public sealed class PageShell(StarterOptions options)
     /// Language links from the item's hreflang alternates. Locales the alternates don't list (the API currently
     /// lists only the default locale) fall back to the same path under that locale's prefix.
     /// </summary>
-    public static IReadOnlyList<LanguageLink> BuildLanguages(SiteInfo site, string publicUrl, SeoBlock? seo, string unprefixedPath, string currentLocale)
+    /// <param name="localized">False for a page served at one address only (the shop, a form page): it offers no other language.</param>
+    public static IReadOnlyList<LanguageLink> BuildLanguages(SiteInfo site, string publicUrl, SeoBlock? seo, string unprefixedPath, string currentLocale, bool localized = true)
     {
-        if (site.Locales.Count < 2) return [];
+        if (site.Locales.Count < 2 || !localized) return [];
         var links = new List<LanguageLink>();
         foreach (var loc in site.Locales)
         {

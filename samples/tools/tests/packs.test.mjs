@@ -5,7 +5,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { buildPack, checkCredits, isFictional, listSets, mediaBytes, MEDIA_BASE } from '../lib/pack.mjs';
+import { buildPack, checkCredits, isFictional, listSets, mediaBytes, MEDIA_BASE, sampleOriginKey } from '../lib/pack.mjs';
 import { checkBanners, checkSharing, checkSocial, checkCommerceSchema, checkCoreSchema, validatePackage, LIMITS } from '../lib/validate.mjs';
 import { markdownToHtml, parsePostFile } from '../lib/markdown.mjs';
 import { auditSet } from '../audit-media.mjs';
@@ -200,6 +200,60 @@ for (const slug of sets) {
     });
   });
 }
+
+describe('origin keys: a second import finds what the first one made (spec 078)', () => {
+  const ORIGIN_KEY = /^[A-Za-z0-9_-]{8,64}$/; // the importer's rule
+  const KINDS = ['media', 'pages', 'posts', 'collection_items'];
+  const built = sets.map((slug) => ({ slug, pkg: buildPack(slug, { inlineMedia: false }).pkg }));
+
+  test('every media file, page, post and collection item has one, unique in its set', () => {
+    for (const { slug, pkg } of built) {
+      for (const kind of KINDS) {
+        const keys = pkg[kind].map((e) => e.origin_key);
+        assert.deepEqual(keys.filter((k) => typeof k !== 'string' || !ORIGIN_KEY.test(k)), [], `${slug} ${kind}`);
+        assert.equal(new Set(keys).size, keys.length, `${slug} ${kind}: keys repeat`);
+      }
+    }
+  });
+
+  test('a rebuild gives the same keys, and no two sets share one', () => {
+    const all = new Map();
+    for (const { slug, pkg } of built) {
+      const again = buildPack(slug, { inlineMedia: false }).pkg;
+      for (const kind of KINDS) {
+        assert.deepEqual(again[kind].map((e) => e.origin_key), pkg[kind].map((e) => e.origin_key), `${slug} ${kind}`);
+        for (const e of pkg[kind]) {
+          const id = `${kind}:${e.origin_key}`;
+          assert.equal(all.get(id) ?? slug, slug, `${id} is in ${all.get(id)} and ${slug}`);
+          all.set(id, slug);
+        }
+      }
+    }
+  });
+
+  test('an item is known by its id in the sources, not by its position', () => {
+    for (const { slug, pkg } of built) {
+      const counts = new Map();
+      for (const item of pkg.collection_items) {
+        const n = counts.get(item.collection) ?? 0;
+        counts.set(item.collection, n + 1);
+        const source = JSON.parse(fs.readFileSync(new URL(`../../${slug}/content/items/${item.collection}.json`, import.meta.url), 'utf8'))[n];
+        assert.equal(item.origin_key, sampleOriginKey(slug, 'item', `${item.collection}/${source.id}`));
+      }
+    }
+  });
+
+  test('the validator refuses a package without them', () => {
+    const p = structuredClone(built[0].pkg);
+    delete p.media[0].origin_key;
+    p.collection_items[0].origin_key = 'short';
+    p.pages[1].origin_key = p.pages[0].origin_key;
+    const errors = validatePackage(p, { fictional: isFictional(built[0].slug) });
+    assert.ok(errors.some((e) => e.includes('media') && e.includes('origin_key')), errors.join('\n'));
+    assert.ok(errors.some((e) => e.includes('collection item') && e.includes('origin_key')));
+    assert.ok(errors.some((e) => e.includes('duplicate origin_key')));
+  });
+});
 
 describe('validator catches broken packages', () => {
   const base = sets.length ? buildPack(sets[0], { inlineMedia: false }).pkg : null;

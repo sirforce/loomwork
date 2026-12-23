@@ -60,6 +60,8 @@ const config: NextConfig = {
     // media lives on the host's localhost); production media is public, so optimisation stays on there.
     unoptimized: process.env.LOOMWORK_IMAGES_UNOPTIMIZED === 'true',
   },
+  // Read by src/components/Img.tsx: an image on any other host skips the optimiser instead of failing.
+  env: { LOOMWORK_IMAGE_ORIGINS: origins.join(',') },
   poweredByHeader: false,
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];

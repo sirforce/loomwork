@@ -1,11 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { API, MODEL, READ, WRITE, connect, json, meta, type Recorded } from './helpers.js';
 
-const READ_TOOLS = ['describe_content_model', 'get_content', 'get_form', 'get_seo', 'list_content', 'list_forms', 'search_content'];
+const READ_TOOLS = ['describe_content_model', 'get_content', 'get_form', 'get_seo', 'list_components', 'list_content', 'list_forms', 'search_content'];
 const WRITE_TOOLS = [
+  'content_report',
+  'list_retired_fields',
+  'restore_retired_field',
+  'update_collection',
   'add_content_note',
   'content_notes',
   'create_collection',
+  'create_component',
+  'update_component',
   'create_draft',
   'create_page_type',
   'export_content',
@@ -39,10 +45,10 @@ describe('tool registration and the write-key gate', () => {
     const { tools } = await client.listTools();
     const by = Object.fromEntries(tools.map((t) => [t.name, t]));
     for (const n of READ_TOOLS) expect(by[n]!.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false });
-    for (const n of ['publish', 'update_draft', 'update_page_type']) {
+    for (const n of ['publish', 'update_draft', 'update_page_type', 'update_component']) {
       expect(by[n]!.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: true });
     }
-    for (const n of ['create_draft', 'create_page_type', 'create_collection', 'upload_media']) {
+    for (const n of ['create_draft', 'create_page_type', 'create_component', 'create_collection', 'upload_media']) {
       expect(by[n]!.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: false });
     }
     expect(by.publish!.description).toMatch(/ask the user first/i);

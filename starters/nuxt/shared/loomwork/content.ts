@@ -89,7 +89,8 @@ export function truncate(text: string, max = 160): string {
   return `${cut.slice(0, Math.max(cut.lastIndexOf(' '), max - 20)).replace(/[\s,.;:]+$/, '')}…`;
 }
 
-const label = (f: FieldDef) => f.name ?? humanize(f.key);
+/** A field's public label: its name without an editor's hint in brackets ("Currency (ISO 4217)" → "Currency"). */
+const label = (f: FieldDef) => (f.name ?? humanize(f.key)).replace(/\s*\([^)]*\)\s*$/, '') || humanize(f.key);
 
 /** Alt text for a media field: a sibling "<key>_alt", "image_alt" or "alt" field. */
 export function altFor(fields: Record<string, unknown>, key: string): string {
@@ -177,6 +178,12 @@ const ENUM_LABELS: Record<string, string> = {
   MixedEventAttendanceMode: 'In person and online',
 };
 
+/** A resolved media value as one image: the image itself, or the first image of a multiple media field. */
+export function firstImage(value: unknown): Img | undefined {
+  const isImg = (v: unknown): v is Img => !!v && typeof v === 'object' && typeof (v as Img).src === 'string';
+  return Array.isArray(value) ? value.find(isImg) : isImg(value) ? value : undefined;
+}
+
 /** Describe any item as a card: title, summary, image and link. */
 export function cardFor(item: Record<string, any>, href: string | null, lookup: Pick<Lookup, 'media'>, fieldsDefs?: FieldDef[]): Card {
   const f: Record<string, any> = item.fields && typeof item.fields === 'object' ? { ...item, ...item.fields } : item;
@@ -189,7 +196,8 @@ export function cardFor(item: Record<string, any>, href: string | null, lookup: 
   let image: Img | undefined;
   if (imgVal) {
     const v = imgVal[1];
-    image = typeof v === 'object' && v && 'src' in v ? (v as Img) : toImg(Array.isArray(v) ? v[0] : v, altFor(f, imgVal[0]), lookup);
+    // Resolved fields hold image objects (a multiple media field: a list of them); raw items hold URLs
+    image = firstImage(v) ?? toImg(Array.isArray(v) ? v[0] : v, altFor(f, imgVal[0]), lookup);
   }
   const badges = (fieldsDefs ?? [])
     .filter((d) => d.type === 'dropdown' && typeof f[d.key] === 'string' && !HIDDEN.has(d.key))
@@ -300,6 +308,38 @@ export function resolveFields(
   return out;
 }
 
+/**
+ * Sections beyond the core eight and the showcase set that have a component of their own and so read `fields`:
+ * the plan grid and the comparison table.
+ */
+export const LAYOUT_SECTIONS = ['pricing_table', 'comparison_table'] as const;
+
+/**
+ * The id of each section of a page, for in-page links: its `anchor` field, or else its heading as a slug
+ * ("Careers" → `careers`). A heading gives no id when another section already has it, or when it would not start
+ * with a letter.
+ */
+export function sectionIds(sections: Array<Pick<SectionView, 'fields'>>): Array<string | undefined> {
+  const ok = (v: unknown) => (typeof v === 'string' && /^[A-Za-z][\w-]{0,60}$/.test(v.trim()) ? v.trim() : undefined);
+  const ids = sections.map((s) => ok(s.fields.anchor));
+  const taken = new Set(ids.filter(Boolean));
+  return sections.map((s, i) => {
+    if (ids[i]) return ids[i];
+    const heading = typeof s.fields.heading === 'string' ? s.fields.heading : '';
+    const slug = ok(
+      heading
+        .normalize('NFKD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+    );
+    if (!slug || taken.has(slug)) return undefined;
+    taken.add(slug);
+    return slug;
+  });
+}
+
 export function resolveSection(
   section: unknown,
   lookup: Lookup,
@@ -312,9 +352,10 @@ export function resolveSection(
   const core = (CORE_SECTIONS as readonly string[]).includes(type);
   // Showcase sections (spec 059) follow references one level deeper: a theme night's sample mix, an event's theme.
   const showcase = isShowcaseSection(type);
+  const laidOut = (LAYOUT_SECTIONS as readonly string[]).includes(type);
   const fields = resolveFields(s.fields ?? {}, defs, lookup, components, showcase ? Math.max(depth, 2) : depth);
-  // Core and showcase sections render from `fields`, others from `views`; send only what is used.
-  const views = core ? [] : describeFields(fields, defs.length ? defs : inferDefs(fields), lookup).filter((v) => v.key !== 'eyebrow' && v.key !== 'caption' && !mapCentreKeys(fields).includes(v.key));
+  // Core, showcase and laid-out sections render from `fields`, others from `views`; send only what is used.
+  const views = core || laidOut ? [] : describeFields(fields, defs.length ? defs : inferDefs(fields), lookup).filter((v) => v.key !== 'eyebrow' && v.key !== 'caption' && !mapCentreKeys(fields).includes(v.key));
   // A caption belongs under the section's (last) image or gallery; without one it closes the section.
   let caption = !core && typeof fields.caption === 'string' && fields.caption ? (fields.caption as string) : undefined;
   const figure = [...views].reverse().find((v) => v.type === 'image' || v.type === 'gallery');
@@ -326,7 +367,7 @@ export function resolveSection(
   return {
     type,
     core,
-    fields: core || showcase ? fields : { heading: fields.heading, intro: fields.intro, ...(fields.eyebrow && { eyebrow: fields.eyebrow }), ...(caption && { caption }) },
+    fields: core || showcase || laidOut ? fields : { heading: fields.heading, intro: fields.intro, ...(fields.eyebrow && { eyebrow: fields.eyebrow }), ...(caption && { caption }) },
     views,
     ...(Object.keys(settings).length && { settings }),
   };
@@ -374,7 +415,7 @@ function formatScalar(def: FieldDef, v: unknown, locale: string, fields?: Record
   if (def.type === 'boolean') return v ? 'Yes' : 'No';
   if (def.type === 'number' && typeof v === 'number') {
     // Price next to a currency code: "$110" (or "110 USD" when the code is unknown to Intl)
-    if ((def.key === 'price' || /_price$/.test(def.key) || def.key === 'price_per_person') && fields) {
+    if (PRICE_KEY.test(def.key) && fields) {
       const cur = typeof fields.currency === 'string' ? fields.currency : typeof fields.price_currency === 'string' ? fields.price_currency : null;
       if (cur && /^[A-Z]{3}$/.test(cur)) {
         try {
@@ -384,6 +425,8 @@ function formatScalar(def: FieldDef, v: unknown, locale: string, fields?: Record
         }
       }
     }
+    // A year is not a quantity: "2018", never "2,018"
+    if (YEAR_KEY.test(def.key) && Number.isInteger(v) && v >= 1000 && v <= 2999) return String(v);
     return new Intl.NumberFormat(locale).format(v);
   }
   if (def.type === 'date' && typeof v === 'string') return formatDateTime(v, locale) ?? String(v);
@@ -393,7 +436,15 @@ function formatScalar(def: FieldDef, v: unknown, locale: string, fields?: Record
 }
 
 /** Editorial switches (a featured or pinned flag): they decide where an item appears, they aren't facts about it. */
-export const INTERNAL_FLAG_KEYS = new Set(['featured', 'is_featured', 'pinned', 'sticky', 'hidden', 'draft', 'published', 'show_in_menu', 'priority']);
+export const INTERNAL_FLAG_KEYS = new Set(['featured', 'is_featured', 'highlighted', 'pinned', 'sticky', 'hidden', 'draft', 'published', 'show_in_menu', 'priority']);
+
+/** A number under one of these keys is a year. */
+const YEAR_KEY = /(^|_)(year|since|founded|established|joined|opened|vintage)(_|$)/i;
+/** A number under one of these keys is an amount of money, shown in the item's currency. */
+const PRICE_KEY = /(^|_)price(_|$)/;
+/** How a form is set up (its placeholder, its button's text): settings of a component, not facts for a reader. */
+const FORM_SETTING_KEY = /^(placeholder|.+_placeholder|button_label|submit_label)$/;
+const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 const UNIT_SUFFIX = /_(days|nights|hours|minutes|weeks|months|years|km|miles|kg|people|guests)$/;
 
@@ -415,7 +466,8 @@ export function describeFields(fields: Record<string, any>, defs: FieldDef[], lo
   const views: FieldView[] = [];
   const keys = new Set(defs.map((d) => d.key));
   const location = locationView(fields);
-  const hasPrice = typeof fields.price === 'number' || typeof fields.price_per_person === 'number';
+  const hasPrice = Object.entries(fields).some(([k, x]) => typeof x === 'number' && PRICE_KEY.test(k));
+  const text = (k: string) => (typeof fields[k] === 'string' && fields[k].trim() ? (fields[k] as string).trim() : null);
   for (const def of defs) {
     const { key } = def;
     const v = fields[key];
@@ -445,6 +497,24 @@ export function describeFields(fields: Record<string, any>, defs: FieldDef[], lo
     // "<x>_alt" belongs to the media field "<x>"; "<x>_label" to the link "<x>_url".
     if (/_alt$/.test(key) || key === 'alt') continue;
     if (/_label$/.test(key) && keys.has(key.replace(/_label$/, '_url'))) continue;
+    if (FORM_SETTING_KEY.test(key) && typeof v === 'string') continue;
+    // "<x>_role" is said with the person it describes: "Renata Oduya, Clinic operations manager"
+    if (/_role$/.test(key) && typeof v === 'string') {
+      const stem = key.replace(/_role$/, '');
+      if ([`${stem}_person`, `${stem}_name`, `${stem}_by`, `${stem}_author`].some((k) => text(k))) continue;
+    }
+    const role = /_(person|name|by|author)$/.test(key) && typeof v === 'string' ? text(key.replace(/_(person|name|by|author)$/, '_role')) : null;
+    if (role) {
+      views.push({ type: 'text', key, label: label(def), text: `${v}, ${role}` });
+      continue;
+    }
+    // "<x>_label" names the figure in "<x>_metric" or "<x>_value": one fact, "Fewer short-staffed shifts: 41%"
+    if (/_label$/.test(key) && typeof v === 'string' && [key.replace(/_label$/, '_metric'), key.replace(/_label$/, '_value')].some((k) => fields[k] != null && fields[k] !== '')) continue;
+    const named = /_(metric|value)$/.test(key) && (typeof v === 'string' || typeof v === 'number') ? text(key.replace(/_(metric|value)$/, '_label')) : null;
+    if (named) {
+      views.push({ type: 'text', key, label: sentence(named), text: formatScalar(def, v, lookup.locale, fields) });
+      continue;
+    }
     // Location name + address → one "Location" fact (or just the address when there is no name).
     if (key === 'location_name' || key === 'location_address') {
       if (key === 'location_name' || (key === 'location_address' && !fields.location_name)) {

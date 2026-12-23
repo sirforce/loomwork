@@ -1,9 +1,10 @@
 <script lang="ts">
   /** Quote cards from a testimonials collection. */
+  import { rowsOf } from '#lib/loomwork/showcase';
   import type { SectionView } from '#lib/loomwork/types';
   let { section }: { section: SectionView } = $props();
   const f = $derived(section.fields);
-  const items = $derived(((f.testimonials ?? []) as Array<Record<string, any>>).filter((t) => t && typeof t === 'object' && t.quote));
+  const items = $derived(rowsOf(f.testimonials).filter((t) => t.quote));
 </script>
 
 <section class="container testimonials">
@@ -14,11 +15,11 @@
     </header>
   {/if}
   <ul class="testimonial-grid" role="list">
-    {#each items as t (t.slug ?? t.name)}
+    {#each items as t, i (i)}
       <li class="testimonial" id={t.__anchor ?? undefined}>
         <figure>
           <blockquote><p>{t.quote}</p></blockquote>
-          <figcaption><strong>{t.name}</strong>{#if t.role || t.organisation}<span class="muted">{[t.role, t.organisation].filter(Boolean).join(', ')}</span>{/if}</figcaption>
+          {#if t.name || t.role || t.organisation}<figcaption>{#if t.name}<strong>{t.name}</strong>{/if}{#if t.role || t.organisation}<span class="muted">{[t.role, t.organisation].filter(Boolean).join(', ')}</span>{/if}</figcaption>{/if}
         </figure>
       </li>
     {/each}

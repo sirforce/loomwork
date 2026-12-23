@@ -15,6 +15,7 @@ import {
   type ScopeKind,
   type Status,
 } from './package.types.js';
+import { componentsFor, packed } from './components.js';
 import { sealPackage } from './manifest.js';
 import { installationFingerprint } from '../commerce/secret-box.js';
 import { exportCompleteSections } from './complete.js';
@@ -75,10 +76,12 @@ interface Selection {
   items: Array<{ key: string; ref: number }>;
   media: string[];
   forms: string[];
+  components: string[];
+  allComponents: boolean;
 }
 
 function parseSelection(items: string[]): Selection {
-  const sel: Selection = { kinds: new Set(), pages: [], posts: [], items: [], media: [], forms: [] };
+  const sel: Selection = { kinds: new Set(), pages: [], posts: [], items: [], media: [], forms: [], components: [], allComponents: false };
   for (const raw of items) {
     const item = raw.trim();
     if ((CONTENT_KINDS as readonly string[]).includes(item)) {
@@ -99,6 +102,10 @@ function parseSelection(items: string[]): Selection {
       sel.media.push(rest);
     } else if (kind === 'form' && rest) {
       sel.forms.push(rest);
+    } else if (kind === 'component' && rest) {
+      sel.components.push(rest);
+    } else if (item === 'components') {
+      sel.allComponents = true;
     } else {
       throw ApiError.validationError({ items: [`Unknown selector "${item}"`] });
     }
@@ -203,6 +210,12 @@ export async function exportPackage(organizationId: string, options: ExportOptio
     ? await prisma.docWorkspace.findMany({ where: { organizationId, ...(!full && { key: { in: docKeys } }) }, include: { versions: { orderBy: { createdAt: 'asc' } } }, orderBy: { key: 'asc' } })
     : [];
 
+  const packedTypes = pageTypes.map((t) => ({ slug: t.slug, name: t.name, schema: t.schema }));
+  // Spec 079: the whole library, or what was asked for and what the page types carry
+  const library = (await prisma.component.findMany({ where: { organizationId }, orderBy: { key: 'asc' } })).map((c) => packed(c.key, c));
+  const carried = new Set(componentsFor(library, packedTypes));
+  const components = wants('page_types') || sel?.allComponents ? library : library.filter((c) => carried.has(c) || sel!.components.includes(c.key));
+
   const pkg: LoomworkPackage = {
     format: PACKAGE_FORMAT,
     // Sealed as version 2, with its manifest, once everything is in (spec 064)
@@ -210,7 +223,8 @@ export async function exportPackage(organizationId: string, options: ExportOptio
     exported_at: new Date().toISOString(),
     source: { name: org.name, slug: org.slug },
     scope: full ? { kind: 'full' } : { kind: scopeKind, items: options.items! },
-    page_types: pageTypes.map((t) => ({ slug: t.slug, name: t.name, schema: t.schema })),
+    page_types: packedTypes,
+    ...(components.length > 0 && { components }),
     collections: collections.map((c) => ({ key: c.key, name: c.name, schema: c.schema })),
     authors: authors.map((a) => ({
       slug: a.slug,

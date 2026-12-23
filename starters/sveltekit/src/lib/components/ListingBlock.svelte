@@ -15,7 +15,7 @@
     <CardGrid cards={listing.cards} />
   {:else}
     <div class="inline-items">
-      {#each listing.inline as item (item.anchor)}
+      {#each listing.inline as item, i (i)}
         <article id={item.anchor} class="inline-item">
           <h3>{item.title}</h3>
           <FieldViews views={item.views.filter((v) => !['name', 'title', 'question'].includes(v.key))} nested />

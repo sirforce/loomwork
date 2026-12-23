@@ -7,7 +7,7 @@
     "hero_image": "media:lobster-traps-dock.jpg",
     "hero_image_alt": "Lobster traps and barrels stacked on a wooden dock by the water",
     "primary_cta_label": "Get event news",
-    "primary_cta_url": "/contact#newsletter",
+    "primary_cta_url": "/contact#get-our-newsletter",
     "sections": [
       {
         "type": "event_list",

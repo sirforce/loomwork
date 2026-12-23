@@ -60,6 +60,33 @@ public static partial class Html
         return t.Length == 0 ? "" : char.ToUpper(t[0], CultureInfo.InvariantCulture) + t[1..];
     }
 
+    /// <summary>
+    /// A schema field name as a visitor reads it: a trailing note for editors in brackets is dropped
+    /// ("Starting price (USD)" → "Starting price", "Joined (year)" → "Joined").
+    /// </summary>
+    public static string Label(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return "";
+        var t = TrailingBrackets().Replace(name, "").Trim();
+        return t.Length == 0 ? name.Trim() : t;
+    }
+
+    /// <summary>
+    /// A choice as words: "FULL_TIME" → "Full time", "working-together" → "Working together". Values an editor
+    /// already wrote as text ("On-site", "B2B technology") and short codes ("USD") stay as they are.
+    /// </summary>
+    /// <param name="options">The field's choices: when all of them are constants ("YEAR", "HOUR"), a one-word value is one too.</param>
+    public static string Choice(string? value, IReadOnlyList<string>? options = null)
+    {
+        if (string.IsNullOrEmpty(value)) return "";
+        var constants = options is { Count: > 1 } && options.All(o => AllCaps().IsMatch(o));
+        if (Constant().IsMatch(value) || (constants && AllCaps().IsMatch(value))) return Humanize(value.ToLowerInvariant());
+        return LowerSlug().IsMatch(value) ? Humanize(value) : value;
+    }
+
+    /// <summary>What a link to a bare address shows: the address without its scheme or a closing slash.</summary>
+    public static string LinkText(string url) => Scheme().Replace(url, "").TrimEnd('/');
+
     public static string Slugify(string? s) =>
         string.IsNullOrEmpty(s) ? "" : NonSlug().Replace(s.ToLowerInvariant(), "-").Trim('-');
 
@@ -102,4 +129,9 @@ public static partial class Html
     [GeneratedRegex("<[^>]*>")] private static partial Regex Tags();
     [GeneratedRegex(@"\s+")] private static partial Regex Whitespace();
     [GeneratedRegex("[^a-z0-9]+")] private static partial Regex NonSlug();
+    [GeneratedRegex(@"\s*\([^()]*\)\s*$")] private static partial Regex TrailingBrackets();
+    [GeneratedRegex("^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$")] private static partial Regex Constant();
+    [GeneratedRegex("^[A-Z][A-Z0-9_]*$")] private static partial Regex AllCaps();
+    [GeneratedRegex("^[a-z][a-z0-9]*([-_][a-z0-9]+)*$")] private static partial Regex LowerSlug();
+    [GeneratedRegex("^https?://", RegexOptions.IgnoreCase)] private static partial Regex Scheme();
 }

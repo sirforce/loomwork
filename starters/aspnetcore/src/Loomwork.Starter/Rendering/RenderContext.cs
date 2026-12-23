@@ -41,22 +41,49 @@ public sealed class RenderContext
 
     public string T(string key, params object[] args) => Strings.T(Locale, key, args);
 
-    /// <summary>Site-relative links get the locale prefix; other URLs are left alone.</summary>
+    /// <summary>
+    /// Site-relative links get the locale prefix; other URLs are left alone. So are the pages served at one address
+    /// only: /contact and /forms/{key} (the form pages), and the shop when the CMS has a catalog.
+    /// </summary>
     public string Href(string? url)
     {
         if (string.IsNullOrWhiteSpace(url)) return "#";
         if (LocalePrefix.Length == 0 || !url.StartsWith('/') || url.StartsWith("//")) return url;
+        if (IsUnlocalized(url, Commerce)) return url;
         if (url == LocalePrefix || url.StartsWith(LocalePrefix + "/") || url.StartsWith(LocalePrefix + "#")) return url;
         return url == "/" ? LocalePrefix : LocalePrefix + url;
     }
 
+    /// <summary>True for a site path that has no copy under a locale prefix (see <see cref="Href"/>).</summary>
+    public static bool IsUnlocalized(string path, bool commerce)
+    {
+        var p = path.Split('?', '#')[0].TrimEnd('/');
+        return p == "/contact" || p.StartsWith("/forms/", StringComparison.Ordinal) || (commerce && Loomwork.Starter.Commerce.ShopRules.IsShopPath(p));
+    }
+
     /// <summary>
     /// The href of a call to action. On demos, buttons that would buy, book, sign up or apply lead to /demo, which
-    /// explains that nothing here is real.
+    /// explains that nothing here is real; so do links to the made-up business's own sites and profiles.
     /// </summary>
     public string ActionHref(string? label, string? url) =>
-        Demo && !(Commerce && Loomwork.Starter.Commerce.ShopRules.IsShopLink(url)) && Demo_.DemoNotices.IsTransaction(label, url)
+        Demo && (Demo_.DemoNotices.IsFictitiousUrl(url) ||
+                 (!(Commerce && Loomwork.Starter.Commerce.ShopRules.IsShopLink(url)) && Demo_.DemoNotices.IsTransaction(label, url)))
             ? Href(Demo_.DemoNotices.DemoPath) : Href(url);
+
+    /// <summary>The href of a plain link to an address in the content: on demos, made-up hosts lead to /demo.</summary>
+    public string OutboundHref(string url) => Demo && Demo_.DemoNotices.IsFictitiousUrl(url) ? Href(Demo_.DemoNotices.DemoPath) : url;
+
+    private readonly HashSet<string> _ids = new(ReservedIds, StringComparer.Ordinal);
+    /// <summary>Ids the layout and the starter's own blocks use; a section never takes one of them.</summary>
+    private static readonly string[] ReservedIds =
+        ["main", "site-header", "site-menu", "collected", "cookies", "retention", "contact", "lw-demo-panel-title", "lw-demo-panel-more"];
+
+    /// <summary>An id for an element of this page, given once: the slug of <paramref name="name"/>, or null when it is taken or empty.</summary>
+    public string? TakeId(string? name)
+    {
+        var id = Html.Slugify(name?.TrimStart('#'));
+        return id.Length > 0 && id.Length <= 60 && !char.IsDigit(id[0]) && _ids.Add(id) ? id : null;
+    }
 
     /// <summary>The demo note for content a real business would ask visitors to act on; "" when not a demo or not actionable.</summary>
     public string NoteFor(string? typeKey, JsonNode? fields = null, string? extraClass = null, bool deep = true) =>

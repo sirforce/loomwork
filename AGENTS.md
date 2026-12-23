@@ -13,6 +13,7 @@ change), and `specs/implemented/` has the design decisions.
 | `packages/client`, `packages/dotnet` | TypeScript and .NET delivery clients | MIT |
 | `packages/forms` | Form engine shared by API, Admin UI and sites | MIT |
 | `packages/mcp` | MCP server for AI agents (stdio, and `/mcp` in the API) | MIT |
+| `packages/cli`, `packages/create-loomwork-site` | `loomwork codegen` (types from the content model) and the site generator | MIT |
 | `starters/` | Next.js, Astro, Nuxt, SvelteKit, ASP.NET Core site starters (each has its own AGENTS.md) | MIT |
 | `samples/`, `deploy/` | Sample content packs, deployment templates | MIT |
 | `website/` | loomwork.link and the developer guide (Astro, Markdown docs) | AGPL-3.0 |

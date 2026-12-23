@@ -5,6 +5,9 @@
   "license": "MIT",
   "description": "Loomwork starter: a schema-driven SvelteKit site with SEO, preview and revalidation.",
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "imports": {
     "#lib": "./src/lib",
     "#lib/*": "./src/lib/*"

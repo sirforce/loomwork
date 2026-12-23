@@ -3,14 +3,14 @@
    * Video case studies: poster cards with the event and venue type; a card opens its film in a lightbox (<dialog>).
    * Without JavaScript the card links to the video file.
    */
-  import { srcOf } from '#lib/loomwork/showcase';
+  import { rowsOf, srcOf } from '#lib/loomwork/showcase';
   import type { SectionView } from '#lib/loomwork/types';
   import { wrapHtmlImages } from '#lib/loomwork/lightbox';
   import LwImage from '../LwImage.svelte';
 
   let { section }: { section: SectionView } = $props();
   const f = $derived(section.fields);
-  const studies = $derived(((f.studies ?? []) as Array<Record<string, any>>).filter((s) => s && typeof s === 'object'));
+  const studies = $derived(rowsOf(f.studies));
   const human = (s: unknown) => (typeof s === 'string' ? s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, ' ') : '');
   let dialog: HTMLDialogElement | undefined = $state();
   let open: Record<string, any> | null = $state(null);
@@ -34,11 +34,11 @@
     </header>
   {/if}
   <ul class="case-grid" role="list" data-lightbox-group="">
-    {#each studies as s (s.slug ?? s.title)}
+    {#each studies as s, i (i)}
       {@const video = srcOf(s.video_mp4)}
       <li class="case" id={s.__anchor ?? undefined}>
         {#if video}
-          <a class="case-play" href={video} onclick={(e) => show(e, s)} aria-label="Play the film: {s.title}">
+          <a class="case-play" href={video} onclick={(e) => show(e, s)} aria-label={s.title ? `Play the film: ${s.title}` : 'Play the film'}>
             {#if s.image}<LwImage image={s.image} class="case-image" sizes="(min-width: 1024px) 50vw, 100vw" />{/if}
             <span class="case-play-icon" aria-hidden="true">▶</span>
           </a>
@@ -47,7 +47,7 @@
         {/if}
         <div class="case-body">
           <p class="case-subtitle muted">{[human(s.event_type), s.venue_type, s.venue_name].filter(Boolean).join(' · ')}</p>
-          <h3>{s.title}</h3>
+          {#if s.title}<h3>{s.title}</h3>{/if}
           {#if s.summary}<p>{s.summary}</p>{/if}
           {#if s.story}<details><summary>The story</summary><div class="prose">{@html wrapHtmlImages(s.story)}</div></details>{/if}
         </div>

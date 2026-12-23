@@ -10,7 +10,9 @@
 #   scripts/demo-stack.sh [sample-set]      # default: ember-and-oak
 #   scripts/demo-stack.sh down              # stop and delete the demo stack
 #
-# Sample sets: ember-and-oak, wayfarer-journal, relay, harbor-table, northlight-studio
+# Sample sets (the folders of samples/): ember-and-oak, wayfarer-journal, harbor-table, relay,
+# northlight-studio, halcyon-hart, volta (fictional businesses) and loomwork-site (the content of
+# www.loomwork.link).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -36,6 +38,11 @@ if [ "${1:-}" = "down" ]; then
 fi
 
 SET=${1:-ember-and-oak}
+if [ ! -f "samples/$SET/content/pack.json" ]; then
+  echo "Unknown sample set \"$SET\". Choose one of:" >&2
+  for pack in samples/*/content/pack.json; do echo "  $(basename "$(dirname "$(dirname "$pack")")")" >&2; done
+  exit 2
+fi
 
 echo "Starting the demo stack (API :$API_PORT, Admin :$ADMIN_PORT)…"
 docker compose up -d --build --wait --wait-timeout 300 2>/dev/null || docker compose up -d --build
@@ -61,6 +68,10 @@ LOOMWORK_READ_TOKEN=$READ
 LOOMWORK_PREVIEW_TOKEN=$WRITE
 LOOMWORK_SAMPLE_SET=$SET
 LOOMWORK_ADMIN_URL=http://localhost:$ADMIN_PORT
+# For a starter's .env: the Admin UI origin that may frame the site (preview), and where media is served
+# (LOOMWORK_MEDIA_ORIGINS in the Next.js and Astro starters, LOOMWORK_MEDIA_ORIGIN in Nuxt and SvelteKit)
+LOOMWORK_ADMIN_ORIGIN=http://localhost:$ADMIN_PORT
+LOOMWORK_MEDIA_ORIGIN=http://localhost:$AZURITE_BLOB_PORT
 ENV
 
 cat <<MSG

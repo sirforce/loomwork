@@ -30,3 +30,12 @@ describe('favicon', () => {
     expect(existsSync(resolve(__dirname, '../../public/favicon.svg'))).toBe(true);
   });
 });
+
+describe('/favicon.ico', () => {
+  it('is an on-demand route that redirects to the icon the pages name', async () => {
+    const { readFileSync } = await import('node:fs');
+    const source = readFileSync(resolve(__dirname, '../../src/pages/favicon.ico.ts'), 'utf8');
+    expect(source).toContain('export const prerender = false');
+    expect(source).toContain("faviconTarget(logo, '/favicon.svg')");
+  });
+});

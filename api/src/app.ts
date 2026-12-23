@@ -1,3 +1,4 @@
+import { singleTypePath } from './shared/http/trailing-slash.js';
 import { runWithHookRequest } from './shared/hooks/context.js';
 import { BlockList, isIP } from 'node:net';
 import { requestSerializer } from './shared/logging/redact.js';
@@ -108,6 +109,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
     ...(trustProxy !== undefined && { trustProxy }),
     requestIdHeader: 'x-request-id',
     requestIdLogLabel: 'requestId',
+    rewriteUrl: (request) => singleTypePath(request.url ?? '/'),
   } as FastifyServerOptions;
   const fastify = Fastify(serverOptions);
 

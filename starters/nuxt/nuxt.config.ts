@@ -23,7 +23,7 @@ export default defineNuxtConfig({
     },
   },
 
-  // X-Powered-By is stripped in server/middleware/security-headers.ts (Nuxt has no poweredByHeader option).
+  // X-Powered-By is taken off in server/plugins/no-powered-by.ts (rendered pages) and server/middleware/security-headers.ts (Nuxt has no poweredByHeader option).
 
   app: {
     head: {

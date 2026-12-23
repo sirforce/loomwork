@@ -13,6 +13,7 @@ import {
   formatPrice,
   icsDataUrl,
   jsonLdText,
+  rowsOf,
   toCalendarEvent,
   type CalendarEvent,
   type SectionContext,
@@ -23,9 +24,9 @@ import AppLink from '../AppLink.vue';
 const props = withDefaults(defineProps<{ section: SectionView; ctx?: SectionContext }>(), { ctx: () => ({}) });
 const f = computed(() => props.section.fields);
 const now = computed(() => (props.ctx.now ? new Date(props.ctx.now) : new Date()));
-const events = computed(() => ((f.value.events ?? []) as Array<Record<string, any>>).map(toCalendarEvent).filter((e): e is CalendarEvent => !!e));
+const events = computed(() => rowsOf(f.value.events).map(toCalendarEvent).filter((e): e is CalendarEvent => !!e));
 const months = computed(() => calendarMonths(events.value, now.value));
-const dates = computed(() => availabilityDates((f.value.availability ?? []) as Array<Record<string, any>>, now.value));
+const dates = computed(() => availabilityDates(rowsOf(f.value.availability), now.value));
 const day = (iso: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en', { timeZone: 'UTC', ...o }).format(new Date(iso));
 // The event's own wall-clock time: the offset in the ISO string is the venue's.
 const local = (iso: string, o: Intl.DateTimeFormatOptions) => {

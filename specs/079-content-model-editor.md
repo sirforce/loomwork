@@ -3,7 +3,11 @@
 Status: **step 1 (section 4.1, the API fix)** and the first part of step 2 (shared validator, report, check without
 saving) are built, merged and deployed (22 December 2026). **The rest of step 2, refusing what does not fit, is built,
 merged and deployed** (22 December 2026). **Step 3 (4.4) is built and
-merged** (22 December 2026). **Steps 4 to 7 are plan only.** Written 21 December 2026 from a question of Brent's
+merged** (22 December 2026). **Step 4 (4.2) is built** on branch
+`feat/079-content-model`, not merged. **Step 5 (4.6) is built**
+on the same branch, and so is **step 6 (4.3)**. **Step 7, the gates,
+has passed** (23 December 2026). Open: two Admins on one type do not see each other (section 6), so this spec stays here
+until that is built or dropped. Written 21 December 2026 from a question of Brent's
 ("how do page types get created, and is that missing in the API and UI?") and an interview the same day. Every
 decision in section 5 was given or confirmed by Brent then.
 
@@ -86,6 +90,32 @@ it is given.
   `components`; they are read when the library has none of that key (so old packages keep working).
 - Packages and Copy and sync carry the library as its own kind (`component:<key>`), as types are.
 
+**As built** (`library.ts`, `library-store.ts`, `components.ts` and `components.routes.ts` in
+`api/src/modules/content-model/`, `transfer/components.ts`, `sync/content-model.ts`; tests in
+`api/tests/db/components.db.test.ts`, `api/tests/db/sync-content-model.db.test.ts` and
+`api/tests/unit/content-model/library.test.ts`):
+
+- **The library is the truth, and a page type keeps a copy** of the definitions it uses in `schema.components`, written
+  in the same transaction. Everything that reads a type's schema (delivery, the editor, generated types, older
+  packages) works as before, and no read needs a second lookup.
+- **The move does not rename anything.** This section asked for a differing definition to become `gallery_2` at once,
+  but section 6 forbids changing any delivery answer, and a renamed block disappears from a live site. So the
+  migration takes the definition most types have; a type with another keeps its own, is listed (`differs_in`), and is
+  settled on purpose with `…/components/:key/separate/`. Imports do the same.
+- One page type cannot change a component others share (409). A component only it has, it can.
+- Changing a component runs 4.4 for each page type that shares it. Retired fields are listed and restored for the
+  component as one.
+- Renames are kept in `ContentModelRename` with an origin key, travel in the signed part of a sync, and are worked out
+  against what the target has (`carriedRenames`): chains, swaps, renamed lists, and renames made by hand on both sides.
+- A removal is recorded too, as a rename to nothing, so that a sync never gives a removed field's values to a later field
+  of that name. A renamed field that then became another type is retired in the target, not renamed.
+- A type that stops offering a component keeps its definition while content or a retired field has blocks of it, so that
+  they follow the component. A new key reaches old versions and retired fields of every type.
+- In a sync the library comes from the source's library only, never from what its page types carry.
+- Deleting is refused while something offers the component, and needs its key typed while content holds blocks of it.
+- Collections have no components still.
+- **Not yet:** the client package has no call for the library (types carry the definitions).
+
 ### 4.3 The Content model screen (Admin UI)
 
 **Settings → Content model**, with three lists: Page types, Collections, Components.
@@ -101,6 +131,20 @@ it is given.
 - **Who**: Admins and Owners change; everyone else sees it read-only (decision 7).
 - **Outside Development** the screen says changes are usually made in Development and moved with Copy and
   sync, and asks to confirm (decision 3).
+
+**As built** (`admin/src/components/content-model/`, `admin/src/lib/content-model/`, `admin/src/hooks/use-model.ts`;
+tests in `admin/tests/unit/content-model/`, `admin/tests/unit/app/content-model-page.test.tsx` and, in a browser on a
+fresh install, `admin/e2e/content-model.spec.ts`):
+
+- The draft of a definition (`draft.ts`) remembers the path each field was loaded from. That is how a renamed key is
+  sent as a rename, and not as one field removed and another added.
+- A save, and restoring a version, go through one dialog that shows the API's preview first (`review-dialog.tsx`).
+- A page type is sent without the library's components: the API adds them. Only definitions of its own are sent.
+- The slug of a page type and the key of a collection are fixed from the start, not only once pages use them: the
+  API has no way to change them.
+- Use counts per field come from `GET …/usage/`, counted in the newest version of each item.
+- Not built: two Admins on one type do not see each other (section 6 asks for presence as in spec 076). The second
+  save is refused, and the screen keeps what was typed.
 
 ### 4.4 Changes to a type that has content
 
@@ -130,8 +174,7 @@ Worked out before saving and shown in a preview; the same rules through the API.
 - Short text → rich text is allowed too. Text is escaped and becomes paragraphs.
 - A list or component field that has retired fields inside it cannot be removed until they are restored or purged.
 - Published items that change send their webhook events. Hooks do not run, as for imports.
-- **Not yet:** Copy and sync brings the new definition but not the rename: the target's values stay under the old
-  key. To be done with step 4, which changes what a sync carries. Renaming a component's own key is step 4 too.
+- Copy and sync repeats renames and retires fields in the target since step 4. Package imports do not.
 
 ### 4.5 The API checks content against its type (decision 5)
 
@@ -174,6 +217,35 @@ Worked out before saving and shown in a preview; the same rules through the API.
 - Compare two versions side by side; **restore** one. A restore is a change like any other: the same preview,
   the same rules for content (a field that comes back gets its retired values back).
 - Versions travel with complete backups; Copy and sync carries the current definition, not the history.
+
+**As built** (`history-diff.ts`, `history-store.ts`, `history.ts` and `history.routes.ts` in
+`api/src/modules/content-model/`; tests in `api/tests/db/model-history.db.test.ts` and
+`api/tests/unit/content-model/history-diff.test.ts`):
+
+- `recordModel` compares the whole model with the newest versions at the end of each write, so imports, syncs and the
+  shop's installer are covered as well, and a new way to write cannot leave a gap.
+- A page type's version is made when its own fields change, not when a shared component does. Restoring a type leaves
+  shared components as they are.
+- A restore follows each field through the renames since (`ancestry`), also when its key was given to another field. A
+  retired field is found by the key it had last and the time it went, and one that was put back is the same field again
+  (`returned` in the version's summary). What came back is taken further back until nothing more comes, because a list
+  is retired as it was at the time. Random histories in `tests/db/model-random.db.test.ts`.
+- Refused with `RETIRED_FIELDS_INSIDE` where a list with retired fields inside would have to go. Nothing is changed.
+- A page type's version does not change with a component's, and no look at a copy can tell an old one from a change
+  that was meant. So a `PATCH` whose `components` would change a library component says which version its copy is
+  (`component_versions`, answered with every page type) and is refused with `STALE_MODEL` otherwise. The component's
+  own `PATCH` needs none of this, and the Admin UI uses that.
+- Second review (23 December 2026), in `tests/db/model-edges.db.test.ts` and `model-access.db.test.ts`: retired
+  blocks follow their component; rows that look alike keep their own values; a page's `title` is never retired;
+  removal records after a restore; `component_versions` instead of guessing at a copy's age.
+- Not carried by a sync: a field removed and added again under the same key, when nothing else in the type differs
+  (the types are equal, so there is nothing to sync). Backups do not hold `ContentModelRename`.
+- The preview takes the same locks as the restore: on a very large type, saves of its content wait until it is done.
+- The preview of a restore runs the restore and rolls it back, so the two cannot disagree.
+- When a component gets another key, earlier versions name it by the new one: restoring one does not bring the old
+  block name back.
+- History goes away with the type or component it is about. Versions in a backup name no people.
+- A stale save is refused with `base_version` (section 6).
 
 ### 4.7 API coverage
 

@@ -150,10 +150,23 @@ public sealed record PostListOptions : ListOptions
 }
 
 /// <summary>A page type and its schema (fields, components, SEO settings) as raw JSON.</summary>
-public sealed record PageTypeSchema(string Id, string Slug, string Name, JsonElement Schema, int PageCount, DateTimeOffset CreatedAt);
+public sealed record PageTypeSchema(string Id, string Slug, string Name, JsonElement Schema, int PageCount, DateTimeOffset CreatedAt)
+{
+    /// <summary>The number of its newest version: what to send as <c>base_version</c> when changing it.</summary>
+    public int? Version { get; init; }
+    public DateTimeOffset? UpdatedAt { get; init; }
+}
 
 /// <summary>A collection and its schema as raw JSON.</summary>
-public sealed record CollectionSchema(string Id, string Key, string Name, JsonElement Schema, int ItemCount, DateTimeOffset CreatedAt);
+public sealed record CollectionSchema(string Id, string Key, string Name, JsonElement Schema, int ItemCount, DateTimeOffset CreatedAt)
+{
+    /// <summary>The number of its newest version: what to send as <c>base_version</c> when changing it.</summary>
+    public int? Version { get; init; }
+    public DateTimeOffset? UpdatedAt { get; init; }
+}
+
+/// <summary>A component of the library that page types share (a block such as a hero), with its fields as raw JSON.</summary>
+public sealed record ComponentSchema(string Key, string? Name, string? Description, IReadOnlyList<JsonElement> Fields, int Version, IReadOnlyList<string> UsedBy, IReadOnlyList<string> DiffersIn);
 
 public sealed record MediaItem(string Id, string Filename, string MimeType, long Size, string Url, int? Width, int? Height)
 {

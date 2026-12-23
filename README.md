@@ -114,9 +114,17 @@ Tests: `pnpm --filter api test` and `pnpm --filter admin test`.
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/sirforce/loomwork?quickstart=1)
 
 The [dev container](.devcontainer/) has Node 22 with pnpm, .NET 11 and 8, and Docker in Docker, and runs
-`pnpm install` when it's created. Then run `docker compose up` (Admin UI on port 3801) or
-`pnpm demo ember-and-oak` and `pnpm starters:nextjs` (site on port 4100). It also works locally with VS
-Code's Dev Containers extension.
+`pnpm install` when it's created. Then run `docker compose up` (Admin UI on port 3801), or try a starter with
+sample content (site on port 4100):
+
+```bash
+pnpm demo ember-and-oak                                   # API :3960, Admin UI :3961; writes .env.demo
+cp starters/nextjs/.env.example starters/nextjs/.env.local
+# copy LOOMWORK_READ_TOKEN and LOOMWORK_PREVIEW_TOKEN from .env.demo into starters/nextjs/.env.local
+pnpm starters:nextjs
+```
+
+It also works locally with VS Code's Dev Containers extension.
 
 ## Start a site and generate types
 

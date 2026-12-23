@@ -121,6 +121,13 @@ describe('createClient', () => {
     expect(types[0]).toMatchObject({ slug: 'guide' });
   });
 
+  it('lists the component library (read key)', async () => {
+    fetchMock.mockResolvedValueOnce(json({ data: [{ key: 'hero', name: 'Hero', description: null, fields: [], version: 2, used_by: ['guide'], differs_in: [] }] }));
+    const parts = await client().schema.components();
+    expect(url().pathname).toBe('/v2/admin/components/');
+    expect(parts[0]).toMatchObject({ key: 'hero', version: 2, used_by: ['guide'] });
+  });
+
   it('lists collection schemas (read key)', async () => {
     fetchMock.mockResolvedValueOnce(json({ data: [{ id: 'c', key: 'faqs', name: 'FAQs', schema: { fields: [] }, item_count: 3 }] }));
     const cols = await client().schema.collections();

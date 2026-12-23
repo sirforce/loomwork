@@ -99,6 +99,89 @@ When implementing specifications:
 
 ## [Unreleased]
 
+### Spec 079, step 7: second review before release
+
+- **Content model screen:** unsaved changes are asked about on Back, when switching environment or workspace, and
+  on Discard, and nothing typed right after a save or while the screen opens is lost. A stale save says so in the bar
+  and lists what discarding would lose. Refusals read in the screen's own words. The count of pages or items links to
+  the content, empty lists say what to do first, and creating, deleting and restoring ask once more outside
+  Development. Focus follows what you did, and moves are announced to screen readers.
+- **MCP:** `update_page_type` asks the API what a change does and saves nothing that touches content before
+  `confirm: true` (it used to look at top-level fields only). New tools `update_collection`, `list_retired_fields`,
+  `restore_retired_field` and `content_report`. `create_draft` accepts a page's `title` and incomplete drafts, and tool
+  descriptions say what values of each field type look like. `components` of `update_page_type` now adds to the type's
+  own components and never sends the library's back.
+- **API reference:** the introduction, the error format and codes, rate limits and examples now describe what the
+  server does (they described a job queue and an error shape that do not exist). Every route documents the shape of
+  its errors; content model routes name their codes. The reference calls the server it is served from.
+- `GET`, `PATCH` and `DELETE` of one page type or collection answer with a trailing slash too. Creating one answers
+  with its `version`, count and dates.
+- **`component_versions`** on page types. A `PATCH` whose `components` would change a component of the library has to
+  send it back as read (409 `STALE_MODEL` otherwise): an old copy can no longer be taken for a change, and a change
+  that was meant is no longer refused.
+- A field that shows components cannot be removed while those components have retired fields in the type, nor a
+  component's field while blocks of it are kept in a retired field (409 `RETIRED_FIELDS_INSIDE`): one of the two could
+  not have been put back whole.
+- Fields can be nested 10 levels deep at most (400).
+- Clients: `schema.components()` (TypeScript) and `Schema.ComponentsAsync()` (.NET); `version` and `updated_at` on
+  page type and collection schemas. `@loomwork-cms/forms` documents `checkContent`.
+- Sample packs carry origin keys: importing one again adds nothing. An environment filled from an older pack gets its
+  media once more on the first import of a new pack; use Replace for that one import.
+- `create-loomwork-site`: generated Next.js and Astro sites keep their font step; all eight sample sets can be chosen;
+  the generated project has a README of its own.
+- Fixed: a signed-in Editor or Viewer was refused creating, changing or deleting page types and collections only by
+  the Admin UI, not by the API itself.
+- Fixed: the answer to a stale save named who saved, also when personal data was to be masked.
+- Fixed: blocks kept in a retired field did not follow a rename in their component.
+- Fixed: putting a field back gave rows of a list that look the same without it the value of the last one, in versions
+  saved since.
+- Fixed: removing or renaming a field with the key `title` took the titles of pages with it.
+- Fixed: after a restore that put a field back over a newer one of its key, a sync retired the field in the target.
+- Fixed: a sync gave a new field the values of a removed one of the same key, when the type had changed otherwise.
+- Fixed: a component key `constructor` was not held to the rules of the library.
+
+### Spec 079, step 6: the Content model screen
+
+- **Settings → Content model**: make and change page types, collections and components in the Admin UI. Add fields by
+  type, drag them into order, set what each holds, and see the form as editors will before saving.
+- Saving first shows what happens to content that exists, and asks once more outside Development.
+- Removed fields can be put back or deleted for good, and versions compared and restored. Each field shows how many
+  items fill it in.
+- Admins and Owners change the model; everyone else can look.
+
+### Spec 079, step 5: history of the content model
+
+- **Every change to a page type, collection or component is a version**, with who made it, when and what changed. List,
+  read and compare them at `…/versions/` of each.
+- **Restore a version**, after a preview, with the content: fields get their old keys back and removed ones their values.
+- `version` on page types, collections and components, and `base_version` when changing one: a change made to an older
+  version is refused (`409 STALE_MODEL`) instead of overwriting someone's work. So is a page type sent with an older copy
+  of a component.
+- `GET …/usage/` for page types, collections and components: how many items have something in each field.
+- A restore knows a field by its history, not by its key: values come back that were removed under a later key, and never
+  those of another field that had the same key.
+- Complete backups carry the history.
+- **Upgrading:** there is a migration that keeps what is there now as version 1. It changes nothing else.
+
+### Spec 079, step 4: a component library
+
+- **One library of components per environment**, at `/v2/admin/components/`. Page types that offer a component share its
+  definition: change it once, with a preview, and the content of all of them follows. Read it with any key.
+- `POST /v2/admin/page-types/:id/components/:key/separate/` gives one page type a component of its own. A component's key
+  can be renamed, in types and in the blocks of all content. Retired fields work as for types.
+- **Copy and sync carries renames.** A key renamed in Development takes the content in Production with it when the type is
+  synced, and a removed field is retired there. The preview says which. Components are a kind of their own.
+- Packages and backups carry the library (`components`; one is picked with `component:<key>`). Older packages still import.
+- MCP tools `list_components`, `create_component` and `update_component`.
+- Fixed: in a list inside a component, a removed field left its values behind and a rename was refused.
+- Fixed: a sync overwrote a page type, collection or author that had changed on both sides although "leave the target's"
+  was chosen for it.
+- **Upgrading:** there is a migration that fills the library from your page types. It changes no page type, no content and
+  no answer of the API. Where page types had different definitions of one component, each keeps its own; see `differs_in`.
+  A `PATCH` of one page type can no longer change a component that others share (`409 COMPONENT_SHARED`): use the new
+  routes. Page types may show once as changed on both sides in Copy and sync, where they differ between environments.
+  Older installations refuse packages that have a component library.
+
 ### Spec 079, step 3: a type changes together with its content
 
 - **Rename a field's key and its values move with it**, in every version and language: `renames` on

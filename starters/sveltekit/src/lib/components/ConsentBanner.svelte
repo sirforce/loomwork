@@ -61,7 +61,7 @@
         {#if settings && categories.length > 1}
           <fieldset class="consent-categories">
             <legend class="visually-hidden">Choose by category</legend>
-            {#each categories as c (c.id)}
+            {#each categories as c, i (i)}
               <label><input type="checkbox" bind:checked={chosen[c.id]} /> <strong>{c.label}</strong> <span class="muted">{c.text}</span></label>
             {/each}
           </fieldset>

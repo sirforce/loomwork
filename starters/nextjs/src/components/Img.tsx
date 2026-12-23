@@ -1,11 +1,13 @@
 import Image from 'next/image';
 import type { Img as ImgView } from '@/lib/loomwork/content';
+import { imageHostAllowed } from '@/lib/image-hosts';
 import { lightboxable, lightboxAttrs, type LightboxLinkOptions } from '@/lib/loomwork/lightbox';
 
 /**
  * Responsive image: Next.js generates a srcset, serves modern formats and lazy-loads by
  * default. Width and height come from the media library (they reserve space and avoid
- * layout shift); `preload` is for the image at the top of the page.
+ * layout shift); `preload` is for the image at the top of the page. An image on a host that is not
+ * in LOOMWORK_MEDIA_ORIGINS is served as it is (no optimiser), since next/image refuses unknown hosts.
  */
 export function Img({
   image,
@@ -22,6 +24,8 @@ export function Img({
   lightbox?: boolean | LightboxLinkOptions;
 }) {
   const svg = /\.svg(\?|$)/i.test(image.src);
+  // LOOMWORK_IMAGE_ORIGINS is set by next.config.ts (`env`): the origins its remotePatterns were built from
+  const known = imageHostAllowed(image.src, process.env.LOOMWORK_IMAGE_ORIGINS);
   const img = (
     <Image
       src={image.src}
@@ -31,7 +35,7 @@ export function Img({
       sizes={sizes}
       preload={preload}
       loading={preload ? 'eager' : 'lazy'}
-      unoptimized={svg}
+      unoptimized={svg || !known}
       className={className}
     />
   );

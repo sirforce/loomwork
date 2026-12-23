@@ -14,7 +14,7 @@ It works between environments of **the same tenant on the same installation**. F
 |---|---|
 | Pages, blog posts, collection items (products included), documentation pages | Orders |
 | Media, with their files | Form submissions |
-| Forms, page types, collections, authors, redirects | Analytics and the audit log |
+| Forms, page types, collections, components, authors, redirects | Analytics and the audit log |
 | Each banner, and the theme, one by one | API keys, members, signing secrets, payment provider settings |
 | Drafts, version history, review notes, schedules | The site address |
 
@@ -56,7 +56,7 @@ Then choose:
 - For things changed in the target or in both: **Keep the target's** (the default) or **Use the source's**.
 - **How it arrives**: *as drafts to review* (what is live stays live until someone publishes; the default into Production) or *as it is in the source* (the default elsewhere).
 - **Replace** beside a kind (pages, posts, collection items, media, redirects, banners): make that kind in the target a mirror of the source. Everything of it is brought, and what of it is only in the target is removed. Other kinds are not touched.
-- **Replace all**: the same for every kind at once. Forms, page types and collections are never removed by a sync.
+- **Replace all**: the same for every kind at once. Forms, page types, collections and components are never removed by a sync.
 
 **Preview** changes nothing and shows what a run would do: how many things are added, updated and removed; every price that changes, old and new; new variants and the stock they arrive with; products that have orders in the target; schedules whose time has already passed (they are left behind unless you tick them, because they would run at once). **Run** is available after a preview. Into Production, or when anything is removed, you type the target's name.
 
@@ -85,7 +85,13 @@ History comes with a thing the first time it is copied. After that the target ke
 
 ### Arriving as a draft
 
-Only the text waits. For something that is already in the target, its address, type, place in the documentation, who may read it, and a post's author, categories and tags stay as they are there until you sync "as it is in the source". Forms, redirects, banners, the theme, page types and collections have no draft: when you tick them they take effect at once, and the preview says how many.
+Only the text waits. For something that is already in the target, its address, type, place in the documentation, who may read it, and a post's author, categories and tags stay as they are there until you sync "as it is in the source". Forms, redirects, banners, the theme, page types, collections and components have no draft: when you tick them they take effect at once, and the preview says how many.
+
+### Page types, collections and components
+
+A type that you sync changes the target as if you had changed it there, live content included: renamed fields take their values with them, also on pages that are only in the target, and removed fields are [retired](/docs/content-modeling/#changing-a-type-that-has-content) and can be restored. The preview names each one. Several renames in a row, and two fields that swapped keys, arrive as one step, and a rename you already made by hand in both environments isn't made twice. Sites that read the target's old keys have to change at the same time.
+
+A component is its own row: changing one doesn't mark the page types that show it as changed. If you sync a page type without a component of it that differs, the target's component stays, and the preview says so.
 
 What arrives is the source's **published** text (its draft, if it was never published). A newer unpublished draft in the source stays there until it is published; the report says how many there were.
 

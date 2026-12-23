@@ -45,6 +45,8 @@ it('plain text keeps its meaning as rich text', () => {
 });
 
 it('SEO settings follow a renamed field', () => {
+  // Settings the same save changed are left as they were written
+  expect(renameInSeo({ image_field: 'fields.price', description_field: 'price', title_template: '{item.price} new', url_pattern: null }, new Map([['price', 'cost']]), { image_field: 'fields.price', description_field: 'price', title_template: '{item.price}' })).toEqual({ image_field: 'fields.cost', description_field: 'cost', title_template: '{item.price} new', url_pattern: null });
   const seo = { title_template: '{price} {title} {item.price:label} | {site_name}', url_pattern: '/x/{fields.price}/{price}', json_ld_map: { offers: 'fields.price' }, image_field: 'fields.priced' };
   expect(renameInSeo(seo, new Map([['price', 'cost'], ['title', 'x']]))).toEqual({ title_template: '{cost} {title} {item.cost:label} | {site_name}', url_pattern: '/x/{fields.cost}/{price}', json_ld_map: { offers: 'fields.cost' }, image_field: 'fields.priced' });
 });
@@ -53,4 +55,11 @@ it('mapGroups visits every group with its place', () => {
   const seen: string[] = [];
   mapGroups({ days: [{ place: 'x', stops: [{ name: 'y' }] }], sections: [{ type: 'hero', fields: { headline: 'h' } }, { hero: { headline: 'old' } }, { type: 'gone', fields: {} }] }, type, (g) => seen.push(`${g.container}|${g.at}`));
   expect(seen).toEqual(['days.stops|days[0].stops[0].', 'days|days[0].', 'components.hero|sections[0].', 'components.hero|sections[1].', '|']);
+});
+
+it('looks inside a list that is in a component', () => {
+  const schema = (...keys: string[]) => ({ fields: [], components: { hero: { fields: [{ key: 'slides', type: 'repeater', fields: keys.map((key) => ({ key, type: 'short_text' })) }] } } });
+  const plan = planChange(schema('label', 'note'), schema('title'), { 'components.hero.slides.label': 'title' });
+  expect(plan.renames.get('components.hero.slides')).toEqual(new Map([['label', 'title']]));
+  expect(plan.retire).toMatchObject([{ container: 'components.hero.slides', key: 'note' }]);
 });

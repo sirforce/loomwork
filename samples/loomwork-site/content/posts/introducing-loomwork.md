@@ -62,7 +62,7 @@ cd loomwork
 docker compose up
 ```
 
-When it's ready, the output shows the Admin UI address (`http://localhost:3801`), the admin email and a generated password. Sign in, open **Settings → API Keys** in the Demo tenant's Development environment, copy the read key, and fetch something:
+When it's ready, the output shows the Admin UI address (`http://localhost:3801`), the admin email and a generated password. Sign in, open **Settings → API Keys** in the Demo tenant's Development environment, create a read key (its value is shown once, so copy it then), and fetch something:
 
 ```bash
 curl http://localhost:3800/v2/posts/ -H "Authorization: Bearer cms_read_..."
@@ -74,12 +74,17 @@ The [quick start](/docs/quick-start/) has the details, including how to run the 
 
 We'd rather tell you what isn't finished than have you find out:
 
-- **SEO, sharing and structured data.** Every page, post and collection item will carry a resolved `seo` block (title, description, canonical URL, Open Graph, X card, hreflang alternates and schema.org JSON-LD), and the API will serve sitemaps, robots.txt with AI crawler controls, llms.txt and redirects per environment. This is being built now; the [SEO guide](/docs/seo/) describes the design.
-- **Webhooks on every content change.** Every publish, update and delete is delivered to subscribed webhooks, signed and retried, with a delivery history.
-- **Starter sites** for Next.js, Astro, Nuxt, SvelteKit and ASP.NET Core, all rendering the same sample site.
-- **Deployment templates** for a single Docker host, Azure, AWS, Google Cloud and platform hosts. The [deployment overview](/docs/deploying/) describes the shape of a production setup today.
-- **Admin UI screens** for schema editing, approval workflow, scheduling, version history and preview links. These work through the API first.
-- **Published packages**: the clients on npm and NuGet, and container images.
+- **Admin UI screens** for approval pipelines, content scheduling, content version history, preview links and bulk operations. All of these work through the API today; the screens come next.
+- **A breached-password check.** Passwords must be at least 12 characters, but they aren't yet checked against lists of leaked passwords.
+- **Prebuilt container images.** For now you build the images from the repository, which is what the deployment templates do.
+
+Some of what this list held when the post first went out has shipped since:
+
+- **SEO, sharing and structured data.** Every page, post and collection item carries a resolved `seo` block, and the API serves sitemaps, robots.txt, llms.txt and redirects per environment. The [SEO guide](/docs/seo/) has the details.
+- **Starter sites** for Next.js, Astro, Nuxt, SvelteKit and ASP.NET Core: `npx create-loomwork-site` starts one.
+- **Deployment templates** for a single Docker host, Azure, AWS, Google Cloud and platform hosts. Start with the [deployment overview](/docs/deploying/).
+- **The Content model screen**, for editing page types, collections and components in the Admin UI.
+- **Published packages**: the clients, the CLI and the MCP server on npm, and the .NET client on NuGet.
 
 ## Get involved
 

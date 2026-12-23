@@ -5,6 +5,9 @@
   "license": "MIT",
   "description": "Loomwork starter: a schema-driven Nuxt site with SEO, preview and revalidation.",
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "build:client": "pnpm --filter @loomwork-cms/client --filter @loomwork-cms/forms build",
     "predev": "pnpm run build:client && node scripts/fonts.mjs",

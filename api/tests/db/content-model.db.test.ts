@@ -14,6 +14,8 @@ vi.hoisted(() => {
   process.env.MCP_ENABLED = 'true';
 });
 
+import { resetConfigCache } from '../../src/config/index.js';
+import { resetEnvCache } from '../../src/config/env.js';
 import { buildApp } from '../../src/app.js';
 import { prisma } from '../../src/shared/database/client.js';
 import { CATALOG_COLLECTIONS } from '../../src/modules/commerce/catalog-template.js';
@@ -39,11 +41,22 @@ describe('the content model through the API (database)', () => {
   let auth: Record<string, string>;
   let origin: string;
 
+  // Every type of every sample, several requests each (the MCP tools read the model before they write)
+  const limit = process.env.RATE_LIMIT_MAX;
   beforeAll(async () => {
+    process.env.RATE_LIMIT_MAX = '10000';
+    resetEnvCache();
+    resetConfigCache();
     app = await buildApp({ logger: false });
     origin = await app.listen({ port: 0, host: '127.0.0.1' });
   });
-  afterAll(async () => app.close());
+  afterAll(async () => {
+    await app.close();
+    if (limit === undefined) delete process.env.RATE_LIMIT_MAX;
+    else process.env.RATE_LIMIT_MAX = limit;
+    resetEnvCache();
+    resetConfigCache();
+  });
   beforeEach(async () => {
     fx = await createAccessFixture();
     auth = fx.bearer(fx.env.aDev.write);

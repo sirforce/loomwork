@@ -1,11 +1,11 @@
 <script setup lang="ts">
 /** A sticky in-page navigation for one-page layouts: links to section anchors (or other pages). */
 import { computed } from 'vue';
-import { anchorHref } from '../../../shared/loomwork/showcase';
+import { anchorHref, rowsOf } from '../../../shared/loomwork/showcase';
 import type { SectionView } from '../../../shared/loomwork/types';
 const props = defineProps<{ section: SectionView }>();
 const links = computed(() =>
-  ((props.section.fields.links ?? []) as Array<{ label?: string; anchor?: string }>).flatMap((l) => {
+  rowsOf(props.section.fields.links).flatMap((l) => {
     const href = anchorHref(l.anchor);
     return href && l.label ? [{ href, label: l.label }] : [];
   })

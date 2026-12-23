@@ -19,7 +19,7 @@ if (Hosting.UrlsFromPort(Environment.GetEnvironmentVariable("PORT")) is { } urls
 var options = StarterOptions.From(builder.Configuration);
 if (StarterOptions.IsPlaceholderSecret(options.PreviewSecret) || StarterOptions.IsPlaceholderSecret(options.WebhookSecret))
     throw new InvalidOperationException(
-        "LOOMWORK_PREVIEW_SECRET and LOOMWORK_WEBHOOK_SECRET must be set to real values (not the .env.example placeholders).");
+        "LOOMWORK_PREVIEW_SECRET and LOOMWORK_WEBHOOK_SECRET must not contain \"change-me\": set a real secret, or leave the variable empty to turn the feature off.");
 SafeHtml.Configure(SafeHtml.ParseHosts(options.EmbedHosts));
 builder.Services.AddSingleton(options);
 
@@ -67,6 +67,12 @@ builder.Services.AddOutputCache(o =>
     o.AddBasePolicy(new CmsCachePolicy(TimeSpan.FromSeconds(options.CacheSeconds)));
     o.AddPolicy("seo-files", new CmsCachePolicy(TimeSpan.FromSeconds(options.SeoFileCacheSeconds), "seo-files"));
 });
+// One year and subdomains, like the JavaScript starters (the framework's default is 30 days, this host only).
+builder.Services.AddHsts(o =>
+{
+    o.MaxAge = TimeSpan.FromDays(365);
+    o.IncludeSubDomains = true;
+});
 builder.Services.AddRazorPages(o => o.Conventions.AddPageRoute("/Form", "/contact"));
 
 var app = builder.Build();
@@ -103,6 +109,15 @@ app.UseRouting();
 app.UseOutputCache();
 
 app.MapGet("/healthz", () => Results.Text("ok"));
+// Browsers and crawlers ask for /favicon.ico whatever the page says: send them to the site's logo (the page's own
+// <link rel="icon">), or answer "nothing here" without an error.
+app.MapGet("/favicon.ico", async (HttpContext ctx, CmsData cms) =>
+{
+    ctx.Response.Headers.CacheControl = "public, max-age=86400";
+    return (await cms.SiteAsync(ctx.RequestAborted)).Logo is { Length: > 0 } logo && Uri.TryCreate(logo, UriKind.Absolute, out var u) && u.Scheme is "http" or "https"
+        ? Results.Redirect(logo)
+        : Results.NoContent();
+});
 app.MapSeoFiles();
 app.MapPreview();
 app.MapRevalidate();

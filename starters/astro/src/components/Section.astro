@@ -35,7 +35,7 @@ const { section: s } = Astro.props;
     <section class="section section--rich_text">
       <div class="container container--narrow">
         <Heading text={s.heading} />
-        <div class="prose" set:html={wrapHtmlImages(s.html)} />
+        {s.html.trim() && <div class="prose" set:html={wrapHtmlImages(s.html)} />}
         {s.extra.length > 0 && <Fields fields={s.extra} level={3} />}
       </div>
     </section>

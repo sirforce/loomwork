@@ -25,6 +25,8 @@ export interface Template {
   origin: 'bundled' | 'repository';
   /** The repository root, when the files came from a checkout. */
   repoRoot?: string;
+  /** The MIT licence of the starter code (starters/LICENSE), written into a new project as NOTICE. */
+  starterLicense?: string;
 }
 
 /** Folders never copied: dependencies, build output, caches, test output, screenshots. */
@@ -88,15 +90,19 @@ export function collectStarter(root: string): TemplateFile[] {
   return withoutRepoOnlyTests(out).sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
 }
 
-/** Versions of the workspace packages a starter can depend on, read from a repository checkout. */
+/**
+ * Versions of the published packages a starter can depend on, read from a repository checkout: the MIT packages
+ * under packages/ and the NuGet client. Private workspace packages (the server's shared code) are not published,
+ * so a starter can never depend on one and their names stay out of the bundled versions.json.
+ */
 export function repoVersions(repoRoot: string): Record<string, string> {
   const versions: Record<string, string> = {};
   const packages = join(repoRoot, 'packages');
   for (const name of existsSync(packages) ? readdirSync(packages).sort() : []) {
     const pkg = join(packages, name, 'package.json');
     if (existsSync(pkg)) {
-      const json = JSON.parse(readFileSync(pkg, 'utf8')) as { name?: string; version?: string };
-      if (json.name && json.version) versions[json.name] = json.version;
+      const json = JSON.parse(readFileSync(pkg, 'utf8')) as { name?: string; version?: string; private?: boolean; license?: string };
+      if (json.name && json.version && !json.private && json.license === 'MIT') versions[json.name] = json.version;
     }
   }
   const csproj = join(packages, 'dotnet', 'src', 'Loomwork.Client', 'Loomwork.Client.csproj');
@@ -105,6 +111,12 @@ export function repoVersions(repoRoot: string): Record<string, string> {
     if (version) versions['Loomwork.Client'] = version;
   }
   return versions;
+}
+
+/** The licence of the starter code, from a repository checkout. */
+export function starterLicense(repoRoot: string): string | undefined {
+  const file = join(repoRoot, 'starters', 'LICENSE');
+  return existsSync(file) ? readFileSync(file, 'utf8') : undefined;
 }
 
 interface BundledFile {
@@ -168,16 +180,19 @@ export function loadTemplate(framework: Framework, options: LoadOptions = {}): T
   const file = join(templatesDir, `${framework}.json`);
   if (!existsSync(file)) throw new Error(`No template for "${framework}" (looked in ${templatesDir}). Reinstall create-loomwork-site.`);
   const versionsFile = join(templatesDir, 'versions.json');
+  const licenseFile = join(templatesDir, 'LICENSE');
   return {
     framework,
     files: deserializeTemplate(readFileSync(file, 'utf8')),
     versions: existsSync(versionsFile) ? (JSON.parse(readFileSync(versionsFile, 'utf8')) as Record<string, string>) : {},
     origin: 'bundled',
+    ...(existsSync(licenseFile) ? { starterLicense: readFileSync(licenseFile, 'utf8') } : {}),
   };
 }
 
 function fromRepo(framework: Framework, repoRoot: string): Template {
   const dir = join(repoRoot, 'starters', framework);
   if (!existsSync(dir)) throw new Error(`Starter not found: ${dir}`);
-  return { framework, files: collectStarter(dir), versions: repoVersions(repoRoot), origin: 'repository', repoRoot };
+  const license = starterLicense(repoRoot);
+  return { framework, files: collectStarter(dir), versions: repoVersions(repoRoot), origin: 'repository', repoRoot, ...(license ? { starterLicense: license } : {}) };
 }

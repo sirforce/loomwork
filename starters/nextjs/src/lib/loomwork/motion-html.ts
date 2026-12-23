@@ -51,7 +51,7 @@ export function motionSectionHtml(s: MotionSectionView): string {
       const ctas = s.primary || s.secondary ? `<p class="actions">${s.primary ? button(s.primary) : ''}${s.secondary ? button(s.secondary, 'secondary') : ''}</p>` : '';
       return `${open('parallax_hero', 'lw-hero')}<div class="lw-hero__stage">${layers}</div><div class="container lw-hero__copy">${
         s.eyebrow ? `<p class="eyebrow">${esc(s.eyebrow)}</p>` : ''
-      }<${tag} class="lw-hero__heading">${esc(s.heading)}</${tag}>${s.text ? `<p class="lede">${esc(s.text)}</p>` : ''}${ctas}</div></section>`;
+      }${s.heading ? `<${tag} class="lw-hero__heading">${esc(s.heading)}</${tag}>` : ''}${s.text ? `<p class="lede">${esc(s.text)}</p>` : ''}${ctas}</div></section>`;
     }
     case 'pinned_sequence': {
       const stage = s.steps

@@ -27,12 +27,15 @@ import { invalidateFeedCache } from '../feeds/feeds.service.js';
 import { WebhooksService } from '../webhooks/webhooks.service.js';
 import type { SiteBanner, SiteSettings } from '../seo/seo.types.js';
 import { exportPackage } from '../transfer/export.service.js';
+import { definitionOf, sameDefinition } from '../content-model/library.js';
+import { componentsFor } from '../transfer/components.js';
 import { importPackage, type ImportTools } from '../transfer/import.service.js';
 import { createBackup } from '../transfer/backup.service.js';
 import { canonicalJson, sealPackage, verifyPackage } from '../transfer/manifest.js';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import type { ImportReport, LoomworkPackage, PackageCollectionItem, PackageHistoryVersion, PackagePage, PackagePost } from '../transfer/package.types.js';
-import { compareEntries, entriesOf, lookupsOf, type Baseline, type ComparedThing, type Lookups, type SyncEntry, type SyncEnvironment, type SyncManifest, type SyncState } from './manifest.js';
+import { bringModel, modelSection, type ModelChange, type SyncModel } from './content-model.js';
+import { compareEntries, entriesOf, lookupsOf, SYNC_KINDS, type Baseline, type ComparedThing, type Lookups, type SyncEntry, type SyncEnvironment, type SyncManifest, type SyncState } from './manifest.js';
 
 type Tx = Prisma.TransactionClient;
 type Obj = Record<string, unknown>;
@@ -68,7 +71,7 @@ export async function manifest(organizationId: string): Promise<SyncManifest> {
 
 const entrySchema = z.object({
   key: z.string().min(1).max(400),
-  kind: z.enum(['page', 'post', 'item', 'media', 'form', 'page_type', 'collection', 'author', 'redirect', 'banner', 'theme']),
+  kind: z.enum(SYNC_KINDS),
   title: z.string().max(400),
   detail: z.string().max(600),
   status: z.string().max(40),
@@ -174,6 +177,8 @@ export interface SyncSection {
   schedules: SyncSchedule[];
   notes: SyncNote[];
   site: { theme?: unknown; banners?: SiteBanner[] };
+  /** Spec 079: renamed keys of the types and components in the package */
+  model?: SyncModel;
   made_at: string;
   /** Made by this installation over the package and everything above: a run takes nothing it cannot check */
   signature: string;
@@ -208,9 +213,10 @@ export async function buildPackage(organizationId: string, request: z.infer<type
     for (const used of entry?.uses ?? []) {
       if (chosen.has(used) || !byKey.has(used)) continue;
       const kind = byKey.get(used)!.kind;
-      if (kind === 'media' || kind === 'author' || (CONTENT.has(kind) && !have.has(used))) {
+      const needed = CONTENT.has(kind) || kind === 'component';
+      if (kind === 'media' || kind === 'author' || (needed && !have.has(used))) {
         chosen.add(used);
-        if (CONTENT.has(kind)) added.push(used);
+        if (needed) added.push(used);
         queue.push(used);
       }
     }
@@ -222,6 +228,9 @@ export async function buildPackage(organizationId: string, request: z.infer<type
   const posts = pkg.posts.filter((p) => has('post', p.origin_key));
   const items = pkg.collection_items.filter((i) => has('item', i.origin_key));
   const docs = (pkg.docs ?? []).filter((w) => pages.some((p) => p.doc?.workspace === w.key));
+  const page_types = pkg.page_types.filter((t) => has('page_type', t.slug) || pages.some((p) => p.page_type === t.slug));
+  const carried = new Set(componentsFor(pkg.components, page_types));
+  const components = (pkg.components ?? []).filter((c) => has('component', c.key) || carried.has(c));
   const out: LoomworkPackage = {
     format: pkg.format,
     version: pkg.version,
@@ -229,7 +238,8 @@ export async function buildPackage(organizationId: string, request: z.infer<type
     source: pkg.source,
     scope: { kind: 'selection', items: [...chosen] },
     // A type that a chosen thing needs is in the package; whether the target's own copy is changed is the run's call
-    page_types: pkg.page_types.filter((t) => has('page_type', t.slug) || pages.some((p) => p.page_type === t.slug)),
+    page_types,
+    ...(components.length > 0 && { components }),
     collections: pkg.collections.filter((c) => has('collection', c.key) || items.some((i) => i.collection === c.key)),
     authors: pkg.authors.filter((a) => has('author', a.slug)),
     categories: pkg.categories.filter((c) => posts.some((p) => p.categories.includes(c.slug))),
@@ -295,6 +305,7 @@ export async function buildPackage(organizationId: string, request: z.infer<type
       replies: n.replies.map((r) => ({ ref: r.originKey, body: r.body, author: r.author, mentions: r.mentions, edited_at: r.editedAt?.toISOString() ?? null, created_at: r.createdAt.toISOString() })),
     })),
     site: { ...(chosen.has('theme') && site.theme && { theme: site.theme }), ...(banners.length && { banners }) },
+    model: await modelSection(prisma, organizationId, out),
     made_at: new Date().toISOString(),
   };
   const sealed = sealPackage(out, { environmentId: environment.id, tenantId: environment.tenant, installation: environment.installation });
@@ -348,6 +359,10 @@ const syncSectionSchema = z.object({
   schedules: z.array(z.record(z.string(), z.unknown())).max(50_000),
   notes: z.array(z.record(z.string(), z.unknown())).max(100_000),
   site: z.object({ theme: z.unknown().optional(), banners: z.array(z.record(z.string(), z.unknown())).max(200).optional() }),
+  model: z.object({
+    components: z.array(z.string().max(100)).max(10_000),
+    renames: z.array(z.object({ origin_key: z.string().max(64), kind: z.string().max(20), key: z.string().max(300), renamed_from: z.string().max(100).nullable(), renames: z.record(z.string().max(500), z.string().max(100)), created_at: z.string().max(40) })).max(50_000),
+  }).optional(),
   made_at: z.string().max(40),
   signature: z.string().max(64),
 });
@@ -407,6 +422,8 @@ export interface SyncReport {
     removed_with_orders: Array<{ product: string; skus: string[] }>;
   };
   warnings: string[];
+  /** Spec 079: what a component, page type or collection that arrives does to the content that is here */
+  content_model: ModelChange[];
   safety_backup?: { id: string; label: string; expires_at: string };
   import: Pick<ImportReport, 'created' | 'updated' | 'skipped'>;
   /** What the source needs to keep its side of the record: send it to the source's `record` route */
@@ -479,7 +496,7 @@ export async function run(organizationId: string, input: RunInput, actor: Actor)
   const report: SyncReport = {
     dry_run: dryRun, source, target: here.environment, arrive,
     created: [], updated: [], unchanged: [], left: [], removed: [], kept: [], paired: [], history: 0, schedules: { brought: 0, past: [] }, notes: 0,
-    commerce: { price_changes: [], stock_kept: 0, new_variants: [], with_orders: [], removed_with_orders: [] }, warnings: [],
+    commerce: { price_changes: [], stock_kept: 0, new_variants: [], with_orders: [], removed_with_orders: [] }, warnings: [], content_model: [],
     import: { created: {} as ImportReport['created'], updated: {} as ImportReport['updated'], skipped: {} as ImportReport['skipped'] },
   };
 
@@ -550,7 +567,7 @@ export async function run(organizationId: string, input: RunInput, actor: Actor)
   }
 
   // Types, collections and authors that are here already change only when they were chosen, by an Admin
-  const keepMine = (kind: string, name: string) => hereKeys.has(`${kind}:${name}`) && !(admin && selected.has(`${kind}:${name}`));
+  const keepMine = (kind: string, name: string) => hereKeys.has(`${kind}:${name}`) && !(admin && selected.has(`${kind}:${name}`) && !leftAlone.has(`${kind}:${name}`));
   const missingTypes = [
     ...(pkg.page_types ?? []).filter((t) => !hereKeys.has(`page_type:${t.slug}`)).map((t) => `page type "${t.slug}"`),
     ...(pkg.collections ?? []).filter((c) => !hereKeys.has(`collection:${c.key}`)).map((c) => `collection "${c.key}"`),
@@ -560,6 +577,13 @@ export async function run(organizationId: string, input: RunInput, actor: Actor)
   }
   pkg.page_types = (pkg.page_types ?? []).filter((t) => !keepMine('page_type', t.slug));
   pkg.collections = (pkg.collections ?? []).filter((c) => !keepMine('collection', c.key));
+  const source_components = pkg.components ?? [];
+  const forTypes = new Set(componentsFor(source_components, pkg.page_types));
+  const bringing = admin ? source_components.filter((c) => (hereKeys.has(`component:${c.key}`) ? !keepMine('component', c.key) : forTypes.has(c) || inPackage.has(`component:${c.key}`))) : [];
+  const mineNow = new Map((here.pkg.components ?? []).map((c) => [c.key, definitionOf(c)]));
+  const kept = [...forTypes].filter((c) => !bringing.includes(c) && mineNow.has(c.key) && !sameDefinition(c, mineNow.get(c.key))).map((c) => `"${c.key}"`);
+  if (kept.length) report.warnings.push(`${kept.length === 1 ? 'The component' : 'The components'} ${kept.join(', ')} ${kept.length === 1 ? 'differs here and was' : 'differ here and were'} not chosen: the page types that arrive use what is here. Choose ${kept.length === 1 ? 'it' : 'them'} too to bring the source's.`);
+  delete (pkg as { components?: unknown }).components;
   pkg.authors = (pkg.authors ?? []).filter((a) => !keepMine('author', a.slug));
   const mine = { categories: new Set((here.pkg.categories ?? []).map((c) => c.slug)), tags: new Set((here.pkg.tags ?? []).map((t) => t.slug)) };
   pkg.categories = (pkg.categories ?? []).filter((c) => !mine.categories.has(c.slug));
@@ -635,7 +659,7 @@ export async function run(organizationId: string, input: RunInput, actor: Actor)
   }
   if (arrive === 'draft') {
     const atOnce = entries.filter((e) => !skip.has(e.key) && !CONTENT.has(e.kind) && e.kind !== 'media' && e.kind !== 'author' && selected.has(e.key)).length;
-    if (atOnce) report.warnings.push(`${atOnce} ${atOnce === 1 ? 'thing that is' : 'things that are'} not a page, post or item (forms, redirects, banners, the theme, types, collections) ${atOnce === 1 ? 'takes' : 'take'} effect at once: only content waits as a draft.`);
+    if (atOnce) report.warnings.push(`${atOnce} ${atOnce === 1 ? 'thing that is' : 'things that are'} not a page, post or item (forms, redirects, banners, the theme, types, collections, components) ${atOnce === 1 ? 'takes' : 'take'} effect at once: only content waits as a draft.`);
     if ((pkg.docs ?? []).length) report.warnings.push('Documentation workspaces and versions that are new here are made as they are in the source; their pages arrive as drafts.');
   }
   // The package no longer matches the checksums it was sealed with: it is this module's own from here on
@@ -656,7 +680,7 @@ export async function run(organizationId: string, input: RunInput, actor: Actor)
     if (!onlyHere.has(key)) {
       if (named.has(key)) report.kept.push({ key, reason: hereKeys.has(key) ? 'The source has it too: only things that are here alone can be removed.' : 'Not in this environment.' });
     } else if (!REMOVABLE.has(kind)) {
-      if (named.has(key) || kind === 'form') report.kept.push({ key, reason: kind === 'form' ? 'A form is never removed by a sync: its submissions would go with it.' : 'Types, collections, authors and the theme are never removed by a sync.' });
+      if (named.has(key) || kind === 'form') report.kept.push({ key, reason: kind === 'form' ? 'A form is never removed by a sync: its submissions would go with it.' : 'Types, collections, components, authors and the theme are never removed by a sync.' });
     } else toRemove.add(key);
   }
 
@@ -687,6 +711,8 @@ export async function run(organizationId: string, input: RunInput, actor: Actor)
       create: { organizationId, peer, key: RUN_MARK, mine: randomBytes(12).toString('hex'), theirs: '0'.repeat(24) },
       update: { mine: randomBytes(12).toString('hex'), syncedAt: new Date() },
     });
+    // Before the content: what arrives fits the types as they are in the source
+    report.content_model = await bringModel(tx, organizationId, { components: bringing, source: { components: source_components, page_types: [] }, page_types: pkg.page_types, collections: pkg.collections, model: input.sync.model ?? { components: [], renames: [] } }, report.warnings);
   };
 
   const after = async (tx: Tx, tools: ImportTools): Promise<void> => {
@@ -918,7 +944,7 @@ export async function run(organizationId: string, input: RunInput, actor: Actor)
   // A key a sync already goes by stays: with three environments, taking each source's key in turn would never settle
   const known = await prisma.syncBaseline.findMany({ where: { organizationId, key: { not: RUN_MARK } }, select: { key: true }, distinct: ['key'] });
   const keepOrigins = new Set(known.map((k) => originOf(k.key)));
-  const imported = await importPackage(organizationId, pkg, { mode: 'merge', dryRun, checkContent: true, adoptOrigin: true, originRefs: input.sync.refs, siblingMedia: true, pairs, exact: true, keepOrigins, remapSchemas: sourceSchemas, updateKnownMedia: admin, before, after });
+  const imported = await importPackage(organizationId, pkg, { mode: 'merge', dryRun, checkContent: true, adoptOrigin: true, originRefs: input.sync.refs, siblingMedia: true, pairs, exact: true, keepOrigins, remapSchemas: sourceSchemas, modelSource: 'sync', updateKnownMedia: admin, before, after });
   report.import = { created: imported.created, updated: imported.updated, skipped: imported.skipped };
   report.warnings.push(...imported.warnings);
   if (dryRun) return report;

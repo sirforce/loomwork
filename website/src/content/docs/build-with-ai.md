@@ -61,6 +61,7 @@ With a **read key**:
 | Tool | Purpose |
 |---|---|
 | `describe_content_model` | Page types and collections with their field schemas |
+| `list_components` | The component library, with the page types that use each |
 | `list_content`, `get_content`, `search_content` | Pages, posts and collection items, with `levels` and `locale` |
 | `get_seo` | The resolved SEO block of an item |
 | `get_form` | A published form definition (`list_forms` lists forms with a write key) |
@@ -69,9 +70,13 @@ With a **write key** as well (use one for a development environment):
 
 | Tool | Purpose |
 |---|---|
-| `create_page_type`, `update_page_type`, `create_collection` | Change the content model, validated first |
+| `create_page_type`, `create_collection`, `create_component` | Add to the content model, validated first |
+| `update_page_type`, `update_collection`, `update_component` | Change the content model. A change that touches content first answers what it would do, and is saved after you confirm |
+| `list_retired_fields`, `restore_retired_field` | Removed fields whose values are kept, and putting one back |
+| `content_report` | Content that does not fit its type and would be refused at publish |
 | `create_draft`, `update_draft` | Create or edit content as drafts |
 | `publish` | Publish a draft, only after you confirm |
+| `set_visitor_access` | Who among a site's visitors may read an item, only after you confirm |
 | `upload_media` | Add media from a URL or a small file |
 | `seo_audit` | The site SEO audit |
 | `content_notes`, `add_content_note` | Review notes on an item: read them, leave one |
@@ -84,7 +89,7 @@ Resources give the agent this guide (`loomwork://guide/{page}`), single schemas 
 ## What it can't do
 
 - A read key never gets write tools: they are not even listed.
-- It never publishes on its own. `create_draft` always creates drafts; `publish`, edits to published content and removing fields from a page type need an explicit `confirm: true`, and the tool descriptions tell the agent to ask you first.
+- It never publishes on its own. `create_draft` always creates drafts; `publish`, edits to published content and changes to the content model that touch content (a field removed or renamed) need an explicit `confirm: true`, and the tool descriptions tell the agent to ask you first.
 - It can't read or change API keys, users, tenants or webhooks.
 - It sees one environment: the one its key belongs to.
 - Results are size-capped and paginated, so a large site can't flood the agent's context.

@@ -49,7 +49,7 @@ function annualHint(p: Record<string, any>): string | null {
       >
         <div class="package-body">
           <p v-if="p.highlighted || p.featured" class="badge badge-strong">Popular</p>
-          <h3>{{ p.name }}</h3>
+          <h3 v-if="p.name">{{ p.name }}</h3>
           <p v-if="p.tagline" class="muted package-type">{{ p.tagline }}</p>
           <p class="package-price"><strong>{{ priceLine(p) }}</strong></p>
           <p v-if="annualHint(p)" class="muted">{{ annualHint(p) }}</p>

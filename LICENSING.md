@@ -8,6 +8,8 @@ Loomwork is open source. The server is licensed under the GNU Affero General Pub
 | CMS API, worker and Admin UI | `api/`, `admin/`, `packages/shared/`, `docker/`, `scripts/` and everything not listed below | [AGPL-3.0-only](LICENSE) |
 | TypeScript client (`@loomwork-cms/client`) | `packages/client/` | [MIT](packages/client/LICENSE) |
 | .NET client (`Loomwork.Client`) | `packages/dotnet/` | [MIT](packages/dotnet/LICENSE) |
+| CLI (`@loomwork-cms/cli`) | `packages/cli/` | [MIT](packages/cli/LICENSE) |
+| Site generator (`create-loomwork-site`) | `packages/create-loomwork-site/` | [MIT](packages/create-loomwork-site/LICENSE) |
 | Form engine (`@loomwork-cms/forms`) | `packages/forms/` | [MIT](packages/forms/LICENSE) |
 | MCP server for AI agents (`@loomwork-cms/mcp`) | `packages/mcp/` | [MIT](packages/mcp/LICENSE) |
 | Starter kits (Next.js, Astro, Nuxt, SvelteKit, ASP.NET Core) | `starters/` | [MIT](starters/LICENSE) |

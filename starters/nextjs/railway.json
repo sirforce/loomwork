@@ -5,7 +5,8 @@
     "dockerfilePath": "starters/nextjs/Dockerfile",
     "watchPatterns": [
       "starters/nextjs/**",
-      "packages/client/**"
+      "packages/client/**",
+      "packages/forms/**"
     ]
   },
   "deploy": {

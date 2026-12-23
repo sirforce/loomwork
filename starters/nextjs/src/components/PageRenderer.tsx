@@ -11,7 +11,7 @@ export function SiteShell({ chrome, seo, children }: { chrome: Chrome; seo?: Res
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      {chrome.demo && <DemoBanner name={chrome.name} />}
+      {chrome.demo && <DemoBanner name={chrome.name} note={chrome.demoNote} />}
       <Banners banners={chrome.banners} />
       <Header name={chrome.name} logo={chrome.logo} homeHref={chrome.homeHref} nav={chrome.nav} currentPath={chrome.path} commerce={!!chrome.commerce} />
       <main id="main" tabIndex={-1}>

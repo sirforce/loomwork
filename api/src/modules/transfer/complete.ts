@@ -12,6 +12,7 @@
  *    with the source.
  *  - A restore never shortens a retention period: that would delete data at the next prune.
  */
+import { recordModel } from '../content-model/history-store.js';
 import type { Prisma, ContentType, ScheduleStatus, ScheduleType, VersionStatus, WebhookEvent } from '@prisma/client';
 import { stageFromInput, stageToApi } from '../workflow/workflow.service.js';
 import { createWorkflowSchema, type WorkflowStage } from '../workflow/workflow.types.js';
@@ -24,6 +25,7 @@ import { canOpenSealed, restorePersonal, type PersonalSection, type SecretsSecti
 import { addressesInUse, copyOrdersMarked, copyProviderKeys, copySubmissions, normalizeAddress, webhookOptionId, type OptIn } from './cross-environment.js';
 import type {
   ContentKind,
+  PackageModelVersion,
   ImportMode,
   ImportReport,
   LoomworkPackage,
@@ -126,6 +128,17 @@ export async function exportCompleteSections(organizationId: string): Promise<Co
       container: r.container, key: r.key, definition: r.definition, reason: r.reason, retired_at: r.retiredAt.toISOString(),
       // Those of an item in the trash stay behind with it
       values: r.values.flatMap((v) => { const at = of.get((v.pageVersionId ?? v.itemVersionId)!); return at ? [{ ...at, at: v.at, value: v.value }] : []; }),
+    }));
+  }
+
+  const model = await prisma.modelVersion.findMany({
+    where: { organizationId }, orderBy: [{ createdAt: 'asc' }, { number: 'asc' }, { id: 'asc' }],
+    include: { pageType: { select: { slug: true } }, collection: { select: { key: true } }, component: { select: { key: true } } },
+  });
+  if (model.length) {
+    history.model_versions = model.map((v) => ({
+      ...(v.pageType ? { page_type: v.pageType.slug } : v.collection ? { collection: v.collection.key } : { component: v.component!.key }),
+      number: v.number, name: v.name, definition: v.definition, own: v.own, renames: v.renames, summary: v.summary, source: v.source, restored_from: v.restoredFrom, created_at: v.createdAt.toISOString(),
     }));
   }
 
@@ -419,6 +432,33 @@ async function restoreHookGates(tx: Tx, organizationId: string, packed: NonNulla
   };
 }
 
+/**
+ * Spec 079: the history of each type and component as it was, in place of the one the import just began. What the
+ * package has no history of keeps its own.
+ */
+async function restoreModelVersions(tx: Prisma.TransactionClient, organizationId: string, versions: PackageModelVersion[], replacing: Set<ContentKind>): Promise<void> {
+  const by = <T extends { id: string }>(rows: T[], name: (row: T) => string) => new Map(rows.map((r) => [name(r), r.id]));
+  const types = replacing.has('page_types') ? by(await tx.pageType.findMany({ where: { organizationId }, select: { id: true, slug: true } }), (t) => t.slug) : new Map<string, string>();
+  const components = replacing.has('page_types') ? by(await tx.component.findMany({ where: { organizationId }, select: { id: true, key: true } }), (c) => c.key) : new Map<string, string>();
+  const collections = replacing.has('collections') ? by(await tx.collection.findMany({ where: { organizationId }, select: { id: true, key: true } }), (c) => c.key) : new Map<string, string>();
+  const rows = versions.flatMap((v): Prisma.ModelVersionCreateManyInput[] => {
+    const pageTypeId = v.page_type !== undefined ? types.get(v.page_type) : undefined;
+    const collectionId = v.collection !== undefined ? collections.get(v.collection) : undefined;
+    const componentId = v.component !== undefined ? components.get(v.component) : undefined;
+    if (!pageTypeId && !collectionId && !componentId) return [];
+    return [{
+      organizationId, ...(pageTypeId ? { pageTypeId } : collectionId ? { collectionId } : { componentId: componentId! }), number: v.number, name: v.name, definition: json(v.definition), own: v.own, renames: json(v.renames),
+      ...(v.summary != null && { summary: json(v.summary) }), source: v.source, restoredFrom: v.restored_from, createdAt: new Date(v.created_at),
+    }];
+  });
+  if (!rows.length) return;
+  const ids = (key: 'pageTypeId' | 'collectionId' | 'componentId') => [...new Set(rows.flatMap((r) => r[key] ?? []))];
+  await tx.modelVersion.deleteMany({ where: { organizationId, OR: [{ pageTypeId: { in: ids('pageTypeId') } }, { collectionId: { in: ids('collectionId') } }, { componentId: { in: ids('componentId') } }] } });
+  await tx.modelVersion.createMany({ data: rows });
+  // What the package's newest version does not say, such as a component it could not change here, is a version more
+  await recordModel(tx, organizationId, { source: 'import' });
+}
+
 export async function restoreCompleteSections(tx: Tx, organizationId: string, pkg: LoomworkPackage, ctx: RestoreContext, report: ImportReport): Promise<void> {
   const sections: SectionOutcome[] = (report.sections ??= []);
   const toFinish: string[] = (report.to_finish ??= []);
@@ -529,6 +569,7 @@ export async function restoreCompleteSections(tx: Tx, organizationId: string, pk
           },
         });
       }
+      await restoreModelVersions(tx, organizationId, pkg.history.model_versions ?? [], ctx.replacing);
       sections.push({ name: 'history', outcome: 'restored', detail: `${plural(versions, 'version')} of ${plural(items, 'item')}.` });
     }
   }

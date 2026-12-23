@@ -9,7 +9,7 @@ working on a site built from it.
 
 ```bash
 pnpm dev          # http://localhost:4200 (predev builds @loomwork-cms/client inside the monorepo)
-pnpm test         # vitest: routing, security, SEO, cache, loader + components against all six sample sets
+pnpm test         # vitest: routing, security, SEO, cache, loader + components against six of the sample sets
 pnpm typecheck    # nuxt typecheck
 pnpm build && pnpm start
 pnpm test:smoke   # against the built server and a running API
@@ -39,7 +39,10 @@ after every change.
    schema order), `sections` and `listings`. Any page type without its own component goes through
    `HeroBlock` + `FieldViews` (the generic fallback).
 4. Sections: `app/components/SectionList.vue` maps `section.type` to `app/components/sections/*.vue` in
-   `byType` (the 8 core components); any other type renders with `sections/GenericSection.vue`.
+   `byType` (the 8 core components, the showcase sections, and `pricing_table` and `comparison_table`, listed in
+   `LAYOUT_SECTIONS` in `content.ts` so that they keep their `fields`); any other type renders with
+   `sections/GenericSection.vue`. A section's id is its `anchor` field, or else its heading as a slug
+   (`sectionIds()`), so `/about#careers` finds the "Careers" section.
 
 ## Adding a page type and its component
 

@@ -67,6 +67,7 @@ above. Clients that speak Streamable HTTP: URL `https://<your-api>/mcp` with the
 | Tool | Key | What it does | API |
 |---|---|---|---|
 | `describe_content_model` | read | Page types and collections with their field schemas | `GET /v2/admin/page-types/`, `GET /v2/admin/collections/` |
+| `list_components` | read | The component library, with the page types that use each | `GET /v2/admin/components/` |
 | `list_content` | read | Pages of a type, posts, or collection items, paginated | `GET /v2/pages/:type/`, `/v2/posts/`, `/v2/content/:key/` |
 | `get_content` | read | One page, post or collection item (`levels`, `locale`, `preview`) | `GET /v2/pages/:type/:slug/`, `/v2/posts/:slug/`, `/v2/content/:key/` |
 | `search_content` | read | Full-text search over pages or posts | `GET /v2/pages/search/`, `/v2/posts/search/` |
@@ -79,8 +80,14 @@ above. Clients that speak Streamable HTTP: URL `https://<your-api>/mcp` with the
 | `share_cards_list` | write | Generated share images and their state | `GET /v2/admin/seo/share-cards/` |
 | `share_cards_redraw` | write | Redraw one item's share card, or all of them, in the background | `POST /v2/admin/seo/share-cards/redraw/` |
 | `create_page_type` | write | Create a page type, validated first | `POST /v2/admin/page-types/` |
-| `update_page_type` | write | Rename, replace fields, components or SEO; removing fields or components needs `confirm: true` | `PATCH /v2/admin/page-types/:id` |
+| `update_page_type` | write | Rename, or change fields, its own components or SEO. A change that touches content answers what it would do until `confirm: true` | `POST /v2/admin/page-types/:id/preview/`, `PATCH /v2/admin/page-types/:id` |
+| `create_component` | write | Add a component to the library that page types share | `POST /v2/admin/components/` |
+| `update_component` | write | Change a component for every page type that shares it; tells what it would do until `confirm: true` | `PATCH /v2/admin/components/:key/` |
 | `create_collection` | write | Create a collection, validated first | `POST /v2/admin/collections/` |
+| `update_collection` | write | Rename, or change fields or SEO, the same way | `POST /v2/admin/collections/:id/preview/`, `PATCH /v2/admin/collections/:id` |
+| `list_retired_fields` | write | Removed fields of a page type, collection or component whose values are kept | `GET …/retired-fields/` |
+| `restore_retired_field` | write | Put one back with its values; needs `confirm: true` | `POST …/retired-fields/:fieldId/restore/` |
+| `content_report` | write | Content that does not fit its type and would be refused at publish | `GET /v2/admin/content-model/report/` |
 | `create_draft` | write | Create a page, post or collection item as a draft | `POST /v2/pages/`, `/v2/posts/`, `/v2/content/` |
 | `update_draft` | write | Edit fields, SEO or slug; published items need `confirm: true` | `PATCH` on the item |
 | `publish` | write | Publish an item; needs `confirm: true` after the user agrees | `PATCH` on the item (`status: published`) |
@@ -89,7 +96,7 @@ above. Clients that speak Streamable HTTP: URL `https://<your-api>/mcp` with the
 | `form_report` | write | A form's report | `GET /v2/admin/forms/:id/report/` |
 | `export_content` | write | A Loomwork package for backup or moving content | `POST /v2/admin/export/` |
 
-Annotations mark the read tools read-only, and `publish`, `update_draft` and `update_page_type` destructive.
+Annotations mark the read tools read-only, and `publish`, `update_draft`, `update_page_type` and `update_component` destructive.
 
 ## Resources and prompts
 
@@ -106,7 +113,11 @@ Annotations mark the read tools read-only, and `publish`, `update_draft` and `up
 - With a read key, the write tools are not registered at all.
 - Drafts only: `create_draft` always creates drafts. `publish` and edits to published content need an explicit
   `confirm: true`, and their descriptions tell the agent to ask you first.
-- Content model changes are validated before they are sent; removing fields needs `confirm: true`.
+- Content model changes are validated before they are sent. A change to a page type, collection or component that
+  touches content (a field removed, renamed or converted, or items that could no longer be published) is shown first,
+  with counts from the API, and saved only with `confirm: true`. Removed fields can be put back with their values.
+- Left out on purpose: deleting page types, collections, components or the kept values of a removed field, restoring
+  an older version of the model, and giving one page type its own copy of a component. Use the Admin UI or the API.
 - Results are capped (60,000 characters by default) and lists are paginated (50 items at most per page).
 - No tool reads or changes API keys, users, tenants or webhooks.
 - Every request carries `X-Loomwork-Actor: mcp`. Writes are logged with the actor `mcp`: to stderr in stdio mode,

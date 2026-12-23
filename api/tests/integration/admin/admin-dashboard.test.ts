@@ -6,9 +6,15 @@ import { resetEnvCache } from '../../../src/config/env.js';
 import { resetConfigCache } from '../../../src/config/index.js';
 import { hashPassword } from '../../../src/shared/auth/password.js';
 
+// Its history is tested on a real database (tests/db)
+vi.mock('../../../src/modules/content-model/history-store.js', async (original) => ({ ...(await original<object>()), recordModel: vi.fn() }));
 // Mock prisma
-vi.mock('../../../src/shared/database/client.js', () => ({
-  prisma: {
+vi.mock('../../../src/shared/database/client.js', () => {
+  const prisma = {
+    // What a transaction does is tested on a real database (tests/db)
+    $transaction: vi.fn((work: (tx: unknown) => unknown) => work(prisma)),
+    $executeRaw: vi.fn(),
+    component: { findMany: vi.fn(async () => []), upsert: vi.fn() },
     user: {
       findUnique: vi.fn(),
       findFirst: vi.fn(),
@@ -42,8 +48,9 @@ vi.mock('../../../src/shared/database/client.js', () => ({
       update: vi.fn(),
       delete: vi.fn(),
     },
-  },
-}));
+  };
+  return { prisma };
+});
 
 import { prisma } from '../../../src/shared/database/client.js';
 import { resetLoginAttempts } from '../../../src/modules/admin/auth.routes.js';

@@ -6,6 +6,7 @@
  * it, and nothing is added either, so what is read back is what was sent.
  */
 import { z } from 'zod';
+import type { Prisma } from '@prisma/client';
 import { prisma } from '../../shared/database/client.js';
 import { ApiError } from '../../shared/errors/api-error.js';
 import { strictTypeSeoConfigSchema } from '../seo/seo.schemas.js';
@@ -13,7 +14,7 @@ import { strictTypeSeoConfigSchema } from '../seo/seo.schemas.js';
 const COLLECTION_FIELD_TYPES = ['short_text', 'long_text', 'wysiwyg', 'number', 'date', 'dropdown', 'boolean', 'media', 'reference', 'repeater'] as const;
 const PAGE_FIELD_TYPES = [...COLLECTION_FIELD_TYPES, 'component', 'component_picker'] as const;
 
-const componentKey = z.string().min(1).max(100).regex(/^[a-z][a-z0-9_-]*$/);
+export const componentKey = z.string().min(1).max(100).regex(/^[a-z][a-z0-9_-]*$/);
 
 export interface FieldDefinition {
   key: string;
@@ -54,6 +55,23 @@ const fieldBase = z.strictObject({
   reference: z.string().optional(),
 });
 
+/** Lists inside lists: more than any editor can show, and what the database can store has an end too */
+export const MAX_FIELD_DEPTH = 10;
+function tooDeep(fields: unknown, left = MAX_FIELD_DEPTH): boolean {
+  if (!Array.isArray(fields)) return false;
+  if (left === 0) return true;
+  return fields.some((f) => typeof f === 'object' && f !== null && tooDeep((f as { fields?: unknown }).fields, left - 1));
+}
+/** A list of fields, looked at for depth before anything walks all of it */
+const fieldList = <T extends z.ZodType>(field: T) =>
+  z.unknown()
+    .transform((value, ctx) => {
+      if (!tooDeep(value)) return value;
+      ctx.issues.push({ code: 'custom', message: `Fields can be nested ${MAX_FIELD_DEPTH} levels deep at most`, input: undefined });
+      return z.NEVER;
+    })
+    .pipe(z.array(field));
+
 const collectionField: z.ZodType<FieldDefinition> = fieldBase.extend({
   type: z.enum(COLLECTION_FIELD_TYPES),
   /** What each entry of a repeater holds */
@@ -70,21 +88,24 @@ const pageField: z.ZodType<FieldDefinition> = fieldBase.extend({
   components: z.array(componentKey).optional(),
 });
 
-const componentDefinition = z.strictObject({
+export const componentDefinition = z.strictObject({
   name: z.string().trim().max(200).optional(),
   description: z.string().max(1000).optional(),
-  fields: z.array(pageField),
+  fields: fieldList(pageField),
 });
 
 /** Collections have no components. */
+/** Which version of each library component a page type's copies were read at */
+export const componentVersionsSchema = z.record(componentKey, z.number().int().min(0).max(1_000_000));
+
 export const collectionSchemaDefinition = z.strictObject({
-  fields: z.array(collectionField),
+  fields: fieldList(collectionField),
   /** SEO defaults for this type (spec 039) */
   seo: strictTypeSeoConfigSchema.optional(),
 });
 
 export const pageTypeSchemaDefinition = z.strictObject({
-  fields: z.array(pageField),
+  fields: fieldList(pageField),
   /** The blocks its component fields and pickers use, by key */
   components: z.record(componentKey, componentDefinition).optional(),
   /** SEO defaults for this type (spec 039) */
@@ -148,14 +169,15 @@ export async function assertReferencesExist(
   organizationId: string,
   self: { kind: 'collection' | 'page_type'; name: string },
   schema: AnySchema,
-  stored: unknown = null
+  stored: unknown = null,
+  db: Pick<Prisma.TransactionClient, 'collection' | 'pageType'> = prisma
 ): Promise<void> {
   const references = referencesIn(schema);
   if (!references.length) return;
   const named = (kind: Kind) => [...new Set(references.filter((r) => r.kind === kind).map((r) => r.name))];
   const [collections, pageTypes] = await Promise.all([
-    named('collection').length ? prisma.collection.findMany({ where: { organizationId, key: { in: named('collection') } }, select: { key: true } }) : [],
-    named('page_type').length ? prisma.pageType.findMany({ where: { organizationId, slug: { in: named('page_type') } }, select: { slug: true } }) : [],
+    named('collection').length ? db.collection.findMany({ where: { organizationId, key: { in: named('collection') } }, select: { key: true } }) : [],
+    named('page_type').length ? db.pageType.findMany({ where: { organizationId, slug: { in: named('page_type') } }, select: { slug: true } }) : [],
   ]);
   const known: Record<Kind, Set<string>> = {
     component: new Set(Object.keys(schema.components ?? {})),

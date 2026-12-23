@@ -69,6 +69,7 @@ describe('dependency rewriting', () => {
     );
     expect(pkg.name).toBe('my-site');
     expect(pkg.private).toBe(true);
+    expect(pkg).not.toHaveProperty('license');
     expect(pkg.dependencies).toEqual({ '@loomwork-cms/client': '^0.1.0' });
     expect(pkg.devDependencies).toEqual({ '@loomwork-cms/forms': '^0.2.3', vite: '^8.4.4' });
     expect(pkg.scripts).toEqual({ dev: 'vite dev --port 4201', build: 'vite build', test: 'vitest run' });
@@ -76,6 +77,16 @@ describe('dependency rewriting', () => {
 
   it('drops pre-scripts that build the workspace client directly', () => {
     expect(stripRepoScripts({ predev: 'pnpm --filter @loomwork-cms/client build', dev: 'next dev' })).toEqual({ dev: 'next dev' });
+  });
+
+  it('drops only the workspace step of a pre-script that does more', () => {
+    expect(
+      stripRepoScripts({
+        predev: 'pnpm --filter @loomwork-cms/client --filter @loomwork-cms/forms build && node scripts/fonts.mjs',
+        dev: 'next dev',
+        screenshots: 'node scripts/screenshots.mjs',
+      })
+    ).toEqual({ predev: 'node scripts/fonts.mjs', dev: 'next dev' });
   });
 
   it('turns the .NET ProjectReference into a NuGet PackageReference', () => {
@@ -124,21 +135,34 @@ describe('.env', () => {
     '',
   ].join('\n');
 
-  it('fills fresh secrets, the sample set and the Admin UI, and keeps comments', () => {
+  it('fills fresh secrets, leaves keys it does not have empty, and keeps comments', () => {
     let n = 0;
     const env = buildEnv(example, { sample: 'relay', secret: () => `secret${++n}` });
     const values = parseEnv(env);
-    expect(values).toMatchObject({
+    expect(values).toEqual({
       LOOMWORK_API_URL: 'http://localhost:3960',
-      LOOMWORK_READ_TOKEN: 'cms_read_xxxxxxxxxxxxxxxx',
+      // Never a made-up key: a placeholder in the example becomes an empty value with a note on where to get one
+      LOOMWORK_READ_TOKEN: '',
+      LOOMWORK_PREVIEW_TOKEN: '',
       LOOMWORK_PREVIEW_SECRET: 'secret1',
       LOOMWORK_WEBHOOK_SECRET: 'secret2',
-      LOOMWORK_SAMPLE_SET: 'relay',
-      LOOMWORK_ADMIN_URL: 'http://localhost:3961',
+      SITE_URL: 'http://localhost:4100',
     });
+    expect(env).not.toMatch(/x{8,}/);
     expect(env).toContain('# LOOMWORK_PAGE_TYPES=');
     expect(env).toContain('pnpm demo relay');
-    expect(env).toContain('Copy LOOMWORK_READ_TOKEN'.replace('Copy', 'copy'));
+    expect(env.match(/# Empty until you add a key/g)).toHaveLength(2);
+  });
+
+  it('sets the Admin UI and media origins only where the example names them', () => {
+    const withOrigins = [example, '# LOOMWORK_ADMIN_ORIGIN=http://localhost:3801', 'LOOMWORK_MEDIA_ORIGIN=', 'LOOMWORK_MEDIA_ORIGINS=https://media.example.com', ''].join('\n');
+    const values = parseEnv(buildEnv(withOrigins, { sample: 'relay', secret: () => 's' }));
+    expect(values.LOOMWORK_ADMIN_ORIGIN).toBe('http://localhost:3961');
+    expect(values.LOOMWORK_MEDIA_ORIGIN).toBe('http://localhost:10160');
+    // A value the example's author chose is kept
+    expect(values.LOOMWORK_MEDIA_ORIGINS).toBe('https://media.example.com');
+    const plain = parseEnv(buildEnv(example, { sample: 'relay', secret: () => 's' }));
+    for (const name of ['LOOMWORK_ADMIN_ORIGIN', 'LOOMWORK_ADMIN_URL', 'LOOMWORK_SAMPLE_SET', 'LOOMWORK_MEDIA_ORIGIN']) expect(plain).not.toHaveProperty(name);
   });
 
   it('uses the demo stack keys when known', () => {

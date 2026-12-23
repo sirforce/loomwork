@@ -2,7 +2,7 @@
 title: Backups, export and import
 nav: Backups, export, import
 description: The portable Loomwork package format, full, selective and per-item export, import modes and dry runs, and stored backups with restore.
-updated: 2026-12-18
+updated: 2026-12-23
 ---
 
 Loomwork uses one portable format for exports, backups and sample content. Anything you export can be imported anywhere: back into the same environment (a restore), into another environment (promoting Development to Staging), or into another installation (a migration).
@@ -20,6 +20,7 @@ A package is one JSON document:
   "manifest": { "sections": { "pages": { "items": 16, "bytes": 48213, "sha256": "…" } }, "media": [], "package_sha256": "…" },
   "scope": { "kind": "full", "items": [] },
   "page_types": [],
+  "components": [],
   "collections": [],
   "authors": [],
   "categories": [],
@@ -82,13 +83,16 @@ Select content with `items`:
 | `post:<slug>` | One post |
 | `collection_item:<key>/<id>` | One collection item |
 | `media:<id>` | One media file |
-| `page_types`, `collections`, `authors`, `categories`, `tags`, `pages`, `posts`, `collection_items`, `media` | Everything of that kind |
+| `component:<key>` | One component of the [component library](/docs/content-modeling/#the-component-library) |
+| `page_types`, `components`, `collections`, `authors`, `categories`, `tags`, `pages`, `posts`, `collection_items`, `media` | Everything of that kind |
 
 ```json
 { "items": ["post:cold-brew", "page:*/about", "collections"] }
 ```
 
 Each item brings what it needs to import cleanly: its page type or collection schema, a post's author, categories and tags, and media referenced in its content. In the Admin UI, the **Export** action on a page, post or collection item downloads a package for that item.
+
+A page type brings the components it uses, and `page_types` brings the whole library. Packages written before the component library carry the components inside each page type and still import. An older installation refuses a package that has `components`.
 
 ## Import
 
@@ -108,6 +112,8 @@ curl -X POST "$LOOMWORK_API_URL/v2/admin/import/" \
 
 `update_media` also takes `replace_text`, a list of `{ "from": "…", "to": "…" }` replacements (each `from` at least 8 characters) applied the same way, for alt text and captions that described the old file. Sites are told to revalidate through the content webhooks. Old files stay in storage, since orders, backups and caches may still point at them. Restores don't take this mode.
 
+Content that [does not fit its type](/docs/content-modeling/#what-is-refused) is refused when it would arrive live: `422 CONTENT_INVALID`, and nothing is imported. A dry run lists it under `warnings`. `"allow_invalid": true` imports it as it is. Restoring a backup is never refused for this.
+
 `dry_run: true` returns the same report without writing anything:
 
 ```json
@@ -123,7 +129,7 @@ everything an export holds, a backup has:
 
 | Section | Holds |
 |---------|-------|
-| `history` | Every version of every page, post and collection item, with its number, date and change summary |
+| `history` | Every version of every page, post and collection item, with its number, date and change summary. For the content model: every version of each page type, collection and component (without the names of people), and [retired fields](/docs/content-modeling/#changing-a-type-that-has-content) with their values |
 | `schedules` | Scheduled publishing and unpublishing |
 | `settings` | Languages, form settings, retention settings (site settings are in `site`), and review workflows (their definitions) |
 | `integrations` | Webhooks (name, address, events, on or off) and payment providers (which, mode, on or off) |

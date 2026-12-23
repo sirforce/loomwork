@@ -54,7 +54,7 @@
 <ThemeHead theme={data.theme} />
 
 <svelte:head>
-  {#each head.scripts as s (s.id)}{@html tag(s)}{/each}
+  {#each head.scripts as s, i (i)}{/each}
 </svelte:head>
 
 {#if head.gtmNoscript}

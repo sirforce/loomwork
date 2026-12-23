@@ -9,7 +9,7 @@
     "hero_image": "media:logo-sketchbook.jpg",
     "hero_image_alt": "An open sketchbook filled with pencil logo sketches next to a keyboard, in black and white",
     "primary_cta_label": "Ask for a proposal",
-    "primary_cta_url": "/contact",
+    "primary_cta_url": "/forms/project-brief",
     "sections": [
       {
         "type": "service_list",

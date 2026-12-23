@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useSession, signOut } from '@/lib/auth-client';
 import { Sidebar } from '@/components/layout/sidebar';
 import { Header } from '@/components/layout/header';
+import { confirmLeave } from '@/lib/theme/use-unsaved-guard';
 import { MobileNav } from '@/components/layout/mobile-nav';
 import { SectionTrail } from '@/components/layout/section-trail';
 import { AppFooter } from '@/components/layout/app-footer';
@@ -131,6 +132,7 @@ export default function DashboardLayout({
   };
 
   const handleTenantSwitch = () => {
+    if (!confirmLeave()) return;
     router.push('/select-tenant');
   };
 

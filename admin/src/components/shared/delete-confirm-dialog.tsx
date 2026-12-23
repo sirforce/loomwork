@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import {
   AlertDialog,
@@ -22,6 +22,10 @@ export interface DeleteConfirmDialogProps {
   title: string;
   description: string;
   confirmText?: string;
+  /** Something more to read or tick before deleting, shown above the buttons */
+  children?: ReactNode;
+  /** False while what `children` asks for is not done yet */
+  ready?: boolean;
 }
 
 export function DeleteConfirmDialog({
@@ -31,10 +35,12 @@ export function DeleteConfirmDialog({
   title,
   description,
   confirmText,
+  children,
+  ready = true,
 }: DeleteConfirmDialogProps) {
   const [inputValue, setInputValue] = useState('');
   // If no confirmText provided, skip the input confirmation
-  const isConfirmed = confirmText ? inputValue === confirmText : true;
+  const isConfirmed = ready && (confirmText ? inputValue === confirmText : true);
 
   function handleConfirm() {
     if (isConfirmed) {
@@ -73,17 +79,18 @@ export function DeleteConfirmDialog({
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
               placeholder={confirmText}
-              className="mt-2"
+              className="mt-2 h-11"
             />
           </div>
         )}
+        {children}
 
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel className="h-11">Cancel</AlertDialogCancel>
           <AlertDialogAction
             disabled={!isConfirmed}
             onClick={handleConfirm}
-            className="bg-red-600 hover:bg-red-700"
+            className="h-11 bg-red-600 hover:bg-red-700"
           >
             Delete
           </AlertDialogAction>

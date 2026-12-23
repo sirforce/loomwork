@@ -5,6 +5,9 @@
   "license": "MIT",
   "description": "Loomwork starter: Astro static site with SEO from the API, rebuild-on-webhook, and an optional Node adapter for preview and revalidation.",
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "predev": "pnpm --filter @loomwork-cms/client --filter @loomwork-cms/forms build && node scripts/fonts.mjs",
     "dev": "astro dev --port 4101",

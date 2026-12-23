@@ -6,7 +6,7 @@
  * this page renders it and sets <head> from its seo block.
  */
 import { computed, watchEffect } from 'vue';
-import type { ResolvedPage } from '../../shared/loomwork/site';
+import { notFoundTitle, type ResolvedPage } from '../../shared/loomwork/site';
 import ContentView from '../components/ContentView.vue';
 import SiteAnalytics from '../components/SiteAnalytics.vue';
 import SiteFooter from '../components/SiteFooter.vue';
@@ -44,7 +44,7 @@ useLoomworkHead(
 useHead(() => bannerHeadInput(chrome.value) as never);
 // Share bar (spec 062): /lw-share.js, deferred, only on pages that have one
 useHead(() => shareHeadInput(chrome.value) as never);
-useHead(() => (view.value.kind === 'notfound' ? { title: chrome.value.t.notFound, meta: [{ name: 'robots', content: 'noindex' }] } : {}));
+useHead(() => (view.value.kind === 'notfound' || view.value.kind === 'gone' ? { title: notFoundTitle(chrome.value, view.value.kind === 'gone'), meta: [{ name: 'robots', content: 'noindex' }] } : {}));
 </script>
 
 <template>

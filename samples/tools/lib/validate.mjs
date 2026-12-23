@@ -44,6 +44,23 @@ export function validatePackage(pkg, { fictional = true } = {}) {
   }
   const isMedia = (v) => typeof v === 'string' && mediaUrls.has(v);
 
+  // --- Origin keys (spec 078) -------------------------------------------------------
+  // Media has a placeholder address and some collections have no `slug` field: without a key, every further
+  // import of the set would add them again. The importer's rule for a key is /^[A-Za-z0-9_-]{8,64}$/.
+  for (const [kind, label, name] of [
+    ['media', 'media', (e) => e.ref],
+    ['pages', 'page', (e) => e.slug],
+    ['posts', 'post', (e) => e.slug],
+    ['collection_items', 'collection item', (e) => `${e.collection} #${e.ref}`],
+  ]) {
+    const seenKeys = new Set();
+    for (const e of pkg[kind]) {
+      if (typeof e.origin_key !== 'string' || !/^[A-Za-z0-9_-]{8,64}$/.test(e.origin_key)) err(`${label} ${name(e)}: needs an origin_key (8 to 64 letters, digits, - or _)`);
+      else if (seenKeys.has(e.origin_key)) err(`${label} ${name(e)}: duplicate origin_key`);
+      seenKeys.add(e.origin_key);
+    }
+  }
+
   // Every placeholder media URL anywhere in content must exist in media
   const { media: _media, ...content } = pkg;
   const urlRe = new RegExp(`${MEDIA_BASE.replace(/[.]/g, '\\.')}/[^"'\\s)<>\\\\]+`, 'g');

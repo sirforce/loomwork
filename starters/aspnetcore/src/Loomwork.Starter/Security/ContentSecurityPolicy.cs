@@ -27,8 +27,9 @@ public sealed class CspBuilder
 
 /// <summary>
 /// The site's Content-Security-Policy, built once from configuration: only 'self' scripts (there are no inline
-/// scripts), plus the hosts of Turnstile and of each enabled analytics provider. Images may come from any https
-/// host (CMS media, content images). To allow another host, add it here.
+/// scripts), plus the hosts of Turnstile and of each enabled analytics provider. Frames may come from the video
+/// hosts the rich-text sanitizer allows (LOOMWORK_EMBED_HOSTS). Images may come from any https host (CMS media,
+/// content images). To allow another host, add it here.
 /// </summary>
 public static class ContentSecurityPolicy
 {
@@ -43,7 +44,7 @@ public static class ContentSecurityPolicy
             .Add("img-src", "'self'", "data:", "https:")
             .Add("font-src", "'self'", "data:")
             .Add("connect-src", "'self'")
-            .Add("frame-src", "'self'")
+            .Add("frame-src", ["'self'", .. EmbedSources(options)])
             .Add("object-src", "'none'")
             .Add("base-uri", "'self'")
             .Add("form-action", "'self'")
@@ -61,6 +62,19 @@ public static class ContentSecurityPolicy
     }
 
     public static string For(StarterOptions options) => Builder(options).Build();
+
+    /// <summary>
+    /// "https://host" for each video host the rich-text sanitizer keeps iframes from (LOOMWORK_EMBED_HOSTS, else
+    /// <see cref="Rendering.SafeHtml.DefaultEmbedHosts"/>), so a player the sanitizer lets through is not then
+    /// blocked by the browser. Entries that are not plain host names are left out: they can't match an iframe
+    /// in the sanitizer either, and must not be able to add to the policy.
+    /// </summary>
+    public static IEnumerable<string> EmbedSources(StarterOptions options) =>
+        (Rendering.SafeHtml.ParseHosts(options.EmbedHosts) ?? Rendering.SafeHtml.DefaultEmbedHosts)
+            .Select(h => h.Trim().ToLowerInvariant())
+            .Where(h => Uri.CheckHostName(h) == UriHostNameType.Dns && h.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '-'))
+            .Distinct()
+            .Select(h => "https://" + h);
 
     /// <summary>
     /// Adds what the enabled payment providers' front ends need (spec 057): PayPal's JS SDK and buttons, Amazon Pay's

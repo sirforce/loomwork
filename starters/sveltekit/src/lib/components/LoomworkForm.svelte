@@ -192,7 +192,7 @@
       {/if}
       {#if message}<p class="form-message" role="alert" tabindex="-1">{message}</p>{/if}
       <div class="form-grid">
-        {#each fields as field (field.key)}
+        {#each fields as field, i (`${field.key}:${i}`)}
           <FormField
             formKey={form.key}
             {field}

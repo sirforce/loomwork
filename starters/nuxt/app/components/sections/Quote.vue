@@ -5,7 +5,7 @@ defineProps<{ section: SectionView }>();
 </script>
 
 <template>
-  <section class="container narrow">
+  <section v-if="section.fields.quote" class="container narrow">
     <figure class="quote">
       <blockquote>
         <p>{{ section.fields.quote }}</p>

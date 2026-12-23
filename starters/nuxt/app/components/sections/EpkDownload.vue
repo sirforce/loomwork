@@ -10,7 +10,7 @@ const props = defineProps<{ section: SectionView }>();
 const f = computed(() => props.section.fields);
 const pdf = computed(() => srcOf(f.value.pdf));
 const zip = computed(() => srcOf(f.value.zip));
-const photos = computed(() => ((f.value.photos ?? []) as unknown[]).filter((p): p is Img => !!srcOf(p) && typeof p === 'object'));
+const photos = computed(() => ((Array.isArray(f.value.photos) ? f.value.photos : []) as unknown[]).filter((p): p is Img => !!srcOf(p) && typeof p === 'object'));
 // Each photo keeps its link to the full-size file (it opens in the lightbox with JavaScript, always: it is the
 // press kit's own full-size link). A photo without alt text is named by its link.
 const zoom = (p: Img, i: number) => ({

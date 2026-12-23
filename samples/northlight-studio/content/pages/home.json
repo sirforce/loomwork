@@ -12,7 +12,7 @@
     "primary_cta_label": "See our work",
     "primary_cta_url": "/work",
     "secondary_cta_label": "Start a project",
-    "secondary_cta_url": "/contact",
+    "secondary_cta_url": "/forms/project-brief",
     "sections": [
       {
         "type": "client_logos",

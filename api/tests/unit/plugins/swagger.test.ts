@@ -42,9 +42,10 @@ describe('Swagger Plugin', () => {
       expect(tagNames).toContain('Posts');
       expect(tagNames).toContain('Collections');
       expect(tagNames).toContain('Media');
-      expect(tagNames).toContain('Webhooks');
       expect(tagNames).toContain('Feeds');
-      expect(tagNames).toContain('Jobs');
+      // Nothing that has no routes, and every group that routes use is described
+      expect(tagNames).not.toContain('Jobs');
+      for (const used of ['Admin Page Types', 'Admin Collections', 'Admin Components', 'Admin Webhooks', 'Copy and sync', 'Versions', 'Workflow', 'Content']) expect(tagNames).toContain(used);
       expect(tagNames).toContain('Forms');
       expect(tagNames).toContain('Admin Forms');
     });
@@ -65,15 +66,27 @@ describe('Swagger Plugin', () => {
 
       expect(schemas).toHaveProperty('Error');
       expect(schemas).toHaveProperty('PaginationMeta');
-      expect(schemas).toHaveProperty('JobResponse');
+      expect(schemas).not.toHaveProperty('JobResponse');
+      // Errors as the server answers them (shared/errors/api-error.ts)
+      expect(Object.keys((schemas as Record<string, { properties: object }>).Error!.properties)).toEqual(['status', 'code', 'message', 'details']);
+    });
+
+    it('describes errors, writes and limits as they are', async () => {
+      const text = fastify.swagger().info.description!;
+      expect(text).toContain('"code": "VALIDATION_ERROR"');
+      for (const code of ['INVALID_TOKEN', 'INSUFFICIENT_PERMISSIONS', 'NOT_FOUND', 'ALREADY_EXISTS', 'CONTENT_INVALID', 'STALE_MODEL', 'RATE_LIMITED']) expect(text).toContain(code);
+      expect(text).not.toMatch(/job_id|request_id|\/v2\/jobs|landing_page|100 req\/min/);
+      expect(text).toContain('202 Accepted');
+      // Write keys are refused in the query string
+      expect(text).toMatch(/write keys?[^.]*header/i);
     });
 
     it('includes server configurations', async () => {
       const spec = fastify.swagger();
 
       expect(spec.servers).toBeDefined();
-      expect(spec.servers?.length).toBeGreaterThan(0);
-      expect(spec.servers?.[0].description).toBe('Development server');
+      // The server that serves the reference is the one its examples call: never localhost on a live site
+      expect(spec.servers).toEqual([{ url: '/', description: 'This server' }]);
     });
 
     it('has no external SDK documentation link', async () => {
@@ -131,21 +144,8 @@ describe('Swagger Plugin', () => {
       expect(response.payload).toContain('title: Loomwork API');
     });
 
-    it('GET /docs/changelog returns version changelog', async () => {
-      const response = await fastify.inject({
-        method: 'GET',
-        url: '/docs/changelog',
-      });
-
-      expect(response.statusCode).toBe(200);
-      const changelog = JSON.parse(response.payload);
-
-      expect(changelog.versions).toBeDefined();
-      expect(changelog.versions).toBeInstanceOf(Array);
-      expect(changelog.versions.length).toBeGreaterThan(0);
-      expect(changelog.versions[0]).toHaveProperty('version');
-      expect(changelog.versions[0]).toHaveProperty('date');
-      expect(changelog.versions[0]).toHaveProperty('changes');
+    it('has no changelog of its own: the repository\'s CHANGELOG.md is the one', async () => {
+      expect((await fastify.inject({ method: 'GET', url: '/docs/changelog' })).statusCode).toBe(404);
     });
 
     it('GET /docs/sdk-examples returns SDK code examples', async () => {
@@ -160,7 +160,10 @@ describe('Swagger Plugin', () => {
       // Examples call the REST API directly, without a vendor SDK
       expect(examples.javascript).toBeDefined();
       expect(examples.javascript.example).toContain('fetch(');
-      expect(examples.javascript.example).toContain("get('/pages/landing_page/homepage/')");
+      expect(examples.javascript.example).toContain("get('/pages/landing-page/home/')");
+      // Slugs and keys have hyphens, never underscores, and pages are created at /v2/pages/
+      expect(JSON.stringify(examples)).not.toMatch(/landing_page|team_members/);
+      expect(examples.curl.example).toContain('-X POST "https://your-cms-api.com/v2/pages/"');
 
       expect(examples.python).toBeDefined();
       expect(examples.python.install).toContain('pip install requests');
@@ -185,10 +188,7 @@ describe('Swagger Plugin', () => {
       expect(errors.codes).toBeInstanceOf(Array);
 
       const errorCodes = errors.codes.map((e: { code: string }) => e.code);
-      expect(errorCodes).toContain('validation_error');
-      expect(errorCodes).toContain('unauthorized');
-      expect(errorCodes).toContain('not_found');
-      expect(errorCodes).toContain('rate_limited');
+      for (const code of ['VALIDATION_ERROR', 'INVALID_TOKEN', 'INSUFFICIENT_PERMISSIONS', 'NOT_FOUND', 'CONTENT_INVALID', 'RATE_LIMITED', 'INTERNAL_ERROR']) expect(errorCodes).toContain(code);
     });
 
     it('GET /docs/rate-limits returns rate limit documentation', async () => {
@@ -208,6 +208,8 @@ describe('Swagger Plugin', () => {
       expect(headerNames).toContain('X-RateLimit-Limit');
       expect(headerNames).toContain('X-RateLimit-Remaining');
       expect(headerNames).toContain('X-RateLimit-Reset');
+      expect(headerNames).toContain('Retry-After');
+      expect(JSON.stringify(rateLimits)).not.toContain('100 req/min');
     });
   });
 
@@ -288,14 +290,6 @@ describe('OpenAPI Spec Content', () => {
     expect(license.url).toBe('https://www.gnu.org/licenses/agpl-3.0.html');
   });
 
-  it('includes both development and production servers', () => {
-    const servers = spec.servers as Array<{ description: string }>;
-    expect(servers.length).toBeGreaterThanOrEqual(2);
-
-    const descriptions = servers.map((s) => s.description);
-    expect(descriptions).toContain('Development server');
-    expect(descriptions).toContain('Production server');
-  });
 
   it('has default security requirements', () => {
     const security = spec.security as Array<Record<string, unknown>>;

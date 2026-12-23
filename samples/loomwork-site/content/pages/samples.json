@@ -10,7 +10,7 @@
         "type": "rich_text",
         "fields": {
           "heading": "How to import a package",
-          "body": "<ol><li>In the Admin UI, open <strong>Settings → Backups</strong> in the environment you want to fill, and choose <strong>Import</strong>.</li><li>Upload the package, read the dry-run report, then import with <strong>merge</strong> (keep what is there) or <strong>replace</strong> (start fresh).</li></ol><p>From a Loomwork checkout you can also run <code>pnpm samples:load &lt;set&gt; --api &lt;url&gt; --key &lt;write key&gt;</code>. The sample text and generated graphics are CC0; the photos are CC0 or public domain, with credits in each set.</p>"
+          "body": "<p>The quickest way needs no download: in the Admin UI, open <strong>Settings → Sample content</strong> in the environment you want to fill, pick a set, run a <strong>dry run</strong> to see what would change, then import.</p><p>To import a package you downloaded:</p><ol><li>In the Admin UI, open <strong>Settings → Backups</strong> in the environment you want to fill, and choose <strong>Import</strong>.</li><li>Upload the package, read the dry-run report, then import with <strong>merge</strong> (keep what is there) or <strong>replace</strong> (start fresh).</li></ol><p>From a Loomwork checkout you can also build the packages with <code>pnpm samples:build</code> (they are not kept in the repository), then run <code>pnpm samples:load &lt;set&gt; --api &lt;url&gt; --key &lt;write key&gt;</code>. The sample text and generated graphics are CC0; the photos are CC0 or public domain, with credits in each set.</p>"
         }
       }
     ]

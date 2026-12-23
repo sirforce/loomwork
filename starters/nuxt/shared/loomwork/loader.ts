@@ -28,6 +28,7 @@ import {
 } from './commerce';
 import { cartShellHtml, categoriesFrom, productPageHtml, shopListHtml, thanksShellHtml } from './commerce-html';
 import {
+  firstImage,
   CORE_SECTIONS,
   anchorFor,
   cardFor,
@@ -496,14 +497,15 @@ export function createLoader(config: LoomworkConfig) {
     const lookup = lookupFor(ctx, locale);
     const fields = resolveFields(item, def.schema.fields, lookup, undefined, 1);
     const card = cardFor(fields, null, lookup, def.schema.fields);
-    const imageKey = ['image', 'hero_image', 'photo', 'cover_image', 'portrait'].find((k) => fields[k] && typeof fields[k] === 'object');
+    // A multiple media field resolves to a list: the hero takes its first image
+    const imageKey = ['image', 'hero_image', 'photo', 'cover_image', 'portrait'].find((k) => firstImage(fields[k]));
     const consumed = new Set(['name', 'title', 'summary', ...(imageKey ? [imageKey, `${imageKey}_alt`] : [])]);
     const titleKey = ['name', 'title', 'headline', 'question'].find((k) => typeof fields[k] === 'string');
     if (titleKey) consumed.add(titleKey);
     const hero: Hero = {
       title: card.title,
       ...(typeof fields.summary === 'string' && { subtitle: fields.summary }),
-      ...(imageKey && { image: fields[imageKey] }),
+      ...(imageKey && { image: firstImage(fields[imageKey]) }),
       actions: [],
     };
     const seo = fixSeo(ctx, item.meta?.seo ?? listingSeo(ctx.site, { title: card.title, path: '/', locale }));
@@ -713,7 +715,8 @@ export function createLoader(config: LoomworkConfig) {
     const demo = !!opts.demo;
     const q = opts.query ?? {};
     const rest = path.slice(SHOP_PATH.length).split('/').filter(Boolean);
-    const out = (view: View) => ({ view, chrome: chrome(ctx, locale, path, null, false) });
+    // The shop is served in the default locale only, so its pages offer no language switcher: /fr/shop/cart does not exist.
+    const out = (view: View) => ({ view, chrome: { ...chrome(ctx, locale, path, null, false), locales: [] } });
     const seo = (title: string, p: string, o: { description?: string; noindex?: boolean; page?: boolean } = {}) => {
       const block = fixSeo(ctx, listingSeo(ctx.site, { title, path: p, locale, description: o.description ?? `${title}: ${ctx.site.name ?? ''}`.trim(), noindex: o.noindex }));
       return o.page ? { ...block, json_ld: (block.json_ld ?? []).map((n: any) => (n['@type'] === 'CollectionPage' ? { ...n, '@type': 'WebPage' } : n)) } : block;

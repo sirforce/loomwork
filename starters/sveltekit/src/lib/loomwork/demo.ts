@@ -435,8 +435,11 @@ export function applyDemo(view: View, siteName: string): View {
 /** Footer links for every site; the demo bar, sample badge, "More demos" and the Loomwork panel on demos. */
 export function applySiteChrome(chrome: Chrome, opts: { demo: boolean; cookieSettings?: boolean; demoLinks?: NavLink[] }): Chrome {
   const prefix = chrome.locale !== chrome.defaultLocale ? `/${chrome.locale}` : '';
+  // A made-up business has no real profiles: on a demo its social links lead to the demo page, like its other outbound actions.
+  const social = opts.demo ? chrome.social?.map((l) => (/^https?:/i.test(l.url) && isFictitiousHref(l.url) ? { ...l, url: demoHref(`${l.label} (example)`) } : l)) : chrome.social;
   return {
     ...chrome,
+    ...(social && { social }),
     notices: {
       ...(opts.demo && {
         banner: demoBanner(chrome.siteName),

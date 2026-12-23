@@ -1,5 +1,8 @@
 ---
-/** /changelog/: CHANGELOG.md from the repository, rendered at build time (spec 055 §5). */
+/**
+ * /changelog/: CHANGELOG.md from the repository, rendered at build time (spec 055 §5), without its own h1 and its
+ * contributor process section (lib/changelog.ts, applied by the collection's loader).
+ */
 import { getCollection, render } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import { PAGES } from '../lib/pages';
@@ -16,8 +19,8 @@ const { Content } = await render(entry);
     <header class="prose">
       <h1>Changelog</h1>
       <p class="lead">
-        A short history of Loomwork releases. The full Keep a Changelog file lives in the repository and is
-        included below for search and archival reading.
+        What has changed in Loomwork, newest first. This is the changelog file from the repository, without its
+        notes for contributors.
       </p>
       <p>
         Prefer the curated notes on GitHub releases when they exist.
@@ -49,10 +52,5 @@ const { Content } = await render(entry);
   }
   .changelog-full[open] summary {
     margin-bottom: 1rem;
-  }
-  /* The embedded file repeats "Changelog" as h1; present it as a section title visually. */
-  .changelog-body :global(h1) {
-    font-size: 1.35rem;
-    font-weight: 650;
   }
 </style>

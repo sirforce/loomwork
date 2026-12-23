@@ -409,7 +409,9 @@ export interface PostListOptions extends ListOptions {
 /** A field in a page type or collection schema. */
 export interface SchemaField {
   key: string;
-  name: string;
+  /** The label editors see. A schema made through the API may leave it out */
+  name?: string;
+  description?: string;
   type: string;
   required?: boolean;
   multiple?: boolean;
@@ -417,13 +419,21 @@ export interface SchemaField {
   page_type?: string;
   collection_key?: string;
   options?: Array<string | { label: string; value: string }>;
+  /** Component fields: the key of the component shown */
+  component?: string;
+  /** Component pickers: the keys of the components offered */
+  components?: string[];
+  min?: number;
+  max?: number;
+  /** Number fields: `money` for an integer in minor units */
+  format?: string;
   fields?: SchemaField[];
   [extra: string]: unknown;
 }
 
 export interface ContentSchema {
   fields?: SchemaField[];
-  components?: Record<string, { name?: string; fields?: SchemaField[] }>;
+  components?: Record<string, { name?: string; description?: string; fields?: SchemaField[] }>;
   seo?: { url_pattern?: string; schema_type?: string; [extra: string]: unknown };
   [extra: string]: unknown;
 }
@@ -434,7 +444,10 @@ export interface PageTypeSchema {
   name: string;
   schema: ContentSchema;
   page_count: number;
+  /** The number of its newest version: send it as `base_version` when changing the type */
+  version?: number;
   created_at: string;
+  updated_at?: string;
 }
 
 export interface CollectionSchema {
@@ -443,7 +456,26 @@ export interface CollectionSchema {
   name: string;
   schema: ContentSchema;
   item_count: number;
+  /** The number of its newest version: send it as `base_version` when changing the collection */
+  version?: number;
   created_at: string;
+  updated_at?: string;
+}
+
+/** A component of the library that page types share: a block such as a hero. */
+export interface ComponentSchema {
+  key: string;
+  name: string | null;
+  description: string | null;
+  fields: SchemaField[];
+  /** The number of its newest version */
+  version: number;
+  /** Page types that show it, by slug */
+  used_by: string[];
+  /** Page types with a definition of their own under this key */
+  differs_in: string[];
+  created_at: string;
+  updated_at: string;
 }
 
 /** A submission to a builder form (spec 053): answers keyed by field key. `website` is a honeypot. */

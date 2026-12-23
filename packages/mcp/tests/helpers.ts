@@ -101,6 +101,7 @@ export const collection = (key: string, fields: unknown[]) => ({
 });
 
 export const MODEL = {
+  'GET /v2/admin/components/': { data: [] as unknown[] },
   'GET /v2/admin/page-types/': {
     data: [
       pageType('service', [

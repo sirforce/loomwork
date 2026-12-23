@@ -1,6 +1,7 @@
 import type { ImportReport } from '@/lib/transfer-client';
 
 const KIND_LABELS: Record<string, string> = {
+  components: 'Components',
   page_types: 'Page types',
   collections: 'Collections',
   authors: 'Authors',
@@ -24,7 +25,9 @@ const SECTION_LABELS: Record<string, string> = {
 };
 
 /** What an import or restore did, or (dry run) would do, per kind of content. */
-export function ImportReportView({ report }: { report: ImportReport }) {
+export function ImportReportView({ report: sent }: { report: ImportReport }) {
+  const { components: c } = sent;
+  const report = c ? { ...sent, created: { ...sent.created, components: c.created }, updated: { ...sent.updated, components: c.updated }, skipped: { ...sent.skipped, components: c.skipped } } : sent;
   const rows = Object.keys(KIND_LABELS).filter(
     (k) => (report.created[k] ?? 0) + (report.updated[k] ?? 0) + (report.skipped[k] ?? 0) + (report.deleted[k] ?? 0) > 0
   );

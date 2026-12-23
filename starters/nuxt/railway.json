@@ -5,7 +5,8 @@
     "dockerfilePath": "starters/nuxt/Dockerfile",
     "watchPatterns": [
       "starters/nuxt/**",
-      "packages/client/**"
+      "packages/client/**",
+      "packages/forms/**"
     ]
   },
   "deploy": {

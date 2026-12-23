@@ -84,5 +84,5 @@ Field length limits (code comments refer to this table):
 
 ## Not built yet
 
-The Admin UI has no screens for page type and collection schemas, approval pipelines, content scheduling, content
-version history, preview links or bulk operations; their API routes work. There is no breached-password check.
+The Admin UI has no screens for approval pipelines, content scheduling, content version history, preview links or
+bulk operations; their API routes work. There is no breached-password check.

@@ -36,11 +36,11 @@
   </div>
 </header>
 <div class="container narrow builtin">
-  {#each text as s (s.heading)}
+  {#each text as s, i (i)}
     <section class="prose">
       <h2>{s.heading}</h2>
-      {#each s.paragraphs as p (p)}<p>{p}</p>{/each}
-      {#if s.list}<ul>{#each s.list as item (item)}<li>{item}</li>{/each}</ul>{/if}
+      {#each s.paragraphs as p, i (i)}<p>{p}</p>{/each}
+      {#if s.list}<ul>{#each s.list as item, i (i)}<li>{item}</li>{/each}</ul>{/if}
     </section>
   {/each}
   {#if view.page === 'demo'}

@@ -40,11 +40,11 @@
   {/if}
   {#if f.annual_discount_label}<p class="muted pricing-discount">{f.annual_discount_label}</p>{/if}
   <ul class="package-grid pricing-grid" role="list">
-    {#each plans as p (p.slug ?? p.name)}
+    {#each plans as p, i (i)}
       <li id={p.__anchor ?? p.slug ?? undefined} class="package plan" class:package-featured={p.highlighted || p.featured}>
         <div class="package-body">
           {#if p.highlighted || p.featured}<p class="badge badge-strong">Popular</p>{/if}
-          <h3>{p.name}</h3>
+          {#if p.name}<h3>{p.name}</h3>{/if}
           {#if p.tagline}<p class="muted package-type">{p.tagline}</p>{/if}
           <p class="package-price"><strong>{priceLine(p)}</strong></p>
           {#if annualHint(p)}<p class="muted">{annualHint(p)}</p>{/if}

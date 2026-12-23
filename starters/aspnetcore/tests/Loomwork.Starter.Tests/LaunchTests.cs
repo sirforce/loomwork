@@ -132,11 +132,39 @@ public sealed class LaunchTests
         var csp = ContentSecurityPolicy.Builder(Options());
         Assert.Equal(["'self'"], csp.Sources("script-src"));
         Assert.Equal(["'self'"], csp.Sources("connect-src"));
-        Assert.Equal(["'self'"], csp.Sources("frame-src"));
+        // The only frames are the video players the rich-text sanitizer keeps (SafeHtml.DefaultEmbedHosts).
+        Assert.Equal(["'self'", "https://www.youtube.com", "https://www.youtube-nocookie.com", "https://player.vimeo.com"], csp.Sources("frame-src"));
         Assert.Contains("object-src 'none'", csp.Build());
         Assert.Contains("frame-ancestors 'self'", csp.Build());
         Assert.DoesNotContain("unsafe-eval", csp.Build());
         Assert.DoesNotContain("'unsafe-inline'", string.Join(' ', csp.Sources("script-src")));
+    }
+
+    [Fact]
+    public void Frame_src_allows_every_host_the_sanitizer_keeps_iframes_for()
+    {
+        foreach (var host in SafeHtml.DefaultEmbedHosts)
+            Assert.Contains("https://" + host, ContentSecurityPolicy.Builder(Options()).Sources("frame-src"));
+    }
+
+    [Fact]
+    public void Frame_src_follows_LOOMWORK_EMBED_HOSTS()
+    {
+        var csp = ContentSecurityPolicy.Builder(Options(("LOOMWORK_EMBED_HOSTS", " Player.Example.com , www.youtube.com ")));
+        Assert.Equal(["'self'", "https://player.example.com", "https://www.youtube.com"], csp.Sources("frame-src"));
+    }
+
+    [Theory]
+    [InlineData("player.example.com; script-src *")]
+    [InlineData("https://player.example.com")]
+    [InlineData("*")]
+    [InlineData("player.example.com/path")]
+    public void Frame_src_ignores_an_embed_host_that_is_not_a_plain_host_name(string value)
+    {
+        // Such an entry never matches an iframe in the sanitizer either (it compares the URL's host exactly).
+        var csp = ContentSecurityPolicy.Builder(Options(("LOOMWORK_EMBED_HOSTS", value)));
+        Assert.Equal(["'self'"], csp.Sources("frame-src"));
+        Assert.DoesNotContain("script-src *", csp.Build());
     }
 
     [Theory]

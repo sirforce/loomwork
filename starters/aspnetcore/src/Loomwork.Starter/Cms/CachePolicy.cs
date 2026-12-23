@@ -11,6 +11,10 @@ public sealed class CmsCachePolicy(TimeSpan duration, params string[] tags) : IO
     /// <summary>Set in HttpContext.Items by pages that must never be cached (forms: per-visitor tokens and state).</summary>
     public const string NoStoreKey = "loomwork:no-output-cache";
 
+    /// <summary>Set in HttpContext.Items by the site's own "page not found" page: stored for <see cref="NotFoundLifetime"/>.</summary>
+    public const string NotFoundKey = "loomwork:not-found-page";
+    public static readonly TimeSpan NotFoundLifetime = TimeSpan.FromSeconds(60);
+
     public ValueTask CacheRequestAsync(OutputCacheContext context, CancellationToken cancellation)
     {
         var http = context.HttpContext;
@@ -39,11 +43,16 @@ public sealed class CmsCachePolicy(TimeSpan duration, params string[] tags) : IO
     public ValueTask ServeResponseAsync(OutputCacheContext context, CancellationToken cancellation)
     {
         var res = context.HttpContext.Response;
-        if (res.StatusCode != StatusCodes.Status200OK || res.Headers.SetCookie.Count > 0 || context.HttpContext.Items.ContainsKey(NoStoreKey))
+        // A "page not found" is kept too, briefly: crawlers ask for the same missing addresses again and again, and
+        // each answer would otherwise be rendered anew. The webhook evicts it with everything else (tag "cms").
+        var missing = res.StatusCode == StatusCodes.Status404NotFound && context.HttpContext.Items.ContainsKey(NotFoundKey);
+        if ((res.StatusCode != StatusCodes.Status200OK && !missing) || res.Headers.SetCookie.Count > 0 || context.HttpContext.Items.ContainsKey(NoStoreKey))
             context.AllowCacheStorage = false;
         // Pages show the banners active now: the stored copy expires when that changes (spec 061)
         var site = context.HttpContext.RequestServices.GetService<PageShell>()?.Site;
-        context.ResponseExpirationTimeSpan = Lifetime(context.ResponseExpirationTimeSpan ?? duration, site, DateTimeOffset.UtcNow);
+        var lifetime = context.ResponseExpirationTimeSpan ?? duration;
+        if (missing && lifetime > NotFoundLifetime) lifetime = NotFoundLifetime;
+        context.ResponseExpirationTimeSpan = Lifetime(lifetime, site, DateTimeOffset.UtcNow);
         return ValueTask.CompletedTask;
     }
 

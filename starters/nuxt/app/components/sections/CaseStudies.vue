@@ -4,14 +4,14 @@
  * Without JavaScript the card links to the video file.
  */
 import { computed, ref } from 'vue';
-import { srcOf } from '../../../shared/loomwork/showcase';
+import { rowsOf, srcOf } from '../../../shared/loomwork/showcase';
 import type { SectionView } from '../../../shared/loomwork/types';
 import LwImage from '../LwImage.vue';
 import { wrapHtmlImages } from '../../../shared/loomwork/lightbox';
 
 const props = defineProps<{ section: SectionView }>();
 const f = computed(() => props.section.fields);
-const studies = computed(() => ((f.value.studies ?? []) as Array<Record<string, any>>).filter((s) => s && typeof s === 'object'));
+const studies = computed(() => rowsOf(f.value.studies));
 const human = (s: unknown) => (typeof s === 'string' ? s.charAt(0).toUpperCase() + s.slice(1).replace(/_/g, ' ') : '');
 const dialog = ref<HTMLDialogElement | null>(null);
 const open = ref<Record<string, any> | null>(null);
@@ -30,15 +30,15 @@ function show(e: MouseEvent, s: Record<string, any>) {
       <p v-if="f.intro" class="lead">{{ f.intro }}</p>
     </header>
     <ul class="case-grid" role="list" data-lightbox-group="">
-      <li v-for="s in studies" :id="s.__anchor ?? undefined" :key="s.slug ?? s.title" class="case">
-        <a v-if="srcOf(s.video_mp4)" class="case-play" :href="srcOf(s.video_mp4)" :aria-label="`Play the film: ${s.title}`" @click="show($event, s)">
+      <li v-for="(s, i) in studies" :id="s.__anchor ?? undefined" :key="i" class="case">
+        <a v-if="srcOf(s.video_mp4)" class="case-play" :href="srcOf(s.video_mp4)" :aria-label="s.title ? `Play the film: ${s.title}` : 'Play the film'" @click="show($event, s)">
           <LwImage v-if="s.image" :image="s.image" class="case-image" sizes="(min-width: 1024px) 50vw, 100vw" />
           <span class="case-play-icon" aria-hidden="true">▶</span>
         </a>
         <LwImage v-else-if="s.image" :image="s.image" class="case-image" sizes="(min-width: 1024px) 50vw, 100vw" lightbox />
         <div class="case-body">
           <p class="case-subtitle muted">{{ [human(s.event_type), s.venue_type, s.venue_name].filter(Boolean).join(' · ') }}</p>
-          <h3>{{ s.title }}</h3>
+          <h3 v-if="s.title">{{ s.title }}</h3>
           <p v-if="s.summary">{{ s.summary }}</p>
           <details v-if="s.story"><summary>The story</summary><div class="prose" v-html="wrapHtmlImages(s.story)"></div></details>
         </div>

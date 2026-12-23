@@ -3,7 +3,7 @@
  * screen are tested without a browser.
  */
 export type SyncState = 'only_source' | 'only_target' | 'same' | 'pending' | 'source_changed' | 'target_changed' | 'conflict' | 'different';
-export type SyncKind = 'page' | 'post' | 'item' | 'media' | 'form' | 'page_type' | 'collection' | 'author' | 'redirect' | 'banner' | 'theme';
+export type SyncKind = 'page' | 'post' | 'item' | 'media' | 'form' | 'component' | 'page_type' | 'collection' | 'author' | 'redirect' | 'banner' | 'theme';
 
 export interface ComparedThing {
   key: string;
@@ -25,10 +25,10 @@ export interface Comparison {
   environments: { source: SyncEnvironmentName; target: SyncEnvironmentName };
 }
 
-export const KIND_ORDER: SyncKind[] = ['page', 'post', 'item', 'media', 'form', 'banner', 'theme', 'page_type', 'collection', 'author', 'redirect'];
+export const KIND_ORDER: SyncKind[] = ['page', 'post', 'item', 'media', 'form', 'banner', 'theme', 'component', 'page_type', 'collection', 'author', 'redirect'];
 export const KIND_LABEL: Record<SyncKind, string> = {
   page: 'Pages', post: 'Blog posts', item: 'Collection items', media: 'Media', form: 'Forms', banner: 'Banners', theme: 'Theme',
-  page_type: 'Page types', collection: 'Collections', author: 'Authors', redirect: 'Redirects',
+  component: 'Components', page_type: 'Page types', collection: 'Collections', author: 'Authors', redirect: 'Redirects',
 };
 export const REMOVABLE = new Set<SyncKind>(['page', 'post', 'item', 'media', 'redirect', 'banner']);
 

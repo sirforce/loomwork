@@ -4,6 +4,7 @@ exports[`aspnetcore > writes a standalone Dockerfile 1`] = `
 "#   docker build -t my-loomwork-site .
 #   docker run -p 8080:8080 --env-file .env my-loomwork-site
 # For .NET 8 (LTS): --build-arg DOTNET_VERSION=8.0 --build-arg TARGET_FRAMEWORK=net8.0
+# Listens on 8080, or on $PORT when the host sets it.
 ARG DOTNET_VERSION=11.0
 
 FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
@@ -19,6 +20,8 @@ RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/
 WORKDIR /app
 COPY --from=build /app .
 ENV ASPNETCORE_HTTP_PORTS=8080
+# Behind the host's TLS proxy: trust X-Forwarded-Proto/For so HTTPS is detected (secure cookies, HSTS).
+ENV ASPNETCORE_FORWARDEDHEADERS_ENABLED=true
 EXPOSE 8080
 USER $APP_UID
 ENTRYPOINT ["dotnet", "Loomwork.Starter.dll"]
@@ -26,20 +29,33 @@ ENTRYPOINT ["dotnet", "Loomwork.Starter.dll"]
 `;
 
 exports[`astro > writes a standalone Dockerfile 1`] = `
-"# The Astro site as a Node server (LOOMWORK_ADAPTER=node): pages render on request with an
-# in-memory cache, and preview and the revalidation webhook are available.
+"# The Astro site as a Node server (listening on $PORT; default 4101):
 #   docker build -t my-loomwork-site .
 #   docker run -p 4101:4101 --env-file .env my-loomwork-site
-# For a fully static site, run \`pnpm build\` and deploy dist/ to a static host instead.
+#
+# Two modes (build arg LOOMWORK_ADAPTER):
+#   node (default)  every page renders on request with an in-memory cache, plus preview and the
+#                   revalidation webhook. No API access is needed at build time.
+#   static          content pages are prerendered at build time (pass LOOMWORK_API_URL,
+#                   LOOMWORK_READ_TOKEN, SITE_URL and LOOMWORK_DEMO as build args); the server
+#                   serves them and runs the on-demand routes (form proxy, /privacy, site config).
+# For a fully static site with no server, run \`pnpm build\` and deploy dist/ to a static host instead.
 FROM node:22-alpine AS build
 RUN corepack enable
 WORKDIR /app
 COPY package.json pnpm-lock.yaml* ./
 RUN if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; else pnpm install; fi
 COPY . .
+ARG LOOMWORK_ADAPTER=node
 ARG LOOMWORK_API_URL=http://localhost:3960
 ARG LOOMWORK_MEDIA_ORIGINS
-ENV LOOMWORK_ADAPTER=node LOOMWORK_API_URL=$LOOMWORK_API_URL LOOMWORK_MEDIA_ORIGINS=$LOOMWORK_MEDIA_ORIGINS ASTRO_TELEMETRY_DISABLED=1
+ARG LOOMWORK_READ_TOKEN
+ARG LOOMWORK_DEMO
+ARG SITE_URL
+ARG LOOMWORK_IMAGES_UNOPTIMIZED=false
+ENV LOOMWORK_ADAPTER=$LOOMWORK_ADAPTER LOOMWORK_API_URL=$LOOMWORK_API_URL LOOMWORK_MEDIA_ORIGINS=$LOOMWORK_MEDIA_ORIGINS \\
+    LOOMWORK_READ_TOKEN=$LOOMWORK_READ_TOKEN LOOMWORK_DEMO=$LOOMWORK_DEMO SITE_URL=$SITE_URL ASTRO_TELEMETRY_DISABLED=1 \\
+    LOOMWORK_IMAGES_UNOPTIMIZED=$LOOMWORK_IMAGES_UNOPTIMIZED
 RUN pnpm build && pnpm prune --prod
 
 FROM node:22-alpine
@@ -52,6 +68,9 @@ ENV NODE_ENV=production HOST=0.0.0.0 PORT=4101
 COPY --from=build /app/package.json ./
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
+# Idle connections outlast the proxy in front (see scripts/keep-alive.cjs)
+COPY scripts/keep-alive.cjs ./keep-alive.cjs
+ENV NODE_OPTIONS="--require=/app/keep-alive.cjs"
 USER node
 EXPOSE 4101
 CMD ["node", "dist/server/entry.mjs"]
@@ -62,8 +81,9 @@ exports[`nextjs > writes a standalone Dockerfile 1`] = `
 "# Build and run:
 #   docker build -t my-loomwork-site .
 #   docker run -p 4100:4100 --env-file .env my-loomwork-site
-# Pages are prerendered when the API is reachable at build time (pass the build args);
-# with LOOMWORK_PRERENDER=false everything renders on first request instead.
+# By default (LOOMWORK_PRERENDER=false) pages render on first request and are then cached (ISR), so no API
+# access is needed at build time. To prerender, pass LOOMWORK_PRERENDER=true with the API build args (and
+# LOOMWORK_DEMO, SITE_URL). The server listens on $PORT (default 4100).
 FROM node:22-alpine AS build
 RUN corepack enable
 WORKDIR /app
@@ -73,11 +93,18 @@ COPY . .
 ARG LOOMWORK_API_URL
 ARG LOOMWORK_READ_TOKEN
 ARG LOOMWORK_MEDIA_ORIGINS
+# true: serve media without the image optimiser (media the server can't reach)
+ARG LOOMWORK_IMAGES_UNOPTIMIZED=false
 ARG LOOMWORK_PRERENDER=false
+# Only needed when prerendering at build time (otherwise read at run time like everything else)
+ARG LOOMWORK_DEMO
+ARG SITE_URL
 ENV NEXT_OUTPUT=standalone NEXT_TELEMETRY_DISABLED=1 \\
     LOOMWORK_API_URL=$LOOMWORK_API_URL LOOMWORK_READ_TOKEN=$LOOMWORK_READ_TOKEN \\
-    LOOMWORK_MEDIA_ORIGINS=$LOOMWORK_MEDIA_ORIGINS LOOMWORK_PRERENDER=$LOOMWORK_PRERENDER
-RUN pnpm build
+    LOOMWORK_MEDIA_ORIGINS=$LOOMWORK_MEDIA_ORIGINS LOOMWORK_PRERENDER=$LOOMWORK_PRERENDER \\
+    LOOMWORK_DEMO=$LOOMWORK_DEMO SITE_URL=$SITE_URL LOOMWORK_IMAGES_UNOPTIMIZED=$LOOMWORK_IMAGES_UNOPTIMIZED
+# "pnpm build" first copies the theme fonts into public/fonts (prebuild: scripts/fonts.mjs)
+RUN pnpm build && mkdir -p public
 
 FROM node:22-alpine
 # A running site needs Node, not a package manager: remove the bundled npm, corepack and Yarn (their own
@@ -86,8 +113,15 @@ RUN apk upgrade --no-cache \\
     && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn-v* /usr/local/bin/yarn /usr/local/bin/yarnpkg
 WORKDIR /app
 ENV NODE_ENV=production PORT=4100 HOSTNAME=0.0.0.0 NEXT_TELEMETRY_DISABLED=1
+# Idle connections outlast the proxy in front (load balancers, tunnels): Node's 5 s default made the proxy
+# reuse closed connections, and POSTs (form submissions) are not retried
+ENV KEEP_ALIVE_TIMEOUT=65000
 COPY --from=build /app/.next/standalone ./
 COPY --from=build /app/.next/static ./.next/static
+# Self-hosted theme fonts and anything else in public/ (the standalone server does not include it)
+COPY --from=build /app/public ./public
+# Next.js caches regenerated pages and optimised images here; the runtime user must be able to write it
+RUN mkdir -p .next/cache && chown -R node:node .next
 USER node
 EXPOSE 4100
 CMD ["node", "server.js"]
@@ -113,6 +147,9 @@ RUN apk upgrade --no-cache \\
 WORKDIR /app
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000
 COPY --from=build /app/.output ./.output
+# Idle connections outlast the proxy in front (see scripts/keep-alive.cjs)
+COPY scripts/keep-alive.cjs ./keep-alive.cjs
+ENV NODE_OPTIONS="--require=/app/keep-alive.cjs"
 USER node
 EXPOSE 3000
 CMD ["node", ".output/server/index.mjs"]
@@ -140,6 +177,9 @@ ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000
 COPY --from=build /app/build ./build
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/package.json ./package.json
+# Idle connections outlast the proxy in front (see scripts/keep-alive.cjs)
+COPY scripts/keep-alive.cjs ./keep-alive.cjs
+ENV NODE_OPTIONS="--require=/app/keep-alive.cjs"
 USER node
 EXPOSE 3000
 CMD ["node", "build"]

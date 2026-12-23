@@ -12,6 +12,7 @@
     formatPrice,
     icsDataUrl,
     jsonLdText,
+    rowsOf,
     toCalendarEvent,
     type CalendarEvent,
     type SectionContext,
@@ -21,9 +22,9 @@
   let { section, ctx = {} }: { section: SectionView; ctx?: SectionContext } = $props();
   const f = $derived(section.fields);
   const now = $derived(ctx.now ? new Date(ctx.now) : new Date());
-  const events = $derived(((f.events ?? []) as Array<Record<string, any>>).map(toCalendarEvent).filter((e): e is CalendarEvent => !!e));
+  const events = $derived(rowsOf(f.events).map(toCalendarEvent).filter((e): e is CalendarEvent => !!e));
   const months = $derived(calendarMonths(events, now));
-  const dates = $derived(availabilityDates((f.availability ?? []) as Array<Record<string, any>>, now));
+  const dates = $derived(availabilityDates(rowsOf(f.availability), now));
   const day = (iso: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en', { timeZone: 'UTC', ...o }).format(new Date(iso));
   const local = (iso: string, o: Intl.DateTimeFormatOptions) => {
     // Show the event's own wall-clock time: the offset in the ISO string is the venue's.
@@ -42,10 +43,10 @@
       {#if f.intro}<p class="lead">{f.intro}</p>{/if}
     </header>
   {/if}
-  {#each months as m (m.label)}
+  {#each months as m, i (i)}
     <h3 class="calendar-month">{m.label}</h3>
     <ul class="calendar-events" role="list">
-      {#each m.events as e (e.slug)}
+      {#each m.events as e, i (i)}
         <li class="calendar-event">
           <p class="calendar-date" aria-hidden="true"><span>{local(e.start, { month: 'short' })}</span><strong>{local(e.start, { day: 'numeric' })}</strong></p>
           <div class="calendar-body">
@@ -72,7 +73,7 @@
   {#if dates.length}
     <h3 class="calendar-month">Dates already taken</h3>
     <ul class="availability" role="list">
-      {#each dates as d (d.date)}
+      {#each dates as d, i (i)}
         <li class="availability-date availability-{d.status}" id="date-{d.date}">
           <time datetime={d.date}>{day(d.date, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</time>
           <span class="badge">{AVAILABILITY_LABEL[d.status]}</span>

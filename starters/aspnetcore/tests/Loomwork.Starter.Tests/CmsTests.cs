@@ -17,6 +17,28 @@ public sealed class CmsTests
     public void Builds_paths_from_url_patterns(string pattern, string slug, string expected) =>
         Assert.Equal(expected, UrlPatterns.Build(pattern, slug, new JsonObject { ["slug"] = slug }));
 
+    [Theory]
+    [InlineData("northlight.studio", "https://www.instagram.com/northlight.studio/")]
+    [InlineData("@northlight_studio", "https://www.instagram.com/northlight_studio/")]
+    [InlineData("https://www.instagram.com/northlight/", "https://www.instagram.com/northlight/")]
+    [InlineData("not a handle", null)]
+    [InlineData("javascript:alert(1)", null)]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    public void An_authors_instagram_handle_becomes_a_profile_url_in_sameAs(string? handle, string? expected)
+    {
+        var author = new Author { Slug = "a", LinkedinUrl = "https://www.linkedin.com/in/a", InstagramHandle = handle };
+        string[] want = expected is null ? ["https://www.linkedin.com/in/a"] : ["https://www.linkedin.com/in/a", expected];
+        Assert.Equal(want, SeoDefaults.AuthorProfiles(author));
+    }
+
+    [Fact]
+    public void An_authors_sameAs_holds_only_http_urls()
+    {
+        Assert.Empty(SeoDefaults.AuthorProfiles(new Author { Slug = "a", LinkedinUrl = "linkedin-name" }));
+        Assert.Empty(SeoDefaults.AuthorProfiles(new Author { Slug = "a" }));
+    }
+
     [Fact]
     public void Matches_detail_patterns()
     {

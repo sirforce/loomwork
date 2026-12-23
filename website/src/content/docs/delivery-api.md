@@ -1,7 +1,7 @@
 ---
 title: Delivery API
 description: Read pages, posts, collections and media over REST with curl, the TypeScript client or the .NET client, including auth, pagination, levels, preview and locales.
-updated: 2026-12-19
+updated: 2026-12-23
 ---
 
 The delivery API is plain REST and JSON under `/v2/`. Every path ends with a trailing slash.
@@ -17,7 +17,7 @@ curl "$LOOMWORK_API_URL/v2/pages/*/home/?auth_token=$LOOMWORK_READ_TOKEN"
 
 Query parameters end up in logs and browser history, so prefer the header. Write keys must never be sent in the query string; the API rejects them there. A missing or invalid key returns `401`; a read key on a write route returns `403`.
 
-A read key may only `GET` the content model under `/v2/admin/page-types/` and `/v2/admin/collections/` (what the clients and the codegen CLI read). Every other `/v2/admin/*` route needs a write key.
+A read key may only `GET` the content model: `/v2/admin/page-types/`, `/v2/admin/collections/` and `/v2/admin/components/`, the lists and single ones (what the clients and the codegen CLI read). Their versions, usage and retired fields, and every other `/v2/admin/*` route, need a write key.
 
 ## Endpoints
 
@@ -101,11 +101,15 @@ A collection list is keyed by collection:
 }
 ```
 
-Errors are JSON with a `message` (and often a `code`), and an HTTP status that means what it says: `400` invalid parameters, `401` no valid key, `403` wrong key type, `404` not found, `429` rate limited.
+Errors are JSON with a `message` (and often a `code`), and an HTTP status that means what it says: `400` invalid parameters, `401` no valid key, `403` wrong key type, `404` not found, `422` content that does not fit its page type or collection (see [Writing content](#writing-content)), `429` rate limited.
 
 ## TypeScript client
 
-`@loomwork-cms/client` has no dependencies and runs in Node 18+, browsers and edge runtimes. It isn't published to npm yet; until it is, use it from the repository (`packages/client`), for example as a workspace or `file:` dependency.
+`@loomwork-cms/client` has no dependencies and runs in Node 18+, browsers and edge runtimes. Install it from npm:
+
+```bash
+npm install @loomwork-cms/client
+```
 
 ```ts
 import { createClient, LoomworkError } from '@loomwork-cms/client';
@@ -149,7 +153,11 @@ const cms = createClient({
 
 ## .NET client
 
-`Loomwork.Client` targets .NET 8 and later. It isn't on NuGet yet; reference `packages/dotnet/src/Loomwork.Client` as a project until it is.
+`Loomwork.Client` targets .NET 8 and later. Install it from NuGet:
+
+```bash
+dotnet add package Loomwork.Client
+```
 
 ```csharp
 // Program.cs
@@ -190,6 +198,8 @@ Field names map from `snake_case` JSON to PascalCase properties. Errors throw `L
 
 Writes need a write key and a JSON body. They return `202 Accepted`. The write is applied before the response returns; there is no `job_id` to poll. Follow-up work such as webhook delivery still runs in the job worker after the response.
 
+A page belongs to a page type, which must exist before you create the page: a fresh Demo tenant has none. The example below needs a `case-study` page type with a `headline` field. Create it under **Settings → Content model** in the Admin UI, or through the API as [Content modeling](/docs/content-modeling/#schemas) shows.
+
 ```bash
 curl -X POST "$LOOMWORK_API_URL/v2/pages/" \
   -H "Authorization: Bearer $LOOMWORK_WRITE_TOKEN" \
@@ -210,3 +220,19 @@ curl -X POST "$LOOMWORK_API_URL/v2/pages/" \
 | Media | `POST /v2/media/` (multipart file, or JSON `{ "url": "…" }`) | `PATCH /v2/media/{id}/` (credit and licence fields) | `DELETE /v2/media/{id}/` |
 
 `PATCH` keeps fields you leave out. Component pickers are replaced as a whole.
+
+### Validation
+
+Pages and collection items are checked against their page type or collection when they are written:
+
+- **Every save, drafts included:** a field the type does not have is refused.
+- **When content is published:** content that does not fit its type is refused, for example an empty required field, a number outside its limits, a choice that is not offered, or a reference to something that does not exist. A draft may be incomplete.
+
+The answer is `422` with code `CONTENT_INVALID`, and nothing is saved. `details.problems` lists each problem with its `path` and `code`:
+
+```json
+{ "status": 422, "code": "CONTENT_INVALID", "message": "Not published: Headline is required",
+  "details": { "problems": [{ "locale": "en", "path": "headline", "code": "required", "message": "Headline is required" }], "problem_count": 1 } }
+```
+
+Posts and pages without a type are not checked. [What is refused](/docs/content-modeling/#what-is-refused) has the full list, and how to check an item before you save it.

@@ -43,7 +43,7 @@ export function navigation(index: SiteIndex, locale: string): Link[] {
   const links: Link[] = landing.map((p) => ({ href: href(ctx, p.path!), label: p.title }));
   links.push({ href: href(ctx, index.postsBase), label: blogLabel(index) });
   if (faqPage || findCollection(index, FAQ_COLLECTION)?.items.length) links.push({ href: href(ctx, '/faq'), label: faqPage?.title ?? 'FAQ' });
-  if (index.commerce && locale === index.defaultLocale && !links.some((l) => l.href === SHOP_PATH)) links.push({ href: SHOP_PATH, label: 'Shop' });
+  if (index.commerce && !links.some((l) => l.href === SHOP_PATH)) links.push({ href: SHOP_PATH, label: 'Shop' });
   if (contact) links.push({ href: href(ctx, contact.path!), label: contact.title });
   return links;
 }

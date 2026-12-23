@@ -1,5 +1,6 @@
 <script lang="ts">
   /** Packages with "from" prices and what is included, then add-ons with their prices. */
+  import { humanize } from '#lib/loomwork/content';
   import { formatPrice } from '#lib/loomwork/showcase';
   import type { SectionView } from '#lib/loomwork/types';
   import LwImage from '../LwImage.svelte';
@@ -9,7 +10,7 @@
   const list = (v: unknown) => ((Array.isArray(v) ? v : []) as Array<Record<string, any>>).filter((x) => x && typeof x === 'object');
   const packages = $derived(list(f.packages));
   const addOns = $derived(list(f.add_ons));
-  const human = (s: unknown) => (typeof s === 'string' ? s.replace(/_/g, ' ') : '');
+  const human = (s: unknown) => (typeof s === 'string' ? humanize(s) : '');
 </script>
 
 <section class="container packages">
@@ -20,12 +21,12 @@
     </header>
   {/if}
   <ul class="package-grid" role="list" data-lightbox-group="">
-    {#each packages as p (p.slug ?? p.name)}
+    {#each packages as p, i (i)}
       <li class="package" class:package-featured={p.featured} id={p.__anchor ?? undefined}>
         {#if p.image}<LwImage image={p.image} class="package-image" sizes="(min-width: 1024px) 33vw, 100vw" lightbox />{/if}
         <div class="package-body">
           {#if p.featured}<p class="badge badge-strong">Most booked</p>{/if}
-          <h3>{p.name}</h3>
+          {#if p.name}<h3>{p.name}</h3>{/if}
           {#if p.event_type}<p class="muted package-type">{human(p.event_type)}</p>{/if}
           <p class="package-price"><span class="muted">From</span> <strong>{formatPrice(p.price_from, p.currency)}</strong>{#if p.hours}<span class="muted"> · {p.hours} hours</span>{/if}</p>
           {#if p.summary}<p>{p.summary}</p>{/if}
@@ -39,7 +40,7 @@
   {#if addOns.length}
     <h3 class="addons-title">Add-ons</h3>
     <ul class="addons" role="list">
-      {#each addOns as a (a.slug ?? a.name)}
+      {#each addOns as a, i (i)}
         <li class="addon" id={a.__anchor ?? undefined}>
           <span class="addon-name">{a.name}</span>
           <span class="addon-price">+{formatPrice(a.price, a.currency)}{a.unit === 'per_hour' ? ' per hour' : ''}</span>

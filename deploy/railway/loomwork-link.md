@@ -41,9 +41,8 @@ auth, provisioning, key and commerce secrets) into `.showcase/local-stack.env` a
 Provisioning runs inside the compose network (`docker compose run bootstrap … scripts/showcase.ts provision
 --local`), so no database port has to be reachable from your machine. A port that is taken stops the run with a
 message; move a site with `SHOWCASE_LOCAL_PORTS="coffee=4508"` (site id, slug or service), which also writes
-`.showcase/showcase.local.json` for `showcase:check --local`. Sites whose sample package or starter Dockerfile
-doesn't exist yet (the website until it has a Dockerfile; dj and launch until their sets are built) are listed as
-skipped with the reason. Turnstile uses Cloudflare's always-pass test keys (`--no-turnstile` turns it off); email
+`.showcase/showcase.local.json` for `showcase:check --local`. Sites whose sample package or Dockerfile
+is missing from the checkout are listed as skipped with the reason. Turnstile uses Cloudflare's always-pass test keys (`--no-turnstile` turns it off); email
 is off (no `RESEND_API_KEY`); PostHog is off unless `POSTHOG_KEY` is set; commerce is test-only.
 
 `pnpm showcase:local` (compose project `loomwork-showcase`) starts Postgres, Valkey and Azurite, the API, worker
@@ -139,11 +138,11 @@ always builds a Dockerfile's last stage (it cannot pick the `migrate` or `tools`
 Prisma CLIs, so the worker built from it runs `loomwork-release migrate` (content, then admin) before every deploy.
 Deploy the worker first whenever a release has migrations.
 
-**The website service.** `website/` has no Dockerfile or `railway.json` in this repository yet, and today it builds
-static output. Until it gets one, deploy it with Railway's default builder: root directory empty, build command
-`pnpm install --frozen-lockfile && pnpm --filter website build`, start command
-`pnpm --filter website exec astro preview --host 0.0.0.0 --port $PORT`, health check `/robots.txt`, watch paths
-`website/**`, `packages/client/**`. Replace this with the website's own Dockerfile once it exists.
+**The website service.** `website/railway.json` is its config as code: it builds `website/Dockerfile` from the
+repository root (root directory empty), checks `/robots.txt` and watches `website/**`, `samples/**`,
+`packages/client/**`, `packages/forms/**`, `specs/**` and `CHANGELOG.md`. The image is the Astro site on the Node
+adapter, listening on `$PORT`; marketing pages and the blog render on request from the Loomwork tenant, and the
+docs, changelog and sample downloads are built into the image.
 
 ## 1. Infrastructure
 
@@ -333,7 +332,7 @@ come from it):
 
 | Service | Config file | Notes |
 |---------|-------------|-------|
-| `website` | none yet (see [the website service](#what-gets-deployed)) | not a demo: `LOOMWORK_DEMO` unset |
+| `website` | `/website/railway.json` (see [the website service](#what-gets-deployed)) | not a demo: `LOOMWORK_DEMO` unset |
 | `site-coffee` | `/starters/nextjs/railway.json` | `LOOMWORK_MEDIA_ORIGINS=https://media.loomwork.link`; `LOOMWORK_PRERENDER=false` |
 | `site-travel` | `/starters/astro/railway.json` | `LOOMWORK_MEDIA_ORIGINS=https://media.loomwork.link` |
 | `site-restaurant` | `/starters/nuxt/railway.json` | |
@@ -583,7 +582,8 @@ From `.showcase/railway-vars.env` (written by provisioning) unless a value is gi
 The sites run posthog-js in its cookieless mode (`cookieless_mode: 'always'`). The PostHog project must have Settings → Web analytics → Cookieless tracking turned on, or PostHog drops the events.
 
 Per starter (see [starters.md](starters.md)): Next.js `LOOMWORK_MEDIA_ORIGINS`, `LOOMWORK_PRERENDER`; Astro
-`LOOMWORK_MEDIA_ORIGINS`, `LOOMWORK_CACHE_TTL`; ASP.NET Core `PORT=8080`. The Next.js and Astro Dockerfiles also
+`LOOMWORK_MEDIA_ORIGINS`, `LOOMWORK_CACHE_TTL`; Nuxt and SvelteKit `LOOMWORK_MEDIA_ORIGIN` (singular); ASP.NET
+Core `PORT=8080`. The Next.js and Astro Dockerfiles also
 read the API variables at build time (declared `ARG`s), so set them before the first build.
 
 ## Deploying the security hardening release

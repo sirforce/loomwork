@@ -70,6 +70,8 @@ export interface ImportReport {
   updated: KindCounts;
   skipped: KindCounts;
   deleted: KindCounts;
+  /** The component library */
+  components?: { created: number; updated: number; skipped: number };
   warnings: string[];
 }
 

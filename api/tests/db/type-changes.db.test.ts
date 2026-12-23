@@ -35,7 +35,8 @@ describe('changing a type that has content (database)', () => {
   const ok = async (...args: Parameters<typeof call>) => { const r = await call(...args); if (r.status >= 300) throw new Error(`${args[0]} ${args[1]} ${r.status} ${r.text.slice(0, 500)}`); return r.body; };
   const schemaNow = async () => (await ok('GET', `/v2/admin/page-types/${typeId}`)).data.schema as Any;
   const edited = async (edit: (s: Any) => void) => { const s = await schemaNow(); edit(s); return s; };
-  const patch = async (edit: (s: Any) => void, renames?: object) => ok('PATCH', `/v2/admin/page-types/${typeId}`, { schema: await edited(edit), ...(renames && { renames }) });
+  /** As a client that read the type first: with the versions of the components its copies are */
+  const patch = async (edit: (s: Any) => void, renames?: object) => ok('PATCH', `/v2/admin/page-types/${typeId}`, { schema: await edited(edit), ...(renames && { renames }), component_versions: (await ok('GET', `/v2/admin/page-types/${typeId}`)).data.component_versions });
   const versions = async (slug = 'rome') => (await prisma.pageVersion.findMany({ where: { page: { organizationId: org, slug } }, orderBy: { versionNumber: 'asc' } })).map((v) => v.fields as Any);
   const delivered = async (slug = 'rome') => (await app.inject({ method: 'GET', url: `/v2/pages/tour/${slug}/?auth_token=${fx.env.aDev.read}` })).json().data.fields as Any;
   const retired = async () => (await ok('GET', `/v2/admin/page-types/${typeId}/retired-fields/`)).data as Any[];

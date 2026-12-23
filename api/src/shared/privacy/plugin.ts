@@ -22,6 +22,7 @@ import {
   maskPeople,
   maskNotes,
   maskReport,
+  maskSavedBy,
   maskSubmission,
   maskSubmissionEvent,
 } from './mask.js';
@@ -120,6 +121,8 @@ export const MASKERS: Record<string, Masker> = {
   'POST /v2/content/:contentType/:contentId/notes/:noteId/replies/': (_r, p) => maskNotes(p),
   'PATCH /v2/content/:contentType/:contentId/notes/:noteId/replies/:replyId/': (_r, p) => maskNotes(p),
   'GET /v2/admin/content-notes/mentionable/': (_r, p) => maskNotes(p),
+  // Spec 079: who saved a version of the content model
+  ...Object.fromEntries(['page-types/:id', 'collections/:id', 'components/:key'].flatMap((of) => ['', 'compare/', ':number/'].map((rest) => [`GET /v2/admin/${of}/versions/${rest}`, (_r: FastifyRequest, p: Obj) => maskSavedBy(p)]))),
 };
 
 /** The masker for a route, with or without its trailing slash (a `/` route under a prefix answers at both). */

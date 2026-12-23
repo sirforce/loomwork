@@ -18,7 +18,7 @@
       {#if hero.subtitle}<p class="lead">{hero.subtitle}</p>{/if}
       {#if hero.actions.length}
         <p class="actions">
-          {#each hero.actions as a, i (a.href)}<a href={a.href} class="button" class:button-secondary={i > 0}>{a.label}</a>{/each}
+          {#each hero.actions as a, i (i)}<a href={a.href} class="button" class:button-secondary={i > 0}>{a.label}</a>{/each}
         </p>
       {/if}
       <DemoNotice text={hero.notice} />

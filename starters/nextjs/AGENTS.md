@@ -8,7 +8,7 @@ their fields. Instructions for developers and coding agents working on a site bu
 
 ```bash
 pnpm dev          # http://localhost:4100 (predev builds @loomwork-cms/client inside the monorepo)
-pnpm test         # vitest: unit tests over all five sample sets, no API needed
+pnpm test         # vitest: unit tests over six of the sample sets, no API needed
 pnpm typecheck    # tsc --noEmit
 pnpm build && pnpm start
 pnpm test:smoke   # against a running build: SMOKE_BASE_URL=http://localhost:4100 SMOKE_SCAN_DIR=.next

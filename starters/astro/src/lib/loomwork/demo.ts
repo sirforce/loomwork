@@ -32,14 +32,43 @@ export interface DemoBanner {
   text: string;
   /** "Built with Loomwork →", to the Loomwork website. */
   link: Link;
+  /** A second remark, such as `PARTLY_TRANSLATED` on pages in a locale the demo only partly covers. */
+  note?: string;
 }
 
+/** Said on a demo's pages in a non-default locale: sample sets translate a few pages, the rest fall back. */
+export const PARTLY_TRANSLATED = 'Only some pages of this demo are translated; the rest are in the site’s main language.';
+
 /** The demo bar at the top of every page of a demo site (compact, never dismissible, role="note"). */
-export function demoBanner(siteName: string): DemoBanner {
+export function demoBanner(siteName: string, note?: string | null): DemoBanner {
   return {
     lead: 'DEMO',
     text: `${siteName} is a fictional business. Nothing here is real or for sale.`,
     link: { href: LOOMWORK_URL, label: 'Built with Loomwork →' },
+    ...(note && { note }),
+  };
+}
+
+/**
+ * A demo's social profiles belong to a business that does not exist (https://instagram.example/…), so they lead to
+ * the demo page like its buy and book buttons. Email addresses and site paths stay.
+ */
+export function demoSocial<T extends { url: string }>(links: T[]): T[] {
+  return links.map((l) => (/^https?:\/\//i.test(l.url) ? { ...l, url: DEMO_PATH } : l));
+}
+
+/** What `chrome` gains on a demo site: the banner switch, the other demos, routed profiles, the translation note. */
+export function demoChrome<C extends { name: string; locale: string; social?: Array<{ url: string }> }>(
+  chrome: C,
+  index: Pick<SiteIndex, 'defaultLocale'> | null,
+  demoLinks: Link[] = SHOWCASE_DEMOS
+): C & { demo: true; moreDemos: Link[]; demoNote?: string } {
+  return {
+    ...chrome,
+    demo: true,
+    moreDemos: withoutSite(demoLinks, { siteName: chrome.name }),
+    ...(chrome.social && { social: demoSocial(chrome.social) }),
+    ...(index && chrome.locale !== index.defaultLocale && { demoNote: PARTLY_TRANSLATED }),
   };
 }
 
@@ -395,10 +424,12 @@ function rewriteLinks(v: unknown, index: SiteIndex | null, depth = 0): unknown {
 export function applyDemo(model: PageModel, index: SiteIndex | null, demoLinks: Link[] = SHOWCASE_DEMOS): PageModel {
   const m = rewriteLinks(model, index) as PageModel & Record<string, unknown>;
   m.seo = demoSeo(model.seo, model.chrome.name);
-  m.chrome = { ...model.chrome, demo: true, moreDemos: withoutSite(demoLinks, { siteName: model.chrome.name }) };
+  m.chrome = demoChrome(model.chrome, index, demoLinks);
   const mark = <T extends object>(x: T, on: boolean): T & Noticed => (on ? { ...x, demoNotice: true } : x);
   if ('sections' in m && Array.isArray(m.sections)) {
-    m.sections = m.sections.map((s) => mark(s, sectionNeedsNotice(s as unknown as Record<string, unknown>)));
+    m.sections = m.sections
+      .map((s) => (s.type === 'social_links' ? { ...s, links: demoSocial(s.links) } : s))
+      .map((s) => mark(s, sectionNeedsNotice(s as unknown as Record<string, unknown>)));
   }
   switch (m.view) {
     case 'landing':

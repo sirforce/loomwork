@@ -5,6 +5,7 @@
  * Browsing is made for large backups: one kind at a time, searched and filtered on the server, a page of rows
  * per request, and "every selector that matches" for selecting all without loading all.
  */
+import { componentsFor } from './components.js';
 import { ApiError } from '../../shared/errors/api-error.js';
 import { exportPackage } from './export.service.js';
 import { canonicalJson } from './manifest.js';
@@ -140,13 +141,17 @@ export function pickFromPackage(pkg: LoomworkPackage, selectors: string[]): Loom
   const used = collectStrings({ pages, posts, items, authors });
   const media = (pkg.media ?? []).filter((m) => has('media', `media:${m.ref}`) || (m.url.length > 1 && used.some((s) => s.includes(m.url))));
 
+  const page_types = (pkg.page_types ?? []).filter((t) => wholeKinds.has('page_types') || pages.some((p) => p.page_type === t.slug));
+  const components = wholeKinds.has('page_types') ? (pkg.components ?? []) : componentsFor(pkg.components, page_types);
+
   return {
     format: PACKAGE_FORMAT,
     version: 1,
     exported_at: pkg.exported_at,
     source: pkg.source,
     scope: { kind: 'selection', items: [...wanted] },
-    page_types: (pkg.page_types ?? []).filter((t) => wholeKinds.has('page_types') || pages.some((p) => p.page_type === t.slug)),
+    page_types,
+    ...(components.length > 0 && { components }),
     collections: (pkg.collections ?? []).filter((c) => wholeKinds.has('collections') || items.some((i) => i.collection === c.key)),
     authors,
     categories: (pkg.categories ?? []).filter((c) => wholeKinds.has('categories') || posts.some((p) => p.categories?.includes(c.slug))),

@@ -1,6 +1,6 @@
 # AGENTS.md: Loomwork ASP.NET Core starter
 
-An ASP.NET Core Razor Pages site (.NET 8 LTS and .NET 11) built on the `Loomwork.Client` .NET client. It
+An ASP.NET Core Razor Pages site (target frameworks `net8.0` and `net11.0`; build with the .NET 11 SDK) built on the `Loomwork.Client` .NET client. It
 reads the content model at runtime (page types and collections with their fields and `url_pattern`s) and
 renders anything it has no dedicated renderer for field by field from the schema. No Node build step.
 Instructions for developers and coding agents working on a site built from it.
@@ -9,11 +9,12 @@ Instructions for developers and coding agents working on a site built from it.
 
 ```bash
 dotnet run --project src/Loomwork.Starter -f net11.0 --urls http://localhost:4300   # or -f net8.0
-dotnet test Loomwork.Starter.slnx    # renderer tests over all five sample sets; smoke tests skip without an API
+dotnet test Loomwork.Starter.slnx    # runs on net11.0; renderer tests over the sample sets in SampleSet.Names; smoke tests skip without an API
 dotnet build Loomwork.Starter.slnx
 ```
 
-In the monorepo: `pnpm starter:aspnetcore` and `pnpm starter:aspnetcore:test`. Run the tests after every change.
+In the monorepo: `pnpm starters:aspnetcore` and `pnpm starters:aspnetcore:test` (`starter:aspnetcore…`, singular,
+works too). Run the tests after every change.
 
 ## Where content is fetched
 
@@ -55,6 +56,17 @@ In the monorepo: `pnpm starter:aspnetcore` and `pnpm starter:aspnetcore:test`. R
    on the HTML.
 
 For a custom section layout, add a `case` for its key to the switch in `SectionRenderer.Render`.
+
+How the generic renderer writes facts (`FieldRenderer.Fields`, pinned by `PolishTests`): a field's name loses a
+trailing editor note in brackets ("Joined (year)" → "Joined"); a unit in the key or the note moves to the value
+(`duration_weeks` → "14 weeks", "Weight (g)" → "250 g"); price, salary, fee and cost keys are money in the sibling
+`currency`, the note's code or USD (`"format": "money"` fields are minor units); `x_min` and `x_max` are one range
+with `x_unit` ("$118,000 to $138,000 a year"); a written `x_label` replaces the number it describes; years are not
+grouped; constants read as words ("FULL_TIME" → "Full time"); a single image has no heading; `placeholder` and a
+form's button label are not shown. Every section gets an `id` from its `anchor` field or its heading
+(`RenderContext.TakeId`), and a reference to an item that lives at an anchor (`/work#slug`) is that anchor, not a link.
+On demos, links to made-up hosts (`.example`, `.test`) lead to `/demo` (`DemoNotices.IsFictitiousUrl`).
+Links to `/contact`, `/forms/{key}` and the shop never get a locale prefix (`RenderContext.IsUnlocalized`).
 
 Images that people may want a closer look at (photos, diagrams, maps) go through `Lightbox.Link(Img.Tag(...), url,
 alt, ctx)`; gallery images through `Lightbox.GalleryLink(...)` (no alt text needed, caption never empty, alt text from
@@ -133,7 +145,9 @@ stay plain. `wwwroot/js/lightbox.js` does the rest (README, "Lightbox").
 ## Env vars
 
 `LOOMWORK_API_URL`, `LOOMWORK_READ_TOKEN` (required); `LOOMWORK_PREVIEW_TOKEN`, `LOOMWORK_PREVIEW_SECRET`
-(preview); `LOOMWORK_WEBHOOK_SECRET` (revalidation); `SITE_URL`. `Starter:CacheSeconds`,
+(preview); `LOOMWORK_WEBHOOK_SECRET` (revalidation); `SITE_URL`; `LOOMWORK_API_INTERNAL_URL`, `LOOMWORK_TRUSTED_PROXY_HOPS`,
+`LOOMWORK_TRUST_CF_CONNECTING_IP`, `LOOMWORK_EMBED_HOSTS` (rich-text iframe hosts, also the CSP `frame-src`).
+`Starter:CacheSeconds`,
 `Starter:SeoFileCacheSeconds` and `Starter:PostsPerPage` are in `appsettings.json` (`Starter__CacheSeconds`
 as env vars). The full list is in `.env.example`.
 
@@ -141,8 +155,9 @@ as env vars). The full list is in `.env.example`.
 
 `Dockerfile` builds from the repository root (`docker build -f starters/aspnetcore/Dockerfile .`); the
 container listens on 8080 (`--build-arg DOTNET_VERSION=8.0 --build-arg TARGET_FRAMEWORK=net8.0` for .NET 8).
-Health check: `/healthz`. Persist the Data Protection key ring in containers. Outside the monorepo, replace
-the `ProjectReference` to `Loomwork.Client` in `Loomwork.Starter.csproj` with a `PackageReference`.
+Health check: `/healthz`. Persist the Data Protection key ring in containers. Outside the monorepo the
+`ProjectReference` to `Loomwork.Client` in `Loomwork.Starter.csproj` becomes a `PackageReference` to the NuGet
+package (`create-loomwork-site` makes that swap).
 
 ## Rules
 

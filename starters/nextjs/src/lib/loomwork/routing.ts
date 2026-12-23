@@ -3,7 +3,7 @@
  * Pure functions over the site index; framework-neutral.
  */
 import type { CollectionItem, Post } from '@loomwork-cms/client';
-import { localizePath, normalizePath, splitLocale, toLocalPath } from './paths';
+import { defaultLocaleOnly, localizePath, normalizePath, splitLocale, toLocalPath } from './paths';
 import { FAQ_COLLECTION, findCollection, itemPath, type CollectionInfo, type PageEntry, type SiteIndex } from './site-index';
 import type { ResolvedSeo } from './seo';
 
@@ -153,6 +153,8 @@ export interface LanguageLink {
  */
 export function languageLinks(index: SiteIndex, route: Pick<Route, 'locale' | 'path' | 'kind'>, seo: ResolvedSeo | null): LanguageLink[] {
   if (index.locales.length < 2) return [];
+  // The site's own pages and the shop have one address, in the default locale: nothing to switch to
+  if (defaultLocaleOnly(route.path, !!index.commerce)) return [];
   const def = index.defaultLocale;
   const hrefs = new Map<string, string>();
   for (const alt of seo?.alternates ?? []) {

@@ -14,9 +14,11 @@ import { createHash } from 'node:crypto';
 import { PRODUCTS_KEY } from '../commerce/catalog-template.js';
 import { canonicalJson } from '../transfer/manifest.js';
 import { remapFieldReferences, type RefMaps } from '../transfer/remap-references.js';
+import type { Schema } from '../content-model/groups.js';
+import { componentsOf, definitionOf, namesIn, sameDefinition, usedBy } from '../content-model/library.js';
 import type { LoomworkPackage } from '../transfer/package.types.js';
 
-export const SYNC_KINDS = ['page', 'post', 'item', 'media', 'form', 'page_type', 'collection', 'author', 'redirect', 'banner', 'theme'] as const;
+export const SYNC_KINDS = ['page', 'post', 'item', 'media', 'form', 'component', 'page_type', 'collection', 'author', 'redirect', 'banner', 'theme'] as const;
 export type SyncKind = (typeof SYNC_KINDS)[number];
 /** Kinds a person works on: the others are what those need, or settings */
 export const CONTENT_SYNC_KINDS: readonly SyncKind[] = ['page', 'post', 'item'];
@@ -271,7 +273,18 @@ export function entriesOf(pkg: LoomworkPackage, lookups: Lookups = lookupsOf(pkg
   }
   // A form's version counter is its environment's: the definitions are what is compared
   for (const f of pkg.forms ?? []) out.push(simple('form', f.key, f.name, f.key, { name: f.name, description: f.description, status: f.status, definition: f.definition, settings: f.settings, published: f.published?.definition ?? null }, lookups, f.status));
-  for (const t of pkg.page_types ?? []) out.push(simple('page_type', t.slug, t.name, t.slug, { name: t.name, schema: t.schema }, lookups));
+  const library = new Map((pkg.components ?? []).map((c) => [c.key, definitionOf(c)]));
+  for (const [key, c] of library) {
+    out.push(simple('component', key, c.name ?? key, key, { name: c.name ?? null, description: c.description ?? null, fields: c.fields }, lookups));
+    out.at(-1)!.uses = [...namesIn(c.fields)].filter((k) => library.has(k)).map((k) => `component:${k}`).sort();
+  }
+  for (const t of pkg.page_types ?? []) {
+    // The library's components are things of their own: a type differs only by definitions that are its alone
+    const own = Object.entries(componentsOf(t.schema)).filter(([key, c]) => !library.has(key) || !sameDefinition(c, library.get(key)));
+    const { components: _copies, ...schema } = (isObj(t.schema) ? t.schema : {}) as Schema;
+    out.push(simple('page_type', t.slug, t.name, t.slug, { name: t.name, schema: { ...schema, ...(own.length && { components: Object.fromEntries(own) }) } }, lookups));
+    out.at(-1)!.uses = [...usedBy(t.schema)].filter((k) => library.has(k)).map((k) => `component:${k}`).sort();
+  }
   for (const c of pkg.collections ?? []) out.push(simple('collection', c.key, c.name, c.key, { name: c.name, schema: c.schema }, lookups));
   for (const a of pkg.authors ?? []) out.push(simple('author', a.slug, `${a.first_name} ${a.last_name}`.trim() || a.slug, a.slug, { ...a }, lookups));
   for (const r of pkg.redirects ?? []) out.push(simple('redirect', r.from, r.from, `to ${r.to}`, { to: r.to, status: r.status }, lookups));

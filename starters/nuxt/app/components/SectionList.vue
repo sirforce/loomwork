@@ -1,14 +1,16 @@
 <script setup lang="ts">
 /**
  * Renders a component picker: the eight core sections and the showcase sections (spec 059) get their own
- * component, others the generic one. A section with an `anchor` field gets it as its id, for in-page links.
+ * component, others the generic one. A section's id is its `anchor` field, or else its heading as a slug, for in-page links.
  */
-import { sectionId, type SectionContext } from '../../shared/loomwork/showcase';
+import { computed } from 'vue';
+import type { SectionContext } from '../../shared/loomwork/showcase';
 import type { SectionView } from '../../shared/loomwork/types';
-import { settingAttrs } from '../../shared/loomwork/content';
+import { sectionIds, settingAttrs } from '../../shared/loomwork/content';
 import DemoNotice from './DemoNotice.vue';
 import AnchorNav from './sections/AnchorNav.vue';
 import CaseStudies from './sections/CaseStudies.vue';
+import ComparisonTable from './sections/ComparisonTable.vue';
 import CtaBanner from './sections/CtaBanner.vue';
 import EpkDownload from './sections/EpkDownload.vue';
 import EventCalendar from './sections/EventCalendar.vue';
@@ -29,7 +31,8 @@ import StreamingEmbeds from './sections/StreamingEmbeds.vue';
 import Testimonials from './sections/Testimonials.vue';
 import ThemeNights from './sections/ThemeNights.vue';
 
-withDefaults(defineProps<{ sections: SectionView[]; ctx?: SectionContext }>(), { ctx: () => ({}) });
+const props = withDefaults(defineProps<{ sections: SectionView[]; ctx?: SectionContext }>(), { ctx: () => ({}) });
+const ids = computed(() => sectionIds(props.sections));
 const byType: Record<string, unknown> = {
   rich_text: RichText,
   feature_grid: FeatureGrid,
@@ -45,6 +48,7 @@ const byType: Record<string, unknown> = {
   theme_nights: ThemeNights,
   pricing_packages: PricingPackages,
   pricing_table: PricingTable,
+  comparison_table: ComparisonTable,
   event_calendar: EventCalendar,
   case_studies: CaseStudies,
   testimonials: Testimonials,
@@ -60,7 +64,7 @@ const withCtx = new Set(['mix_list', 'theme_nights', 'event_calendar', 'form_emb
   <div class="sections">
     <template v-for="(section, i) in sections" :key="i">
       <div v-if="section.notice" class="container"><DemoNotice :text="section.notice" /></div>
-      <div :id="sectionId(section.fields.anchor)" :class="['section', `section-${section.type.replace(/_/g, '-')}`]" v-bind="settingAttrs(section.settings)">
+      <div :id="ids[i]" :class="['section', `section-${section.type.replace(/_/g, '-')}`]" v-bind="settingAttrs(section.settings)">
         <component :is="byType[section.type] ?? GenericSection" :section="section" v-bind="withCtx.has(section.type) ? { ctx } : {}" />
       </div>
     </template>

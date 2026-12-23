@@ -174,6 +174,19 @@ public static partial class DemoNotices
         return (label is not null && TransactionLabel().IsMatch(label)) || (url is not null && TransactionUrl().IsMatch(url));
     }
 
+    /// <summary>
+    /// A link to a made-up business's own site, app or profile: an http(s) address on a reserved host (.example, .test,
+    /// .invalid, example.com …). On demos these lead to /demo; nothing answers at them.
+    /// </summary>
+    public static bool IsFictitiousUrl(string? url) =>
+        url is not null && Uri.TryCreate(url.Trim(), UriKind.Absolute, out var u) && u.Scheme is "http" or "https" && ReservedHost().IsMatch(u.Host);
+
+    /// <summary>Social profiles as a demo links them: made-up ones lead to /demo. The same list when nothing changes.</summary>
+    public static IReadOnlyList<SocialLink> SocialLinks(IReadOnlyList<SocialLink> links, RenderContext ctx) =>
+        ctx.Demo && links.Any(l => IsFictitiousUrl(l.Url))
+            ? links.Select(l => IsFictitiousUrl(l.Url) ? l with { Url = ctx.Href(DemoPath) } : l).ToList()
+            : links;
+
     public static string Title(string title) =>
         title.EndsWith(TitleSuffix, StringComparison.Ordinal) ? title : title + TitleSuffix;
 
@@ -250,6 +263,9 @@ public static partial class DemoNotices
 
     [GeneratedRegex(@"(^|/|\?)(cart|checkout|book|booking|reserve|reservations?|signup|sign-up|register|apply|order|subscribe|trial|tickets?|buy|donate)([/?#._-]|$)", RegexOptions.IgnoreCase)]
     private static partial Regex TransactionUrl();
+
+    [GeneratedRegex(@"(^|\.)(example|test|invalid|localhost)$|(^|\.)example\.(com|net|org)$", RegexOptions.IgnoreCase)]
+    private static partial Regex ReservedHost();
 
     [GeneratedRegex(@"^(Organization|Corporation|LocalBusiness|ProfessionalService|Store|Restaurant|FoodEstablishment|CafeOrCoffeeShop|NGO|OnlineBusiness|OnlineStore|TravelAgency)$")]
     private static partial Regex OrganizationType();

@@ -6,7 +6,7 @@
       "slug": "content-modeling",
       "status": "Available",
       "summary": "Describe your content once, as page types and collections, and reuse it on every channel.",
-      "points": "Twelve field types: short and long text, rich text, number, date, dropdown, boolean, media, reference, component, component picker and repeater\nPages with page types, collections with numeric ids, and blog posts with authors, categories and tags\nReferences expanded on read to the depth you ask for (1 to 5 levels)\nLocales per environment, with a clearly flagged fallback to the default locale",
+      "points": "Twelve field types: short and long text, rich text, number, date, dropdown, boolean, media, reference, component, component picker and repeater\nPages with page types, collections with numeric ids, and blog posts with authors, categories and tags\nBuild the model in the Admin UI or through the API, and see what a change does to content before you save it\nOne library of components shared by page types; a renamed field keeps its values, and a removed one can be put back\nA history of every page type, collection and component, with compare and restore\nReferences expanded on read to the depth you ask for (1 to 5 levels)\nLocales per environment, with a clearly flagged fallback to the default locale",
       "image": "media:feature-content-modeling-light.webp",
       "image_dark": "media:feature-content-modeling-dark.webp",
       "image_alt": "Illustration: a Product page type with typed fields, woven into a finished product entry",

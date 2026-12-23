@@ -13,7 +13,12 @@ export function parseEnv(text: string): Record<string, string> {
 }
 
 const SECRETS = new Set(['LOOMWORK_PREVIEW_SECRET', 'LOOMWORK_WEBHOOK_SECRET']);
+const KEYS = new Set(['LOOMWORK_READ_TOKEN', 'LOOMWORK_PREVIEW_TOKEN']);
+const MEDIA = new Set(['LOOMWORK_MEDIA_ORIGINS', 'LOOMWORK_MEDIA_ORIGIN']);
 const isPlaceholder = (v: string) => v === '' || /change-me/i.test(v) || /x{8,}/.test(v);
+/** A real API key: `cms_read_` or `cms_write_` and 32 hex characters. Anything else in an example is a placeholder. */
+const isKey = (v: string) => /^cms_(?:read|write)_[0-9a-f]{32}$/.test(v);
+const KEY_HINT = '# Empty until you add a key: copy it from .env.demo ("pnpm demo" in a Loomwork checkout), or create one in the Admin UI (Settings → API Keys).';
 
 export interface EnvOptions {
   sample: Sample;
@@ -24,37 +29,42 @@ export interface EnvOptions {
 }
 
 /**
- * Keep the example's layout and comments; fill in what we know: demo-stack keys (when given), fresh random
- * secrets for preview links and webhooks, and the sample set and Admin UI URL for the demo stack.
+ * Keep the example's layout and comments; fill in what we know: demo-stack addresses and keys (keys only when a
+ * running demo stack gave them), and fresh random secrets for preview links and webhooks. Only variables the
+ * starter's own `.env.example` names are written, since those are the ones the starter reads; a key we don't have
+ * is left empty, never a made-up value.
  */
 export function buildEnv(example: string, options: EnvOptions): string {
   const secret = options.secret ?? (() => randomBytes(24).toString('hex'));
   const demo = options.demo ?? {};
-  const fromDemo = ['LOOMWORK_API_URL', 'LOOMWORK_READ_TOKEN', 'LOOMWORK_PREVIEW_TOKEN', 'LOOMWORK_ADMIN_URL'];
-  const seen = new Set<string>();
-  const lines = example.split(/\r?\n/).map((line) => {
-    const m = /^(\s*)([A-Za-z_][A-Za-z0-9_]*)=(.*)$/.exec(line);
-    if (!m) return line;
-    const [, indent, key, value] = m as unknown as [string, string, string, string];
-    seen.add(key);
-    if (fromDemo.includes(key) && demo[key]) return `${indent}${key}=${demo[key]}`;
-    if (SECRETS.has(key) && isPlaceholder(value)) return `${indent}${key}=${secret()}`;
-    return line;
-  });
+  const adminOrigin = (demo.LOOMWORK_ADMIN_ORIGIN || demo.LOOMWORK_ADMIN_URL || DEMO_STACK.adminUrl).replace(/\/+$/, '');
+  const mediaOrigin = demo.LOOMWORK_MEDIA_ORIGIN || demo.LOOMWORK_MEDIA_ORIGINS || DEMO_STACK.mediaOrigin;
+  const lines: string[] = [];
+  for (const line of example.split(/\r?\n/)) {
+    // The Admin UI origin is commented out in some examples: it is known for the demo stack, so set it
+    const commented = /^(\s*)#\s*(LOOMWORK_ADMIN_ORIGIN)=.*$/.exec(line);
+    const m = commented ?? /^(\s*)([A-Za-z_][A-Za-z0-9_]*)=(.*)$/.exec(line);
+    if (!m) {
+      lines.push(line);
+      continue;
+    }
+    const [, indent, key, value = ''] = m as unknown as [string, string, string, string | undefined];
+    if (key === 'LOOMWORK_API_URL' && demo[key]) lines.push(`${indent}${key}=${demo[key]}`);
+    else if (key === 'LOOMWORK_ADMIN_ORIGIN') lines.push(`${indent}${key}=${adminOrigin}`);
+    else if (KEYS.has(key)) {
+      const known = demo[key] || (isKey(value.trim()) ? value.trim() : '');
+      if (!known && lines[lines.length - 1] !== KEY_HINT) lines.push(KEY_HINT);
+      lines.push(`${indent}${key}=${known}`);
+    } else if (MEDIA.has(key) && (value.trim() === '' || value.trim() === DEMO_STACK.mediaOrigin)) lines.push(`${indent}${key}=${mediaOrigin}`);
+    else if (SECRETS.has(key) && isPlaceholder(value)) lines.push(`${indent}${key}=${secret()}`);
+    else lines.push(line);
+  }
   while (lines.length && lines[lines.length - 1] === '') lines.pop();
-  const extra: string[] = [];
-  if (!seen.has('LOOMWORK_ADMIN_URL')) extra.push(`LOOMWORK_ADMIN_URL=${demo.LOOMWORK_ADMIN_URL || DEMO_STACK.adminUrl}`);
-  if (!seen.has('LOOMWORK_SAMPLE_SET')) extra.push(`LOOMWORK_SAMPLE_SET=${options.sample}`);
   const header = [
-    `# Written by create-loomwork-site for the local demo stack ("pnpm demo ${options.sample}" in a Loomwork checkout).`,
+    `# Written by create-loomwork-site for the local demo stack ("pnpm demo ${options.sample}" in a Loomwork checkout):`,
+    `# API ${demo.LOOMWORK_API_URL || DEMO_STACK.apiUrl}, Admin UI ${demo.LOOMWORK_ADMIN_URL || adminOrigin}, media ${mediaOrigin}.`,
+    '# Using another Loomwork? Change LOOMWORK_API_URL, the keys and the media and Admin UI origins below.',
     '# Keep this file out of version control. For production, set these as environment variables instead.',
   ];
-  const keysMissing = !demo.LOOMWORK_READ_TOKEN;
-  if (keysMissing) {
-    header.push(
-      '# Keys: copy LOOMWORK_READ_TOKEN and LOOMWORK_PREVIEW_TOKEN from the checkout\'s .env.demo after',
-      '# "pnpm demo", or create them in the Admin UI (Settings → API keys).'
-    );
-  }
-  return [...header, '', ...lines, '', '# Demo stack', ...extra, ''].join('\n');
+  return [...header, '', ...lines, ''].join('\n');
 }

@@ -3,11 +3,12 @@
 import { demoBanner } from '@/lib/loomwork/demo';
 interface Props {
   name: string;
+  note?: string;
 }
-const b = demoBanner(Astro.props.name);
+const b = demoBanner(Astro.props.name, Astro.props.note);
 ---
 <aside class="demo-bar" aria-label="Demo site">
 <div class="demo-banner" role="note">
-  <p><strong>{b.lead}</strong><span aria-hidden="true"> · </span><span>{b.text}</span><span aria-hidden="true"> · </span><a href={b.link.href}>{b.link.label}</a></p>
+  <p><strong>{b.lead}</strong><span aria-hidden="true"> · </span><span>{b.text}</span>{b.note && <Fragment>{' '}<span>{b.note}</span></Fragment>}<span aria-hidden="true"> · </span><a href={b.link.href}>{b.link.label}</a></p>
 </div>
 </aside>

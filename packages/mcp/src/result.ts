@@ -50,7 +50,7 @@ export function ok(value: unknown, maxChars = DEFAULT_MAX_RESULT_CHARS): CallToo
   return { content: [{ type: 'text', text: capResult(value, maxChars) }] };
 }
 
-export function fail(err: unknown): CallToolResult {
+export function fail(err: unknown, maxChars = DEFAULT_MAX_RESULT_CHARS): CallToolResult {
   let text: string;
   if (err instanceof LoomworkError) {
     const details = (err.body as { details?: unknown } | null)?.details;
@@ -63,6 +63,10 @@ export function fail(err: unknown): CallToolResult {
   } else {
     text = `Unexpected error: ${err instanceof Error ? err.message : String(err)}`;
   }
+  if (text.length > maxChars) {
+    const note = `\n…[truncated: ${text.length} characters, limit ${maxChars}. The first problems are above; fix those and try again.]`;
+    text = text.slice(0, Math.max(0, maxChars - note.length)) + note;
+  }
   return { isError: true, content: [{ type: 'text', text }] };
 }
 
@@ -72,6 +76,6 @@ export async function run(fn: () => Promise<unknown>, maxChars?: number): Promis
     const value = await fn();
     return ok(value, maxChars);
   } catch (err) {
-    return fail(err);
+    return fail(err, maxChars);
   }
 }

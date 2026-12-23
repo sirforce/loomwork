@@ -249,6 +249,10 @@ public sealed class SchemaApi(LoomworkClient c)
 
     public Task<IReadOnlyList<CollectionSchema>> CollectionsAsync(CancellationToken ct = default) =>
         c.GetDataAsync<IReadOnlyList<CollectionSchema>>("/admin/collections/", null, ct);
+
+    /// <summary>The component library. A page type's schema already holds a copy of each component it uses.</summary>
+    public Task<IReadOnlyList<ComponentSchema>> ComponentsAsync(CancellationToken ct = default) =>
+        c.GetDataAsync<IReadOnlyList<ComponentSchema>>("/admin/components/", null, ct);
 }
 
 public sealed class MediaApi(LoomworkClient c)

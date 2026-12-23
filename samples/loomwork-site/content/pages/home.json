@@ -75,7 +75,7 @@
             },
             {
               "title": "Model it",
-              "text": "Describe your content as page types and collections, or start from a sample site.",
+              "text": "Build page types, collections and components in the Admin UI under Settings, Content model, or start from a sample site.",
               "image": "media:how-step-2-model-light.webp",
               "image_dark": "media:how-step-2-model-dark.webp",
               "image_alt": "Illustration: a page type made of typed fields"
@@ -102,7 +102,7 @@
         "fields": {
           "eyebrow": "Why Loomwork",
           "heading": "The open-source CMS that holds it all together",
-          "intro": "The building blocks of a modern headless CMS, on infrastructure you control, under a license that lets you do almost anything.",
+          "intro": "The building blocks of a modern headless CMS, on infrastructure you control. Free to run and to host for others: changes to the server stay open under the AGPL-3.0, and the sites you build on the MIT clients and starters are yours.",
           "collection": "features",
           "layout": "cards",
           "limit": 6,

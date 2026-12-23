@@ -15,8 +15,8 @@ const API_KEY_ROLE = { READ: 'VIEWER', WRITE: 'ADMIN' } as const satisfies Recor
  * (the Admin UI proxies requests with one).
  *
  * Decision 8: a read key may only GET the content model (`/v2/admin/page-types`,
- * `/v2/admin/collections`). Every other admin route needs a write key (or a JWT
- * when LEGACY_ADMIN_AUTH is on). Pass `allowReadKey: true` on those two GETs.
+ * `/v2/admin/collections`, `/v2/admin/components`). Every other admin route needs a write key (or a JWT
+ * when LEGACY_ADMIN_AUTH is on). Pass `allowReadKey: true` on those GETs.
  */
 export function adminAuth(
   allowedRoles?: UserRole[],

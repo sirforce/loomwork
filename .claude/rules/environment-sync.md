@@ -40,3 +40,6 @@ Settings → Copy and sync, and "Copy to…" in the editors. Public description:
   held by a paid, unfulfilled order is removed with a warning (`commerce.removed_with_orders`), not refused.
 - `importPackage` options added for this: `adoptOrigin`, `pairs`, `originRefs`, `siblingMedia`, `after`.
   Ordinary imports pass none of them.
+- **Types change through `bringModel`** (`content-model.ts`, spec 079), before any content is written: it repeats the
+  source's renames (`ContentModelRename`, in the signed section), changes components for every type that shares them and
+  retires removed fields. It leaves the package's types with the schema they have here, so the import writes the same.

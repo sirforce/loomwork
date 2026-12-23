@@ -17,15 +17,20 @@ from the API's resolved `seo` block.
 
 ## Quick start
 
-From the repository root, start the demo stack (API, Admin UI and a sample content set) and then
-the starter:
+Needs Node 22 or later, pnpm and, for the demo stack, Docker.
 
 ```bash
+# 1. At the repository root: install, then start the demo stack with a sample set (needs Docker)
 pnpm install
-pnpm demo                                       # writes .env.demo with the API URL and keys
+pnpm demo ember-and-oak   # API http://localhost:3960, Admin UI http://localhost:3961; writes the keys to .env.demo
+
+# 2. Give the starter its settings: it reads starters/nextjs/.env.local, not .env.demo
 cp starters/nextjs/.env.example starters/nextjs/.env.local
-# copy LOOMWORK_API_URL, LOOMWORK_READ_TOKEN and LOOMWORK_PREVIEW_TOKEN from .env.demo
-pnpm --filter @loomwork-cms/starter-nextjs dev      # http://localhost:4100
+#    Open .env.demo and paste its LOOMWORK_READ_TOKEN and LOOMWORK_PREVIEW_TOKEN into starters/nextjs/.env.local.
+#    LOOMWORK_API_URL is already http://localhost:3960 there.
+
+# 3. Run it
+pnpm --filter @loomwork-cms/starter-nextjs dev   # http://localhost:4100
 ```
 
 `pnpm --filter @loomwork-cms/starter-nextjs build && pnpm --filter @loomwork-cms/starter-nextjs start` runs
@@ -47,6 +52,11 @@ the production build on the same port.
 | `LOOMWORK_REVALIDATE` | | Seconds before cached API responses are refreshed (default 3600) |
 | `LOOMWORK_PAGE_TYPES`, `LOOMWORK_COLLECTIONS` | | Extra page types or collections, if discovery misses one |
 | `LOOMWORK_PRERENDER` | | `false` to skip prerendering at build time |
+| `LOOMWORK_API_INTERNAL_URL` |  | The API's private address for server-to-server calls at run time (builds still use `LOOMWORK_API_URL`). Lets the API tell your site's server from other callers |
+| `LOOMWORK_ADMIN_ORIGIN` |  | The Admin UI's origin, allowed to show this site in its preview frame (CSP `frame-ancestors`), e.g. `https://cms.example.com` |
+| `LOOMWORK_TRUSTED_PROXY_HOPS` |  | How many reverse proxies add to `X-Forwarded-For` in front of this site (default 1). Used to find the visitor's IP for the per-visitor limits on forms and commerce |
+| `LOOMWORK_TRUST_CF_CONNECTING_IP` |  | `true` only behind Cloudflare: take the visitor's IP from `CF-Connecting-IP` (default off) |
+| `KEEP_ALIVE_TIMEOUT` |  | Milliseconds the server keeps an idle connection open (default 65000 in the Docker image, longer than the proxy in front; set by the Dockerfile and read by the Next.js server) |
 
 None of these are `NEXT_PUBLIC_` variables: they stay on the server.
 
@@ -294,9 +304,18 @@ component is rendered from its fields; add a `case` there to give it a custom la
 | `/contact`, `/forms/<key>` | The CMS contact form, and any other published form |
 | `/privacy`, `/demo` | The privacy page, and where demo buy/book/sign-up buttons lead |
 | `/api/forms/<key>`, `/api/forms/<key>/events`, `/api/site-config` | Form proxy (definition, submit, view/start events) and the public run-time config |
+| `/favicon.ico` | Redirects to the icon the pages name (`src/app/icon.svg`) |
 
-Default-locale URLs have no prefix; the proxy rewrites them to the `app/[lang]` tree, so `<html lang>`
+Default-locale URLs have no prefix; the proxy rewrites them to the `src/app/[lang]` tree, so `<html lang>`
 is always right.
+
+`/privacy`, `/demo`, `/forms/<key>` and the shop exist in the default locale only. Links to them from a page in
+another locale have no locale prefix, and those pages show no language switcher (`defaultLocaleOnly` in
+`src/lib/loomwork/paths.ts`).
+
+A missing page answers 404 with the title "Page not found | <site>" (`src/app/[lang]/not-found.tsx`). Next.js
+sends an empty document body for a `notFound()` and the browser renders the page, so the heading and the link
+home need JavaScript.
 
 ### SEO
 
@@ -365,7 +384,7 @@ refreshed after `LOOMWORK_REVALIDATE` seconds.
 ## Tests
 
 ```bash
-pnpm --filter @loomwork-cms/starter-nextjs test          # unit tests: all 5 sample sets, no API needed
+pnpm --filter @loomwork-cms/starter-nextjs test          # unit tests: six of the sample sets, no API needed
 # smoke test: against a running production build and the live demo API
 pnpm --filter @loomwork-cms/starter-nextjs build && pnpm --filter @loomwork-cms/starter-nextjs start &
 SMOKE_BASE_URL=http://localhost:4100 SMOKE_SCAN_DIR=.next LOOMWORK_PREVIEW_TOKEN=… LOOMWORK_WEBHOOK_SECRET=… \
@@ -378,7 +397,7 @@ starter): demo notices and titles, the form state machine and markup, the submit
 mapping, analytics provider selection, consent gating and `track()`, and the privacy page. The smoke
 test checks `/contact`, `/privacy`, the footer links, the demo banner (when on) and the form routes.
 
-The unit tests build every route of all five sample sets from `samples/` (built packages in
+The unit tests build every route of six of the sample sets from `samples/` (built packages in
 `samples/dist/`, created on demand) and render them. The smoke test fetches the home page, a landing
 page, the blog, a post, FAQ, contact, a collection item, `/fr`, robots.txt, the sitemaps and llms.txt,
 and checks status, `<title>`, canonical, `og:image`, JSON-LD and that the write key is nowhere in
@@ -401,10 +420,6 @@ Outside this monorepo, replace `"@loomwork-cms/client": "workspace:*"` with the 
 
 ## Deploy on Railway
 
-[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/new/template/loomwork-nextjs)
-
-<!-- Placeholder: replace the link with the template's URL once it is published (see deploy/railway/starters.md). -->
-
 [`railway.json`](railway.json) is the service's config as code: it builds this starter's `Dockerfile`, checks
 `/robots.txt` before switching traffic and restarts on failure. In this repository set the service's config file
 path to `/starters/nextjs/railway.json` and leave the root directory empty (the Dockerfile builds from the
@@ -416,8 +431,8 @@ project's own `Dockerfile`. Then set these variables and generate a domain:
 | `LOOMWORK_API_URL` | your Loomwork API, e.g. `https://cms.example.com` |
 | `LOOMWORK_READ_TOKEN` | an environment read key (`cms_read_…`) |
 | `LOOMWORK_PREVIEW_TOKEN` | a write key, server-side only, for draft preview (optional) |
-| `LOOMWORK_PREVIEW_SECRET` | `${{ secret(32) }}` in the template |
-| `LOOMWORK_WEBHOOK_SECRET` | `${{ secret(32) }}` in the template; use the same value on the Loomwork webhook |
+| `LOOMWORK_PREVIEW_SECRET` | a long random value (`openssl rand -hex 32`) |
+| `LOOMWORK_WEBHOOK_SECRET` | another long random value; use the same one on the Loomwork webhook |
 | `SITE_URL` | `https://${{RAILWAY_PUBLIC_DOMAIN}}` (or your custom domain) |
 | `LOOMWORK_MEDIA_ORIGINS` | where media is served from, if not the API's origin |
 | `LOOMWORK_PRERENDER` | `true` to prerender at build time (the build then needs the API; the variables above are passed as build args) |
@@ -432,6 +447,10 @@ becomes a page, how to add a page type and its component, preview, revalidation,
 run. [CLAUDE.md](CLAUDE.md) points to it, so tools that read either file find it.
 
 Connect the Loomwork MCP server (`@loomwork-cms/mcp`, MIT) so the agent can work with your content too:
+
+The examples use `http://localhost:3800`, the API of the product stack (`docker compose up` at the repository root:
+API 3800, Admin UI 3801, media 10000). With the demo stack from the quick start (`pnpm demo <set>`: API 3960,
+Admin UI 3961, media 10160), use `http://localhost:3960` and the keys in `.env.demo`.
 
 ```bash
 # Claude Code

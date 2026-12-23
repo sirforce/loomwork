@@ -73,6 +73,13 @@ const extOf = (url: string) => /\.([a-z0-9]+)(?:$|[?#])/i.exec(url)?.[1]?.toLowe
 export const mediaKind = (url: string) => EXT[extOf(url)]?.kind ?? 'image';
 export const mediaMime = (url: string) => EXT[extOf(url)]?.mime;
 /** The URL of a resolved media value (an Img, or a plain URL). */
+/**
+ * The rows of a repeater or reference-list field. A retired field is absent, and the delivery API leaves the raw id
+ * where a reference's target is deleted or restricted, so anything that is not an object is dropped.
+ */
+export const rowsOf = (v: unknown): Array<Record<string, any>> =>
+  (Array.isArray(v) ? v : []).filter((x): x is Record<string, any> => !!x && typeof x === 'object' && !Array.isArray(x));
+
 export const srcOf = (v: unknown): string | undefined =>
   typeof v === 'string' ? v : v && typeof v === 'object' && typeof (v as Img).src === 'string' ? (v as Img).src : undefined;
 

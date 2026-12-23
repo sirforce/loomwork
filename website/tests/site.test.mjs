@@ -297,6 +297,12 @@ test('internal links and fragments resolve', () => {
   assert.deepEqual(broken, []);
 });
 
+test('/sitemap.xml, the address crawlers and people guess, redirects to the sitemap index', async () => {
+  const r = await get('/sitemap.xml');
+  assert.equal(r.status, 301);
+  assert.equal(new URL(r.location, SITE).pathname, '/sitemap-index.xml');
+});
+
 test('sitemap lists every indexable page and nothing else', () => {
   const index = responses.get('/sitemap-index.xml').text;
   const children = [...index.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
@@ -539,7 +545,7 @@ test('the demo gallery shows all seven demos with their framework, live link and
 
 test('quick starts have copy-ready commands and the matching demo', () => {
   const html = responses.get('/start/nuxt/').text;
-  assert.match(html, /npx create-loomwork-site my-site --framework nuxt --sample harbor-table --yes/);
+  assert.match(html, /npx create-loomwork-site \.\.\/my-site --framework nuxt --sample harbor-table --yes/);
   assert.match(html, /pnpm demo harbor-table/);
   assert.ok(html.includes('https://restaurant.loomwork.link'), 'links the matching demo');
   assert.match(responses.get('/start/aspnetcore/').text, /dotnet run --project src\/Loomwork\.Starter/);
@@ -579,11 +585,16 @@ test('the changelog and roadmap are built from the repository', () => {
   const changelog = responses.get('/changelog/').text;
   assert.match(changelog, /<h1[^>]*>Changelog<\/h1>/);
   assert.match(changelog, /Spec 053/);
+  assert.equal((changelog.match(/<h1[\s>]/g) ?? []).length, 1, 'the changelog page has one h1');
+  assert.doesNotMatch(changelog, /Spec Implementation Tracking|Follow TDD/, 'no contributor process section on the public page');
   assert.doesNotMatch(changelog, /href="http:\/\/(www\.)?loomwork\.link/, 'links to our own site use https');
   const roadmap = responses.get('/roadmap/').text;
   assert.match(roadmap, /Implemented/);
   assert.match(roadmap, /SEO, Social Sharing, Structured Data and AEO/);
   assert.match(roadmap, /In progress|Planned/);
+  assert.doesNotMatch(roadmap, /<strong>Spec \d{3}/, 'spec titles do not repeat their number');
+  assert.doesNotMatch(roadmap, /Open Source Launch Roadmap/, 'the planning document is not listed as a feature');
+  assert.doesNotMatch(roadmap, /: - |; - /, 'no Markdown list dashes in summaries');
 });
 
 test('sample downloads: index.json describes every package (spec 058 §4)', async () => {

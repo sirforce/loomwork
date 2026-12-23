@@ -2,7 +2,7 @@
 import type { FastifyRequest } from 'fastify';
 import type { z } from 'zod';
 import { ApiError } from '../errors/api-error.js';
-import { assertActorRole, requireActor, type Actor, type ActorRole } from './index.js';
+import { assertActorRole, requestActor, requireActor, type Actor, type ActorRole } from './index.js';
 
 /** The value parsed by the schema, or 400 with the field errors. */
 export function parsed<S extends z.ZodTypeAny>(schema: S, value: unknown, what = 'request body'): z.output<S> {
@@ -16,4 +16,14 @@ export function actorWith(request: FastifyRequest, minimum: ActorRole, what: str
   const actor = requireActor(request);
   assertActorRole(actor, minimum, what);
   return actor;
+}
+
+/**
+ * For routes behind `adminAuth([...])` that are older than actors: a person the Admin UI signed for must hold the
+ * role in this environment, whatever the key's own role is. A legacy session (`LEGACY_ADMIN_AUTH`) has no actor, and
+ * its role was checked by `adminAuth` already.
+ */
+export function assertSignedRole(request: FastifyRequest, minimum: ActorRole, what: string): void {
+  const actor = requestActor(request);
+  if (actor) assertActorRole(actor, minimum, what);
 }

@@ -55,8 +55,8 @@ const fieldShape = (types: readonly [string, ...string[]]) =>
 
 const collectionField = fieldShape(COLLECTION_FIELD_TYPES);
 const pageTypeField = fieldShape(PAGE_FIELD_TYPES).extend({
-  component: z.string().optional().describe('Component fields: the key of the component in `components`.'),
-  components: z.array(z.string()).optional().describe('Component pickers: the keys of the components it offers.'),
+  component: z.string().optional().describe('Component fields: the key of the component, in `components` or in the library (list_components).'),
+  components: z.array(z.string()).optional().describe('Component pickers: the keys of the components it offers, from `components` or the library (list_components).'),
 });
 type FieldInput = z.infer<typeof pageTypeField>;
 
@@ -69,7 +69,7 @@ const componentsArg = z
       fields: z.array(z.record(z.string(), z.unknown())).describe('The fields of the component, shaped like `fields`.'),
     })
   )
-  .describe('The components (blocks) that component fields and pickers of this type use, by key, e.g. { "hero": { "name": "Hero", "fields": [...] } }.');
+  .describe('Only components (blocks) that are new, or that this page type alone has, by key: e.g. { "hero": { "name": "Hero", "fields": [...] } }. New ones go into the library that all page types share. Leave out every component the library has (list_components): naming its key in a field is enough, and an older copy sent here is refused (409 STALE_MODEL). To change one that other page types use, call update_component.');
 type Components = z.infer<typeof componentsArg>;
 
 /** Spec 073: who among a site's visitors may read an item */
@@ -130,9 +130,17 @@ export function checkFields(fields: unknown[], model: KnownNames, self: { kind: 
   return errors;
 }
 
+/** Keys of the component library: asked for only when a field names a component the call does not define. */
+async function libraryKeys(ctx: Context, fields: unknown[], components: Components, tool: string): Promise<string[]> {
+  const named = (list: unknown): string[] =>
+    (Array.isArray(list) ? (list as Array<Partial<FieldInput> | null>) : []).flatMap((f) => [...(f?.component ? [f.component] : []), ...(Array.isArray(f?.components) ? f.components : []), ...named(f?.fields)]);
+  const missing = [...named(fields), ...Object.values(components).flatMap((c) => named(c.fields))].some((key) => !(key in components));
+  return missing ? (await ctx.api.call<{ data: Array<{ key: string }> }>('/admin/components/', { key: 'write', tool })).data.map((c) => c.key) : [];
+}
+
 /** A whole page type: its fields and the fields of its components. */
 function checkPageType(fields: unknown[], components: Components, model: KnownNames, slug: string): string[] {
-  const known = { ...model, components: Object.keys(components) };
+  const known = { ...model, components: [...Object.keys(components), ...(model.components ?? [])] };
   const self = { kind: 'page_type', id: slug } as const;
   return [...checkFields(fields, known, self), ...Object.entries(components).flatMap(([key, c]) => checkFields(c.fields, known, self, `component ${key}.`))];
 }
@@ -164,21 +172,26 @@ function invalid(errors: string[]): never {
   throw new ToolInputError(`Not sent: the definition has problems.\n- ${errors.join('\n- ')}`);
 }
 
-/** Field keys a draft sets that the type does not define, and required fields it leaves empty (creation only). */
-function checkContentFields(fields: Record<string, unknown>, schema: SchemaField[] | undefined, creating: boolean): string[] {
+/** Field keys a draft sets that the type does not define. `builtIn`: what every item of the kind has (a page's title). */
+function checkContentFields(fields: Record<string, unknown>, schema: SchemaField[] | undefined, builtIn: string[] = []): string[] {
   if (!schema) return [];
-  const known = new Set(schema.map((f) => f.key));
-  const errors = Object.keys(fields)
+  const known = new Set([...builtIn, ...schema.map((f) => f.key)]);
+  return Object.keys(fields)
     .filter((k) => !known.has(k))
     .map((k) => `unknown field "${k}" (known: ${[...known].join(', ') || 'none'})`);
-  if (creating) {
-    for (const f of schema) {
-      const v = fields[f.key];
-      if (f.required && (v === undefined || v === null || v === '')) errors.push(`required field "${f.key}" is missing`);
-    }
-  }
-  return errors;
 }
+
+/** A draft may be incomplete; publishing is refused until these are filled in. */
+function emptyRequired(fields: Record<string, unknown>, schema: SchemaField[] | undefined): string[] {
+  return (schema ?? [])
+    .filter((f) => f.required && f.type !== 'boolean' && (fields[f.key] === undefined || fields[f.key] === null || fields[f.key] === ''))
+    .map((f) => `required field "${f.key}" is empty: publishing will be refused until it is filled in`);
+}
+
+const VALUES =
+  'Values by field type: text and wysiwyg (HTML) are strings; number a number (money: an integer in minor units); boolean true/false; date an ISO date; dropdown one of the option values; media a URL from upload_media; ' +
+  'a page reference the string "/v2/pages/<page_type>/<slug>/"; a collection reference the item\'s numeric id; with `multiple` an array of those; repeater an array of objects keyed by its fields; ' +
+  'component an object keyed by the component\'s fields; component_picker an array of { "type": "<component key>", "fields": { … } }.';
 
 function contentPath(l: Locator): string {
   const seg = encodeURIComponent;
@@ -238,7 +251,8 @@ export function registerWriteTools(server: McpServer, ctx: Context): void {
       run(async () => {
         const model = await loadModel(ctx);
         if (model.pageTypes.some((t) => t.slug === a.slug)) invalid([`a page type "${a.slug}" already exists; use update_page_type`]);
-        const errors = checkPageType(a.fields, a.components ?? {}, names(model), a.slug);
+        const library = await libraryKeys(ctx, a.fields, a.components ?? {}, 'create_page_type');
+        const errors = checkPageType(a.fields, a.components ?? {}, { ...names(model), components: library }, a.slug);
         if (errors.length) invalid(errors);
         const res = await call<{ data: PageTypeSchema }>('/admin/page-types/', {
           method: 'POST',
@@ -250,21 +264,50 @@ export function registerWriteTools(server: McpServer, ctx: Context): void {
       }, ctx.maxChars)
   );
 
+  interface Would {
+    changes: { renamed: unknown[]; retired: unknown[]; converted: unknown[] };
+    refused_when_next_published: { items: number };
+  }
+  const renamesArg = (where: string) =>
+    z.record(z.string(), z.string()).optional().describe(`Fields whose key changes: the path in the ${where} as it is (${where === 'collection' ? '"price", "days.place"' : '"price", "days.place", "components.hero.headline"'}) → the new key, which \`fields\` must already have. The stored values move with them. Without it, a field with a new key counts as one removed and another added.`);
+  const baseVersionArg = z.number().int().positive().optional().describe('The `version` you read (describe_content_model). The change is refused (409 STALE_MODEL) when someone changed it since: read it again.');
+  const typeConfirmArg = z.boolean().optional().describe('Set true only after the user agreed to what the call without it answered.');
+  /**
+   * Changes a page type or collection. A change to its fields is first shown to the API's preview: when content
+   * would be touched (values retired, renamed or converted, or items that could no longer be published) nothing is
+   * saved until the user agreed.
+   */
+  const changeType = async (tool: string, path: string, body: { name?: string | undefined; schema?: object | undefined; renames?: Record<string, string> | undefined; base_version?: number | undefined }, confirm: boolean | undefined) => {
+    const send = Object.fromEntries(Object.entries(body).filter(([, v]) => v !== undefined));
+    if (body.schema && confirm !== true) {
+      const { data } = await call<{ data: Would }>(`${path}/preview/`, { method: 'POST', key: 'write', tool, body: { schema: body.schema, ...(body.renames && { renames: body.renames }) } });
+      const c = data.changes;
+      if (c.renamed.length || c.retired.length || c.converted.length || data.refused_when_next_published.items) {
+        return { changed: false, would: data, next: 'Nothing was saved. Tell the user what would happen and to how many items; if they agree, call again with confirm: true.' };
+      }
+    }
+    const res = await call<{ data: unknown; changes?: unknown }>(path, { method: 'PATCH', key: 'write', tool, body: send });
+    return { updated: res.data, ...(res.changes !== undefined && { changes: res.changes }) };
+  };
+
   server.registerTool(
     'update_page_type',
     {
       title: 'Update a page type',
       description:
-        'Renames a page type or replaces its field list, components and/or SEO settings. `fields` and `components`, when given, each REPLACE the whole list: include everything you keep (get it from describe_content_model). What you leave out of the call stays as it is. ' +
-        'A removed field is retired: its values leave the pages and the API, and can be restored later. To change a key and keep the values, use renames; sites that read the old key must then change. When fields or components would be removed or renamed the tool refuses unless confirm is true; ask the user first and name them. Validated before sending.',
+        'Renames a page type or changes its fields, components and/or SEO settings. What you leave out of the call stays as it is. `fields`, when given, REPLACES the whole field list, nested fields included: send every field you keep (get them from describe_content_model). ' +
+        '`components` takes only definitions that are new or that this page type alone has; components of the library (list_components) need naming in a field only, and are changed with update_component. ' +
+        'A field you leave out, or give a type that cannot hold its values, is retired: its values leave the pages and the API\'s answers (list_retired_fields, restore_retired_field). To change a key and keep the values, use renames; sites that read the old key must then change. ' +
+        'Without confirm nothing that touches content is saved: the answer says what would happen and to how many pages. Show that to the user, and call again with confirm: true if they agree. Validated before sending.',
       inputSchema: {
         slug: z.string().min(1).describe('The page type to change.'),
         name: z.string().min(1).max(255).optional().describe('New display name.'),
         fields: z.array(pageTypeField).max(100).optional().describe('The complete new field list.'),
         components: componentsArg.optional(),
         seo: seoConfig,
-        renames: z.record(z.string(), z.string()).optional().describe('Fields whose key changes: the path in the type as it is ("price", "days.place", "components.hero.headline") → the new key, which `fields` or `components` must already have. The stored values move with them. Without it, a field with a new key counts as one removed and another added.'),
-        confirm: z.boolean().optional().describe('Set true only after the user agreed to removing or renaming the listed fields or components.'),
+        renames: renamesArg('type'),
+        base_version: baseVersionArg,
+        confirm: typeConfirmArg,
       },
       annotations: { title: 'Update a page type', ...W, destructiveHint: true, idempotentHint: true },
     },
@@ -273,49 +316,95 @@ export function registerWriteTools(server: McpServer, ctx: Context): void {
         const model = await loadModel(ctx);
         const current = model.pageTypes.find((t) => t.slug === a.slug);
         if (!current) throw new ToolInputError(`No page type "${a.slug}". Use describe_content_model to see the page types.`);
-        const existing = (current.schema?.fields ?? []) as FieldInput[];
-        const existingComponents = current.schema?.components as Components | undefined;
-        const fields = a.fields ?? existing;
-        const components = a.components ?? existingComponents;
-        if (a.fields || a.components) {
-          const known = names(model);
-          for (const list of [existing, ...Object.values(existingComponents ?? {}).map((c) => c.fields)]) {
-            const stored = namedIn(list);
-            known.pageTypes.push(...stored.pageTypes);
-            known.collections.push(...stored.collections);
+        const renames = Object.keys(a.renames ?? {}).length ? a.renames : undefined;
+        if (renames && !(a.fields || a.components)) invalid(['renames needs the complete new field list, in which the fields have their new keys']);
+        const changesSchema = !!(a.fields || a.components || a.seo);
+        let schema: object | undefined;
+        if (changesSchema) {
+          const existing = (current.schema?.fields ?? []) as FieldInput[];
+          const copies = (current.schema?.components ?? {}) as Components;
+          const library = (await call<{ data: Array<{ key: string; differs_in?: string[] }> }>('/admin/components/', { key: 'write', tool: 'update_page_type' })).data;
+          // A copy of a library component is never sent back: the API fills it in, and refuses an older one
+          const own = Object.fromEntries(Object.entries(copies).filter(([key]) => !library.some((c) => c.key === key && !c.differs_in?.includes(a.slug))));
+          const fields = a.fields ?? existing;
+          const components = { ...own, ...a.components };
+          if (a.fields || a.components) {
+            const known = names(model);
+            for (const list of [existing, ...Object.values(copies).map((c) => c.fields)]) {
+              const stored = namedIn(list);
+              known.pageTypes.push(...stored.pageTypes);
+              known.collections.push(...stored.collections);
+            }
+            const errors = checkPageType(fields, components, { ...known, components: library.map((c) => c.key) }, a.slug);
+            if (errors.length) invalid(errors);
           }
-          const errors = checkPageType(fields, components ?? {}, known, a.slug);
-          if (errors.length) invalid(errors);
-          const quoted = (keys: string[]) => keys.map((k) => `"${k}"`).join(', ');
-          const goneFields = existing.map((f) => f.key).filter((k) => !fields.some((f) => f.key === k) && !(k in (a.renames ?? {})));
-          const goneComponents = Object.keys(existingComponents ?? {}).filter((k) => !(k in (components ?? {})));
-          if ((goneFields.length || goneComponents.length) && a.confirm !== true) {
-            const what = [goneFields.length && `fields ${quoted(goneFields)}`, goneComponents.length && `components ${quoted(goneComponents)}`].filter(Boolean).join(' and ');
-            throw new ToolInputError(
-              `This would remove ${what} from "${a.slug}" (${current.page_count} pages). ` +
-                'Their values leave the pages; they are kept and can be restored. Ask the user; if they agree, call again with confirm: true.'
-            );
-          }
+          const seo = a.seo ?? current.schema?.seo;
+          // (an empty `components` the type has is kept: what is stored stays as it was sent)
+          schema = { fields, ...((Object.keys(components).length > 0 || a.components !== undefined || current.schema?.components !== undefined) && { components }), ...(seo && { seo }) };
         }
-        const renames = Object.entries(a.renames ?? {});
-        if (renames.length && !(a.fields || a.components)) invalid(['renames needs the complete new field list, in which the fields have their new keys']);
-        if (renames.length && a.confirm !== true) {
-          throw new ToolInputError(
-            `This would rename ${renames.map(([from, to]) => `"${from}" to "${to}"`).join(', ')} in "${a.slug}" and on its ${current.page_count} pages. ` +
-              'Sites that read the old keys have to change. Ask the user; if they agree, call again with confirm: true.'
-          );
+        // Only a change to fields or components can touch content
+        const asks = a.fields || a.components ? a.confirm : true;
+        return changeType('update_page_type', `/admin/page-types/${encodeURIComponent(current.id)}`, { name: a.name, schema, renames, base_version: a.base_version }, asks);
+      }, ctx.maxChars)
+  );
+
+  const componentKey = z.string().min(1).max(100).regex(/^[a-z][a-z0-9_-]*$/);
+  const checkComponent = async (key: string, fields: unknown[], tool: string) => {
+    const [model, library] = await Promise.all([loadModel(ctx), libraryKeys(ctx, fields, {}, tool)]);
+    const errors = checkFields(fields, { ...names(model), components: [...library, key] }, { kind: 'page_type', id: '' });
+    if (errors.length) invalid(errors);
+  };
+
+  server.registerTool(
+    'create_component',
+    {
+      title: 'Add a component to the library',
+      description:
+        'Adds a component (a block such as "hero") to the library that all page types share. Nothing shows it until a page type names its key in a component field or picker (update_page_type). Describe it to the user and get agreement before calling.',
+      inputSchema: {
+        key: componentKey.describe('Key, e.g. "hero". It names the block in content.'),
+        name: z.string().max(200).optional().describe('Display name.'),
+        description: z.string().max(1000).optional(),
+        fields: z.array(pageTypeField).max(100).describe('The fields, in editor order.'),
+      },
+      annotations: { title: 'Add a component to the library', ...W, destructiveHint: false, idempotentHint: false },
+    },
+    async (a) =>
+      run(async () => {
+        await checkComponent(a.key, a.fields, 'create_component');
+        return { created: (await call<{ data: unknown }>('/admin/components/', { method: 'POST', key: 'write', tool: 'create_component', body: a })).data };
+      }, ctx.maxChars)
+  );
+
+  server.registerTool(
+    'update_component',
+    {
+      title: 'Change a component of the library',
+      description:
+        'Changes a component for EVERY page type that shares it, with the content of their pages. `fields` replaces the whole list (get it from list_components). A removed field is retired: its values leave the pages and can be restored (list_retired_fields, restore_retired_field). To change a key and keep the values, use renames. ' +
+        'Without confirm nothing changes: the answer tells what would happen and to how many pages. Show that to the user, and call again with confirm: true if they agree. Sites that render the block may have to change too.',
+      inputSchema: {
+        key: componentKey.describe('The component to change.'),
+        name: z.string().max(200).optional().describe('New display name.'),
+        description: z.string().max(1000).optional(),
+        fields: z.array(pageTypeField).max(100).optional().describe('The complete new field list.'),
+        renames: z.record(z.string(), z.string()).optional().describe('Fields whose key changes: the path in the component as it is ("headline", "slides.title") → the new key, which `fields` must already have.'),
+        base_version: z.number().int().positive().optional().describe('The `version` you read (list_components). The change is refused (409 STALE_MODEL) when someone changed it since: read it again.'),
+        confirm: z.boolean().optional().describe('Set true only after the user agreed to what the call without it answered.'),
+      },
+      annotations: { title: 'Change a component of the library', ...W, destructiveHint: true, idempotentHint: true },
+    },
+    async ({ key, confirm, ...change }) =>
+      run(async () => {
+        if (!Object.values(change).some((v) => v !== undefined)) throw new ToolInputError('Nothing to change: send name, description or fields.');
+        if (change.fields) await checkComponent(key, change.fields, 'update_component');
+        const path = `/admin/components/${encodeURIComponent(key)}/`;
+        if (confirm !== true) {
+          const { base_version: _base, ...asked } = change;
+          const { data } = await call<{ data: unknown }>(`${path}preview/`, { method: 'POST', key: 'write', tool: 'update_component', body: asked });
+          return { changed: false, would: data, next: 'Ask the user; if they agree, call again with confirm: true.' };
         }
-        const seo = a.seo ?? current.schema?.seo;
-        const res = await call<{ data: PageTypeSchema; changes?: unknown }>(`/admin/page-types/${encodeURIComponent(current.id)}`, {
-          method: 'PATCH',
-          key: 'write',
-          tool: 'update_page_type',
-          body: {
-            ...(a.name && { name: a.name }),
-            ...((a.fields || a.components || a.seo) && { schema: { fields, ...(components && { components }), ...(seo && { seo }) } }),
-            ...(renames.length && { renames: a.renames }),
-          },
-        });
+        const res = await call<{ data: unknown; changes?: unknown }>(path, { method: 'PATCH', key: 'write', tool: 'update_component', body: change });
         return { updated: res.data, ...(res.changes !== undefined && { changes: res.changes }) };
       }, ctx.maxChars)
   );
@@ -351,6 +440,120 @@ export function registerWriteTools(server: McpServer, ctx: Context): void {
       }, ctx.maxChars)
   );
 
+  server.registerTool(
+    'update_collection',
+    {
+      title: 'Update a collection',
+      description:
+        'Renames a collection or changes its fields and/or SEO settings. What you leave out of the call stays as it is. `fields`, when given, REPLACES the whole field list, nested fields included: send every field you keep (get them from describe_content_model). ' +
+        'A field you leave out, or give a type that cannot hold its values, is retired: its values leave the items and the API\'s answers (list_retired_fields, restore_retired_field). To change a key and keep the values, use renames; sites that read the old key must then change. ' +
+        'Without confirm nothing that touches content is saved: the answer says what would happen and to how many items. Show that to the user, and call again with confirm: true if they agree. Validated before sending.',
+      inputSchema: {
+        key: z.string().min(1).describe('The collection to change.'),
+        name: z.string().min(1).max(255).optional().describe('New display name.'),
+        fields: z.array(collectionField).max(100).optional().describe('The complete new field list.'),
+        seo: seoConfig,
+        renames: renamesArg('collection'),
+        base_version: baseVersionArg,
+        confirm: typeConfirmArg,
+      },
+      annotations: { title: 'Update a collection', ...W, destructiveHint: true, idempotentHint: true },
+    },
+    async (a) =>
+      run(async () => {
+        const model = await loadModel(ctx);
+        const current = model.collections.find((c) => c.key === a.key);
+        if (!current) throw new ToolInputError(`No collection "${a.key}". Use describe_content_model to see the collections.`);
+        const renames = Object.keys(a.renames ?? {}).length ? a.renames : undefined;
+        if (renames && !a.fields) invalid(['renames needs the complete new field list, in which the fields have their new keys']);
+        const existing = (current.schema?.fields ?? []) as FieldInput[];
+        if (a.fields) {
+          const known = names(model);
+          const stored = namedIn(existing);
+          const errors = checkFields(a.fields, { pageTypes: [...known.pageTypes, ...stored.pageTypes], collections: [...known.collections, ...stored.collections] }, { kind: 'collection', id: a.key });
+          if (errors.length) invalid(errors);
+        }
+        const seo = a.seo ?? current.schema?.seo;
+        const schema = a.fields || a.seo ? { fields: a.fields ?? existing, ...(seo && { seo }) } : undefined;
+        return changeType('update_collection', `/admin/collections/${encodeURIComponent(current.id)}`, { name: a.name, schema, renames, base_version: a.base_version }, a.fields ? a.confirm : true);
+      }, ctx.maxChars)
+  );
+
+  // --- Retired fields and the content report --------------------------------------------------------------
+
+  const ofArgs = {
+    page_type: z.string().min(1).optional().describe('A page type, by slug.'),
+    collection: z.string().min(1).optional().describe('A collection, by key.'),
+    component: componentKey.optional().describe('A component of the library, by key.'),
+  };
+  /** The API path of the one thing named */
+  const pathOf = async (a: { page_type?: string | undefined; collection?: string | undefined; component?: string | undefined }): Promise<string> => {
+    if ([a.page_type, a.collection, a.component].filter((v) => v !== undefined).length !== 1) throw new ToolInputError('Name one of page_type, collection or component.');
+    if (a.component !== undefined) return `/admin/components/${encodeURIComponent(a.component)}`;
+    if (a.page_type !== undefined) {
+      const t = (await ctx.client.schema.pageTypes()).find((x) => x.slug === a.page_type);
+      if (!t) throw new ToolInputError(`No page type "${a.page_type}". Use describe_content_model to see the page types.`);
+      return `/admin/page-types/${encodeURIComponent(t.id)}`;
+    }
+    const c = (await ctx.client.schema.collections()).find((x) => x.key === a.collection);
+    if (!c) throw new ToolInputError(`No collection "${a.collection}". Use describe_content_model to see the collections.`);
+    return `/admin/collections/${encodeURIComponent(c.id)}`;
+  };
+
+  server.registerTool(
+    'list_retired_fields',
+    {
+      title: 'List retired fields',
+      description:
+        'Lists the fields that were removed from a page type, collection or component (or given a type that could not hold their values) and whose values are kept: where each was, why and when it was retired, and how many items and versions have values. The values themselves are not shown. ' +
+        'Use it to undo a removal with restore_retired_field. Deleting the kept values for good is done by a person in the Admin UI, never through this server.',
+      inputSchema: ofArgs,
+      annotations: { title: 'List retired fields', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async (a) => run(async () => ({ retired_fields: (await call<{ data: unknown[] }>(`${await pathOf(a)}/retired-fields/`, { key: 'write', tool: 'list_retired_fields' })).data }), ctx.maxChars)
+  );
+
+  server.registerTool(
+    'restore_retired_field',
+    {
+      title: 'Put a retired field back',
+      description:
+        'Puts a retired field back at the end of the list it was in, with its values, for every item that had some. For a component, in every page type that shares it. The field is in the API\'s answers again from then on. ' +
+        'When its key is in use by another field now, send another `key` (409 FIELD_KEY_TAKEN otherwise). Ask the user first.',
+      inputSchema: {
+        ...ofArgs,
+        field_id: z.string().min(1).max(64).describe('The retired field\'s `id`, from list_retired_fields.'),
+        key: z.string().min(1).max(100).regex(FIELD_KEY).optional().describe('Another key to restore it under.'),
+        confirm: confirmArg,
+      },
+      annotations: { title: 'Put a retired field back', ...W, destructiveHint: false, idempotentHint: false },
+    },
+    async (a) =>
+      run(async () => {
+        const path = `${await pathOf(a)}/retired-fields/${encodeURIComponent(a.field_id)}/restore/`;
+        return { restored: (await call<{ data: unknown }>(path, { method: 'POST', key: 'write', tool: 'restore_retired_field', body: { ...(a.key && { key: a.key }) } })).data };
+      }, ctx.maxChars)
+  );
+
+  server.registerTool(
+    'content_report',
+    {
+      title: 'Report content that does not fit its type',
+      description:
+        'Lists pages and collection items that do not fit their page type or collection (empty required fields, numbers out of range, choices that are not offered, references to nothing, unknown fields), each problem with its path and never a value. Such an item is refused when it is next published. ' +
+        'Run it before asking the user to publish, and after changing a type. Fix what it lists with update_draft.',
+      inputSchema: {
+        status: z.enum(['live', 'draft', 'all']).optional().describe('live: what is published or scheduled (default). draft: drafts. all: both.'),
+        page_type: z.string().min(1).optional().describe('Only pages of this page type (slug).'),
+        collection: z.string().min(1).optional().describe('Only items of this collection (key). Not together with page_type.'),
+        page: z.number().int().positive().optional().describe('Page number, from 1 (default 1).'),
+        page_size: z.number().int().min(1).max(MAX_PAGE_SIZE).optional().describe(`Items per page, 1-${MAX_PAGE_SIZE} (default 25).`),
+      },
+      annotations: { title: 'Report content that does not fit its type', readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async (a) => run(async () => call('/admin/content-model/report/', { key: 'write', tool: 'content_report', query: Object.fromEntries(Object.entries(a).filter(([, v]) => v !== undefined)) }), ctx.maxChars)
+  );
+
   // --- Content --------------------------------------------------------------------------------------------
 
   server.registerTool(
@@ -360,7 +563,8 @@ export function registerWriteTools(server: McpServer, ctx: Context): void {
       description:
         'Creates a page, post or collection item as a DRAFT (never published; use publish after the user approves). ' +
         'Pages: page_type (or "*" for a single page), slug, fields keyed as in the page type. Posts: slug and fields { title, author (author slug), body (HTML), summary, categories, tags, featured_image, featured_image_alt, seo_title, meta_description }. ' +
-        'Collection items: collection and fields. Field keys are checked against the content model first.',
+        'Collection items: collection and fields. Field keys are checked against the content model first; a draft may leave required fields empty (the answer lists them under warnings), publishing may not. ' +
+        VALUES,
       inputSchema: {
         type: z.enum(['page', 'post', 'collection_item']).describe('What to create.'),
         page_type: z.string().optional().describe('Pages: the page type slug, or "*" for a single page.'),
@@ -375,6 +579,7 @@ export function registerWriteTools(server: McpServer, ctx: Context): void {
     },
     async (a) =>
       run(async () => {
+        const warnings: string[] = [];
         const base = { status: 'draft', ...(a.locale && { locale: a.locale }), ...(a.seo && { seo: a.seo }), ...(a.access && { access: a.access }) };
         if (a.type === 'page') {
           if (!a.slug) throw new ToolInputError('A page needs a slug.');
@@ -382,8 +587,9 @@ export function registerWriteTools(server: McpServer, ctx: Context): void {
           if (typed) {
             const t = (await ctx.client.schema.pageTypes()).find((p) => p.slug === a.page_type);
             if (!t) throw new ToolInputError(`No page type "${a.page_type}". Use describe_content_model.`);
-            const errors = checkContentFields(a.fields, t.schema?.fields, true);
+            const errors = checkContentFields(a.fields, t.schema?.fields, ['title']);
             if (errors.length) invalid(errors);
+            warnings.push(...emptyRequired(a.fields, t.schema?.fields));
           }
           const res = await call('/pages/', {
             method: 'POST',
@@ -391,7 +597,7 @@ export function registerWriteTools(server: McpServer, ctx: Context): void {
             tool: 'create_draft',
             body: { ...base, page_type: typed ? a.page_type : null, slug: a.slug, fields: a.fields },
           });
-          return { result: res, item: { type: 'page', page_type: typed ? a.page_type : '*', slug: a.slug, status: 'draft' } };
+          return { result: res, item: { type: 'page', page_type: typed ? a.page_type : '*', slug: a.slug, status: 'draft' }, ...(warnings.length && { warnings }) };
         }
         if (a.type === 'post') {
           if (!a.slug) throw new ToolInputError('A post needs a slug.');
@@ -404,13 +610,15 @@ export function registerWriteTools(server: McpServer, ctx: Context): void {
         if (!a.collection) throw new ToolInputError('A collection item needs collection (the key).');
         const c = (await ctx.client.schema.collections()).find((x) => x.key === a.collection);
         if (!c) throw new ToolInputError(`No collection "${a.collection}". Use describe_content_model.`);
-        const errors = checkContentFields(a.fields, c.schema?.fields, true);
+        const errors = checkContentFields(a.fields, c.schema?.fields);
         if (errors.length) invalid(errors);
+        warnings.push(...emptyRequired(a.fields, c.schema?.fields));
         const res = await call('/content/', { method: 'POST', key: 'write', tool: 'create_draft', body: { ...base, key: a.collection, fields: a.fields } });
         return {
           result: res,
           item: { type: 'collection_item', collection: a.collection, status: 'draft' },
           hint: 'Find the new item id with list_content (type collection_item, preview: true).',
+          ...(warnings.length && { warnings }),
         };
       }, ctx.maxChars)
   );
@@ -421,7 +629,9 @@ export function registerWriteTools(server: McpServer, ctx: Context): void {
       title: 'Edit content',
       description:
         'Edits the fields, SEO values or slug of a page, post or collection item. Only the fields you pass change (they are merged). Never changes the status. ' +
-        'If the item is already PUBLISHED, the edit goes live immediately: the tool refuses unless confirm is true, so tell the user and get agreement first.',
+        'If the item is already PUBLISHED, the edit goes live immediately: the tool refuses unless confirm is true, so tell the user and get agreement first. ' +
+        'To change a value you read with get_content, read it with levels: 1: deeper, references come expanded, and an expanded reference saved back is refused at publish. ' +
+        VALUES,
       inputSchema: {
         ...locator,
         fields: z.record(z.string(), z.unknown()).optional().describe('Field values to change.'),
@@ -443,7 +653,7 @@ export function registerWriteTools(server: McpServer, ctx: Context): void {
                 ? (await ctx.client.schema.pageTypes()).find((p) => p.slug === a.page_type)?.schema?.fields
                 : undefined
               : (await ctx.client.schema.collections()).find((c) => c.key === a.collection)?.schema?.fields;
-          const errors = checkContentFields(a.fields, schema, false);
+          const errors = checkContentFields(a.fields, schema, a.type === 'page' ? ['title'] : []);
           if (errors.length) invalid(errors);
         }
         const status = await currentStatus(ctx, a, a.locale);

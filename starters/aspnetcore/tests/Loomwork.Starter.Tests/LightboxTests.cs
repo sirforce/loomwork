@@ -481,7 +481,7 @@ public sealed partial class LightboxTests
 
     public const string StrictPolicy =
         "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; " +
-        "connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
+        "connect-src 'self'; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
 
     [Fact]
     public async Task The_layout_loads_the_lightbox_as_an_external_script_and_the_policy_is_unchanged()

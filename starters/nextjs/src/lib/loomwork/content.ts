@@ -7,7 +7,7 @@
  * "/v2/pages/<type>/<slug>/" or an expanded { slug, fields }, repeater → list of objects,
  * component → object, component_picker → list of { type, fields }.
  */
-import { isInternalHref, localizePath, normalizePath, parsePageRef, toLocalPath } from './paths';
+import { defaultLocaleOnly, isInternalHref, localizePath, normalizePath, parsePageRef, toLocalPath } from './paths';
 import {
   fieldsImage,
   fieldsSummary,
@@ -109,7 +109,18 @@ export const INTERNAL_CONTENT_KEYS = new Set([
   'event_timezone',
   'schema_type',
   'offers',
+  // the value a colour or size sends to the shop's variant picker
+  'option_value',
 ]);
+
+/** Settings of a form a section stands for (its input's placeholder): never text on the page. */
+const FORM_SETTING_KEY = /(^|_)placeholder$/i;
+/** A button's label is the text of its link (`<x>_url`); without one there is nothing to press. */
+const BUTTON_LABEL_KEY = /^(button|cta|submit|link)_label$/i;
+/** A colour code (a swatch for a picker) is for the stylesheet, not for reading. */
+const HEX_COLOUR = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+/** A picture under one of these keys needs no heading that names its field. */
+const PLAIN_IMAGE_KEY = /^(?:(?:hero|cover|featured|main)_)?(?:image|photo|picture)$/i;
 
 /** Keys that configure how a section looks (a grid's columns, a layout, a frame), not content to show. */
 export const SETTING_KEYS = ['columns', 'layout', 'variant', 'style', 'align', 'alignment', 'theme', 'frame', 'image_position', 'background', 'size', 'limit', 'zoom'];
@@ -168,7 +179,8 @@ export function img(ctx: RenderContext, src: string, alt: unknown): Img {
 
 /**
  * Local href for content links: internal paths get the locale prefix for non-default locales (including when the
- * page falls back to the default-locale content), and every URL passes through `safeUrl`.
+ * page falls back to the default-locale content), except the pages that exist in the default locale only
+ * (`defaultLocaleOnly`), and every URL passes through `safeUrl`.
  */
 export function href(ctx: RenderContext, raw: string): string {
   const { index, locale } = ctx;
@@ -176,6 +188,8 @@ export function href(ctx: RenderContext, raw: string): string {
   const safe = safeUrl(local);
   if (!safe) return '#';
   if (!isInternalHref(safe) || locale === index.defaultLocale) return safe;
+  // The site's own pages and the shop exist in the default locale only
+  if (defaultLocaleOnly(safe, !!index.commerce)) return safe;
   // Keep the visitor in the chosen locale: untranslated pages still render under the prefix (routing falls back).
   return localizePath(safe, locale, index.defaultLocale);
 }
@@ -203,7 +217,11 @@ export function formatDate(iso: string, locale: string, timeZone?: string | null
   return new Intl.DateTimeFormat(locale, opts).format(d);
 }
 
+/** Keys that hold a calendar year: "2025", never "2,025". */
+const YEAR_KEY = /(^|_)(year|since|founded|established|joined|opened|vintage)(_|$)/i;
+
 function formatNumber(key: string, n: number, fields: Record<string, unknown>, locale: string): string {
+  if (Number.isInteger(n) && n >= 1000 && n <= 2999 && YEAR_KEY.test(key)) return String(n);
   if (/price/i.test(key)) {
     const currency = str(fields.currency) ?? 'USD';
     try {
@@ -275,6 +293,27 @@ const isPageObject = (v: unknown) => !!v && typeof v === 'object' && !Array.isAr
 /** An expanded collection item: { meta: { id }, ...fields } */
 const isItemObject = (v: unknown) =>
   !!v && typeof v === 'object' && !Array.isArray(v) && typeof (v as { meta?: { id?: unknown } }).meta?.id === 'number';
+const isReference = (v: unknown) => isPageObject(v) || isItemObject(v);
+/**
+ * True when a field key names one of the site's collections (`products`, `product`, `related_product`). The delivery
+ * API leaves the id in place when a reference's target is deleted or restricted, and there is no schema here to tell
+ * that id from a number field, so the key decides: under such a key a number that resolves to no item is a dead
+ * reference and is not shown.
+ */
+function namesCollection(index: SiteIndex, key: string): boolean {
+  const k = key.toLowerCase();
+  return index.collections.some((c) => {
+    const name = c.key.toLowerCase().replace(/-/g, '_');
+    const singular = name.replace(/ies$/, 'y').replace(/s$/, '');
+    return [name, singular].some((n) => n.length > 1 && (k === n || k.endsWith(`_${n}`)));
+  });
+}
+/** A section with nothing to show (its main field was retired from the model) is left out of the page. */
+function sectionHasContent(s: SectionView): boolean {
+  if (s.type === 'quote') return !!s.quote.trim();
+  if (s.type === 'rich_text') return !!(s.heading || s.html.trim() || s.extra.length);
+  return true;
+}
 const isSectionObject = (v: unknown) => !!v && typeof v === 'object' && 'type' in v && 'fields' in v && typeof (v as { type: unknown }).type === 'string';
 
 /** Describe one field value. Returns null for empty values. */
@@ -284,6 +323,11 @@ export function describeField(ctx: RenderContext, key: string, value: unknown, f
   if (value === null || value === undefined || value === '') return null;
 
   if (typeof value === 'boolean') return { ...base, kind: 'boolean', value };
+
+  if (typeof value === 'number') {
+    const m = measure(key, value, ctx.locale);
+    if (m) return { key, label: m.label, kind: 'number', text: m.text };
+  }
 
   if (typeof value === 'number' && UNIT_SUFFIX.test(key)) {
     // "ideal_length_days: 8" reads "Ideal length: 8 days"
@@ -296,12 +340,14 @@ export function describeField(ctx: RenderContext, key: string, value: unknown, f
     if (!NUMERIC_KEY.test(key)) {
       const cards = refCards(ctx, [value]);
       if (cards.length) return { ...base, kind: 'cards', cards };
+      if (namesCollection(ctx.index, key)) return null;
     }
     return { ...base, kind: 'number', text: formatNumber(key, value, fields, ctx.locale) };
   }
 
   if (typeof value === 'string') {
-    if (isImageUrl(value as unknown)) return { ...base, kind: 'image', image: img(ctx, value, fields[`${key}_alt`]) };
+    if (isImageUrl(value as unknown)) return { ...base, label: PLAIN_IMAGE_KEY.test(key) ? '' : label, kind: 'image', image: img(ctx, value, fields[`${key}_alt`]) };
+    if (HEX_COLOUR.test(value)) return null;
     if (parsePageRef(value)) {
       const cards = refCards(ctx, [value]);
       return cards.length ? { ...base, kind: 'cards', cards } : null;
@@ -338,6 +384,7 @@ export function describeField(ctx: RenderContext, key: string, value: unknown, f
     if (items.every((v) => typeof v === 'number')) {
       const cards = refCards(ctx, items);
       if (cards.length) return { ...base, kind: 'cards', cards };
+      if (!NUMERIC_KEY.test(key) && namesCollection(ctx.index, key)) return null;
       return { ...base, kind: 'list', items: items.map((n) => formatNumber(key, n as number, fields, ctx.locale)) };
     }
     if (items.every((v) => typeof v === 'string')) {
@@ -348,16 +395,19 @@ export function describeField(ctx: RenderContext, key: string, value: unknown, f
       return { ...base, kind: 'list', items: items as string[] };
     }
     if (items.every(isSectionObject)) {
-      return { ...base, kind: 'sections', sections: items.map((s, i) => sectionView(ctx, s as { type: string; fields: Record<string, unknown> }, i + 1)) };
+      const sections = items.map((s, i) => sectionView(ctx, s as { type: string; fields: Record<string, unknown> }, i + 1)).filter(sectionHasContent);
+      return sections.length ? { ...base, kind: 'sections', sections } : null;
     }
-    if (items.every((v) => isPageObject(v) || isItemObject(v))) {
-      const cards = refCards(ctx, items);
+    if (items.some(isReference)) {
+      // A partly expanded list: the API leaves the raw id where a target is deleted or restricted. Show the rest.
+      const cards = refCards(ctx, items.filter(isReference));
       return cards.length ? { ...base, kind: 'cards', cards } : null;
     }
     if (items.every((v) => typeof v === 'object')) {
       return { ...base, kind: 'repeater', ordered: /steps|days|process/i.test(key), items: items.map((o) => repeaterItem(ctx, o as Record<string, unknown>)) };
     }
-    return { ...base, kind: 'list', items: items.map(String) };
+    const plain = items.filter((v) => typeof v === 'string' || typeof v === 'number').map(String);
+    return plain.length ? { ...base, kind: 'list', items: plain } : null;
   }
 
   if (typeof value === 'object') {
@@ -398,6 +448,9 @@ const SCHEMA_ENUM: Record<string, string> = {
   MixedEventAttendanceMode: 'In person and online',
 };
 
+/** Keys whose value is one of a fixed set of kinds. */
+const ENUM_KEY = /(^|_)(type|unit|kind|mode|status|level|interval|period)$/i;
+
 const MACHINE_ENUM_KEY = /(^|_)(availability|event_status|attendance_mode|offer_availability|schema)$/i;
 
 /**
@@ -415,6 +468,12 @@ export function isMachineEnum(key: string, value: string): boolean {
 export function choiceLabel(key: string, value: string): string {
   const fromSchema = SCHEMA_ENUM[value] ?? (value.startsWith('https://schema.org/') ? SCHEMA_ENUM[value.slice('https://schema.org/'.length)] : undefined);
   if (fromSchema) return fromSchema;
+  // Machine constants: FULL_TIME reads "Full time"; one word only under a key that names a kind (a unit, a type),
+  // so codes such as USD stay as they are
+  if (!LITERAL_KEY.test(key) && (/^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+$/.test(value) || (/^[A-Z]{3,}$/.test(value) && ENUM_KEY.test(key)))) {
+    const words = value.toLowerCase().replace(/_/g, ' ');
+    return words.charAt(0).toUpperCase() + words.slice(1);
+  }
   if (LITERAL_KEY.test(key) || value.length > 40 || !/^[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*$/.test(value)) return value;
   // PascalCase enums without separators (InStock) — humanize by inserting spaces
   if (/^[A-Z][a-z]+(?:[A-Z][a-z]+)+$/.test(value) && SCHEMA_ENUM[value]) return SCHEMA_ENUM[value]!;
@@ -425,6 +484,29 @@ export function choiceLabel(key: string, value: string): string {
 }
 
 const UNIT_SUFFIX = /_(days|nights|hours|minutes|weeks|months|years|km|miles|kg|people|guests)$/;
+
+/** "1 min 30 s" from 90 seconds. */
+function duration(seconds: number): string {
+  if (seconds < 60 || !Number.isInteger(seconds)) return `${seconds} s`;
+  const min = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return s ? `${min} min ${s} s` : `${min} min`;
+}
+
+/**
+ * A number whose key says what it measures: `water_temp_c: 94` reads "Water temperature: 94 °C", `coffee_grams: 20`
+ * "Coffee: 20 g", `seconds: 90` "Time: 1 min 30 s". Null for any other key.
+ */
+function measure(key: string, value: number, locale: string): { label: string; text: string } | null {
+  const n = () => new Intl.NumberFormat(locale).format(value);
+  const temp = /^(.*?)_?temp(?:erature)?_(c|f)$/i.exec(key);
+  if (temp) return { label: humanize(`${temp[1]} temperature`), text: `${n()} °${temp[2]!.toUpperCase()}` };
+  const time = /^(?:(.+)_)?(?:seconds|secs)$/i.exec(key);
+  if (time) return { label: time[1] ? humanize(time[1]) : 'Time', text: duration(value) };
+  const unit = /^(.+)_(grams|g|ml|mm|cm)$/i.exec(key);
+  if (unit) return { label: humanize(unit[1]!), text: `${n()} ${unit[2]!.toLowerCase() === 'grams' ? 'g' : unit[2]!.toLowerCase()}` };
+  return null;
+}
 
 /** Latitude and longitude of an item (not a map section's centre, which sits beside a zoom). */
 function locationView(fields: Record<string, unknown>): FieldView | null {
@@ -461,6 +543,7 @@ export function describeFields(ctx: RenderContext, fields: Record<string, unknow
     }
     // "<x>_label" is shown as the text of the "<x>_url" link
     if (key.endsWith('_label') && typeof fields[key.replace(/_label$/, '_url')] === 'string') continue;
+    if (FORM_SETTING_KEY.test(key) || (BUTTON_LABEL_KEY.test(key) && typeof value === 'string')) continue;
     const view = describeField(ctx, key, value, fields, owner);
     if (view) out.push(view);
   }
@@ -572,7 +655,8 @@ export function sectionView(ctx: RenderContext, section: { type: string; fields:
       for (const ref of refs) {
         const found = typeof ref === 'number' ? findItem(ctx.index, ref) : null;
         const item = found ? itemFields(found.item) : ref && typeof ref === 'object' ? (ref as Record<string, unknown>) : null;
-        if (item) faqs.push(faqView(item));
+        const faq = item && faqView(item);
+        if (faq && faq.question.trim()) faqs.push(faq);
       }
       return { type: 'faq_list', heading: str(f.heading), intro: str(f.intro), faqs, extra: extra(['heading', 'intro', 'faqs']) };
     }
@@ -628,7 +712,10 @@ export function faqView(fields: Record<string, unknown>): Faq {
 export function sectionsOf(ctx: RenderContext, fields: Record<string, unknown>, key = 'sections'): SectionView[] {
   const list = fields[key];
   if (!Array.isArray(list)) return [];
-  return list.filter(isSectionObject).map((s, i) => sectionView(ctx, s as { type: string; fields: Record<string, unknown> }, i));
+  return list
+    .filter(isSectionObject)
+    .map((s, i) => sectionView(ctx, s as { type: string; fields: Record<string, unknown> }, i))
+    .filter(sectionHasContent);
 }
 
 /** The hero of home and landing pages. */

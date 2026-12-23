@@ -37,7 +37,7 @@ const html = renderHeadTags(home.seo!); // or an HTML string (JSON-LD safely esc
 | Collections | `collections.list(key, opts)`, `collections.many([keys], opts)` |
 | Taxonomy | `authors`, `categories`, `tags`: `.list({ includeRecentPosts })`, `.get(slug)` |
 | SEO | `seo.site()`, `seo.robots()`, `seo.llms()`, `seo.llmsFull()`, `seo.sitemap()`, `seo.redirects()` |
-| Content model | `schema.pageTypes()`, `schema.collections()`: each type's fields, components and SEO settings (a read key is enough) |
+| Content model | `schema.pageTypes()`, `schema.collections()`, `schema.components()`: each type's fields, components and SEO settings, and the component library that page types share (a read key is enough) |
 | Media | `media.list({ page, pageSize, type, search })` |
 | Forms | `forms.get(key)`, `forms.submit(key, { answers, hidden, started_token, turnstile_token })` (or the plain `{ name, email, message }` contact body), `forms.event(key, "view" \| "start")` |
 | Commerce | `commerce.products({ category })`, `commerce.product(slug)`, `commerce.quote(lines, { visitorIp })`, `commerce.checkout({ provider, lines, success_url, cancel_url })`, `commerce.capturePayPal(orderId, token)`, `commerce.orderStatus(orderId, token)`; money is integer minor units |
@@ -47,7 +47,7 @@ Options on reads: `locale`, `preview` (drafts; requires a write key, server-side
 Client options: `baseUrl`, `token`, `locale`, `preview`, `fetch` (custom fetch) and `requestInit` (merged into every
 request, e.g. Next.js caching options).
 
-Errors are thrown as `LoomworkError` with `status`, `code` and the API `message`; `getOrNull` returns `null` for 404s.
+Errors are thrown as `LoomworkError` with `status`, `code`, the API `message` and `body` (the whole answer, for example `body.details.problems` of a `422 CONTENT_INVALID`); `getOrNull` returns `null` for 404s.
 
 ## Hooks
 

@@ -61,6 +61,9 @@ model Organization {
   docWorkspaces       DocWorkspace[]
   contentNotes        ContentNote[]
   syncBaselines       SyncBaseline[]
+  components          Component[]
+  contentModelRenames ContentModelRename[]
+  modelVersions       ModelVersion[]
 
   @@index([slug])
   @@index([tenantExternalId])
@@ -131,8 +134,82 @@ model PageType {
   organization  Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   pages         Page[]
   retiredFields RetiredField[]
+  versions      ModelVersion[]
 
   @@unique([slug, organizationId])
+  @@index([organizationId])
+}
+
+/// The component library (spec 079, 4.2): the blocks that page types of an environment share. Each page type that
+/// uses one has a copy of it in its `schema.components`, written together with this row.
+model Component {
+  id             String   @id @default(cuid())
+  organizationId String
+  key            String
+  name           String?
+  description    String?
+  fields         Json
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @default(now()) @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  versions     ModelVersion[]
+
+  @@unique([organizationId, key])
+}
+
+/// Keys that were renamed in a page type, collection or component: a sync repeats them in the other environment.
+model ContentModelRename {
+  id             String   @id @default(cuid())
+  organizationId String
+  /// The same rename has the same key in every environment it reached
+  originKey      String   @default(cuid())
+  kind           String // page_type | collection | component
+  /// Page type slug, collection key or component key (as it is now)
+  key            String
+  /// Component: the key it had before this rename
+  renamedFrom    String?
+  /// Path before -> new key, as in the API's `renames`
+  renames        Json
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, originKey])
+  @@index([organizationId, kind, key])
+}
+
+/// A page type, collection or component as it was after a change (spec 079, 4.6). Written by `recordModel`.
+model ModelVersion {
+  id             String   @id @default(cuid())
+  organizationId String
+  /// One of the three
+  pageTypeId     String?
+  collectionId   String?
+  componentId    String?
+  number         Int
+  name           String?
+  /// The whole schema; of a component its description and fields
+  definition     Json
+  /// Components of a page type that were not the library's then
+  own            String[] @default([])
+  /// Fields that were renamed since the version before: their path then, and their new key
+  renames        Json     @default("{}")
+  /// What changed since the version before, in names of fields
+  summary        Json?
+  source         String // start | change | restore | import | sync | install
+  restoredFrom   Int?
+  savedBy        Json? // A stored actor
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  pageType     PageType?    @relation(fields: [pageTypeId], references: [id], onDelete: Cascade)
+  collection   Collection?  @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  component    Component?   @relation(fields: [componentId], references: [id], onDelete: Cascade)
+
+  @@unique([pageTypeId, number])
+  @@unique([collectionId, number])
+  @@unique([componentId, number])
   @@index([organizationId])
 }
 
@@ -274,6 +351,7 @@ model Collection {
   organization  Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   items         CollectionItem[]
   retiredFields RetiredField[]
+  versions      ModelVersion[]
 
   @@unique([key, organizationId])
   @@index([organizationId])

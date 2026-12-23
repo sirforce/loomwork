@@ -28,7 +28,8 @@ pnpm --filter api exec vitest run tests/unit/mcp   # the /mcp mount
   `src/index.ts`, the env variables and the bin name. Adding optional inputs is fine; renaming or removing
   needs a major version.
 - Safety rules are part of the contract: write tools only with a write key; `create_draft` never publishes;
-  `publish`, edits to published items and field removals need `confirm: true`; results stay capped
+  `publish`, edits to published items and model changes that touch content need `confirm: true`
+  (the update tools ask the API's preview, never guess); results stay capped
   (`capResult`) and lists paginated (max 50); no tool may touch API keys, users, tenants or webhooks.
 - Tool descriptions are written for the agent: what it does, when to use it, what to ask the user first.
 - Only permissive dependencies. Never name other CMS or form products.

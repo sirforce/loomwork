@@ -2,13 +2,14 @@
  * Pages the site adds itself: /contact (the CMS contact page, if there is one, with the CMS form), /privacy, /demo
  * (where buy, book and sign-up buttons lead on demo sites) and /forms/<key>. Framework-neutral.
  */
-import { applyDemo, CONTACT_PATH, DEMO_PATH, demoSeo, PRIVACY_PATH, SHOWCASE_DEMOS, withoutSite } from './demo';
+import { applyDemo, CONTACT_PATH, DEMO_PATH, demoChrome, demoSeo, PRIVACY_PATH, SHOWCASE_DEMOS } from './demo';
 import type { Link } from './content';
 import { buildPageModel, chrome, type Chrome, type DataSource, type PageModel } from './page-model';
 import { resolveRoute } from './routing';
 import { listingSeo, type ResolvedSeo } from './seo';
 import type { SiteIndex } from './site-index';
 import { imageUrl, productPath, toMajorString, type ProductDetail } from './commerce';
+import { safeUrl } from './urls';
 
 /** Paths served by the site's own pages; the content catch-all leaves them alone. */
 export const SITE_PATHS = [CONTACT_PATH, PRIVACY_PATH, DEMO_PATH];
@@ -16,9 +17,19 @@ export const FORMS_BASE = '/forms';
 
 export const isSitePath = (path: string) => SITE_PATHS.includes(path.replace(/\/+$/, '') || '/') || path.startsWith(`${FORMS_BASE}/`);
 
+/**
+ * Where /favicon.ico leads: the site's logo (the icon every page names) when it is a safe https URL or a path on
+ * the site, else the starter's own icon.
+ */
+export function faviconTarget(logo: string | null | undefined, fallback: string): string {
+  const safe = safeUrl(logo);
+  return safe && (safe.startsWith('https://') || (safe.startsWith('/') && !safe.startsWith('//'))) ? safe : fallback;
+}
+
 /** Header and footer for a site page (default locale). */
 export function siteChrome(index: SiteIndex, path: string, demo: boolean, demoLinks: Link[] = SHOWCASE_DEMOS): Chrome {
-  return { ...chrome(index, { kind: 'page', locale: index.defaultLocale, path }, null), ...(demo && { demo: true, moreDemos: withoutSite(demoLinks, { siteName: index.name }) }) };
+  const own = chrome(index, { kind: 'page', locale: index.defaultLocale, path }, null);
+  return demo ? demoChrome(own, index, demoLinks) : own;
 }
 
 /** Head tags for a site page, from the site settings; demo titles on demo sites. */

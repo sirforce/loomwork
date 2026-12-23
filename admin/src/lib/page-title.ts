@@ -33,6 +33,9 @@ export function areaForPath(pathname: string | null | undefined): string | null 
   const path = (pathname ?? '').replace(/\/+$/, '') || '/';
   if (path === '/') return null;
   const known = AREAS.find((a) => under(path, a.href));
+  // One page type, collection or component: its key first, so that tabs on several can be told apart
+  const modelled = /^\/settings\/content-model\/[^/]+\/([^/]+)$/.exec(path);
+  if (known && modelled) return `${decodeURIComponent(modelled[1]!)} · ${known.title}`;
   // "Settings" and "Super Admin" are sections, not areas: a page of theirs outside the sidebar gets its own name
   if (known && !(OTHER_AREAS.some((o) => o.href === known.href && o.href !== '/profile') && path !== known.href)) return known.title;
   const segments = path.split('/').filter(Boolean);

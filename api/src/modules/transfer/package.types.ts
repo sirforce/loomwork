@@ -17,6 +17,8 @@ export type Status = 'draft' | 'published' | 'scheduled';
 export type ScopeKind = 'full' | 'selection' | 'item';
 
 export interface PackagePageType { slug: string; name: string; schema: unknown }
+/** Spec 079: a component of the library */
+export interface PackageComponent { key: string; name: string | null; description: string | null; fields: unknown }
 export interface PackageCollection { key: string; name: string; schema: unknown }
 export interface PackageAuthor {
   slug: string;
@@ -169,6 +171,8 @@ export interface LoomworkPackage {
   scope: { kind: ScopeKind; items?: string[] };
   page_types: PackagePageType[];
   collections: PackageCollection[];
+  /** Spec 079: the component library (older packages have none: their page types carry the definitions) */
+  components?: PackageComponent[];
   authors: PackageAuthor[];
   categories: PackageTerm[];
   tags: PackageTerm[];
@@ -235,6 +239,24 @@ export interface PackageHistory {
   collection_items: Array<{ collection: string; ref: number; versions: PackageHistoryVersion[] }>;
   /** Spec 079: fields taken out of a page type or collection, and what each version held in them */
   retired_fields?: PackageRetiredField[];
+  /** Spec 079: earlier definitions of page types, collections and components. **No people**, as for content versions */
+  model_versions?: PackageModelVersion[];
+}
+
+export interface PackageModelVersion {
+  /** One of the three */
+  page_type?: string;
+  collection?: string;
+  component?: string;
+  number: number;
+  name: string | null;
+  definition: unknown;
+  own: string[];
+  renames: unknown;
+  summary: unknown;
+  source: string;
+  restored_from: number | null;
+  created_at: string;
 }
 
 export interface PackageRetiredField {
@@ -378,6 +400,8 @@ export interface ImportReport {
   updated: KindCounts;
   skipped: KindCounts;
   deleted: KindCounts;
+  /** Spec 079: components of the library */
+  components?: { created: number; updated: number; skipped: number };
   warnings: string[];
   /** Spec 064: `same` when the package was made in this environment */
   relation?: SourceRelation;

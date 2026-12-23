@@ -153,7 +153,7 @@ public static class Money
     };
 
     /// <summary>The symbols Intl uses in English for common currencies.</summary>
-    private static readonly Dictionary<string, string> Symbols = new(StringComparer.OrdinalIgnoreCase)
+    internal static readonly Dictionary<string, string> Symbols = new(StringComparer.OrdinalIgnoreCase)
     {
         ["USD"] = "$", ["EUR"] = "€", ["GBP"] = "£", ["JPY"] = "¥", ["INR"] = "₹", ["KRW"] = "₩", ["CAD"] = "CA$", ["AUD"] = "A$",
         ["NZD"] = "NZ$", ["MXN"] = "MX$", ["HKD"] = "HK$", ["BRL"] = "R$", ["CNY"] = "CN¥", ["ILS"] = "₪", ["VND"] = "₫",

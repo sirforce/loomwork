@@ -2,7 +2,7 @@
 title: Command line tools
 nav: CLI tools
 description: Start a site from a starter with create-loomwork-site, generate TypeScript or C# types from your content model with loomwork codegen, and the repository's scripts.
-updated: 2026-12-17
+updated: 2026-12-23
 ---
 
 Two command line tools help you build on Loomwork, both MIT licensed: `create-loomwork-site` starts a new site from
@@ -20,22 +20,45 @@ pnpm create loomwork-site my-site             # the same with pnpm
 | Flag | Values |
 |------|--------|
 | `--framework`, `-f` | `nextjs`, `astro`, `nuxt`, `sveltekit`, `aspnetcore` |
-| `--sample`, `-s` | `ember-and-oak`, `wayfarer-journal`, `harbor-table`, `relay`, `northlight-studio`, `volta`, `loomwork-site` |
+| `--sample`, `-s` | `ember-and-oak`, `wayfarer-journal`, `harbor-table`, `relay`, `northlight-studio`, `halcyon-hart`, `volta` (fictional businesses) or `loomwork-site` (the real content of www.loomwork.link) |
 | `--dir`, `-d` | The folder to create (or give it as the first argument) |
 | `--yes`, `-y` | Don't ask: defaults are `nextjs`, `ember-and-oak`, `./my-loomwork-site` |
 | `--force` | Write into a folder that already has files |
 | `--help`, `--version` | |
 
+Every starter renders every sample set. `volta` is built around motion sections, which the Next.js and Astro
+starters have dedicated renderers for, and `halcyon-hart` around showcase sections (audio player, events calendar),
+which the Nuxt and SvelteKit starters have; the other starters render those sections field by field, and the tool
+says so when you choose such a pair.
+
 It:
 
-1. copies the starter, with its `README.md`, `AGENTS.md`, `.env.example` and `railway.json`;
-2. makes it a standalone project: workspace dependencies become published versions, and the ASP.NET Core project
-   references the `Loomwork.Client` NuGet package;
-3. writes `.env` from `.env.example` with fresh random `LOOMWORK_PREVIEW_SECRET` and `LOOMWORK_WEBHOOK_SECRET`. It
-   doesn't ask for your API address or keys: when it finds a `.env.demo` from `pnpm demo` (see below) it copies
-   `LOOMWORK_API_URL`, `LOOMWORK_READ_TOKEN`, `LOOMWORK_PREVIEW_TOKEN` and `LOOMWORK_ADMIN_URL` from it; otherwise
-   fill them in from **Settings → API Keys** in the Admin UI;
-4. prints the next steps.
+1. copies the starter, with its `.env.example` and `railway.json`, without the tests that read the Loomwork
+   repository's sample sets;
+2. makes it a standalone project: workspace dependencies become published versions, script steps that build the
+   repository's packages are dropped, the ASP.NET Core project references the `Loomwork.Client` NuGet package, and
+   the `Dockerfile` builds from the project folder. `package.json` has your folder's name and no `license` field (the
+   site is yours; the starter code's MIT licence is in `NOTICE`);
+3. writes a short `README.md` for the project and the starter's `AGENTS.md` without the parts that only apply inside
+   the Loomwork repository;
+4. writes `.env` from `.env.example` for the local demo stack (`pnpm demo`, below): fresh random
+   `LOOMWORK_PREVIEW_SECRET` and `LOOMWORK_WEBHOOK_SECRET`, `LOOMWORK_API_URL=http://localhost:3960` and, in the
+   starters that read them, `LOOMWORK_ADMIN_ORIGIN=http://localhost:3961` (so the Admin UI's preview can frame the
+   site) and the media origin `http://localhost:10160`. It doesn't ask for your keys: when it finds a `.env.demo`
+   from `pnpm demo` for the same sample set it copies `LOOMWORK_API_URL`, `LOOMWORK_READ_TOKEN` and
+   `LOOMWORK_PREVIEW_TOKEN` from it; otherwise the two keys are left empty for you to fill in from
+   **Settings → API Keys** in the Admin UI;
+5. prints the next steps.
+
+To run the new site against the whole product without sample content (`docker compose up` in a checkout) instead of
+the demo stack, change these in `.env` and create the keys in its Admin UI:
+
+| Variable | Demo stack (`pnpm demo`) | `docker compose up` | Read by |
+|---|---|---|---|
+| `LOOMWORK_API_URL` | `http://localhost:3960` | `http://localhost:3800` | every starter |
+| `LOOMWORK_MEDIA_ORIGINS` | `http://localhost:10160` | `http://localhost:10000` | Next.js, Astro |
+| `LOOMWORK_MEDIA_ORIGIN` | `http://localhost:10160` | `http://localhost:10000` | Nuxt, SvelteKit |
+| `LOOMWORK_ADMIN_ORIGIN` | `http://localhost:3961` | `http://localhost:3801` | Next.js, Astro, Nuxt, SvelteKit |
 
 It never writes into a folder that has files unless you pass `--force`. Inside a Loomwork checkout, `pnpm create-site`
 runs the same tool against the current starters.
@@ -96,7 +119,7 @@ Run these from a Loomwork checkout:
 
 | Command | What it does |
 |---|---|
-| `pnpm demo <set>` | A local API and Admin UI with a sample set loaded; writes the keys to `.env.demo` (`pnpm demo:down` stops it) |
+| `pnpm demo <set>` | A local API (`:3960`) and Admin UI (`:3961`) with a sample set loaded (any folder of `samples/`; default `ember-and-oak`); writes the keys to `.env.demo` (`pnpm demo:down` stops it) |
 | `pnpm samples:build`, then `pnpm samples:load <set> --api <url> --key <write key>` | Load a sample set into any environment (`--mode merge`, `skip_existing` or `replace`, `--dry-run`) |
 | `pnpm --filter admin bootstrap` | Create the super admin and the Demo tenant (idempotent) |
 | `pnpm --filter admin admin:create` | Create a super admin interactively |

@@ -40,7 +40,7 @@ export function Section({ section }: { section: SectionView }) {
         <section className="section section--rich_text">
           <div className="container container--narrow">
             <Heading text={section.heading} />
-            <div className="prose" dangerouslySetInnerHTML={{ __html: wrapHtmlImages(section.html) }} />
+            {section.html.trim() && <div className="prose" dangerouslySetInnerHTML={{ __html: wrapHtmlImages(section.html) }} />}
             {section.extra.length > 0 && <Fields fields={section.extra} level={3} />}
           </div>
         </section>

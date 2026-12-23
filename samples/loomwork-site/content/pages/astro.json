@@ -4,7 +4,7 @@
   "fields": {
     "framework": "@frameworks/astro",
     "headline": "Start with Astro",
-    "summary": "From an empty folder to a Astro site reading Loomwork content, then deployed, in about ten minutes.",
+    "summary": "From an empty folder to an Astro site reading Loomwork content, then deployed, in about ten minutes.",
     "time_minutes": 10,
     "prerequisites": [
       "Node.js 20 or later and pnpm",
@@ -12,21 +12,21 @@
     ],
     "steps": [
       {
-        "title": "Scaffold the site",
-        "text": "<p>The scaffolder copies the Astro starter into a new folder, makes it a standalone project and writes <code>.env</code> with fresh secrets. <code>--sample</code> picks the content it is set up for; any sample works with any starter.</p>",
-        "command": "npx create-loomwork-site my-site --framework astro --sample wayfarer-journal --yes",
+        "title": "Start Loomwork with the sample content",
+        "text": "<p>In a checkout of the Loomwork repository, <code>pnpm demo</code> starts the API and Admin UI in Docker, loads the sample set and writes the site's keys to <code>.env.demo</code>. It prints the Admin UI address and sign-in when it is ready.</p>",
+        "command": "git clone https://github.com/sirforce/loomwork.git\ncd loomwork && pnpm install\npnpm demo wayfarer-journal",
         "command_language": "bash"
       },
       {
-        "title": "Start Loomwork with the sample content",
-        "text": "<p>In a checkout of the Loomwork repository, <code>pnpm demo</code> starts the API and Admin UI in Docker, loads the sample set and writes the site's keys to <code>.env.demo</code>. The scaffolder copies them into your <code>.env</code> when it finds that file; otherwise copy <code>LOOMWORK_READ_TOKEN</code> and <code>LOOMWORK_PREVIEW_TOKEN</code> yourself.</p>",
-        "command": "git clone https://github.com/sirforce/loomwork.git\ncd loomwork && pnpm install\npnpm demo wayfarer-journal",
+        "title": "Scaffold the site",
+        "text": "<p>Still in the checkout folder, where <code>.env.demo</code> is, run the scaffolder. It copies the Astro starter into a new folder beside the checkout, makes it a standalone project and writes <code>.env</code> with fresh secrets and the keys from <code>.env.demo</code>. Run from anywhere else, it leaves the keys out: copy <code>LOOMWORK_READ_TOKEN</code> and <code>LOOMWORK_PREVIEW_TOKEN</code> into <code>.env</code> yourself. <code>--sample</code> names the set you loaded; any sample works with any starter.</p>",
+        "command": "npx create-loomwork-site ../my-site --framework astro --sample wayfarer-journal --yes",
         "command_language": "bash"
       },
       {
         "title": "Run the site",
         "text": "<p>Start the Astro dev server and open <a href=\"http://localhost:4101\">http://localhost:4101</a>. Every page you see comes from the API: pages, posts, collections, navigation and the head tags.</p>",
-        "command": "cd my-site\npnpm install\npnpm dev",
+        "command": "cd ../my-site\npnpm install\npnpm dev",
         "command_language": "bash"
       },
       {
@@ -46,7 +46,7 @@
   },
   "seo": {
     "title": "Start with Astro | Loomwork",
-    "description": "Scaffold a Astro site on Loomwork, run it against the sample content, edit, see it change and deploy it, in about ten minutes.",
+    "description": "Scaffold an Astro site on Loomwork, run it against the sample content, edit, see it change and deploy it, in about ten minutes.",
     "og_image": "media:og-default.png",
     "og_image_alt": "Start with Astro: Loomwork",
     "schema_type": "HowTo"

@@ -56,6 +56,8 @@ export interface Chrome {
   path: string;
   /** Demo site (LOOMWORK_DEMO=true): show the demo banner. Set by applyDemo. */
   demo?: boolean;
+  /** Demo sites: a second remark in the demo bar (a partly translated locale). Set by applyDemo. */
+  demoNote?: string;
   /** Demo sites: other demos linked from the footer ("More demos"). Set by applyDemo and siteChrome. */
   moreDemos?: Link[];
   /** The CMS has a commerce catalog: show the header cart link (spec 057). */
@@ -344,7 +346,8 @@ export async function buildPageModel(index: SiteIndex, route: Route, ds: DataSou
       const faqs = [...route.collection.items]
         .map((i) => itemFields(i))
         .sort((a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0))
-        .map(faqView);
+        .map(faqView)
+        .filter((f) => f.question.trim());
       const groups: Array<{ topic: string | null; faqs: Faq[] }> = [];
       for (const faq of faqs) {
         const group = groups.find((g) => g.topic === faq.topic);

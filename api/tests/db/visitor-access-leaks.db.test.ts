@@ -92,6 +92,7 @@ beforeEach(async () => {
   await item(products.id, 12, { title: `Members ${MARK} roast`, slug: `${MARK}-roast`, summary: `Only ${MARK}`, variants: [{ sku: 'SECRET-SKU-1', title: `${MARK} bag`, price: 2000, currency: 'USD' }] }, ['members']);
 
   // --- Pages: a type with every kind of reference field
+  await prisma.component.create({ data: { organizationId: org, key: 'hero', fields: [] } });
   const guide = await prisma.pageType.create({
     data: {
       organizationId: org, name: 'Guide', slug: 'guide',
@@ -205,6 +206,8 @@ const REQUESTS: Record<string, string[]> = {
   // The content model: a read key may read it (the clients and the codegen do)
   '/v2/admin/page-types/': ['/v2/admin/page-types/'],
   '/v2/admin/page-types/:id': ['/v2/admin/page-types/{guideType}'],
+  '/v2/admin/components/': ['/v2/admin/components/'],
+  '/v2/admin/components/:key/': ['/v2/admin/components/{component}'],
   '/v2/admin/collections/': ['/v2/admin/collections/'],
   '/v2/admin/collections/:id': ['/v2/admin/collections/{faq}'],
 };
@@ -219,9 +222,9 @@ describe('every route a read key may call', () => {
   const filled = async (url: string) => {
     const guideType = await prisma.pageType.findFirstOrThrow({ where: { organizationId: org, slug: 'guide' } });
     const faq = await prisma.collection.findFirstOrThrow({ where: { organizationId: org, key: 'faq' } });
-    return url.replace('{guideType}', guideType.id).replace('{faq}', faq.id);
+    return url.replace('{guideType}', guideType.id).replace('{faq}', faq.id).replace('{component}', 'hero');
   };
-  const sample = (url: string) => url.replace(/:([A-Za-z]+)/g, (_m, name: string) => (name === 'contentType' ? 'page' : name === 'versionNumber' ? '1' : 'nope')) + (url.endsWith('/versions/compare/') ? '?from=1&to=2' : '');
+  const sample = (url: string) => url.replace(/:([A-Za-z]+)/g, (_m, name: string) => (name === 'contentType' ? 'page' : name === 'versionNumber' || name === 'number' ? '1' : 'nope')) + (url.endsWith('/versions/compare/') ? '?from=1&to=2' : '');
 
   it('is known here: each is asked something below, or needs a write key', async () => {
     const undecided: string[] = [];

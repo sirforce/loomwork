@@ -1,3 +1,7 @@
+import { recordModel } from '../content-model/history-store.js';
+import { assertSignedRole } from '../../shared/actor/route.js';
+import { LIMITS, lockModel } from '../content-model/library-store.js';
+import { historyRoutes } from '../content-model/history.routes.js';
 import { updateType } from '../content-model/change-type.js';
 import { changesMeta, renamesSchema, typeChangeRoutes } from '../content-model/change-type.routes.js';
 import type { Schema } from '../content-model/groups.js';
@@ -21,7 +25,11 @@ const updateCollectionSchema = z.object({
   name: z.string().min(1).max(255).optional(),
   schema: collectionSchemaDefinition.optional(),
   renames: renamesSchema.optional(),
+  base_version: z.number().int().min(0).max(1_000_000).optional(),
 });
+
+/** For `version` */
+const NEWEST = { versions: { select: { number: true }, orderBy: { number: 'desc' }, take: 1 } } as const;
 
 interface CollectionWithCount {
   id: string;
@@ -31,6 +39,7 @@ interface CollectionWithCount {
   createdAt: Date;
   updatedAt: Date;
   _count?: { items: number };
+  versions?: Array<{ number: number }>;
 }
 
 function formatCollection(collection: CollectionWithCount) {
@@ -40,13 +49,27 @@ function formatCollection(collection: CollectionWithCount) {
     key: collection.key,
     schema: collection.schema,
     item_count: collection._count?.items ?? 0,
+    version: collection.versions?.[0]?.number ?? 1,
     created_at: collection.createdAt.toISOString(),
     updated_at: collection.updatedAt.toISOString(),
   };
 }
 
+/** One of them, as every route answers it */
+const TYPE_DOC = {
+  id: { type: 'string', description: 'Use this in the paths below, not the key' },
+  name: { type: 'string' },
+  key: { type: 'string', description: 'Lowercase letters and digits with hyphens. It cannot be changed later' },
+  schema: { type: 'object', additionalProperties: true },
+  item_count: { type: 'integer', description: 'How many items it has, trash left out' },
+  version: { type: 'integer', description: 'The number of its newest version: send it as `base_version` when changing it' },
+  created_at: { type: 'string', format: 'date-time' },
+  updated_at: { type: 'string', format: 'date-time' },
+} as const;
+
 export async function adminCollectionsRoutes(fastify: FastifyInstance): Promise<void> {
   typeChangeRoutes(fastify, 'collection');
+  historyRoutes(fastify, 'collection');
 
   /**
    * GET /v2/admin/collections
@@ -66,14 +89,7 @@ export async function adminCollectionsRoutes(fastify: FastifyInstance): Promise<
               type: 'array',
               items: {
                 type: 'object',
-                properties: {
-                  id: { type: 'string' },
-                  name: { type: 'string' },
-                  key: { type: 'string' },
-                  schema: { type: 'object', additionalProperties: true },
-                  item_count: { type: 'integer' },
-                  created_at: { type: 'string', format: 'date-time' },
-                },
+                properties: TYPE_DOC,
               },
             },
           },
@@ -86,6 +102,7 @@ export async function adminCollectionsRoutes(fastify: FastifyInstance): Promise<
     const collections = await prisma.collection.findMany({
       where: { organizationId },
       include: {
+        ...NEWEST,
         // Spec 073: a read key is told how many it could list
         _count: {
           select: { items: countableBy(request.tokenType) },
@@ -122,14 +139,7 @@ export async function adminCollectionsRoutes(fastify: FastifyInstance): Promise<
           properties: {
             data: {
               type: 'object',
-              properties: {
-                id: { type: 'string' },
-                name: { type: 'string' },
-                key: { type: 'string' },
-                schema: { type: 'object', additionalProperties: true },
-                item_count: { type: 'integer' },
-                created_at: { type: 'string', format: 'date-time' },
-              },
+              properties: TYPE_DOC,
             },
           },
         },
@@ -142,6 +152,7 @@ export async function adminCollectionsRoutes(fastify: FastifyInstance): Promise<
     const collection = await prisma.collection.findFirst({
       where: { id, organizationId },
       include: {
+        ...NEWEST,
         // Spec 073: a read key is told how many it could list
         _count: {
           select: { items: countableBy(request.tokenType) },
@@ -188,19 +199,14 @@ export async function adminCollectionsRoutes(fastify: FastifyInstance): Promise<
           properties: {
             data: {
               type: 'object',
-              properties: {
-                id: { type: 'string' },
-                name: { type: 'string' },
-                key: { type: 'string' },
-                schema: { type: 'object', additionalProperties: true },
-                created_at: { type: 'string', format: 'date-time' },
-              },
+              properties: TYPE_DOC,
             },
           },
         },
       },
     },
   }, async (request: FastifyRequest, reply: FastifyReply) => {
+    assertSignedRole(request, 'ADMIN', 'creating a collection');
     const organizationId = request.user.organizationId;
     const validation = createCollectionSchema.safeParse(request.body);
 
@@ -229,14 +235,12 @@ export async function adminCollectionsRoutes(fastify: FastifyInstance): Promise<
       throw ApiError.validationError(Object.fromEntries(Object.entries(templateErrors).map(([k, v]) => [`schema.seo.${k}`, v])));
     }
 
-    const collection = await prisma.collection.create({
-      data: {
-        name,
-        key,
-        schema: schema as Prisma.InputJsonValue,
-        organizationId,
-      },
-    });
+    const collection = await prisma.$transaction(async (tx) => {
+      await lockModel(tx, organizationId);
+      const created = await tx.collection.create({ data: { name, key, schema: schema as Prisma.InputJsonValue, organizationId } });
+      await recordModel(tx, organizationId);
+      return created;
+    }, LIMITS);
 
     reply.status(201);
     return {
@@ -253,6 +257,7 @@ export async function adminCollectionsRoutes(fastify: FastifyInstance): Promise<
     schema: {
       tags: ['Admin Collections'],
       summary: 'Update collection',
+      description: 'Send only what changes. With `schema`, the content follows: see `renames`, and ask `/preview/` first. Refused with 409 `STALE_MODEL` when `base_version` is not the newest version, and with 409 `RETIRED_FIELDS_INSIDE` when a list that has retired fields inside it would be removed. Answered with or without the trailing slash. Admin role.',
       security: [{ bearerAuth: [] }],
       params: {
         type: 'object',
@@ -266,6 +271,7 @@ export async function adminCollectionsRoutes(fastify: FastifyInstance): Promise<
         properties: {
           name: { type: 'string', minLength: 1, maxLength: 255 },
           schema: { type: 'object', description: 'Replaces the whole schema: fields and seo. An unknown property is refused (400) with its path, and so is a reference to a collection or page type that does not exist (422)' },
+          base_version: { type: 'integer', description: 'The `version` this change was made to. When there is a newer one, nothing is saved (409 `STALE_MODEL`)' },
           renames: { type: 'object', additionalProperties: { type: 'string' }, description: 'With `schema`: fields whose key changes, by their path in the type as it is (`price`, `days.place`, `components.hero.headline`) and their new key. Their values move with them in every version. Without this, a field with a new key is a field removed and another added' },
         },
       },
@@ -276,19 +282,14 @@ export async function adminCollectionsRoutes(fastify: FastifyInstance): Promise<
             changes: { type: 'object', additionalProperties: true, description: 'With `schema`: what changed in the content: `renamed`, `retired`, `converted`, `added`, and how many items and versions' },
             data: {
               type: 'object',
-              properties: {
-                id: { type: 'string' },
-                name: { type: 'string' },
-                key: { type: 'string' },
-                schema: { type: 'object', additionalProperties: true },
-                item_count: { type: 'integer' },
-              },
+              properties: TYPE_DOC,
             },
           },
         },
       },
     },
   }, async (request: FastifyRequest<{ Params: { id: string } }>, _reply: FastifyReply) => {
+    assertSignedRole(request, 'ADMIN', 'changing a collection');
     const organizationId = request.user.organizationId;
     const { id } = request.params;
 
@@ -299,13 +300,13 @@ export async function adminCollectionsRoutes(fastify: FastifyInstance): Promise<
       });
     }
 
-    const { name, schema, renames } = validation.data;
+    const { name, schema, renames, base_version } = validation.data;
 
     if (!(await prisma.collection.findFirst({ where: { id, organizationId }, select: { id: true } }))) throw ApiError.notFound('Collection');
     // Spec 079: the content changes with it, all of it or nothing
-    const changes = await updateType('collection', organizationId, id, { name, schema: schema as Schema | undefined, renames });
+    const changes = await updateType('collection', organizationId, id, { name, schema: schema as Schema | undefined, renames, base_version });
     if (changes) request.auditContext = { ...request.auditContext, metadata: changesMeta(changes) };
-    const collection = await prisma.collection.findUniqueOrThrow({ where: { id }, include: { _count: { select: { items: true } } } });
+    const collection = await prisma.collection.findUniqueOrThrow({ where: { id }, include: { ...NEWEST, _count: { select: { items: true } } } });
 
     return {
       data: formatCollection(collection),
@@ -322,6 +323,7 @@ export async function adminCollectionsRoutes(fastify: FastifyInstance): Promise<
     schema: {
       tags: ['Admin Collections'],
       summary: 'Delete collection',
+      description: 'Refused (400) while it still has items, trash included: delete those first. Its versions and retired fields go with it. Admin role.',
       security: [{ bearerAuth: [] }],
       params: {
         type: 'object',
@@ -337,6 +339,7 @@ export async function adminCollectionsRoutes(fastify: FastifyInstance): Promise<
       },
     },
   }, async (request: FastifyRequest<{ Params: { id: string } }>, reply: FastifyReply) => {
+    assertSignedRole(request, 'ADMIN', 'deleting a collection');
     const organizationId = request.user.organizationId;
     const { id } = request.params;
 

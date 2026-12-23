@@ -6,5 +6,5 @@
 
 <section class="container narrow">
   {#if section.fields.heading}<h2>{section.fields.heading}</h2>{/if}
-  <div class="prose">{@html wrapHtmlImages(section.fields.body ?? '')}</div>
+  {#if section.fields.body}<div class="prose">{@html wrapHtmlImages(section.fields.body)}</div>{/if}
 </section>

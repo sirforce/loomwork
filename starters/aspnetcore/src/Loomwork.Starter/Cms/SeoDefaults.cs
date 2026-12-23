@@ -7,8 +7,25 @@ namespace Loomwork.Starter.Cms;
 /// Head tags for pages the CMS has no item for (blog index, category, tag and author pages, collection indexes,
 /// a generated FAQ), built from the site-wide settings in GET /v2/seo/site/.
 /// </summary>
-public static class SeoDefaults
+public static partial class SeoDefaults
 {
+    [System.Text.RegularExpressions.GeneratedRegex(@"^[A-Za-z0-9._]{1,30}$")]
+    private static partial System.Text.RegularExpressions.Regex InstagramHandle();
+
+    /// <summary>
+    /// An author's profile URLs for JSON-LD <c>sameAs</c>, which takes URLs only: the LinkedIn URL, and the
+    /// Instagram profile built from the handle the CMS stores ("name" or "@name"; a full URL is kept).
+    /// </summary>
+    public static string[] AuthorProfiles(Author author)
+    {
+        static string? HttpUrl(string? value) =>
+            Uri.TryCreate(value?.Trim(), UriKind.Absolute, out var u) && (u.Scheme == Uri.UriSchemeHttps || u.Scheme == Uri.UriSchemeHttp)
+                ? value!.Trim() : null;
+        var handle = author.InstagramHandle?.Trim().TrimStart('@') ?? "";
+        var instagram = InstagramHandle().IsMatch(handle) ? $"https://www.instagram.com/{handle}/" : HttpUrl(author.InstagramHandle);
+        return new[] { HttpUrl(author.LinkedinUrl), instagram }.Where(u => u is not null).Select(u => u!).ToArray();
+    }
+
     public static SeoBlock For(SiteInfo site, string publicUrl, string localePrefix, string path, string title,
         string? description, string locale, object? mainNode = null)
     {

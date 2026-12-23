@@ -28,7 +28,7 @@ function tree(dir: string): string[] {
 /** What a generated project must contain: the starter's tracked sources, minus repo-only files, plus the generated ones. */
 function expectedTree(framework: Framework): string[] {
   const source = collectStarter(join(repoRoot, 'starters', framework)).map((f) => f.path);
-  const generated = ['Dockerfile', '.dockerignore', '.env', '.gitignore'];
+  const generated = ['Dockerfile', '.dockerignore', '.env', '.gitignore', 'README.md', 'NOTICE'];
   return [...new Set([...source, ...generated])].sort();
 }
 
@@ -65,9 +65,9 @@ describe.each(FRAMEWORKS)('%s', (framework) => {
     expect(JSON.parse(read('railway.json')).build.dockerfilePath).toBe('Dockerfile');
   });
 
-  it('writes .env with secrets and the sample set, and keeps it out of git', () => {
+  it('writes .env with secrets for the sample set\'s demo stack, and keeps it out of git', () => {
     const env = read('.env');
-    expect(env).toContain('LOOMWORK_SAMPLE_SET=harbor-table');
+    expect(env).toContain('pnpm demo harbor-table');
     expect(env).toContain('LOOMWORK_PREVIEW_SECRET=test-secret');
     // Comments may mention that "change-me" placeholders are refused; values must not be placeholders.
     expect(env).not.toMatch(/^LOOMWORK_(?:PREVIEW|WEBHOOK)_SECRET=.*change-me/im);
@@ -76,7 +76,7 @@ describe.each(FRAMEWORKS)('%s', (framework) => {
     expect(statSync(join(dir, '.env')).mode & 0o777).toBe(0o600);
   });
 
-  it('copies AGENTS.md when the starter has one', () => {
+  it('writes AGENTS.md when the starter has one', () => {
     expect(files.includes('AGENTS.md')).toBe(existsSync(join(repoRoot, 'starters', framework, 'AGENTS.md')));
   });
 
@@ -139,6 +139,7 @@ describe('templates', () => {
     const fromRepo = loadTemplate('nuxt', { repoRoot });
     writeFileSync(join(templatesDir, 'nuxt.json'), serializeTemplate('nuxt', fromRepo.files));
     writeFileSync(join(templatesDir, 'versions.json'), JSON.stringify(fromRepo.versions));
+    writeFileSync(join(templatesDir, 'LICENSE'), fromRepo.starterLicense!);
     const bundled = loadTemplate('nuxt', { templatesDir });
     expect(bundled.origin).toBe('bundled');
     const opts = { dir: 'x', sample: 'relay' as const, demoEnv: null, secret };

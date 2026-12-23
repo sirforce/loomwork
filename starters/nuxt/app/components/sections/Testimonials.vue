@@ -1,10 +1,11 @@
 <script setup lang="ts">
 /** Quote cards from a testimonials collection. */
 import { computed } from 'vue';
+import { rowsOf } from '../../../shared/loomwork/showcase';
 import type { SectionView } from '../../../shared/loomwork/types';
 const props = defineProps<{ section: SectionView }>();
 const f = computed(() => props.section.fields);
-const items = computed(() => ((f.value.testimonials ?? []) as Array<Record<string, any>>).filter((t) => t && typeof t === 'object' && t.quote));
+const items = computed(() => rowsOf(f.value.testimonials).filter((t) => t.quote));
 </script>
 
 <template>
@@ -14,11 +15,11 @@ const items = computed(() => ((f.value.testimonials ?? []) as Array<Record<strin
       <p v-if="f.intro" class="lead">{{ f.intro }}</p>
     </header>
     <ul class="testimonial-grid" role="list">
-      <li v-for="t in items" :id="t.__anchor ?? undefined" :key="t.slug ?? t.name" class="testimonial">
+      <li v-for="(t, i) in items" :id="t.__anchor ?? undefined" :key="i" class="testimonial">
         <figure>
           <blockquote><p>{{ t.quote }}</p></blockquote>
-          <figcaption>
-            <strong>{{ t.name }}</strong>
+          <figcaption v-if="t.name || t.role || t.organisation">
+            <strong v-if="t.name">{{ t.name }}</strong>
             <span v-if="t.role || t.organisation" class="muted">{{ [t.role, t.organisation].filter(Boolean).join(', ') }}</span>
           </figcaption>
         </figure>

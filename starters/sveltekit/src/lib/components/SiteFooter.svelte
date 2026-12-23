@@ -33,7 +33,7 @@
   <div class="container footer-inner">
     <nav aria-label={chrome.siteName}>
       <ul role="list" class="footer-links">
-        {#each chrome.footer as link (link.href)}<li><a href={link.href}>{link.label}</a></li>{/each}
+        {#each chrome.footer as link, i (i)}<li><a href={link.href}>{link.label}</a></li>{/each}
         <li><a href="/rss.xml" data-sveltekit-reload>{chrome.t.rss}</a></li>
       </ul>
     </nav>
@@ -42,7 +42,7 @@
     {#if chrome.notices}
       <nav aria-label="About this site">
         <ul role="list" class="footer-links footer-project">
-          {#each chrome.notices.footerLinks as link (link.href)}<li><a href={link.href}>{link.label}</a></li>{/each}
+          {#each chrome.notices.footerLinks as link, i (i)}<li><a href={link.href}>{link.label}</a></li>{/each}
           {#if chrome.notices.cookieSettings}<li><button type="button" class="link-button" onclick={cookieSettings}>Cookie settings</button></li>{/if}
         </ul>
       </nav>

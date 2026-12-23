@@ -12,28 +12,16 @@
           "heading": "Themes",
           "items": [
             {
-              "title": "Live demos and this website on Loomwork",
+              "title": "The content model in the Admin UI",
               "stage": "now",
-              "summary": "Five starters deployed with sample content on one installation, and loomwork.link itself served from a Loomwork tenant.",
-              "spec": "052"
+              "summary": "Page types, collections and components made and changed under Settings, Content model, with the content carried along when a field is renamed or removed.",
+              "spec": "079"
             },
             {
-              "title": "Implementor tooling",
+              "title": "Complete backups and careful restore",
               "stage": "now",
-              "summary": "npx create-loomwork-site, type generation from the content model, and the conversion pages on this site.",
-              "spec": "055"
-            },
-            {
-              "title": "Showcase operations",
-              "stage": "now",
-              "summary": "A read-only visitor login with masked personal data, sample downloads, retention and nightly backups.",
-              "spec": "058"
-            },
-            {
-              "title": "Two more demos: an event DJ and a product launch",
-              "stage": "now",
-              "summary": "A video-led DJ site on SvelteKit and a parallax e-bike launch on Astro, with new section types in the starters.",
-              "spec": "059"
+              "summary": "Backups that hold everything in an environment and can be verified, and a restore that shows what will change before it runs.",
+              "spec": "064"
             },
             {
               "title": "AI agents and MCP",
@@ -46,6 +34,30 @@
               "stage": "later",
               "summary": "Admin UI screens for approval workflows, bulk operations and shareable preview links, which the API already has.",
               "spec": "051"
+            },
+            {
+              "title": "Live demos and this website on Loomwork",
+              "stage": "done",
+              "summary": "Seven demos on five starters, running sample content from one installation, and loomwork.link itself served from a Loomwork tenant.",
+              "spec": "052"
+            },
+            {
+              "title": "Implementor tooling",
+              "stage": "done",
+              "summary": "npx create-loomwork-site, type generation from the content model, and a quick start for each framework on this site.",
+              "spec": "055"
+            },
+            {
+              "title": "Showcase operations",
+              "stage": "done",
+              "summary": "A read-only visitor login with masked personal data, sample downloads, retention and nightly backups.",
+              "spec": "058"
+            },
+            {
+              "title": "Two more demos: an event DJ and a product launch",
+              "stage": "done",
+              "summary": "A video-led DJ site on SvelteKit and a parallax e-bike launch on Astro, with new section types in the starters.",
+              "spec": "059"
             },
             {
               "title": "Commerce",

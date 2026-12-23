@@ -71,6 +71,7 @@ public static class ReferenceExpander
         {
             ["_ref"] = true,
             ["href"] = t.Href,
+            ["type"] = t.Type?.Key,
             ["title"] = s.Title,
             ["image"] = s.Image,
             ["image_alt"] = s.ImageAlt,
