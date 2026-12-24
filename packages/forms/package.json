@@ -1,6 +1,6 @@
 {
   "name": "@loomwork-cms/forms",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Loomwork form engine: form definitions, conditional logic, validation, steps, scoring and endings. Also the rules that check content against its page type or collection. Shared by the API, the Admin UI and the sites.",
   "license": "MIT",
   "type": "module",

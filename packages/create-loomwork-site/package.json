@@ -1,6 +1,6 @@
 {
   "name": "create-loomwork-site",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Scaffold a website on the Loomwork headless CMS from a starter kit (Next.js, Astro, Nuxt, SvelteKit or ASP.NET Core).",
   "license": "MIT",
   "type": "module",

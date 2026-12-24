@@ -62,4 +62,4 @@ Watch it: [Forms that take files, and end with something useful](/tour/#video-fo
 
 ## Getting it
 
-The server and the starters in the [repository](https://github.com/sirforce/loomwork) have all of this today. The packages on npm and NuGet are still at 0.1.0 and will be published again when this round of development is complete, so for now build the client and forms packages from the repository if you need the new parts.
+The server and the starters in the [repository](https://github.com/sirforce/loomwork) have all of this today. The packages on npm and NuGet are at 0.2.0 with the same changes: `@loomwork-cms/client`, `@loomwork-cms/forms`, `@loomwork-cms/mcp`, `@loomwork-cms/cli`, `create-loomwork-site` and `Loomwork.Client`.

@@ -511,7 +511,7 @@ docker run -p 8080:8080 --env-file starters/aspnetcore/.env loomwork-site
 
 Nothing in this starter needs Node at build or run time.
 
-**The .NET client.** [`Loomwork.Client`](https://www.nuget.org/packages/Loomwork.Client) is on NuGet (0.1.0).
+**The .NET client.** [`Loomwork.Client`](https://www.nuget.org/packages/Loomwork.Client) is on NuGet (0.2.0).
 Inside this repository the starter uses the client's source through a `ProjectReference` to
 `packages/dotnet/src/Loomwork.Client`, so the two change together. A site made with `npx create-loomwork-site`
 gets a `PackageReference` to the NuGet package instead; if you copy this folder out by hand, make the same swap in

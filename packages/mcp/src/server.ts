@@ -9,7 +9,7 @@ import { registerWriteTools } from './tools/write.js';
 export const SERVER_NAME = 'loomwork';
 declare const __LOOMWORK_MCP_VERSION__: string | undefined;
 /** From package.json when built; the fallback is for running from source */
-export const SERVER_VERSION = typeof __LOOMWORK_MCP_VERSION__ === 'string' ? __LOOMWORK_MCP_VERSION__ : '0.1.0';
+export const SERVER_VERSION = typeof __LOOMWORK_MCP_VERSION__ === 'string' ? __LOOMWORK_MCP_VERSION__ : '0.2.0';
 
 const INSTRUCTIONS = [
   'Loomwork is a headless CMS. This server reads and (with a write key) drafts content in ONE Loomwork environment.',

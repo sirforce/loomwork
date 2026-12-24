@@ -110,6 +110,13 @@ When implementing specifications:
   matched the site's host name. A result that Cloudflare marks as made with a testing key is now accepted without
   the host name check. Real keys are checked as before.
 
+### Packages 0.2.0, 24 December
+
+- `@loomwork-cms/client`, `@loomwork-cms/forms`, `@loomwork-cms/mcp`, `@loomwork-cms/cli`, `create-loomwork-site` (npm) and
+  `Loomwork.Client` (NuGet) are published at 0.2.0 with everything since 0.1.0 (18 December): specs 065 to 082.
+- Astro starter: a dependency of its dependencies, `domutils`, is pinned to the patched 4.1 (a high advisory in
+  earlier versions). A site made from the starter carries the pin.
+
 ### Website content, 24 December
 
 - **www (`samples/loomwork-site`):** two videos join the `videos` collection and the tour (the content model in the

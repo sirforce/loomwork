@@ -30,7 +30,7 @@ they render field by field, and the tool says so in one line when you choose suc
 1. Copies the starter (without `node_modules`, build output or screenshots), including its `.env.example` and
    `railway.json`, and leaves out the tests that read the Loomwork repository's sample sets (the tests of the
    starter's own code stay).
-2. Makes it a standalone project: `workspace:*` dependencies become the published versions (`^0.1.0`),
+2. Makes it a standalone project: `workspace:*` dependencies become the published versions (`^0.2.0`),
    script steps that build the repository's packages are dropped (the step that copies the theme fonts before
    `dev` and `build` stays), the ASP.NET Core project references the `Loomwork.Client` NuGet package, and the
    `Dockerfile` builds from the project folder. `package.json` gets your folder's name, a neutral description

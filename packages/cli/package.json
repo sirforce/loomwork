@@ -1,6 +1,6 @@
 {
   "name": "@loomwork-cms/cli",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Loomwork command line: generate TypeScript or C# types from your content model and forms (loomwork codegen).",
   "license": "MIT",
   "type": "module",

@@ -5,7 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <PackageId>Loomwork.Client</PackageId>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <Description>Typed .NET client for the Loomwork headless CMS API, with SEO head-tag rendering.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <Authors>Loomwork</Authors>

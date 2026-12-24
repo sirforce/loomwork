@@ -1,6 +1,6 @@
 {
   "name": "@loomwork-cms/mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "MCP server for the Loomwork headless CMS: lets AI coding agents read and build the content model, read content, and draft changes safely.",
   "license": "MIT",
   "type": "module",
