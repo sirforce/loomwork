@@ -28,7 +28,9 @@
       {
         "id": "thanks",
         "title": "Thanks for writing",
-        "message": "Your message reached the Loomwork team. We read every one and reply by email, usually within a few working days. Bug reports and feature ideas are also welcome on GitHub."
+        "message": "Your message reached the Loomwork team. We read every one and reply by email, usually within a few working days. Bug reports and feature ideas are also welcome on GitHub.",
+        "body": "<p>Your message about “{topic}” reached the Loomwork team. We read every one and reply to <strong>{email}</strong>, usually within a few working days.</p><p>Bug reports and feature ideas are also welcome on GitHub.</p>",
+        "button": { "label": "Read the developer guide", "url": "/docs/" }
       }
     ]
   },

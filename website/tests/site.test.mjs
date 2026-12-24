@@ -329,7 +329,7 @@ test('product videos: players that load nothing up front, VideoObjects and video
   const ld = (html) =>
     [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1])).filter((n) => n['@type'] === 'VideoObject');
   const players = (html) => [...html.matchAll(/<video\s[^>]*>/g)].map((m) => m[0]);
-  for (const [path, count] of [['/', 1], ['/features/', 7], ['/tour/', 8]]) {
+  for (const [path, count] of [['/', 2], ['/features/', 7], ['/tour/', 10]]) {
     const html = responses.get(path).text;
     const tags = players(html);
     assert.equal(tags.length, count, `${path}: ${tags.length} players`);
@@ -345,14 +345,14 @@ test('product videos: players that load nothing up front, VideoObjects and video
     assert.equal(objects.length, count, `${path}: ${objects.length} VideoObjects`);
     for (const o of objects) {
       assert.ok(o.name && o.description && o.thumbnailUrl && o.contentUrl, `${path}: VideoObject fields`);
-      assert.equal(o.uploadDate, '2026-12-17');
+      assert.match(o.uploadDate, /^2026-12-(17|24)$/);
       assert.match(o.duration, /^PT(\d+M)?(\d+S)?$/);
       assert.match(o.contentUrl, /^https?:\/\/.+\.mp4$/);
     }
   }
   assert.match(responses.get('/').text, /<a href="\/tour\/"[^>]*>Take the video tour →<\/a>/, 'the home section links to the tour');
   const child = responses.get('/sitemap-0.xml').text;
-  for (const [path, count] of [['/', 1], ['/features/', 7], ['/tour/', 8]]) {
+  for (const [path, count] of [['/', 2], ['/features/', 7], ['/tour/', 10]]) {
     const entry = child.match(new RegExp(`<url><loc>${SITE}${path}</loc>.*?</url>`))?.[0] ?? '';
     assert.equal((entry.match(/<video:video>/g) ?? []).length, count, `${path}: video sitemap entries`);
   }

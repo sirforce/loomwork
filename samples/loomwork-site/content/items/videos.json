@@ -182,5 +182,51 @@
       "og_image_alt": "Still from the video “Audit, roles, backups and a safe demo login”, with its on-screen caption",
       "schema_type": "WebPageElement"
     }
+  },
+  {
+    "id": "content-model",
+    "fields": {
+      "title": "Shape your content model without losing content",
+      "slug": "content-model",
+      "video": "media:video-content-model.mp4",
+      "poster": "media:video-content-model-poster.jpg",
+      "poster_alt": "Still from the video “Shape your content model without losing content”, with its on-screen caption",
+      "caption": "Page types, collections and components edited in the Admin UI: every save reviewed, removed fields kept, history restored.",
+      "description": "Ember & Oak's content model under Settings, Content model: the component library, a page type whose fields show how much content uses them, a new field and the form preview; then a field that 7 pages use is removed, the save is reviewed first, the field is put back with its values, and the history is compared and version 1 restored. Recorded on a local install with the sample content.",
+      "duration": 77,
+      "upload_date": "2026-12-24",
+      "transcript": "The content model: page types, collections and components, edited in the Admin\nA component library: defined once, used by many page types\nA page type: every field shows how much content already uses it\nAdd a field: text, media, references, repeaters, component pickers\nForm preview: see what editors will get before anything is saved\nRemove a field that has content: nothing is deleted\nEvery save is reviewed first: what changes, and what happens to the content\nRemoved fields keep their values: put one back and its content returns\nHistory: every version of the model, who made it and what changed\nRestore any version: the model, and the content with it, goes back",
+      "sort_order": 25
+    },
+    "seo": {
+      "title": "Shape your content model without losing content | Loomwork",
+      "description": "Page types, collections and components edited in the Admin UI: every save reviewed, removed fields kept, history restored.",
+      "og_image": "media:video-content-model-poster.jpg",
+      "og_image_alt": "Still from the video “Shape your content model without losing content”, with its on-screen caption",
+      "schema_type": "WebPageElement"
+    }
+  },
+  {
+    "id": "form-endings-uploads",
+    "fields": {
+      "title": "Forms that take files, and end with something useful",
+      "slug": "form-endings-uploads",
+      "video": "media:video-form-endings-uploads.mp4",
+      "poster": "media:video-form-endings-uploads-poster.jpg",
+      "poster_alt": "Still from the video “Forms that take files, and end with something useful”, with its on-screen caption",
+      "caption": "A file field, an ending with the visitor’s own answers and a button, and the file in the inbox.",
+      "description": "A demonstration form with a PDF field: the ending editor with merged answers and a button, and the choice to go to a page of the site; then the form on a site, a PDF uploaded through the site's own server and the form sent, the ending with the visitor's name, role and address, and the entry in the inbox with its file. The form was made for the recording on a local install and is not a real job posting.",
+      "duration": 66,
+      "upload_date": "2026-12-24",
+      "transcript": "A form with a file field: here, a résumé as a PDF of up to 10 MB\nEndings: what the visitor sees after sending, chosen by their answers\nRich content with their own answers merged in, and a button\nOr send them to a page of the site, with the result shown there\nOn the site: the published form, on the Loomwork site itself\nThe file goes up through the site’s own server, checked for type and size\nThe ending: their name, their role and their address, and the button\nIn the inbox: the entry, with the file attached\nFiles are downloaded through the API, and unsent uploads are cleaned up daily",
+      "sort_order": 45
+    },
+    "seo": {
+      "title": "Forms with file uploads and useful endings | Loomwork",
+      "description": "A file field, an ending with the visitor’s own answers and a button, and the file in the inbox.",
+      "og_image": "media:video-form-endings-uploads-poster.jpg",
+      "og_image_alt": "Still from the video “Forms that take files, and end with something useful”, with its on-screen caption",
+      "schema_type": "WebPageElement"
+    }
   }
 ]

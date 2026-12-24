@@ -28,6 +28,7 @@ Chromium (`pnpm exec playwright install chromium` if missing).
 | `lib/secrets.mjs` | Reads `LOOMWORK_ADMIN_PASSWORD` / `SHOWCASE_VISITOR_PASSWORD` from `.showcase/local-stack.env` (or `E2E_ADMIN_PASSWORD` / `E2E_VISITOR_PASSWORD`). Never printed; `rec.type()` refuses to type a secret. |
 | `lib/browser.mjs` | 1280×720 CSS px at 1.5× (1920×1080 frames). Blocks every host outside the stack. When the showcase runs in remote-preview mode, requests to the tunnel hosts (read from `.showcase/ngrok.yml`, or `SHOWCASE_PUBLIC_MAP`) are answered from the matching localhost port, so nothing goes through the tunnels; on-screen text shows the production host names (`coffee.loomwork.link`, …) instead of tunnel addresses. |
 | `lib/recorder.mjs` | Chrome DevTools screencast (sharper than Playwright's `recordVideo`), a drawn cursor with click ripples, eased mouse moves, human-speed typing, captions (held long enough to read), highlights for the reel, `offCamera()` to cut out page loads. |
+| `lib/still.mjs` | A still from inside a recording (cursor hidden, the pause cut out), saved under `marketing/screenshots/`. Used by 09 and 10. |
 | `lib/cards.mjs` | Title cards, end card, lower-third captions and the square/vertical frames as HTML in the brand (`brand/tokens.json`, Space Grotesk + Inter from `@fontsource`, OFL), screenshot to PNG. |
 | `lib/compose.mjs` | ffmpeg: frames → 30 fps master; title card + recording + captions + end card → 16:9, 1:1 (recording centred, captions below) and 9:16 (a 1280×1080 window that pans with the cursor); H.264 High, CRF 23 with a bitrate cap, silent AAC, `+faststart`; `poster.jpg` and `captions.srt`. |
 
@@ -42,11 +43,17 @@ Chromium (`pnpm exec playwright install chromium` if missing).
 | 05 | Theme, banner and social editors changed but **never saved** | – |
 | 06 | One upload to Wayfarer Journal's media library | Deleted |
 | 07 | A sample-content **dry run** (writes nothing) | – |
+| 09 | Ember & Oak page type `brew-guide`: a field added, one removed and put back (saved in Production, on camera) | Version 1 restored on camera. The added field stays as a removed field and keeps its key: use another `MODEL_LABEL` next time, or reimport |
+| 10 | The Loomwork site's tenant: a form `join-the-team` is made (or reset) and published; a small PDF is uploaded | The form and one **"Marketing demo"** entry with its file stay |
 
 Every run adds audit entries (sign-in if the saved session expired, tenant switches, the saves above).
 The site's own analytics and every third-party host are blocked in the recording browser.
 
 ## Known gaps in the build the showcase runs (Dec 2026)
+
+- **Super admins must use two-factor sign-in** (since spec 066): the sign-in over HTTP is refused until the local
+  Admin is started with the local-install switch. See `marketing/feature-packages/2026-12-24-content-model-and-forms.md`.
+- 09 and 10 are not in the overview reel (08).
 
 - **Creating a post in the Admin fails**: the "Create Post" dialog sends `author_slug`/`category_slugs`; the API
   wants `author`/`categories` and answers 400. The post editor also can't open a draft (it reads without

@@ -3,7 +3,7 @@
  * The website's copies of the marketing videos (www.loomwork.link serves them as CMS media from the loomwork-site
  * sample set): the 16:9 cut of each video re-encoded for the web, and its poster.
  *
- *   pnpm marketing:web-cuts            all eight
+ *   pnpm marketing:web-cuts            all ten
  *   pnpm marketing:web-cuts 03 08      some of them
  *
  * Video: 1280×720 H.264 High, CRF 27, no audio track (the cuts are silent), +faststart, each within the samples'
@@ -32,6 +32,8 @@ export const WEB_CUTS = [
   { dir: '06-media', topic: 'media', title: 'A media library that feeds every site', alt: 'Screen recording: uploading to the Loomwork media library, then a gallery and its lightbox on the Astro demo site (silent, captioned)' },
   { dir: '07-trust-operations', topic: 'trust-operations', title: 'Audit, roles, backups and a safe demo login', alt: 'Screen recording: the Loomwork audit log, roles per environment, backups and export, a sample import dry run and the read-only demo login (silent, captioned)' },
   { dir: '08-overview-reel', topic: 'overview-reel', title: 'One CMS behind seven very different sites', alt: 'Screen recording: highlights of the Loomwork Admin UI and seven demo sites, from page editing to forms, shopping, theming, media and the audit log (silent, captioned)' },
+  { dir: '09-content-model', topic: 'content-model', title: 'Shape your content model without losing content', alt: 'Screen recording: the content model in the Loomwork Admin UI: adding a field, removing one that pages use, the review of the save, putting it back, and history compared and restored (silent, captioned)' },
+  { dir: '10-form-endings-uploads', topic: 'form-endings-uploads', title: 'Forms that take files, and end with something useful', alt: 'Screen recording: a form with a file field and an ending that uses the visitor’s answers, a PDF uploaded on a site, and the entry with its file in the Loomwork inbox (silent, captioned)' },
 ];
 
 const probe = (file) => {

@@ -54,6 +54,14 @@ describe('verifyTurnstile', () => {
     const boom = vi.fn(async () => { throw new Error('down'); });
     expect(await verifyTurnstile({ secret: 's', token: 't', fetchImpl: boom })).toBe(false);
   });
+
+  it('checks the hostname of a real result, and not of one made with Cloudflare\'s testing keys', async () => {
+    const answer = (extra: object) => vi.fn(async () => new Response(JSON.stringify({ success: true, hostname: 'example.com', ...extra }), { status: 200 }));
+    expect(await verifyTurnstile({ secret: 's', token: 't', expectedHostname: 'www.example.org', fetchImpl: answer({}) })).toBe(false);
+    expect(await verifyTurnstile({ secret: 's', token: 't', expectedHostname: 'example.com', fetchImpl: answer({}) })).toBe(true);
+    // The testing keys always report example.com: a local install with a site address would refuse every form
+    expect(await verifyTurnstile({ secret: 's', token: 't', expectedHostname: 'localhost', fetchImpl: answer({ metadata: { result_with_testing_key: true } }) })).toBe(true);
+  });
 });
 
 describe('sendEmail (Resend)', () => {

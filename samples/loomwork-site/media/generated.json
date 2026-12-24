@@ -510,5 +510,73 @@
     "width": 1280,
     "height": 720,
     "source": "marketing/videos (pnpm marketing:videos), web cut by pnpm marketing:web-cuts"
+  },
+  {
+    "file": "video-content-model.mp4",
+    "kind": "video",
+    "title": "Shape your content model without losing content",
+    "alt": "Screen recording: the content model in the Loomwork Admin UI: adding a field, removing one that pages use, the review of the save, putting it back, and history compared and restored (silent, captioned)",
+    "duration": 77,
+    "width": 1280,
+    "height": 720,
+    "source": "marketing/videos (pnpm marketing:videos), web cut by pnpm marketing:web-cuts"
+  },
+  {
+    "file": "video-content-model-poster.jpg",
+    "kind": "video-poster",
+    "title": "Shape your content model without losing content",
+    "alt": "Still from the video “Shape your content model without losing content”, with its on-screen caption",
+    "width": 1280,
+    "height": 720,
+    "source": "marketing/videos (pnpm marketing:videos), web cut by pnpm marketing:web-cuts"
+  },
+  {
+    "file": "video-form-endings-uploads.mp4",
+    "kind": "video",
+    "title": "Forms that take files, and end with something useful",
+    "alt": "Screen recording: a form with a file field and an ending that uses the visitor’s answers, a PDF uploaded on a site, and the entry with its file in the Loomwork inbox (silent, captioned)",
+    "duration": 66,
+    "width": 1280,
+    "height": 720,
+    "source": "marketing/videos (pnpm marketing:videos), web cut by pnpm marketing:web-cuts"
+  },
+  {
+    "file": "video-form-endings-uploads-poster.jpg",
+    "kind": "video-poster",
+    "title": "Forms that take files, and end with something useful",
+    "alt": "Still from the video “Forms that take files, and end with something useful”, with its on-screen caption",
+    "width": 1280,
+    "height": 720,
+    "source": "marketing/videos (pnpm marketing:videos), web cut by pnpm marketing:web-cuts"
+  },
+  {
+    "file": "admin-content-model.jpg",
+    "kind": "screenshot",
+    "alt": "Loomwork Admin UI: Settings, Content model, with the page types of the Ember & Oak Coffee sample site",
+    "source": "marketing/screenshots (recorded with the marketing video scripts on the local showcase, fictional sample data)"
+  },
+  {
+    "file": "admin-model-review.jpg",
+    "kind": "screenshot",
+    "alt": "Loomwork Admin UI: the review before a content model change is saved: a removed field leaves 7 items, its values are kept, and changing Production has to be confirmed",
+    "source": "marketing/screenshots (recorded with the marketing video scripts on the local showcase, fictional sample data)"
+  },
+  {
+    "file": "admin-model-history.jpg",
+    "kind": "screenshot",
+    "alt": "Loomwork Admin UI: the history of a page type, two versions compared with what changed",
+    "source": "marketing/screenshots (recorded with the marketing video scripts on the local showcase, fictional sample data)"
+  },
+  {
+    "file": "admin-form-ending.jpg",
+    "kind": "screenshot",
+    "alt": "Loomwork Admin UI: the ending of a form in the form builder, with merged answers, a button and a preview",
+    "source": "marketing/screenshots (recorded with the marketing video scripts on the local showcase, fictional sample data)"
+  },
+  {
+    "file": "admin-entry-file.jpg",
+    "kind": "screenshot",
+    "alt": "Loomwork Admin UI: a form entry in the inbox with an uploaded PDF and a Download button (made-up data)",
+    "source": "marketing/screenshots (recorded with the marketing video scripts on the local showcase, fictional sample data)"
   }
 ]

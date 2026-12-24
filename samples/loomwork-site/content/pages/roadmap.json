@@ -12,12 +12,6 @@
           "heading": "Themes",
           "items": [
             {
-              "title": "The content model in the Admin UI",
-              "stage": "now",
-              "summary": "Page types, collections and components made and changed under Settings, Content model, with the content carried along when a field is renamed or removed.",
-              "spec": "079"
-            },
-            {
               "title": "Complete backups and careful restore",
               "stage": "now",
               "summary": "Backups that hold everything in an environment and can be verified, and a restore that shows what will change before it runs.",
@@ -34,6 +28,18 @@
               "stage": "later",
               "summary": "Admin UI screens for approval workflows, bulk operations and shareable preview links, which the API already has.",
               "spec": "051"
+            },
+            {
+              "title": "The content model in the Admin UI",
+              "stage": "done",
+              "summary": "Page types, collections and a component library made and changed under Settings, Content model: every save reviewed, removed fields kept with their values, and a history to compare and restore.",
+              "spec": "079"
+            },
+            {
+              "title": "Form endings and file uploads",
+              "stage": "done",
+              "summary": "Endings with the visitor’s own answers and a button, or a page of the site; file uploads on every starter, with clean-up of unsent files and a retention setting.",
+              "spec": "080"
             },
             {
               "title": "Live demos and this website on Loomwork",

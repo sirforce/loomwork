@@ -12,11 +12,13 @@ import { MEDIA_BUDGETS } from '../lib/media.mjs';
 const slug = 'loomwork-site';
 const dir = path.join(SAMPLES_DIR, slug);
 const read = (p) => JSON.parse(fs.readFileSync(path.join(dir, p), 'utf8'));
-const TOPICS = ['overview-reel', 'edit-page', 'blogging', 'forms', 'shopping', 'site-settings', 'media', 'trust-operations'];
+const TOPICS = ['overview-reel', 'edit-page', 'blogging', 'forms', 'shopping', 'site-settings', 'media', 'trust-operations', 'content-model', 'form-endings-uploads'];
+/** The two videos added on 24 December 2026; the first eight are from 17 December. */
+const ADDED_LATER = ['content-model', 'form-endings-uploads'];
 /** Which feature (features collection) shows which video on /features/. */
 const FEATURE_VIDEOS = {
   'admin-ui': 'edit-page',
-  'content-modeling': 'blogging',
+  'content-modeling': 'content-model',
   forms: 'forms',
   commerce: 'shopping',
   seo: 'site-settings',
@@ -83,7 +85,7 @@ describe('loomwork-site: the videos collection', () => {
       assert.equal(f.video, `media:video-${f.slug}.mp4`);
       assert.equal(f.poster, `media:video-${f.slug}-poster.jpg`);
       assert.equal(f.duration, generated.find((g) => g.file === `video-${f.slug}.mp4`).duration, `${f.slug}: duration`);
-      assert.equal(f.upload_date, '2026-12-17');
+      assert.equal(f.upload_date, ADDED_LATER.includes(f.slug) ? '2026-12-24' : '2026-12-17');
       assert.ok(f.title && f.caption && f.description && f.poster_alt, `${f.slug}: texts`);
       assert.ok(f.transcript.split('\n').length >= 5, `${f.slug}: transcript`);
     }

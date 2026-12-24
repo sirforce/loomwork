@@ -10,6 +10,8 @@
     { "slug": "demos", "name": "Demos" },
     { "slug": "starters", "name": "Starters" },
     { "slug": "sample-content", "name": "Sample content" },
-    { "slug": "dogfooding", "name": "Dogfooding" }
+    { "slug": "dogfooding", "name": "Dogfooding" },
+    { "slug": "content-modeling", "name": "Content modeling" },
+    { "slug": "forms", "name": "Forms" }
   ]
 }

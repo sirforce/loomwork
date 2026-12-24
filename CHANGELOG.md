@@ -103,6 +103,21 @@ When implementing specifications:
 
 ## [Unreleased]
 
+### Fixed after spec 082
+
+- Forms on a local install were always refused with `TURNSTILE_FAILED` when the spam check used Cloudflare's
+  testing keys and the environment had a site address: the testing keys always report `example.com`, which never
+  matched the site's host name. A result that Cloudflare marks as made with a testing key is now accepted without
+  the host name check. Real keys are checked as before.
+
+### Website content, 24 December
+
+- **www (`samples/loomwork-site`):** two videos join the `videos` collection and the tour (the content model in the
+  Admin UI; form endings and file uploads), with six screenshots in the media. The home page shows the content model
+  video, the Content modeling feature carries it, the Forms feature lists endings and uploads, the roadmap marks
+  both as done, and a post, "The content model in the Admin, and forms that take files", describes them. The contact
+  form's ending now uses the visitor's answers and a button.
+
 ### Spec 082: the life of a form upload
 
 - **Every upload is recorded** (table `FormUpload`, one migration), in the request that stores the file. An upload

@@ -98,6 +98,18 @@
         }
       },
       {
+        "type": "video",
+        "fields": {
+          "eyebrow": "New in December",
+          "heading": "Shape your content model without losing content",
+          "intro": "Page types, collections and components are now edited in the Admin UI. Every save is reviewed first, a removed field keeps its values, and every version can be restored.",
+          "video": "@videos/content-model",
+          "show_transcript": true,
+          "link_label": "Read what is new",
+          "link_url": "/blog/content-model-and-form-uploads/"
+        }
+      },
+      {
         "type": "collection_list",
         "fields": {
           "eyebrow": "Why Loomwork",

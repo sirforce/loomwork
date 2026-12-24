@@ -28,6 +28,9 @@ Development, Staging and Production environments. API keys and content belong to
 ## Git and releases
 
 - Branch and commit freely, with conventional commits. Use a feature branch for significant work.
+- Remotes: `origin` is the private working repository (push here), `public` is the published copy, `archive` is
+  the repository from before the rename and is never updated.
+  The steps of a release, from commit to production, are in `internal/release.md` (private repository only).
 - The `public` remote is updated only by `scripts/publish-public.sh "<message>"`. Never push to it directly.
   It publishes what `scripts/public-include.txt` lists and nothing else: a new top-level path is private until it is
   added there or to `scripts/public-private.txt`. `PUBLISH_DRY_RUN=1` shows what a publish would change.
