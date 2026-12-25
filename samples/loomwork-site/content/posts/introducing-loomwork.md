@@ -50,7 +50,7 @@ Loomwork makes the opposite trade-offs:
 
 **Backups you can read.** Export a whole environment, a selection, or a single item, with or without media. Import with `merge`, `skip_existing` or `replace`, try it first with a dry run, and every media URL is rewritten for the target. Stored backups can be restored from the Admin UI.
 
-**The operational details.** Version history with compare and restore, scheduled publishing with time zones and recurring windows, signed webhooks with retries and delivery history, key rotation with time-limited secondary keys, an audit log, and Prometheus metrics.
+**The operational details.** Version history with compare and restore, scheduled publishing and unpublishing with time zones, signed webhooks with retries and delivery history, key rotation with time-limited secondary keys, an audit log, and Prometheus metrics.
 
 ## Try it
 

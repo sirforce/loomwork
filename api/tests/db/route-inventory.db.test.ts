@@ -49,8 +49,9 @@ describe('route inventory', () => {
   it('the routes of spec 051 are guarded as the spec says', () => {
     const of = (prefix: string) => routes.filter((r) => r.url.startsWith(prefix));
     const groups = [...of('/v2/workflows'), ...of('/v2/bulk'), ...of('/v2/preview'), ...routes.filter((r) => /^\/v2\/content\/:contentType\/:contentId\/(workflow|preview)\//.test(r.url))];
-    expect(groups.length).toBe(22);
+    // (Spec 083 added two: a team link opened, and commented on, by a member with its address)
+    expect(groups.length).toBe(24);
     for (const r of groups) expect(guards(r.method, r.url), r.key).toEqual(['admin']);
-    expect(of('/preview/').map((r) => r.key).sort()).toEqual(['GET /preview/:token', 'POST /preview/:token/feedback/', 'POST /preview/:token/verify-code/', 'POST /preview/:token/verify-email/']);
+    expect(of('/preview/').map((r) => r.key).sort()).toEqual(['GET /preview/:token', 'POST /preview/:token/feedback/', 'POST /preview/:token/unlock/', 'POST /preview/:token/verify-code/', 'POST /preview/:token/verify-email/']);
   });
 });

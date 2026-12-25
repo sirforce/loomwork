@@ -10,8 +10,12 @@ import { getAuditWriter } from '../shared/audit/writer.js';
 import { startWorkers, stopWorkers, workerRegistry } from './registry.js';
 import { initCodeHooks } from '../shared/hooks/index.js';
 import '../modules/hooks/gates.service.js';
+import { registerWorkerListeners } from './listeners.js';
 
 console.log('Starting workers...');
+
+// Spec 083: a scheduled publish is a save, and whoever has the item open is told of it
+registerWorkerListeners();
 
 // Spec 067: bulk operations, scheduled publishing and form pipelines run here, so the hooks do too.
 // A module that is listed and cannot be loaded stops the worker.

@@ -1,5 +1,6 @@
 'use client';
 
+import { ScheduledBadge, TrashScheduleNote, useScheduleMarks } from '@/components/content/editor-schedule';
 import { fetchAll, pageOf } from '@/lib/list-paging';
 import { useState, useEffect } from 'react';
 import { RestrictedBadge } from '@/components/content/access-card';
@@ -23,6 +24,8 @@ import { CreatePostDialog } from '@/components/content/create-post-dialog';
 import { DeleteConfirmDialog } from '@/components/shared/delete-confirm-dialog';
 
 export default function PostsListPage() {
+  // Spec 083: which posts are scheduled, read once for the list
+  const scheduled = useScheduleMarks('post');
   const router = useRouter();
   const [posts, setPosts] = useState<Post[]>([]);
   const bugs = useOpenBugs('post');
@@ -239,6 +242,7 @@ export default function PostsListPage() {
                   <div className="flex items-center gap-2">
                     <OpenBugsBadge count={bugs.get(post.slug)} />
                     <UnpublishedBadge waiting={post.has_unpublished_changes} />
+                    <ScheduledBadge row={scheduled.get(post.slug)} />
                     <RestrictedBadge access={post.access} />
                     <Badge
                       variant={post.status === 'published' ? 'default' : 'secondary'}
@@ -297,7 +301,9 @@ export default function PostsListPage() {
         onConfirm={() => toDelete && void handleDelete(toDelete)}
         title="Delete Post"
         description={`This deletes the post "${toDelete?.title ?? ''}". Sites stop showing it, and its slug can be used again.`}
-      />
+      >
+        <TrashScheduleNote schedule={toDelete ? scheduled.get(toDelete.slug) : null} />
+      </DeleteConfirmDialog>
 
       <CreatePostDialog
         open={createOpen}

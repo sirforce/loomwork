@@ -24,6 +24,8 @@ import {
   maskNotes,
   maskReport,
   maskSavedBy,
+  maskVersionSavedBy,
+  maskCreatedBy,
   maskSubmission,
   maskSubmissionEvent,
 } from './mask.js';
@@ -128,6 +130,13 @@ export const MASKERS: Record<string, Masker> = {
   ...Object.fromEntries(['content/:contentType/:contentId', 'admin/page-types/:id', 'admin/collections/:id', 'admin/components/:key'].flatMap((of) => [`GET /v2/${of}/presence/`, `POST /v2/${of}/presence/`, `POST /v2/${of}/presence/take-over/`].map((route) => [route, (_r: FastifyRequest, p: Obj) => maskPresence(p)]))),
   // Spec 079: who saved a version of the content model
   ...Object.fromEntries(['page-types/:id', 'collections/:id', 'components/:key'].flatMap((of) => ['', 'compare/', ':number/'].map((rest) => [`GET /v2/admin/${of}/versions/${rest}`, (_r: FastifyRequest, p: Obj) => maskSavedBy(p)]))),
+  // Spec 083, step 2: who made a schedule (`created_by` on one schedule, on each of a list, and in the answer to making one)
+  'GET /v2/content/:contentType/:contentId/schedule/': (_r, p) => onData(p, maskCreatedBy),
+  'POST /v2/content/:contentType/:contentId/schedule/': (_r, p) => onData(p, maskCreatedBy),
+  'GET /v2/schedules/': (_r, p) => onData(p, maskCreatedBy),
+  // Spec 083: who saved a version of a page, post or collection item (a comparison names no one)
+  'GET /v2/content/:contentType/:contentId/versions/': (_r, p) => onData(p, maskVersionSavedBy),
+  'GET /v2/content/:contentType/:contentId/versions/:versionNumber/': (_r, p) => onData(p, maskVersionSavedBy),
 };
 
 /** The masker for a route, with or without its trailing slash (a `/` route under a prefix answers at both). */

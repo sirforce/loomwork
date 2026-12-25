@@ -1,3 +1,4 @@
+import { cancelSchedulesOf } from '../scheduling/cancel.js';
 import { accessColumns, accessOf, accessOnly, restrictTo } from '../visitor-access/access.js';
 import { hideRestrictedReferences } from '../content/hide-references.js';
 import { assertFits } from '../content-model/enforce.js';
@@ -577,6 +578,8 @@ export class CollectionsService {
       where: { id: item.id },
       data: { deletedAt: getSoftDeleteTimestamp() },
     });
+    // Spec 083: an item in the trash is no longer scheduled
+    await cancelSchedulesOf(organizationId, 'COLLECTION_ITEM', item.id);
   }
 
   /**

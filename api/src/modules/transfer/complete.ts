@@ -12,6 +12,7 @@
  *    with the source.
  *  - A restore never shortens a retention period: that would delete data at the next prune.
  */
+import { ARRIVED_LATE_MS, isTimeOfDay, isValidRecurringRule, isValidTimeZone, windowInOrder } from '../scheduling/zones.js';
 import { recordModel } from '../content-model/history-store.js';
 import type { Prisma, ContentType, ScheduleStatus, ScheduleType, VersionStatus, WebhookEvent } from '@prisma/client';
 import { stageFromInput, stageToApi } from '../workflow/workflow.service.js';
@@ -52,7 +53,7 @@ const NOTE_TYPES = new Set<string>(NOTE_TYPE_LIST);
 
 const VERSION_STATUSES = new Set(['DRAFT', 'PUBLISHED', 'RESTORED', 'SUPERSEDED']);
 const SCHEDULE_TYPES = new Set(['ONE_TIME', 'RECURRING', 'EMBARGO']);
-const SCHEDULE_STATUSES = new Set(['PENDING', 'ACTIVE', 'INACTIVE', 'COMPLETED', 'CANCELLED']);
+const SCHEDULE_STATUSES = new Set(['PENDING', 'ACTIVE', 'INACTIVE', 'COMPLETED', 'CANCELLED', 'FAILED']);
 const RETENTION_KEYS = ['form_submissions_days', 'test_orders_days', 'form_uploads_days'] as const;
 
 // ---------------------------------------------------------------- export
@@ -589,14 +590,29 @@ export async function restoreCompleteSections(tx: Tx, organizationId: string, pk
         lost++;
         continue;
       }
+      // Spec 083: what a package says about time is checked as the routes check it. A rule or a window that could
+      // make every run throw is not brought in; a zone that is none becomes UTC (the times are moments anyway).
+      const recurring = s.schedule_type === 'RECURRING';
+      const windows = [s.window_start, s.window_end].every((w) => w === null || w === undefined || isTimeOfDay(w));
+      if (recurring ? !isValidRecurringRule(s.recurring_rule) || !windows || !windowInOrder(s.window_start, s.window_end) : !windows) {
+        lost++;
+        continue;
+      }
+      const status = (SCHEDULE_STATUSES.has(s.status) ? s.status : 'PENDING') as ScheduleStatus;
+      // A schedule to publish whose time passed while it was in the backup would act the moment it arrived, and
+      // would put on the site whatever is newest now. It does not run by itself: it comes back as one that could
+      // not run, and says why.
+      const due = date(s.publish_at);
+      const late = !recurring && status === 'PENDING' && due !== null && due.getTime() < Date.now() - ARRIVED_LATE_MS;
       await tx.contentSchedule.create({
         data: {
           organizationId, contentType: typeOf[s.content_type], contentId: row.id, scheduleType: s.schedule_type as ScheduleType,
-          publishAt: date(s.publish_at), unpublishAt: date(s.unpublish_at),
-          ...(s.recurring_rule !== null && s.recurring_rule !== undefined && { recurringRule: s.recurring_rule }),
-          windowStart: s.window_start ?? null, windowEnd: s.window_end ?? null, timezone: s.timezone || 'UTC',
-          status: (SCHEDULE_STATUSES.has(s.status) ? s.status : 'PENDING') as ScheduleStatus,
-          lastExecutedAt: date(s.last_executed_at), nextExecutionAt: date(s.next_execution_at), executionCount: s.execution_count ?? 0,
+          publishAt: due, unpublishAt: date(s.unpublish_at),
+          ...(recurring && { recurringRule: s.recurring_rule as Prisma.InputJsonValue }),
+          windowStart: s.window_start ?? null, windowEnd: s.window_end ?? null, timezone: isValidTimeZone(s.timezone) ? s.timezone : 'UTC',
+          status: late ? 'FAILED' : status,
+          ...(late && { failure: { reason: 'arrived_late', message: 'It arrived with a backup after its time.', at: new Date().toISOString(), step: 'publish' } }),
+          lastExecutedAt: date(s.last_executed_at), nextExecutionAt: late ? null : date(s.next_execution_at), executionCount: s.execution_count ?? 0,
         },
       });
       restored++;

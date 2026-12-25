@@ -2,6 +2,7 @@
  * Spec 064, step 2: a backup holds everything the environment owns that is not personal data or a secret
  * (version history, schedules, settings, integrations), and a restore is careful about where it lands.
  */
+import { Prisma } from '@prisma/client';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { prisma } from '../../src/shared/database/client.js';
 import { resetStorageDriver } from '../../src/shared/storage/index.js';
@@ -97,6 +98,34 @@ describe('complete backups and careful restore (database)', () => {
   });
 
   describe('restore into the same environment', () => {
+    it('a schedule that could not run comes back as one that could not run, not as one that is waiting (spec 083)', async () => {
+      // (Unknown states are restored as waiting: a failed schedule whose time has passed would have run at once)
+      await prisma.contentSchedule.updateMany({ where: { organizationId: source }, data: { status: 'FAILED', nextExecutionAt: null, failure: { reason: 'content_invalid', message: 'Headline is required', at: '2030-01-01T09:00:10.000Z' }, createdBy: { type: 'admin_user', id: 'u1', email: 'ada@example.com' } } });
+      const backup = await createBackup(source, { includeMedia: true });
+      // Who scheduled is not in a backup: people belong to the Admin UI, as for review notes
+      expect(JSON.stringify((await exportPackage(source, { includeMedia: 'reference', complete: true })).schedules)).not.toContain('ada@example.com');
+      await prisma.contentSchedule.deleteMany({ where: { organizationId: source } });
+      await restoreBackup(source, backup.id, {});
+      expect(await prisma.contentSchedule.findMany({ where: { organizationId: source } })).toEqual([expect.objectContaining({ status: 'FAILED', nextExecutionAt: null })]);
+    });
+
+    it('a schedule whose time passed before the backup came back does not run by itself, and one that says nonsense is not restored', async () => {
+      // As a backup holds it when it is restored a week after the day it was for (and with a zone that is none)
+      const late = new Date(Date.now() - 7 * 86_400_000);
+      await prisma.contentSchedule.updateMany({ where: { organizationId: source }, data: { publishAt: late, nextExecutionAt: late, status: 'PENDING', timezone: 'Mars/Olympus' } });
+      let backup = await createBackup(source, { includeMedia: true });
+      await prisma.contentSchedule.deleteMany({ where: { organizationId: source } });
+      await restoreBackup(source, backup.id, {});
+      expect(await prisma.contentSchedule.findMany({ where: { organizationId: source } })).toEqual([
+        expect.objectContaining({ status: 'FAILED', nextExecutionAt: null, timezone: 'UTC', failure: expect.objectContaining({ reason: 'arrived_late', step: 'publish' }) }),
+      ]);
+      // A recurring rule that could make every run throw is not brought in at all
+      await prisma.contentSchedule.updateMany({ where: { organizationId: source }, data: { scheduleType: 'RECURRING', status: 'PENDING', failure: Prisma.DbNull, recurringRule: { startDate: 'soon', daysOfWeek: ['mon'] }, windowStart: '25:99', windowEnd: '26:00' } });
+      backup = await createBackup(source, { includeMedia: true });
+      await restoreBackup(source, backup.id, {});
+      expect(await prisma.contentSchedule.count({ where: { organizationId: source } })).toBe(0);
+    });
+
     it('returns history, schedules, settings and webhooks to the backup, and keeps the secrets the environment has', async () => {
       const backup = await createBackup(source, { includeMedia: true });
       const before = await versionsOf(source, 'home');

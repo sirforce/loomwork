@@ -381,7 +381,6 @@ var apiEnv = [
   { name: 'API_HOST', value: '0.0.0.0' }
   { name: 'API_PORT', value: '3800' }
   { name: 'CORS_ORIGINS', value: adminUrl }
-  { name: 'PREVIEW_BASE_URL', value: '${apiUrl}/preview' }
   { name: 'API_PUBLIC_URL', value: apiUrl }
   { name: 'ADMIN_PUBLIC_URL', value: adminUrl }
   // Container Apps ingress + the gateway: two hops before the API (client IPs)

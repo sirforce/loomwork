@@ -1,32 +1,43 @@
 import type { FastifyInstance } from 'fastify';
-import { requestShareCards } from '../share-cards/request.js';
 import { z } from 'zod';
 import { apiAuth } from '../../shared/middleware/api-auth.js';
 import { ApiError } from '../../shared/errors/api-error.js';
 import { versionsService } from './versions.service.js';
+import { announceSaved, baseVersionSchema } from './stale.js';
+import { actorWith } from '../../shared/actor/route.js';
+import { LOCALE } from '../content/by-id.js';
+import { emitContentEvent } from '../webhooks/content-events.js';
 import type { ContentType } from './versions.types.js';
+
+/** A language code. Left out: `en`, as for every content route (not the environment's default language) */
+const localeSchema = z.string().regex(LOCALE).default('en');
+/** A version number: as large as a `base_version` may be, never more than the database can hold */
+const versionSchema = z.coerce.number().int().min(1).max(1_000_000);
+const MAX_ID = 64;
 
 // Query schemas
 const listVersionsQuerySchema = z.object({
-  locale: z.string().default('en'),
+  locale: localeSchema,
   status: z.enum(['draft', 'published', 'restored', 'superseded']).optional(),
   page: z.coerce.number().int().positive().default(1),
   page_size: z.coerce.number().int().min(1).max(100).default(20),
 });
 
 const getVersionQuerySchema = z.object({
-  locale: z.string().default('en'),
+  locale: localeSchema,
 });
 
 const compareVersionsQuerySchema = z.object({
-  from: z.coerce.number().int().positive(),
-  to: z.coerce.number().int().positive(),
-  locale: z.string().default('en'),
+  from: versionSchema,
+  to: versionSchema,
+  locale: localeSchema,
 });
 
 const restoreVersionBodySchema = z.object({
   restore_as: z.enum(['draft', 'published']),
-  change_summary: z.string().optional(),
+  change_summary: z.string().max(500).optional(),
+  // Spec 083: the newest version the caller has seen; a newer one refuses the restore (409 STALE_DRAFT)
+  base_version: baseVersionSchema.optional(),
 });
 
 // Content type validation
@@ -40,6 +51,18 @@ function validateContentType(type: string): ContentType {
     );
   }
   return type as ContentType;
+}
+
+/** The item's id as it can be: anything longer is not looked up */
+function validateContentId(id: string): string {
+  if (typeof id !== 'string' || id.length === 0 || id.length > MAX_ID) throw ApiError.badRequest('Invalid content id');
+  return id;
+}
+
+function validateVersionNumber(value: string): number {
+  const parsed = versionSchema.safeParse(value);
+  if (!parsed.success) throw ApiError.badRequest('Invalid version number');
+  return parsed.data;
 }
 
 /**
@@ -90,7 +113,7 @@ export async function versionsRoutes(fastify: FastifyInstance): Promise<void> {
 
     const { locale, status, page, page_size } = validation.data;
     const contentType = validateContentType(request.params.contentType);
-    const { contentId } = request.params;
+    const contentId = validateContentId(request.params.contentId);
     const organizationId = request.organization!.id;
 
     const statusMap: Record<string, 'DRAFT' | 'PUBLISHED' | 'RESTORED' | 'SUPERSEDED'> = {
@@ -164,7 +187,7 @@ export async function versionsRoutes(fastify: FastifyInstance): Promise<void> {
 
     const { from, to, locale } = validation.data;
     const contentType = validateContentType(request.params.contentType);
-    const { contentId } = request.params;
+    const contentId = validateContentId(request.params.contentId);
     const organizationId = request.organization!.id;
 
     const comparison = await versionsService.compareVersions(
@@ -221,13 +244,9 @@ export async function versionsRoutes(fastify: FastifyInstance): Promise<void> {
 
     const { locale } = validation.data;
     const contentType = validateContentType(request.params.contentType);
-    const { contentId } = request.params;
-    const versionNumber = parseInt(request.params.versionNumber, 10);
+    const contentId = validateContentId(request.params.contentId);
+    const versionNumber = validateVersionNumber(request.params.versionNumber);
     const organizationId = request.organization!.id;
-
-    if (isNaN(versionNumber) || versionNumber < 1) {
-      throw ApiError.badRequest('Invalid version number');
-    }
 
     const version = await versionsService.getVersion(
       organizationId,
@@ -251,6 +270,8 @@ export async function versionsRoutes(fastify: FastifyInstance): Promise<void> {
     schema: {
       tags: ['Versions'],
       summary: 'Restore version',
+      description:
+        'Editor role. Writes a new version on top of the newest one, with the content and SEO fields of the version named; nothing is deleted. `restore_as: "draft"` leaves the site as it is (on a published item the restored content waits as a draft); `"published"` puts it on the site, after the same checks as a publish from the editor. Send the newest version you have seen as `base_version`: when a newer one was saved meanwhile the answer is 409 `STALE_DRAFT` and nothing is written. `?locale=` names the language (default `en`); each language has its own history.',
       security: [{ bearerAuth: [] }],
       params: {
         type: 'object',
@@ -266,7 +287,8 @@ export async function versionsRoutes(fastify: FastifyInstance): Promise<void> {
         required: ['restore_as'],
         properties: {
           restore_as: { type: 'string', enum: ['draft', 'published'] },
-          change_summary: { type: 'string' },
+          change_summary: { type: 'string', maxLength: 500 },
+          base_version: { description: 'The newest version seen: a number, or one per locale', anyOf: [{ type: 'integer', minimum: 0 }, { type: 'object', additionalProperties: { type: 'integer', minimum: 0 } }] },
         },
       },
       response: {
@@ -276,6 +298,7 @@ export async function versionsRoutes(fastify: FastifyInstance): Promise<void> {
             status: { type: 'string' },
             message: { type: 'string' },
             new_version_number: { type: 'integer' },
+            version: { type: 'integer', description: 'The same number: the base of the next save (spec 076)' },
           },
         },
       },
@@ -284,6 +307,8 @@ export async function versionsRoutes(fastify: FastifyInstance): Promise<void> {
     request,
     reply
   ) => {
+    // Spec 083: a person the Admin UI signed for must be an Editor here; a bare write key is an Admin
+    actorWith(request, 'EDITOR', 'restoring a version');
     const bodyValidation = restoreVersionBodySchema.safeParse(request.body);
     if (!bodyValidation.success) {
       throw ApiError.badRequest('Invalid request body', {
@@ -292,16 +317,17 @@ export async function versionsRoutes(fastify: FastifyInstance): Promise<void> {
     }
 
     const localeValidation = getVersionQuerySchema.safeParse(request.query);
-    const locale = localeValidation.success ? localeValidation.data.locale : 'en';
+    if (!localeValidation.success) throw ApiError.badRequest('Invalid query parameters', { errors: localeValidation.error.flatten().fieldErrors });
+    const { locale } = localeValidation.data;
 
     const contentType = validateContentType(request.params.contentType);
-    const { contentId } = request.params;
-    const versionNumber = parseInt(request.params.versionNumber, 10);
+    const contentId = validateContentId(request.params.contentId);
+    const versionNumber = validateVersionNumber(request.params.versionNumber);
     const organizationId = request.organization!.id;
 
-    if (isNaN(versionNumber) || versionNumber < 1) {
-      throw ApiError.badRequest('Invalid version number');
-    }
+    // The item, in this organization, before anything is written: its address for the event, and whether it was live
+    const before = await versionsService.addressOf(organizationId, contentType, contentId);
+    if (!before) throw ApiError.notFound(contentType, contentId);
 
     const result = await versionsService.restoreVersion(
       organizationId,
@@ -311,14 +337,30 @@ export async function versionsRoutes(fastify: FastifyInstance): Promise<void> {
       locale,
       bodyValidation.data
     );
-    // Spec 070: a version restored as published changes what the item's share card says
-    void requestShareCards(organizationId);
+    const publishes = bodyValidation.data.restore_as === 'published';
+    // Names and numbers for the audit log, never content
+    request.auditContext = {
+      ...request.auditContext,
+      metadata: { locale, restored_version: versionNumber, new_version: result.newVersionNumber, restore_as: bodyValidation.data.restore_as, changed_fields: result.changedFields.slice(0, 100) },
+    };
+    // Whoever has the item open learns of it, as of any save (spec 076)
+    announceSaved({ organizationId, kind: contentType, id: contentId, locale, version: result.newVersionNumber, saved_by: result.savedBy });
+    // A site is told as for a save from the editor: published content changed, or a draft was written. (The
+    // event also asks for the share card, spec 070.)
+    await emitContentEvent(
+      organizationId,
+      contentType,
+      publishes ? { action: 'updated', status: 'published', previousStatus: before.status } : { action: 'updated', status: 'draft' },
+      { ...before.data, locale },
+      request.log
+    );
 
     reply.status(202);
     return {
       status: 'accepted',
       message: `Version ${versionNumber} restored as ${bodyValidation.data.restore_as}`,
       new_version_number: result.newVersionNumber,
+      version: result.newVersionNumber,
     };
   });
 }

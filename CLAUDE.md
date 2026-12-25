@@ -48,6 +48,8 @@ Breaking one of these usually fails far from the change, so check them whenever 
   to `REQUESTS` in `api/tests/db/visitor-access-leaks.db.test.ts`. Otherwise it can leak members-only content.
 - Content is written through the content services, not Prisma, or it skips hooks and stale-draft checks. Imports,
   restores and sync skip hooks on purpose.
+- The Admin UI's only public content page is `/preview/<token>` (`.claude/rules/preview-links.md`): never widen
+  the middleware's `previewPath()`, and never put a link's token in a log, a title or another address.
 - A new way to change published content emits a content event or calls `requestShareCards(organizationId)`.
 - Super admins bypass tenant membership: check roles with `holdsRole()` (`admin/src/lib/permissions.ts`), not with a
   membership query alone.
@@ -89,5 +91,8 @@ Field length limits (code comments refer to this table):
 
 ## Not built yet
 
-The Admin UI has no screens for approval pipelines, content scheduling, content version history, preview links or
-bulk operations; their API routes work. There is no breached-password check.
+The Admin UI has no screens for approval pipelines or bulk operations; their API routes work.
+(Content version history, scheduling and preview links have theirs since spec 083: the History tab, the Schedule
+card and the Preview links card of the page, post and item editors, Content → Scheduled, and the public preview
+page at `/preview/<token>`. Recurring schedules and "embargo" exist in the API only, with known faults:
+`.claude/rules/content-scheduling.md`. There is no environment-wide list of preview links.) There is no breached-password check.

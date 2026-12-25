@@ -218,15 +218,19 @@ async function cleanupCollectionItemVersions(
 /**
  * Determine which versions should be deleted based on retention config
  */
-function getVersionsToDelete<
+export function getVersionsToDelete<
   T extends {
     id: string;
     versionNumber: number;
     status: string;
     createdAt: Date;
+    isDraft?: boolean;
   }
 >(versions: T[], config: VersionRetentionConfig): string[] {
   const toDelete: string[] = [];
+  // What a site is shown: the newest version that is not a draft. Its status is `PUBLISHED`, or `RESTORED` when
+  // it went live by a restore (spec 083); whatever the status and the strategy, it is never removed.
+  const live = versions.find((v) => v.isDraft === false);
 
   // Versions are already sorted by versionNumber desc
   for (const [i, version] of versions.entries()) {
@@ -236,6 +240,9 @@ function getVersionsToDelete<
 
     // Never delete the current version
     if (isCurrent) continue;
+
+    // ...nor the one the site shows
+    if (version === live) continue;
 
     // Keep first version if configured
     if (config.keepFirst && isFirst) continue;

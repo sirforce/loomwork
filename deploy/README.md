@@ -109,7 +109,15 @@ in the platform's secret store; never commit it.
 | `RATE_LIMIT_MAX` | Requests per window per client IP | no | `1000` |
 | `RATE_LIMIT_WINDOW_MS` | Rate limit window | no | `60000` |
 | `MCP_ENABLED` | `true` serves the MCP server for AI agents at `/mcp` (same API keys; write tools only for write keys) | no | `false` |
-| `PREVIEW_BASE_URL` | Base of preview links (`https://api.example.com/preview`) | no | `http://localhost:3800/preview` |
+| `PREVIEW_BASE_URL` | Where preview links open, if not on the Admin UI's preview page: the address of your own preview page, without the token | no | `<ADMIN_PUBLIC_URL>/preview`; without `ADMIN_PUBLIC_URL`, the API's own `/preview` (JSON) |
+| `ADMIN_PUBLIC_URL` | The Admin UI's public address: links in review emails, and where preview links open | no | — |
+
+On the **Admin UI**, for the preview page that those links open:
+
+| Variable | Purpose | Secret | Default |
+|----------|---------|--------|---------|
+| `ADMIN_TRUSTED_PROXY_HOPS` | How many proxies in front of the Admin UI add the caller's address to `X-Forwarded-For` (`1` behind one load balancer or Caddy, `2` behind a platform's edge and its gateway, one more behind a CDN). The preview page signs that address for the API, so each reviewer of a preview link has their own rate limit and lock. Too low names a proxy as every reviewer (they share one allowance); too high believes an address the caller chose. Unset: no address is believed and reviewers share one allowance | no | unset |
+| `AZURE_STORAGE_PUBLIC_URL` / `S3_PUBLIC_URL` | Also read at run time by the preview page: only pictures under this address are shown to a reviewer | no | — |
 | `STORAGE_DRIVER` | `azure`, `s3` or `none` | no | auto-detected (azure → s3 → none) |
 | `AZURE_STORAGE_CONNECTION_STRING` | Azure Blob account | **yes** | — |
 | `AZURE_STORAGE_CONTAINER` | Container name | no | `media` |

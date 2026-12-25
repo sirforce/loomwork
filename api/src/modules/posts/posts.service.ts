@@ -1,3 +1,4 @@
+import { cancelSchedulesOf } from '../scheduling/cancel.js';
 import { accessColumns, accessOnly, restrictTo, visibleRelated, visibleSql } from '../visitor-access/access.js';
 import { afterContent, beforeContentAction, beforeContentWrite, existingContent, statusActions } from '../content/hooks.js';
 import { Prisma, VersionStatus } from '@prisma/client';
@@ -786,6 +787,8 @@ export class PostsService {
       where: { id: post.id },
       data: { deletedAt: new Date() },
     });
+    // Spec 083: an item in the trash is no longer scheduled
+    await cancelSchedulesOf(organizationId, 'POST', post.id);
   }
 
   // --- Spec 067: every write goes through the hooks (transforms may change the input, gates may refuse) ---------

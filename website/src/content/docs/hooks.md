@@ -118,7 +118,7 @@ The action answers `422`:
   "details": { "hook": "legal-line", "event": "content:page:before_publish" } }
 ```
 
-In the background the same refusal is the item's failure: a bulk operation's item fails with the message, a scheduled publish is cancelled and says why in the audit log, and a review whose final approval cannot publish reports the message in `publish_error`.
+In the background the same refusal is the item's failure: a bulk operation's item fails with the message, a scheduled publish ends as "could not run" and says why on the schedule and in the audit log (the message your gate returns is shown on the item's Schedule card to everyone who can open the item, so write it for editors; a gate that did not answer or could not be reached is asked again each minute for about half an hour before the schedule gives up), and a review whose final approval cannot publish reports the message in `publish_error`.
 
 Background work is done as the person who started it: a gate asked by a bulk operation or a review's approval is told that person, not `system`. `system` is a scheduled publish or a job nobody started by hand.
 

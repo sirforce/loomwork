@@ -3,6 +3,7 @@ import { getSessionCookie } from 'better-auth/cookies';
 import type { NextRequest } from 'next/server';
 import { allowMutatingApiRequest } from '@/lib/origin-check';
 import { gateRequest, refusalBody, refusalStatus } from '@/lib/two-factor/gate';
+import { allowPreviewRequest, previewPageHeaders, previewPath } from '@/lib/preview-page/paths';
 
 // Public paths that don't require authentication
 const publicPaths = [
@@ -43,6 +44,17 @@ export async function middleware(request: NextRequest) {
     const url = new URL(request.url);
     url.pathname = pathname.replace(/\/+$/, '');
     return NextResponse.redirect(url, 308);
+  }
+
+  // Spec 083: the public preview page, the one place a person without a session sees a tenant's content. Only
+  // the exact addresses `previewPath` knows are open; the page and its actions decide what is shown. Every
+  // answer from them is marked: not stored, not indexed, not framed, no address given to other sites.
+  const preview = previewPath(pathname);
+  if (preview) {
+    const allowed = allowPreviewRequest(request, preview);
+    const response = allowed.ok ? NextResponse.next() : NextResponse.json({ ok: false, error: allowed.error }, { status: allowed.status });
+    for (const [name, value] of Object.entries(previewPageHeaders())) response.headers.set(name, value);
+    return response;
   }
 
   // Custom /api/* mutations (not BetterAuth): same-origin only

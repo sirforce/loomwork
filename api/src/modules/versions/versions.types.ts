@@ -1,10 +1,19 @@
 import { VersionStatus } from '@prisma/client';
+import type { BaseVersion } from './stale.js';
+
+/** Who saved a version: what kind of actor and a name to show (a person's address). Null before spec 076. */
+export type VersionSavedBy = { type: string; name: string } | null;
 
 export type ContentType = 'page' | 'post' | 'collection_item';
 
 export interface VersionListItem {
   version_number: number;
   status: string;
+  /** Not on the site: a saved draft, or a version restored as one */
+  is_draft: boolean;
+  /** What a site is shown in this locale now */
+  live: boolean;
+  saved_by: VersionSavedBy;
   locale: string;
   change_summary: string | null;
   changed_fields: string[];
@@ -14,8 +23,15 @@ export interface VersionListItem {
 export interface VersionDetail {
   version_number: number;
   status: string;
+  /** Not on the site: a saved draft, or a version restored as one */
+  is_draft: boolean;
+  /** What a site is shown in this locale now */
+  live: boolean;
+  saved_by: VersionSavedBy;
   locale: string;
   data: Record<string, unknown>;
+  /** The SEO fields saved with it (spec 039), restored with it */
+  seo: Record<string, unknown> | null;
   change_summary: string | null;
   changed_fields: string[];
   created_at: string;
@@ -59,6 +75,8 @@ export interface VersionCompareResponse {
 export interface RestoreVersionRequest {
   restore_as: 'draft' | 'published';
   change_summary?: string | undefined;
+  /** The newest version the caller has seen (spec 076): a newer one refuses the restore with 409 STALE_DRAFT */
+  base_version?: BaseVersion | undefined;
 }
 
 export interface RestoreVersionResponse {

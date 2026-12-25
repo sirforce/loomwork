@@ -90,16 +90,36 @@ function eventData(item: LocatedContent, locale?: string): Record<string, unknow
 
 const DB_TYPE = { page: 'PAGE', post: 'POST', collection_item: 'COLLECTION_ITEM' } as const;
 
+const wentLive = new WeakMap<object, string[]>();
+/**
+ * The languages that had already gone on the site when a publish by id stopped (a gate refused a later one).
+ * Each language is its own write, so a publish of several can stop halfway; whoever called says what did go live.
+ */
+export function publishedBefore(error: unknown): string[] {
+  return (typeof error === 'object' && error !== null && wentLive.get(error)) || [];
+}
+
 async function setStatus(organizationId: string, item: LocatedContent, to: ContentStatusValue, log?: Log): Promise<void> {
   // Each language has its own versions; an item with none yet still changes status once
   const locales = item.locales.length > 0 ? item.locales : [undefined];
   // Spec 079: all of them before the first goes live
   if (to === 'published') await assertItemFits(organizationId, DB_TYPE[item.kind], item.id, 'newest');
-  for (const locale of locales) {
-    const input = { status: to, ...(locale && { locale }) };
-    if (item.kind === 'page') await pages.update(organizationId, item.pageType, item.slug, input);
-    else if (item.kind === 'post') await posts.update(organizationId, item.slug, input);
-    else await collections.update(organizationId, item.collectionKey, item.numericId, input, 'PATCH');
+  const done: string[] = [];
+  try {
+    for (const locale of locales) {
+      const input = { status: to, ...(locale && { locale }) };
+      if (item.kind === 'page') await pages.update(organizationId, item.pageType, item.slug, input);
+      else if (item.kind === 'post') await posts.update(organizationId, item.slug, input);
+      else await collections.update(organizationId, item.collectionKey, item.numericId, input, 'PATCH');
+      if (locale) done.push(locale);
+    }
+  } catch (error) {
+    // Spec 083: what went live before it stopped is on the site: sites are told of it, and the caller can say so
+    if (done.length > 0 && typeof error === 'object' && error !== null) {
+      wentLive.set(error, done);
+      await emitContentEvent(organizationId, item.kind, { action: 'updated', status: to, previousStatus: item.status }, eventData(item, done[0]), log);
+    }
+    throw error;
   }
   await emitContentEvent(organizationId, item.kind, { action: 'updated', status: to, previousStatus: item.status }, eventData(item, item.locales[0]), log);
 }
@@ -135,7 +155,7 @@ export async function announcePostChange(organizationId: string, item: LocatedCo
 // --- Spec 051 follow-up: the remaining bulk actions, each through the content services ---------------------------
 
 const POST_FIELDS = ['title', 'body', 'summary', 'featured_image', 'featured_image_alt', 'seo_title', 'meta_description'] as const;
-const LOCALE = /^[a-zA-Z]{2,3}(?:-[a-zA-Z0-9]{2,8})*$/;
+export const LOCALE = /^[a-zA-Z]{2,3}(?:-[a-zA-Z0-9]{2,8})*$/;
 
 /** The values a post's fields take: the same limits as the post routes */
 const postFieldValues = z

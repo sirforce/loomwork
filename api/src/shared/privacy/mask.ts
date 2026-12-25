@@ -222,6 +222,27 @@ export function maskSavedBy<T>(value: T): T {
   })) as T;
 }
 
+/**
+ * A version of a page, post or collection item (spec 083): who saved it, and nothing else. What is in `data` is
+ * content, whatever its fields are called.
+ */
+export function maskVersionSavedBy<T extends Record<string, unknown>>(version: T): T {
+  if (version.saved_by === null || typeof version.saved_by !== 'object') return version;
+  return { ...version, saved_by: maskSavedBy({ saved_by: version.saved_by }).saved_by };
+}
+
+/**
+ * A schedule (spec 083, step 2): who made it, and what a hook said when it refused a run (its owner's own text,
+ * which may name people or say what is not public). Nothing else.
+ */
+export function maskCreatedBy<T extends Record<string, unknown>>(schedule: T): T {
+  let out: Record<string, unknown> = schedule;
+  if (schedule.created_by !== null && typeof schedule.created_by === 'object') out = { ...out, created_by: maskSavedBy({ saved_by: schedule.created_by }).saved_by };
+  const failure = schedule.failure as { reason?: unknown } | null | undefined;
+  if (failure && typeof failure === 'object' && failure.reason === 'hook_refused') out = { ...out, failure: { ...failure, message: '[hidden in the demo]' } };
+  return out as T;
+}
+
 const PRESENCE_PEOPLE = new Set(['who', 'by', 'from', 'saved_by']);
 /**
  * Who is present on an item or on a thing of the content model (specs 076 and 079): the state, and the events of

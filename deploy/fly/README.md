@@ -76,7 +76,7 @@ same order; the worker's release command migrates before anything else changes.
 `fly certs add cms.example.com -a loomwork-admin` and
 `fly certs add api.example.com -a loomwork-gateway`, then update
 `NEXT_PUBLIC_APP_URL` (build arg and env), `BETTER_AUTH_URL`, `CORS_ORIGINS`,
-`PREVIEW_BASE_URL`, `API_PUBLIC_URL`, `ADMIN_PUBLIC_URL` and redeploy.
+`API_PUBLIC_URL`, `ADMIN_PUBLIC_URL` and redeploy.
 
 `api.fly.toml` also sets `TRUST_PROXY = "2"` (Fly's proxy, then the gateway),
 `COMMERCE_TEST_ONLY` (`true` refuses live payment keys, for demos) and

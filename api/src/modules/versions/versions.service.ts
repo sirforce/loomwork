@@ -1,8 +1,8 @@
 import { assertFits } from '../content-model/enforce.js';
-import { savedByNow } from './stale.js';
-import { gateContentChange } from '../content/hooks.js';
+import { assertFresh, guarded, savedByNow, savedByView } from './stale.js';
+import { afterContent, gateContentChange } from '../content/hooks.js';
 import { prisma } from '../../shared/database/client.js';
-import { VersionStatus } from '@prisma/client';
+import { Prisma, VersionStatus } from '@prisma/client';
 import {
   ContentType,
   VersionListItem,
@@ -15,6 +15,12 @@ import {
 } from './versions.types.js';
 import { ApiError } from '../../shared/errors/index.js';
 
+/** The database, or a transaction on it */
+type Db = Prisma.TransactionClient;
+
+/** What a list of versions shows: never the text itself */
+const LIST_COLUMNS = { versionNumber: true, status: true, locale: true, changeSummary: true, changedFields: true, isDraft: true, createdAt: true, savedBy: true } as const;
+
 export class VersionsService {
   /**
    * List all versions for a content item
@@ -25,7 +31,7 @@ export class VersionsService {
     contentId: string,
     options: VersionListOptions = {}
   ): Promise<{ versions: VersionListItem[]; total: number }> {
-    await this.assertOwnedContent(organizationId, contentType, contentId);
+    const item = await this.assertOwnedContent(organizationId, contentType, contentId);
 
     const { locale, status, page = 1, page_size = 20 } = options;
     const skip = (page - 1) * page_size;
@@ -33,13 +39,14 @@ export class VersionsService {
 
     const where = this.buildVersionWhere(contentType, contentId, { locale, status });
 
-    const [versions, total] = await Promise.all([
-      this.findVersions(contentType, contentId, where, skip, take),
+    const [versions, total, live] = await Promise.all([
+      this.findVersions(contentType, contentId, where, skip, take, LIST_COLUMNS),
       this.countVersions(contentType, contentId, where),
+      this.liveVersionNumber(contentType, contentId, item.status, locale ?? 'en'),
     ]);
 
     return {
-      versions: versions.map((v) => this.mapToVersionListItem(v)),
+      versions: versions.map((v) => this.mapToVersionListItem(v, live)),
       total,
     };
   }
@@ -54,7 +61,7 @@ export class VersionsService {
     versionNumber: number,
     locale: string = 'en'
   ): Promise<VersionDetail> {
-    await this.assertOwnedContent(organizationId, contentType, contentId);
+    const item = await this.assertOwnedContent(organizationId, contentType, contentId);
 
     const version = await this.findVersion(contentType, contentId, versionNumber, locale);
 
@@ -65,7 +72,7 @@ export class VersionsService {
       );
     }
 
-    return this.mapToVersionDetail(version);
+    return this.mapToVersionDetail(version, await this.liveVersionNumber(contentType, contentId, item.status, locale));
   }
 
   /**
@@ -104,8 +111,9 @@ export class VersionsService {
       );
     }
 
-    const fromData = this.extractFields(from);
-    const toData = this.extractFields(to);
+    // Spec 083: the SEO fields are restored with a version, so a comparison names them too (`seo.title`, ...)
+    const fromData = this.comparable(from);
+    const toData = this.comparable(to);
 
     const changes = this.computeFieldChanges(fromData, toData);
     const summary = this.summarizeChanges(changes);
@@ -119,7 +127,12 @@ export class VersionsService {
   }
 
   /**
-   * Restore a specific version, creating a new version with the restored data
+   * Restore a specific version, creating a new version with the restored data.
+   *
+   * A restore is a save like any other (specs 076 and 083): it is written on top of the newest version, read in
+   * the same step that gives it its number, so that of two writers from one base exactly one is written; with
+   * `base_version` it is refused as stale when something newer was saved meanwhile. The item's own row is changed
+   * after the version is in, so a refused restore leaves nothing behind.
    */
   async restoreVersion(
     organizationId: string,
@@ -128,8 +141,8 @@ export class VersionsService {
     versionNumber: number,
     locale: string,
     request: RestoreVersionRequest
-  ): Promise<{ newVersionNumber: number }> {
-    await this.assertOwnedContent(organizationId, contentType, contentId);
+  ): Promise<{ newVersionNumber: number; changedFields: string[]; savedBy: ReturnType<typeof savedByView> }> {
+    const item = await this.assertOwnedContent(organizationId, contentType, contentId);
 
     const versionToRestore = await this.findVersion(contentType, contentId, versionNumber, locale);
 
@@ -140,35 +153,80 @@ export class VersionsService {
       );
     }
 
-    if (request.restore_as === 'published') await this.assertRestorable(organizationId, contentType, contentId, locale, versionToRestore);
-    // Spec 067: restoring a version as published puts that content live, so the publish gate is asked first
-    if (request.restore_as === 'published') {
-      const resource = contentType;
+    const publishes = request.restore_as === 'published';
+    const target = { type: contentType, id: contentId };
+    if (publishes) {
+      await this.assertRestorable(organizationId, contentType, contentId, locale, versionToRestore);
+      // An item that is not live goes live in every language it has: the others are checked first, as Publish
+      // does (`setStatus` in content/by-id.ts). This language's own newest version is not what goes live.
+      if (item.status !== 'PUBLISHED') await this.assertOtherLocalesFit(organizationId, contentType, contentId, locale);
+      // Spec 067: restoring a version as published puts that content live, so the publish gate is asked first,
+      // with everything that goes live: the fields and the SEO fields
       const v = versionToRestore as unknown as Record<string, unknown>;
-      const restored = resource === 'post' ? { title: v.title, body: v.body, summary: v.summary } : { fields: v.fields };
-      await gateContentChange(resource, 'publish', organizationId, { type: resource, id: contentId }, { locale, status: 'published', restored_version: versionNumber, ...restored });
+      const restored = contentType === 'post' ? { title: v.title, body: v.body, summary: v.summary } : { fields: v.fields };
+      const seo = versionToRestore.seo && typeof versionToRestore.seo === 'object' ? { seo: versionToRestore.seo } : {};
+      await gateContentChange(contentType, 'publish', organizationId, target, { locale, status: 'published', restored_version: versionNumber, ...restored, ...seo });
     }
 
-    // Get the current highest version number
-    const latestVersion = await this.getLatestVersionNumber(contentType, contentId, locale);
-    const newVersionNumber = latestVersion + 1;
+    const result = await guarded(async () => {
+      const [newest] = await this.findVersions(contentType, contentId, { locale }, 0, 1);
+      await assertFresh(contentType, contentId, locale, request.base_version, newest);
+      const newVersionNumber = (newest?.versionNumber ?? 0) + 1;
+      // The names of what a restore changes, against what was newest: for the history, the stale-draft answer
+      // and the audit log. Never values.
+      const changedFields = newest ? this.detectChanges(this.comparable(newest), this.comparable(versionToRestore)).changedFields : [];
 
-    // Create the new version with restored data
-    await this.createRestoredVersion(
-      contentType,
-      contentId,
-      locale,
-      newVersionNumber,
-      versionToRestore,
-      request
-    );
+      // All or nothing: the version, what it supersedes and the item's row. (A lost race for the version number
+      // fails the insert, rolls back, and `guarded` runs this again.)
+      await prisma.$transaction(async (tx) => {
+        await this.createRestoredVersion(contentType, contentId, locale, newVersionNumber, versionToRestore, request, changedFields, tx);
+        if (publishes) {
+          // What was live until now is superseded (after the new one is in, as on a publish)
+          await this.supersedeLive(contentType, contentId, locale, newVersionNumber, tx);
+          await this.updateContentStatus(organizationId, contentType, contentId, 'PUBLISHED', tx);
+        }
+      });
 
-    // Update the content status if restoring as published
-    if (request.restore_as === 'published') {
-      await this.updateContentStatus(organizationId, contentType, contentId, 'PUBLISHED');
+      return { newVersionNumber, changedFields, savedBy: savedByView(savedByNow().savedBy) };
+    });
+    // The announce hooks hear of a publish, as of one from the editor. (A draft restore runs no write hooks,
+    // on purpose: it is a copy of what was saved before, and changes nothing that is public.)
+    if (publishes) afterContent(contentType, ['publish'], organizationId, target);
+    return result;
+  }
+
+  /** The newest version of every other language fits the type, before an item that is not live goes live */
+  private async assertOtherLocalesFit(organizationId: string, contentType: ContentType, contentId: string, locale: string): Promise<void> {
+    if (contentType === 'post') return;
+    const where = { id: contentId, organizationId, deletedAt: null };
+    const versions = { where: { locale: { not: locale } }, select: { locale: true, fields: true }, orderBy: { versionNumber: 'desc' as const } };
+    const found =
+      contentType === 'page'
+        ? await prisma.page.findFirst({ where, select: { pageType: { select: { schema: true } }, versions } })
+        : await prisma.collectionItem.findFirst({ where, select: { collection: { select: { schema: true } }, versions } });
+    if (!found) return;
+    const schema = 'pageType' in found ? found.pageType?.schema : found.collection.schema;
+    // (Newest first: the first of each language is its newest)
+    const newest = new Map<string, Record<string, unknown>>();
+    for (const v of found.versions) if (!newest.has(v.locale)) newest.set(v.locale, (v.fields ?? {}) as Record<string, unknown>);
+    if (!newest.size) return;
+    await assertFits(organizationId, contentType, schema, [...newest].map(([l, fields]) => ({ locale: l, fields, stored: fields })), true);
+  }
+
+  /** An item's address and status, for the event of a change made by id. Nothing of its text is read. */
+  async addressOf(organizationId: string, contentType: ContentType, contentId: string): Promise<{ status: 'draft' | 'published'; data: Record<string, unknown> } | null> {
+    const where = { id: contentId, organizationId, deletedAt: null };
+    const status = (s: string) => (s === 'PUBLISHED' ? ('published' as const) : ('draft' as const));
+    if (contentType === 'page') {
+      const page = await prisma.page.findFirst({ where, select: { status: true, slug: true, pageType: { select: { slug: true } } } });
+      return page && { status: status(page.status), data: { slug: page.slug, page_type: page.pageType?.slug ?? '*' } };
     }
-
-    return { newVersionNumber };
+    if (contentType === 'post') {
+      const post = await prisma.post.findFirst({ where, select: { status: true, slug: true } });
+      return post && { status: status(post.status), data: { slug: post.slug } };
+    }
+    const item = await prisma.collectionItem.findFirst({ where, select: { status: true, numericId: true, collection: { select: { key: true } } } });
+    return item && { status: status(item.status), data: { collection: item.collection.key, id: item.numericId } };
   }
 
   /** Spec 079: an old version may not fit its type any more, and may not go live then */
@@ -231,10 +289,10 @@ export class VersionsService {
     organizationId: string,
     contentType: ContentType,
     contentId: string
-  ): Promise<void> {
+  ): Promise<{ id: string; status: string }> {
     const where = { id: contentId, organizationId, deletedAt: null };
-    const select = { id: true };
-    let owned: { id: string } | null = null;
+    const select = { id: true, status: true };
+    let owned: { id: string; status: string } | null = null;
 
     switch (contentType) {
       case 'page':
@@ -251,6 +309,37 @@ export class VersionsService {
     if (!owned) {
       throw ApiError.notFound(contentType, contentId);
     }
+    return owned;
+  }
+
+  /** The version of a locale that a site is shown: the newest that is not a draft, while the item is published */
+  private async liveVersionNumber(contentType: ContentType, contentId: string, itemStatus: string, locale: string): Promise<number | null> {
+    if (itemStatus !== 'PUBLISHED') return null;
+    const [live] = await this.findVersions(contentType, contentId, { locale, isDraft: false }, 0, 1, { versionNumber: true });
+    return live?.versionNumber ?? null;
+  }
+
+  /** Versions that were published before `keep` are no longer what is live */
+  private async supersedeLive(contentType: ContentType, contentId: string, locale: string, keep: number, db: Db = prisma): Promise<void> {
+    const which = { locale, status: 'PUBLISHED' as const, versionNumber: { lt: keep } };
+    const data = { status: 'SUPERSEDED' as const };
+    switch (contentType) {
+      case 'page':
+        await db.pageVersion.updateMany({ where: { pageId: contentId, ...which }, data });
+        break;
+      case 'post':
+        await db.postVersion.updateMany({ where: { postId: contentId, ...which }, data });
+        break;
+      case 'collection_item':
+        await db.collectionItemVersion.updateMany({ where: { collectionItemId: contentId, ...which }, data });
+        break;
+    }
+  }
+
+  /** A version's fields, and its SEO fields as `seo.<name>`: what a comparison and a restore's changes are made of */
+  private comparable(version: VersionRecord): Record<string, unknown> {
+    const seo = version.seo && typeof version.seo === 'object' && !Array.isArray(version.seo) ? (version.seo as Record<string, unknown>) : {};
+    return { ...this.extractFields(version), ...Object.fromEntries(Object.entries(seo).map(([key, value]) => [`seo.${key}`, value])) };
   }
 
   private buildVersionWhere(
@@ -258,6 +347,7 @@ export class VersionsService {
     _contentId: string,
     filters: { locale?: string | undefined; status?: VersionStatus | undefined }
   ): Record<string, unknown> {
+    // (Callers inside this class also pass `isDraft` straight to `findVersions`)
     const where: Record<string, unknown> = {};
 
     if (filters.locale) {
@@ -271,35 +361,23 @@ export class VersionsService {
     return where;
   }
 
+  /** `select`: only these columns (a list never reads the text); left out, whole versions */
   private async findVersions(
     contentType: ContentType,
     contentId: string,
     where: Record<string, unknown>,
     skip: number,
-    take: number
+    take: number,
+    select?: Record<string, true>
   ): Promise<VersionRecord[]> {
+    const rest = { orderBy: { versionNumber: 'desc' as const }, skip, take, ...(select && { select }) };
     switch (contentType) {
       case 'page':
-        return prisma.pageVersion.findMany({
-          where: { pageId: contentId, ...where },
-          orderBy: { versionNumber: 'desc' },
-          skip,
-          take,
-        });
+        return prisma.pageVersion.findMany({ where: { pageId: contentId, ...where }, ...rest });
       case 'post':
-        return prisma.postVersion.findMany({
-          where: { postId: contentId, ...where },
-          orderBy: { versionNumber: 'desc' },
-          skip,
-          take,
-        });
+        return prisma.postVersion.findMany({ where: { postId: contentId, ...where }, ...rest });
       case 'collection_item':
-        return prisma.collectionItemVersion.findMany({
-          where: { collectionItemId: contentId, ...where },
-          orderBy: { versionNumber: 'desc' },
-          skip,
-          take,
-        });
+        return prisma.collectionItemVersion.findMany({ where: { collectionItemId: contentId, ...where }, ...rest });
     }
   }
 
@@ -404,7 +482,9 @@ export class VersionsService {
     locale: string,
     newVersionNumber: number,
     versionToRestore: VersionRecord,
-    request: RestoreVersionRequest
+    request: RestoreVersionRequest,
+    changedFields: string[] = [],
+    db: Db = prisma
   ): Promise<void> {
     const changeSummary =
       request.change_summary ??
@@ -416,7 +496,7 @@ export class VersionsService {
     switch (contentType) {
       case 'page': {
         const pageVersion = versionToRestore as PageVersionRecord;
-        await prisma.pageVersion.create({
+        await db.pageVersion.create({
           data: {
             pageId: contentId,
             locale,
@@ -427,7 +507,7 @@ export class VersionsService {
             fields: pageVersion.fields as object,
             ...(pageVersion.seo ? { seo: pageVersion.seo } : {}),
             changeSummary,
-            changedFields: [],
+            changedFields,
             isDraft,
           },
         });
@@ -435,7 +515,7 @@ export class VersionsService {
       }
       case 'post': {
         const postVersion = versionToRestore as PostVersionRecord;
-        await prisma.postVersion.create({
+        await db.postVersion.create({
           data: {
             postId: contentId,
             locale,
@@ -451,7 +531,7 @@ export class VersionsService {
             seoDescription: postVersion.seoDescription,
             ...(postVersion.seo ? { seo: postVersion.seo } : {}),
             changeSummary,
-            changedFields: [],
+            changedFields,
             isDraft,
           },
         });
@@ -459,7 +539,7 @@ export class VersionsService {
       }
       case 'collection_item': {
         const itemVersion = versionToRestore as CollectionItemVersionRecord;
-        await prisma.collectionItemVersion.create({
+        await db.collectionItemVersion.create({
           data: {
             collectionItemId: contentId,
             locale,
@@ -469,7 +549,7 @@ export class VersionsService {
             fields: itemVersion.fields as object,
             ...(itemVersion.seo ? { seo: itemVersion.seo } : {}),
             changeSummary,
-            changedFields: [],
+            changedFields,
             isDraft,
           },
         });
@@ -482,32 +562,40 @@ export class VersionsService {
     organizationId: string,
     contentType: ContentType,
     contentId: string,
-    status: 'DRAFT' | 'PUBLISHED'
+    status: 'DRAFT' | 'PUBLISHED',
+    db: Db = prisma
   ): Promise<void> {
-    const data = {
-      status,
-      publishedAt: status === 'PUBLISHED' ? new Date() : null,
-    };
     // Scoped by organization as well as id: the update can never reach another tenant's content
     const where = { id: contentId, organizationId, deletedAt: null };
+    // An item that was published before keeps the day it first was (a post's date on the site), as on a publish
+    // from the editor. Two steps, so that the day is only ever filled in, never replaced.
+    const steps: Array<{ where: typeof where & { publishedAt?: null }; data: { status?: 'DRAFT' | 'PUBLISHED'; publishedAt?: Date } }> = [
+      { where, data: { status } },
+      ...(status === 'PUBLISHED' ? [{ where: { ...where, publishedAt: null }, data: { publishedAt: new Date() } }] : []),
+    ];
 
-    switch (contentType) {
-      case 'page':
-        await prisma.page.updateMany({ where, data });
-        break;
-      case 'post':
-        await prisma.post.updateMany({ where, data });
-        break;
-      case 'collection_item':
-        await prisma.collectionItem.updateMany({ where, data });
-        break;
+    for (const step of steps) {
+      switch (contentType) {
+        case 'page':
+          await db.page.updateMany(step);
+          break;
+        case 'post':
+          await db.post.updateMany(step);
+          break;
+        case 'collection_item':
+          await db.collectionItem.updateMany(step);
+          break;
+      }
     }
   }
 
-  private mapToVersionListItem(version: VersionRecord): VersionListItem {
+  private mapToVersionListItem(version: VersionRecord, live: number | null = null): VersionListItem {
     return {
       version_number: version.versionNumber,
       status: version.status.toLowerCase(),
+      is_draft: version.isDraft,
+      live: version.versionNumber === live,
+      saved_by: savedByView(version.savedBy),
       locale: version.locale,
       change_summary: version.changeSummary,
       changed_fields: version.changedFields,
@@ -515,12 +603,16 @@ export class VersionsService {
     };
   }
 
-  private mapToVersionDetail(version: VersionRecord): VersionDetail {
+  private mapToVersionDetail(version: VersionRecord, live: number | null = null): VersionDetail {
     return {
       version_number: version.versionNumber,
       status: version.status.toLowerCase(),
+      is_draft: version.isDraft,
+      live: version.versionNumber === live,
+      saved_by: savedByView(version.savedBy),
       locale: version.locale,
       data: this.extractFields(version),
+      seo: version.seo && typeof version.seo === 'object' ? (version.seo as Record<string, unknown>) : null,
       change_summary: version.changeSummary,
       changed_fields: version.changedFields,
       created_at: version.createdAt.toISOString(),
@@ -624,6 +716,8 @@ interface BaseVersionRecord {
   createdAt: Date;
   /** SEO values (spec 039), restored with the content */
   seo?: unknown;
+  /** Who saved it (spec 076): a stored actor */
+  savedBy?: unknown;
 }
 
 interface PageVersionRecord extends BaseVersionRecord {

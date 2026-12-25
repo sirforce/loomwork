@@ -15,6 +15,7 @@
  * payment provider settings, the site address. Stock stays the target's. A run sends no webhook, hook or
  * email per item: one refresh at the end.
  */
+import { isTimeOfDay, isValidRecurringRule, isValidTimeZone, windowInOrder } from '../scheduling/zones.js';
 import { Prisma, type ScheduleType } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../../shared/database/client.js';
@@ -787,6 +788,9 @@ export async function run(organizationId: string, input: RunInput, actor: Actor)
       if (!row) continue;
       const wanted = schedules.filter((s) => {
         if (!SCHEDULE_TYPES.has(String(s.schedule_type))) return false;
+        // Spec 083: a rule or a window that could make every run throw does not arrive
+        const windows = [s.window_start, s.window_end].every((w) => w === null || w === undefined || isTimeOfDay(typeof w === 'string' ? w.slice(0, 5) : w));
+        if (!windows || (s.schedule_type === 'RECURRING' && (!isValidRecurringRule(s.recurring_rule) || !windowInOrder(typeof s.window_start === 'string' ? s.window_start.slice(0, 5) : null, typeof s.window_end === 'string' ? s.window_end.slice(0, 5) : null)))) return false;
         // Anything whose first moment has passed would act the moment it arrives: only when asked for
         const at = date(s.publish_at) ?? date(s.unpublish_at);
         const past = s.schedule_type !== 'RECURRING' && at !== null && at <= now;
@@ -809,7 +813,7 @@ export async function run(organizationId: string, input: RunInput, actor: Actor)
           publishAt: date(s.publish_at), unpublishAt: date(s.unpublish_at),
           ...(s.recurring_rule !== null && s.recurring_rule !== undefined && { recurringRule: s.recurring_rule }),
           windowStart: typeof s.window_start === 'string' ? s.window_start.slice(0, 5) : null, windowEnd: typeof s.window_end === 'string' ? s.window_end.slice(0, 5) : null,
-          timezone: typeof s.timezone === 'string' && s.timezone.length <= 64 ? s.timezone : 'UTC', status,
+          timezone: isValidTimeZone(s.timezone) ? s.timezone : 'UTC', status,
           nextExecutionAt: recurring ? (date(s.next_execution_at) ?? now) : (date(s.publish_at) ?? date(s.unpublish_at)),
         },
       });

@@ -29,6 +29,11 @@ export function cmsRequiredRole(method: string, path: string[]): TenantRole {
   // Spec 076: everyone who can open an item is present on it. Who may hold or take over the edit lock is decided
   // by the API from the signed identity (Editors and above).
   if (path[0] === 'content' && path[3] === 'presence') return 'VIEWER';
+  // Spec 083: a link's content by its id comes without its password or its list: Editors, who can edit the draft.
+  // A team link opened (or answered) with its address is for every member; the preview page does that itself,
+  // these two are here so that the proxy and the API agree.
+  if (path[0] === 'preview' && path[2] === 'content') return 'EDITOR';
+  if (path[0] === 'preview' && path[1] === 'open') return 'VIEWER';
   if (path[0] !== 'admin') return read ? 'VIEWER' : 'EDITOR';
   // Spec 079 §6: everyone who can open a page type, a collection or a component is present on it, and leaves it.
   // Who may hold or take over the edit lock is decided by the API from the signed identity (Admins and Owners).

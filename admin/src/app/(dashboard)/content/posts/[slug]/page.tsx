@@ -31,6 +31,11 @@ import { proxyFetch } from '@/lib/proxy-fetch';
 import { ReadOnly } from '@/components/content/read-only';
 import { useEditorGuard } from '@/hooks/use-editor-guard';
 import { staleFrom } from '@/lib/stale-draft';
+import { EditorHistory, RestoredNotice } from '@/components/content/editor-history';
+import type { Restored } from '@/components/content/history-panel';
+import { POST_FIELDS } from '@/lib/content-history';
+import { EditorSchedule, ScheduleButton, ScheduledMark, StillScheduled, TrashScheduleNote, useEditorSchedule } from '@/components/content/editor-schedule';
+import { EditorPreviewLinks } from '@/components/content/editor-preview-links';
 import { EditorTabs } from '@/components/seo/editor-tabs';
 import { SeoPanel } from '@/components/seo/seo-panel';
 import { AccessCard } from '@/components/content/access-card';
@@ -84,6 +89,11 @@ export default function PostEditorPage() {
   const [loadedAt, setLoadedAt] = useState(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Spec 083: what the History tab just restored, said above the editor once it shows the restored content
+  const [restored, setRestored] = useState<Restored | null>(null);
+  // Spec 083, step 2: the item's schedule, shared by the Schedule card (which reads and changes it), the mark
+  // and the button beside Publish, and the reminder after publishing by hand
+  const sched = useEditorSchedule();
 
   // Spec 076: the version each save started from, the refusal of a stale one, and who else is here
   const POST_TEXT = [
@@ -235,6 +245,8 @@ export default function PostEditorPage() {
         })
       );
       setStatus('published');
+      // (A schedule that waits is easily forgotten once the item was published by hand)
+      sched.remindIfWaiting();
       setHasUnpublishedChanges(false);
       await fetchPost();
     } catch (err) {
@@ -252,6 +264,7 @@ export default function PostEditorPage() {
     try {
       await guard.save((base_version) => cmsApi.updatePost(slug, { status: 'draft', base_version }));
       setStatus('draft');
+      sched.remindIfWaiting();
       await fetchPost();
     } catch (err) {
       if (staleFrom(err)) return;
@@ -351,6 +364,8 @@ export default function PostEditorPage() {
               <Save className="h-4 w-4 mr-2" />
               Save
             </Button>
+            <ScheduleButton sched={sched} disabled={saving} />
+            <ScheduledMark schedule={sched.schedule} />
             {hasUnpublishedChanges && status === 'published' && (
               <span className="rounded-md bg-amber-100 px-2 py-1 text-xs font-medium text-amber-900 dark:bg-amber-950 dark:text-amber-100" data-testid="unpublished-changes">
                 Unpublished changes
@@ -374,6 +389,8 @@ export default function PostEditorPage() {
         </div>
       </div>
 
+      <RestoredNotice restored={restored} what="post" onDismiss={() => setRestored(null)} />
+      <StillScheduled item={{ type: 'post', slug }} what="post" status={status} sched={sched} />
       <EditorGuards guard={guard} />
       {hasUnpublishedChanges && status === 'published' && !guard.stale && (
         <UnpublishedChanges
@@ -393,6 +410,22 @@ export default function PostEditorPage() {
       )}
       {/* Someone else is editing: the fields of both tabs can be read and not changed (the tabs themselves still open) */}
       <EditorTabs
+        history={
+          <EditorHistory
+            item={{ type: 'post', slug }}
+            what="post"
+            schema={{ fields: POST_FIELDS }}
+            status={status}
+            guard={guard}
+            saving={saving || autoSave.status === 'saving'}
+            unsaved={autoSave.hasUnsavedChanges}
+            failed={autoSave.status === 'error'}
+            onRestored={async (result) => {
+              setRestored(result);
+              await fetchPost();
+            }}
+          />
+        }
         seo={
           <ReadOnly when={guard.readOnly}>
           <SeoPanel
@@ -414,9 +447,9 @@ export default function PostEditorPage() {
           </ReadOnly>
         }
       >
-        <ReadOnly when={guard.readOnly} testId="editor-fields">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Main Content */}
+          <ReadOnly when={guard.readOnly} testId="editor-fields" className="min-w-0 lg:col-span-2">
           <div className="lg:col-span-2 space-y-6">
             <Card>
               <CardHeader>
@@ -481,9 +514,11 @@ export default function PostEditorPage() {
               </CardContent>
             </Card>
           </div>
+          </ReadOnly>
 
           {/* Sidebar */}
           <div className="space-y-6">
+            <ReadOnly when={guard.readOnly} className="min-w-0 space-y-6">
             {post && (
               <AccessCard
                 value={post.access}
@@ -541,6 +576,11 @@ export default function PostEditorPage() {
               </CardContent>
             </Card>
 
+            </ReadOnly>
+            {/* Not an edit of the content: it stays usable while someone else is editing (spec 083) */}
+            <EditorSchedule item={{ type: 'post', slug }} what="post" status={status} sched={sched} />
+            <EditorPreviewLinks item={{ type: 'post', slug }} what="post" />
+            <ReadOnly when={guard.readOnly} className="min-w-0 space-y-6">
             <Card>
               <CardHeader>
                 <CardTitle>Author</CardTitle>
@@ -612,9 +652,9 @@ export default function PostEditorPage() {
                 </CardContent>
               </Card>
             )}
+            </ReadOnly>
           </div>
         </div>
-        </ReadOnly>
       </EditorTabs>
 
       <DeleteConfirmDialog
@@ -623,7 +663,9 @@ export default function PostEditorPage() {
         onConfirm={handleDelete}
         title="Delete Post"
         description={`This deletes the post "${postData.title || slug}". Sites stop showing it, and its slug can be used again.`}
-      />
+      >
+        <TrashScheduleNote schedule={sched.schedule} />
+      </DeleteConfirmDialog>
     </div>
   );
 }

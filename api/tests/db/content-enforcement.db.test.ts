@@ -133,14 +133,15 @@ describe('content that does not fit its type is refused (database)', () => {
     expect(await row('bad')).toMatchObject({ status: 'DRAFT', versions: [{ isDraft: true }, { isDraft: true }] });
   });
 
-  it('a schedule that comes due is cancelled with the reason', async () => {
+  it('a schedule that comes due is ended with the reason, on itself and in the audit log', async () => {
     await create('a', {});
     const { id } = (await row('a'))!;
     await prisma.contentSchedule.create({ data: { organizationId: org, contentType: 'PAGE', contentId: id, scheduleType: 'ONE_TIME', status: 'PENDING', publishAt: new Date(Date.now() - 1000), nextExecutionAt: new Date(Date.now() - 1000), timezone: 'UTC' } as never });
     await new SchedulingService().processPendingSchedules();
     await getAuditWriter().flush();
     expect(await row('a')).toMatchObject({ status: 'DRAFT' });
-    expect(await prisma.contentSchedule.findFirstOrThrow({ where: { contentId: id } })).toMatchObject({ status: 'CANCELLED' });
+    // (Spec 083: `FAILED`, with why, where it used to be `CANCELLED` and only the audit log knew)
+    expect(await prisma.contentSchedule.findFirstOrThrow({ where: { contentId: id } })).toMatchObject({ status: 'FAILED', failure: { reason: 'content_invalid', message: expect.stringContaining('Headline is required') } });
     const event = await prisma.auditEvent.findFirstOrThrow({ where: { action: 'content.schedule.failed' } });
     expect(event.metadata).toMatchObject({ reason: 'content_invalid', message: expect.stringContaining('Headline is required') });
   });
@@ -171,11 +172,22 @@ describe('content that does not fit its type is refused (database)', () => {
       expect((await visit('/v2/content/faq/')).json().data.faq).toMatchObject([{ question: 'Q' }]);
     });
 
-    it('leaves a draft over text that was published before as a draft', async () => {
+    // Spec 083 (step 2, the default for its question 2): a schedule does what Publish would do at that moment.
+    // Until then a draft over text that was published before stayed a draft, and the schedule changed nothing.
+    it('publishes a draft that waits over text that was published before', async () => {
       await create('a', { headline: 'Live' }, 'published');
       await save('a', { status: 'draft', fields: { headline: 'Waiting' } });
       await due('PAGE', (await row('a'))!.id);
+      expect((await visit('/v2/pages/offer/a/')).json().data.fields.headline).toBe('Waiting');
+    });
+
+    it('does not publish a waiting draft that does not fit its type: the site stays as it is, and the schedule says why', async () => {
+      await create('a', { headline: 'Live' }, 'published');
+      await save('a', { status: 'draft', fields: { headline: '' } });
+      const { id } = (await row('a'))!;
+      expect(await due('PAGE', id)).toMatchObject({ published: 0, failed: 1 });
       expect((await visit('/v2/pages/offer/a/')).json().data.fields.headline).toBe('Live');
+      expect(await prisma.contentSchedule.findFirstOrThrow({ where: { contentId: id } })).toMatchObject({ status: 'FAILED', failure: { reason: 'content_invalid' } });
     });
   });
 

@@ -128,7 +128,8 @@ await cms('PATCH', 'pages/landing/pricing/', { status: 'draft', fields: { headli
 const link = await cms('POST', `content/page/${pages.pricing}/preview/`, { access_type: 'public', password: 'proof-run-passphrase', title: 'Pricing draft' });
 check('make a password-protected preview link', link.status === 201 && link.json?.data?.password_protected === true, `status ${link.status}`);
 const url = new URL(link.json.data.preview_url);
-check('the link points at this install\'s API address', url.origin === API, url.origin);
+// Spec 083: a link opens on the Admin UI's preview page (the same path on the API still answers the data)
+check('the link points at this install\'s preview page', url.origin === ADMIN && /^\/preview\/[A-Za-z0-9_-]{43}$/.test(url.pathname) && link.json.data.opens === 'page', `${url.origin} ${link.json.data.opens}`);
 const open = (headers = {}) => fetch(`${API}${url.pathname}`, { headers }).then(async (r) => ({ status: r.status, json: await r.json().catch(() => null) }));
 const noPw = await open();
 check('without the password: 401, and no content', noPw.status === 401 && noPw.json?.details?.needs === 'password' && !JSON.stringify(noPw.json).includes('New pricing'));

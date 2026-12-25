@@ -36,9 +36,12 @@ its environment.
 | Read orders | ✓ | ✓ | ✓ | ✓ |
 | Set fulfilment status and order notes | | ✓ | ✓ | ✓ |
 | Commerce settings and provider credentials | | | ✓ | ✓ |
-| See review workflows, items in review, bulk operations and preview links | ✓ | ✓ | ✓ | ✓ |
-| Send content for review and act on it (within the stage's rules); run bulk operations; make and delete preview links | | ✓ | ✓ | ✓ |
+| See review workflows, items in review, bulk operations, and preview links with their views (not their addresses) | ✓ | ✓ | ✓ | ✓ |
+| Open a team preview link (`login_required`) of the environment | ✓ | ✓ | ✓ | ✓ |
+| Send content for review and act on it (within the stage's rules); run bulk operations; make, copy and delete preview links | | ✓ | ✓ | ✓ |
 | Create and change review workflows; reassign an item in review; bulk delete; cancel someone else's review or bulk operation | | | ✓ | ✓ |
+| See an item's version history and schedule, and what is scheduled in the environment | ✓ | ✓ | ✓ | ✓ |
+| Restore a version; schedule an item, change and cancel its schedule | | ✓ | ✓ | ✓ |
 | Create and edit authors | | ✓ | ✓ | ✓ |
 | Redirects and the SEO audit; banners and social links | | ✓ | ✓ | ✓ |
 | Read review notes on content, add one, reply, edit one's own | ✓ | ✓ | ✓ | ✓ |
@@ -144,6 +147,7 @@ super admin can set. The flag makes the account read-only everywhere, whatever i
 - every change is refused, in the Admin UI and through its API proxies;
 - API keys, webhooks, hooks, backups, environments, team and commerce settings are hidden and return `403`;
 - exports are refused;
+- preview links are not shown, and a team preview link does not open;
 - personal data in form responses, orders and the audit log is masked by the API;
 - the account's password, email and linked sign-ins can't be changed, and no reset or verification emails are sent
   for it;

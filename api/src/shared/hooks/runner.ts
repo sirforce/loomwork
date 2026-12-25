@@ -30,8 +30,12 @@ export function hasHookSources(): boolean {
 }
 
 export class HookRefusedError extends ApiError {
-  constructor(hook: string, event: HookEvent, message?: string) {
-    super({ status: 422, code: 'HOOK_REFUSED', message: message ?? `This was refused by a hook (${hook}).`, details: { hook, event } });
+  /**
+   * `unavailable`: nobody said no. The hook could not be asked, did not answer in time, or answered with
+   * something that cannot be used, and it is one whose silence refuses. Asking again later may go otherwise.
+   */
+  constructor(hook: string, event: HookEvent, message?: string, more: { unavailable?: boolean } = {}) {
+    super({ status: 422, code: 'HOOK_REFUSED', message: message ?? `This was refused by a hook (${hook}).`, details: { hook, event, ...(more.unavailable && { unavailable: true }) } });
     this.name = 'HookRefusedError';
   }
 }
@@ -145,7 +149,7 @@ export async function runBefore<I extends Record<string, unknown>>(args: BeforeA
       // A broken transform does not block work: the payload stays as it was
       log.error({ hook: hook.name, event: args.event, err: errorText(error) }, 'A transform hook failed; the payload is unchanged');
       audit(args.organizationId, 'hooks.transform.failed', args.strict ? 'denied' : 'failure', hook, context, { reason: reason(error), duration_ms: Date.now() - started, ...(args.strict && { led_to: 'refused' }) });
-      if (args.strict) throw new HookRefusedError(hook.name, args.event, `"${hook.name}" could not be asked, so this was not allowed.`);
+      if (args.strict) throw new HookRefusedError(hook.name, args.event, `"${hook.name}" could not be asked, so this was not allowed.`, { unavailable: true });
     }
   }
 
@@ -159,7 +163,7 @@ export async function runBefore<I extends Record<string, unknown>>(args: BeforeA
       log.error({ hook: hook.name, event: args.event, err: errorText(error), fail_mode: hook.failMode }, 'A gate hook failed');
       audit(args.organizationId, 'hooks.gate.failed', refused ? 'denied' : 'failure', hook, context, { reason: reason(error), fail_mode: hook.failMode, led_to: refused ? 'refused' : 'allowed', duration_ms: Date.now() - started });
       if (refused) {
-        throw new HookRefusedError(hook.name, args.event, error instanceof HookTimeoutError ? `"${hook.name}" did not answer in time, so this was not allowed. Try again, or ask an administrator.` : `"${hook.name}" could not be asked, so this was not allowed. Try again, or ask an administrator.`);
+        throw new HookRefusedError(hook.name, args.event, error instanceof HookTimeoutError ? `"${hook.name}" did not answer in time, so this was not allowed. Try again, or ask an administrator.` : `"${hook.name}" could not be asked, so this was not allowed. Try again, or ask an administrator.`, { unavailable: true });
       }
       continue;
     }
@@ -177,7 +181,7 @@ export async function runBefore<I extends Record<string, unknown>>(args: BeforeA
         log.error({ hook: hook.name, event: args.event, err: errorText(error) }, 'A gate\'s patch was not accepted; the payload is unchanged');
         if (args.strict) {
           audit(args.organizationId, 'hooks.gate.failed', 'denied', hook, context, { reason: 'patch', led_to: 'refused', duration_ms: Date.now() - started });
-          throw new HookRefusedError(hook.name, args.event, `"${hook.name}" answered with something that cannot be used, so this was not allowed.`);
+          throw new HookRefusedError(hook.name, args.event, `"${hook.name}" answered with something that cannot be used, so this was not allowed.`, { unavailable: true });
         }
       }
     }

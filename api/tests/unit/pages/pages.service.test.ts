@@ -3,6 +3,8 @@ import { PagesService } from '../../../src/modules/pages/pages.service.js';
 import type { PageWithVersions, ListPagesOptions, GetPageOptions } from '../../../src/modules/pages/pages.types.js';
 
 // Mock localization service
+// Spec 083: an item moved to the trash is no longer scheduled (tested with a database)
+vi.mock('../../../src/modules/scheduling/cancel.js', () => ({ cancelSchedulesOf: vi.fn(async () => undefined), WAITING: ['PENDING', 'ACTIVE', 'INACTIVE'] }));
 vi.mock('../../../src/modules/localization/localization.service.js', () => ({
   localizationService: {
     getLocaleSettings: vi.fn().mockResolvedValue({

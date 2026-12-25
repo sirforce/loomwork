@@ -106,6 +106,23 @@ describe('cmsNeedsWriteKey', () => {
   });
 });
 
+describe('cmsNeedsWriteKey: version history (spec 083)', () => {
+  it('reads of an item\'s versions use the write key: they hold drafts, and the API refuses a read key', () => {
+    const none = new URLSearchParams();
+    expect(cmsNeedsWriteKey('GET', ['content', 'page', 'pg1', 'versions'], none)).toBe(true);
+    expect(cmsNeedsWriteKey('GET', ['content', 'post', 'p1', 'versions', '3'], none)).toBe(true);
+    expect(cmsNeedsWriteKey('GET', ['content', 'collection_item', 'i1', 'versions', 'compare'], new URLSearchParams('from=1&to=2'))).toBe(true);
+    // Step 2: an item's schedule, and the environment's schedules
+    expect(cmsNeedsWriteKey('GET', ['content', 'page', 'pg1', 'schedule'], none)).toBe(true);
+    expect(cmsNeedsWriteKey('GET', ['schedules'], new URLSearchParams('status=pending'))).toBe(true);
+    expect(cmsNeedsWriteKey('GET', ['content', 'schedule'], none)).toBe(false);
+    expect(cmsNeedsWriteKey('GET', ['content', 'schedules', '3'], none)).toBe(false);
+    // A collection called "versions" is still read as a site reads it
+    expect(cmsNeedsWriteKey('GET', ['content', 'versions'], none)).toBe(false);
+    expect(cmsNeedsWriteKey('GET', ['content', 'versions', '3'], none)).toBe(false);
+  });
+});
+
 describe('the proxies refuse unsafe paths before anything else happens', () => {
   const fetchMock = vi.fn();
 

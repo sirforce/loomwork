@@ -122,6 +122,15 @@ export function onContentSaved(listener: SavedListener | null): void {
   savedListener = listener;
 }
 
+/** Tells whoever has the item open of a save that was not made through a content service (a restore, spec 083) */
+export function announceSaved(saved: Parameters<SavedListener>[0]): void {
+  try {
+    savedListener?.(saved);
+  } catch {
+    // Telling editors is a courtesy; the save is done
+  }
+}
+
 /**
  * After a save through a route: the newest version of the locale written, for the answer (the caller's next
  * `base_version`), and word of it to whoever has the item open.

@@ -41,7 +41,8 @@ export function upstreamUrl(base: string, prefix: string, path: readonly string[
 /** Content routes whose drafts the Admin UI reads with `preview=1` (the API serves drafts to write keys only). */
 const PREVIEW_AREAS = new Set(['pages', 'posts', 'content']);
 /** Areas outside `admin/` whose reads the API also gives only to a write key */
-const WRITE_KEY_AREAS = new Set(['workflows', 'bulk', 'preview']);
+// (`schedules`, spec 083: the environment's schedules name content that is not public)
+const WRITE_KEY_AREAS = new Set(['workflows', 'bulk', 'preview', 'schedules']);
 
 /**
  * Whether a content proxy request is sent with the environment's write key. Writes and the API's admin routes
@@ -54,7 +55,8 @@ export function cmsNeedsWriteKey(method: string, path: readonly string[], query:
   if (WRITE_KEY_AREAS.has(path[0] ?? '')) return true;
   // ...and so are review notes (spec 071)
   // ...and who is editing an item (spec 076)
-  if (path[0] === 'content' && (path[3] === 'workflow' || path[3] === 'preview' || path[3] === 'notes' || path[3] === 'presence')) return true;
+  // ...and an item's version history, which holds its drafts, and its schedule (spec 083)
+  if (path[0] === 'content' && (path[3] === 'workflow' || path[3] === 'preview' || path[3] === 'notes' || path[3] === 'presence' || path[3] === 'versions' || path[3] === 'schedule')) return true;
   const preview = query.get('preview');
   return (preview === '1' || preview === 'true') && PREVIEW_AREAS.has(path[0] ?? '');
 }

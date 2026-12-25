@@ -23,8 +23,6 @@ locals {
     ADMIN_PUBLIC_URL   = local.admin_public_url
     COMMERCE_TEST_ONLY = tostring(var.commerce_test_only)
     MCP_ENABLED        = tostring(var.mcp_enabled)
-    # PREVIEW_BASE_URL is the public API (gateway) URL
-    PREVIEW_BASE_URL    = "${local.api_public_url}/preview"
     STORAGE_DRIVER      = "s3"
     S3_ENDPOINT         = "https://storage.googleapis.com"
     S3_REGION           = "auto"

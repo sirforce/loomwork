@@ -1,7 +1,12 @@
-import { publishById } from '../content/by-id.js';
-import { beforeContentAction } from '../content/hooks.js';
-import { assertItemFits, ContentRefusedError } from '../content-model/enforce.js';
-import { requestShareCards } from '../share-cards/request.js';
+import { publishById, publishedBefore, unpublishById } from '../content/by-id.js';
+import { ContentRefusedError } from '../content-model/enforce.js';
+import { announceSaved, savedByView, versionFacts } from '../versions/stale.js';
+import { runWithHookActor } from '../../shared/hooks/context.js';
+import { SYSTEM_ACTOR, storedActor, type Actor } from '../../shared/actor/index.js';
+import { WAITING } from './cancel.js';
+import { isValidTimeZone, windowInOrder } from './zones.js';
+
+export { isValidTimeZone };
 import { HookRefusedError } from '../../shared/hooks/runner.js';
 import { prisma } from '../../shared/database/client.js';
 import { ContentType, ScheduleType, Prisma } from '@prisma/client';
@@ -13,13 +18,14 @@ import {
   ScheduleListItem,
   ScheduleListOptions,
   RecurringRule,
+  ScheduleFailure,
+  ScheduledContent,
   toScheduleType,
   toSnakeCase,
   fromContentType,
 } from './scheduling.types.js';
 
 /** The scheduled content is gone, or is not in the schedule's organization: the schedule can never run. */
-const HOOK_RESOURCE = { PAGE: 'page', POST: 'post', COLLECTION_ITEM: 'collection_item' } as const;
 
 class ScheduledContentMissingError extends Error {
   constructor() {
@@ -28,14 +34,24 @@ class ScheduledContentMissingError extends Error {
   }
 }
 
-function isValidTimeZone(timezone: string): boolean {
-  try {
-    new Intl.DateTimeFormat('en-CA', { timeZone: timezone });
-    return true;
-  } catch {
-    return false;
-  }
-}
+/** How far ahead of the clock a publish time may be behind it: the person's clock and the server's differ */
+export const PAST_GRACE_MS = 60_000;
+/** Nothing is scheduled further ahead than this */
+export const MAX_AHEAD_MS = 10 * 366 * 24 * 60 * 60_000;
+
+/** How long a run may have a schedule before another run takes it over (the worker that had it is gone) */
+export const CLAIM_MS = 10 * 60_000;
+/** How many runs in a row may fail for a reason that may pass, before the schedule gives up (about half an hour) */
+export const MAX_ATTEMPTS = 30;
+/** How many due schedules one look takes on; the rest are a minute later */
+const MOST_PER_RUN = 20_000;
+
+/** A run has the schedule at this moment: replacing or cancelling it waits for the run, a minute at most */
+const runningNow = (): ApiError => new ApiError({ status: 409, code: 'SCHEDULE_RUNNING', message: 'This schedule is running right now. Try again in a minute.' });
+
+type Row = Prisma.ContentScheduleGetPayload<object>;
+type Db = Prisma.TransactionClient;
+type Outcome = 'published' | 'unpublished' | 'none';
 
 export class SchedulingService {
   /**
@@ -45,7 +61,8 @@ export class SchedulingService {
     organizationId: string,
     contentType: ContentType,
     contentId: string,
-    input: CreateScheduleInput
+    input: CreateScheduleInput,
+    actor?: Actor | null
   ): Promise<ScheduleResponse> {
     const scheduleType = toScheduleType(input.schedule_type);
 
@@ -53,7 +70,13 @@ export class SchedulingService {
     this.validateScheduleInput(scheduleType, input);
 
     // Only content of the caller's organization can be scheduled; anything else is "not found"
-    await this.assertOwnedContent(organizationId, contentType, contentId);
+    const onSite = await this.assertOwnedContent(organizationId, contentType, contentId);
+    // Spec 083: a schedule would publish past the reviewers of an open review (spec 051)
+    await this.assertNoOpenReview(organizationId, contentType, contentId);
+    // Only a take-down: for an item that is on the site. It waits as `ACTIVE`, the state of an item that a
+    // schedule has published and will take down.
+    const takeDownOnly = scheduleType === 'ONE_TIME' && !input.publish_at;
+    if (takeDownOnly && !onSite) throw ApiError.badRequest('This item is not on the site, so there is nothing to take down. Give a publish_at as well, or publish it first.', { errors: { publish_at: ['needed'] } });
 
     // Parse dates
     const publishAt = input.publish_at ? new Date(input.publish_at) : null;
@@ -75,55 +98,42 @@ export class SchedulingService {
     const timezone = input.timezone || 'UTC';
 
     // Calculate next execution time
-    const nextExecutionAt = this.calculateNextExecution(
+    const nextExecutionAt = takeDownOnly
+      ? unpublishAt
+      : this.calculateNextExecution(scheduleType, publishAt, unpublishAt, recurringRule, input.window_start ?? null, input.window_end ?? null, timezone);
+
+    const where = { contentType_contentId_organizationId: { contentType, contentId, organizationId } };
+    const said = {
       scheduleType,
       publishAt,
       unpublishAt,
-      recurringRule,
-      input.window_start ?? null,
-      input.window_end ?? null,
-      timezone
-    );
-
-    // Upsert the schedule
-    const schedule = await prisma.contentSchedule.upsert({
-      where: {
-        contentType_contentId_organizationId: {
-          contentType,
-          contentId,
-          organizationId,
-        },
-      },
-      create: {
-        organizationId,
-        contentType,
-        contentId,
-        scheduleType,
-        publishAt,
-        unpublishAt,
-        recurringRule: recurringRule as Prisma.InputJsonValue,
-        windowStart: input.window_start ?? null,
-        windowEnd: input.window_end ?? null,
-        timezone,
-        status: 'PENDING',
-        nextExecutionAt,
-      },
-      update: {
-        scheduleType,
-        publishAt,
-        unpublishAt,
-        recurringRule: recurringRule as Prisma.InputJsonValue,
-        windowStart: input.window_start ?? null,
-        windowEnd: input.window_end ?? null,
-        timezone,
-        status: 'PENDING',
-        nextExecutionAt,
-        executionCount: 0,
-        lastExecutedAt: null,
-      },
+      recurringRule: recurringRule as Prisma.InputJsonValue,
+      windowStart: input.window_start ?? null,
+      windowEnd: input.window_end ?? null,
+      timezone,
+      status: takeDownOnly ? ('ACTIVE' as const) : ('PENDING' as const),
+      nextExecutionAt,
+      claimedAt: null,
+      attempts: 0,
+      // Who made it: a new schedule, or one that takes the place of another, is this person's
+      createdBy: actor ? (storedActor(actor) as unknown as Prisma.InputJsonValue) : Prisma.DbNull,
+      failure: Prisma.DbNull,
+    };
+    // Whether one was waiting is read in the step that replaces it. A schedule that a run has just now is left
+    // alone: the run finishes with the schedule it started with, and the person tries again in a minute.
+    const { schedule, replaced } = await prisma.$transaction(async (tx) => {
+      const [before] = await tx.$queryRaw<Array<{ status: string; claimedAt: Date | null }>>`SELECT "status"::text AS "status", "claimedAt" FROM "ContentSchedule" WHERE "organizationId" = ${organizationId} AND "contentType"::text = ${contentType} AND "contentId" = ${contentId} FOR UPDATE`;
+      if (before && this.running(before.claimedAt)) throw runningNow();
+      const row = await tx.contentSchedule.upsert({
+        where,
+        create: { organizationId, contentType, contentId, ...said },
+        // (`createdAt` is when this schedule was made, not the first one the item ever had)
+        update: { ...said, executionCount: 0, lastExecutedAt: null, createdAt: new Date() },
+      });
+      return { schedule: row, replaced: !!before && (WAITING as readonly string[]).includes(before.status) };
     });
 
-    return this.toScheduleResponse(schedule);
+    return { ...this.toScheduleResponse(schedule), replaced };
   }
 
   /**
@@ -158,7 +168,7 @@ export class SchedulingService {
     organizationId: string,
     contentType: ContentType,
     contentId: string
-  ): Promise<void> {
+  ): Promise<'cancelled' | 'dismissed'> {
     const schedule = await prisma.contentSchedule.findUnique({
       where: {
         contentType_contentId_organizationId: {
@@ -173,10 +183,35 @@ export class SchedulingService {
       throw ApiError.notFound('Schedule');
     }
 
-    await prisma.contentSchedule.update({
-      where: { id: schedule.id },
-      data: { status: 'CANCELLED' },
+    if (this.running(schedule.claimedAt)) throw runningNow();
+    // A schedule that could not run is dismissed: it has been seen, and stops being counted among the failed
+    if (schedule.status === 'FAILED') {
+      await prisma.contentSchedule.updateMany({ where: { id: schedule.id, status: 'FAILED' }, data: { status: 'CANCELLED' } });
+      return 'dismissed';
+    }
+    // Only what is still to come can be cancelled. (Conditional: a run that starts just now wins, and the
+    // person is told that it ran.)
+    const { count } = await prisma.contentSchedule.updateMany({
+      where: { id: schedule.id, status: { in: [...WAITING] }, ...this.notRunning(new Date()) },
+      data: { status: 'CANCELLED', nextExecutionAt: null },
     });
+    if (count === 0) {
+      const now = await prisma.contentSchedule.findUnique({ where: { id: schedule.id }, select: { status: true, claimedAt: true } });
+      if (now && this.running(now.claimedAt)) throw runningNow();
+      const state = now?.status ?? schedule.status;
+      const words = state === 'COMPLETED' ? 'It has already run.' : state === 'FAILED' ? 'Its run could not be done.' : 'It was cancelled before.';
+      throw new ApiError({ status: 409, code: 'NOT_SCHEDULED', message: `There is no schedule waiting to cancel. ${words}`, details: { status: state.toLowerCase() } });
+    }
+    return 'cancelled';
+  }
+
+  /** A run has the schedule now (and has not had it for longer than a run can take) */
+  private running(claimedAt: Date | null | undefined, now: Date = new Date()): boolean {
+    return !!claimedAt && claimedAt.getTime() > now.getTime() - CLAIM_MS;
+  }
+
+  private notRunning(now: Date): Prisma.ContentScheduleWhereInput {
+    return { OR: [{ claimedAt: null }, { claimedAt: { lte: new Date(now.getTime() - CLAIM_MS) } }] };
   }
 
   /**
@@ -186,7 +221,7 @@ export class SchedulingService {
     organizationId: string,
     options: ScheduleListOptions = {}
   ): Promise<{ schedules: ScheduleListItem[]; total: number }> {
-    const { contentType, status, from, to, page = 1, pageSize = 20 } = options;
+    const { contentType, status, upcoming, from, to, page = 1, pageSize = 20 } = options;
     const skip = (page - 1) * pageSize;
 
     const where: Prisma.ContentScheduleWhereInput = {
@@ -200,6 +235,8 @@ export class SchedulingService {
 
     if (status) {
       where.status = status;
+    } else if (upcoming) {
+      where.status = { in: [...WAITING] };
     }
 
     if (from || to) {
@@ -215,22 +252,18 @@ export class SchedulingService {
     const [schedules, total] = await Promise.all([
       prisma.contentSchedule.findMany({
         where,
-        orderBy: { nextExecutionAt: 'asc' },
+        // Soonest first; what has nothing to come (done, failed) after it, newest change first
+        orderBy: [{ nextExecutionAt: { sort: 'asc', nulls: 'last' } }, { updatedAt: 'desc' }],
         skip,
         take: pageSize,
       }),
       prisma.contentSchedule.count({ where }),
     ]);
 
-    // Get content titles
     const scheduleItems = await Promise.all(
       schedules.map(async (schedule) => {
-        const title = await this.getContentTitle(
-          organizationId,
-          schedule.contentType,
-          schedule.contentId
-        );
-        return this.toScheduleListItem(schedule, title);
+        const described = await this.describeContent(organizationId, schedule.contentType, schedule.contentId);
+        return this.toScheduleListItem(schedule, described?.title ?? 'Untitled', described?.content ?? null);
       })
     );
 
@@ -306,141 +339,188 @@ export class SchedulingService {
     let unpublished = 0;
     let failed = 0;
 
-    // Find schedules that need action
-    const schedules = await prisma.contentSchedule.findMany({
-      where: {
-        OR: [
-          // One-time: publish time reached
-          {
-            scheduleType: 'ONE_TIME',
-            status: 'PENDING',
-            publishAt: { lte: now },
-          },
-          // One-time: unpublish time reached
-          {
-            scheduleType: 'ONE_TIME',
-            status: 'ACTIVE',
-            unpublishAt: { lte: now },
-          },
-          // Recurring: needs evaluation
-          {
-            scheduleType: 'RECURRING',
-            status: { in: ['PENDING', 'ACTIVE', 'INACTIVE'] },
-            nextExecutionAt: { lte: now },
-          },
-          // Embargo: release time reached
-          {
-            scheduleType: 'EMBARGO',
-            status: 'PENDING',
-            publishAt: { lte: now },
-          },
-        ],
-      },
-      orderBy: { createdAt: 'asc' },
-    });
+    // A failure that has been dealt with (the item was published since) stops being one
+    await this.settleFailures().catch((error: unknown) => console.error('Settling failed schedules did not work:', error));
 
-    for (const schedule of schedules) {
+    // Every schedule whose time has come and that no run has: all of them, a page at a time, so that none is
+    // left behind however many there are. Only ids: each is read again once this run has claimed it.
+    const dueNow: Prisma.ContentScheduleWhereInput = { AND: [this.dueWhere(now), this.notRunning(now)] };
+    const found: Array<{ id: string; organizationId: string }> = [];
+    for (let cursor: string | undefined; found.length < MOST_PER_RUN; ) {
+      const page = await prisma.contentSchedule.findMany({ where: dueNow, orderBy: { id: 'asc' }, select: { id: true, organizationId: true }, take: 500, ...(cursor && { cursor: { id: cursor }, skip: 1 }) });
+      found.push(...page);
+      if (page.length < 500) break;
+      cursor = page.at(-1)!.id;
+    }
+    // In turn by environment: one with very many due schedules does not make the others wait for all of them
+    const queues = new Map<string, string[]>();
+    for (const { id, organizationId } of found) queues.set(organizationId, [...(queues.get(organizationId) ?? []), id]);
+    const inTurn: string[] = [];
+    for (let i = 0; inTurn.length < found.length; i++) for (const ids of queues.values()) if (ids[i] !== undefined) inTurn.push(ids[i]!);
+
+    for (const id of inTurn) {
       // Each schedule on its own: one that cannot run must not stop the ones after it
-      let result: 'published' | 'unpublished' | 'none';
+      let ran: { schedule: Row; result: Outcome | 'failed' | 'again' } | null;
       try {
-        result = await this.processSchedule(schedule, now);
+        ran = await this.runClaimed(id, now);
       } catch (error) {
         failed++;
         processed++;
-        await this.handleScheduleFailure(schedule, error);
+        console.error(`Schedule ${id}: its run could not be recorded:`, error);
         continue;
       }
-      if (result !== 'none') {
-        // Spec 056: scheduled publishing is audited as the system
-        const kind = schedule.contentType.toLowerCase();
-        recordAuditEvent({
-          organizationId: schedule.organizationId,
-          actorType: 'system',
-          actorLabel: 'scheduler',
-          action: `content.${kind}.${result}`,
-          resourceType: kind,
-          resourceId: schedule.contentId,
-          metadata: { scheduleId: schedule.id, scheduleType: schedule.scheduleType },
-        });
-      }
+      if (!ran || ran.result === 'none') continue;
       processed++;
-      if (result === 'published') published++;
-      if (result === 'unpublished') unpublished++;
+      if (ran.result === 'failed' || ran.result === 'again') {
+        failed++;
+        continue;
+      }
+      // Spec 056: scheduled publishing is audited as the system
+      const kind = ran.schedule.contentType.toLowerCase();
+      recordAuditEvent({
+        organizationId: ran.schedule.organizationId,
+        actorType: 'system',
+        actorLabel: 'scheduler',
+        action: `content.${kind}.${ran.result}`,
+        resourceType: kind,
+        resourceId: ran.schedule.contentId,
+        metadata: { scheduleId: ran.schedule.id, scheduleType: ran.schedule.scheduleType },
+      });
+      if (ran.result === 'published') published++;
+      if (ran.result === 'unpublished') unpublished++;
     }
 
     return { processed, published, unpublished, failed };
   }
 
-  /**
-   * A schedule whose content is gone (deleted, or never in the schedule's organization) can never
-   * run: cancel it and record why. Any other error is left for the next run, so a brief database
-   * problem does not cancel a planned publication.
-   */
-  private async handleScheduleFailure(
-    schedule: Prisma.ContentScheduleGetPayload<object>,
-    error: unknown
-  ): Promise<void> {
-    const missing = error instanceof ScheduledContentMissingError;
-    // Spec 067: a gate said no. Asking again every minute would not change its answer: the schedule is
-    // cancelled and says why, and someone schedules or publishes again once the reason is dealt with.
-    const refused = error instanceof HookRefusedError;
-    // Spec 079: nor would asking again mend content that does not fit its type
-    const invalid = error instanceof ContentRefusedError;
-    const kind = schedule.contentType.toLowerCase();
-
-    if (missing || refused || invalid) {
-      try {
-        await prisma.contentSchedule.updateMany({
-          where: { id: schedule.id },
-          data: { status: 'CANCELLED', nextExecutionAt: null },
-        });
-      } catch (updateError) {
-        console.error(`Schedule ${schedule.id}: could not be cancelled after failing:`, updateError);
-      }
-      recordAuditEvent({
-        organizationId: schedule.organizationId,
-        actorType: 'system',
-        actorLabel: 'scheduler',
-        action: 'content.schedule.failed',
-        outcome: 'failure',
-        resourceType: kind,
-        resourceId: schedule.contentId,
-        metadata: { scheduleId: schedule.id, scheduleType: schedule.scheduleType, reason: refused ? 'hook_refused' : invalid ? 'content_invalid' : 'content_not_found', ...(invalid && { message: error.message.slice(0, 200) }), ...(refused && { hook: typeof error.details?.hook === 'string' ? error.details.hook : '', message: error.message.slice(0, 200) }) },
-      });
-      return;
-    }
-
-    console.error(`Schedule ${schedule.id} failed and will be tried again:`, error);
+  /** The schedules whose time has come */
+  private dueWhere(now: Date): Prisma.ContentScheduleWhereInput {
+    return {
+      OR: [
+        // Publish time reached (an embargo is a schedule to publish)
+        { scheduleType: { in: ['ONE_TIME', 'EMBARGO'] }, status: 'PENDING', publishAt: { lte: now } },
+        // One-time: take-down time reached
+        { scheduleType: 'ONE_TIME', status: 'ACTIVE', unpublishAt: { lte: now } },
+        // Recurring: needs evaluation
+        { scheduleType: 'RECURRING', status: { in: ['PENDING', 'ACTIVE', 'INACTIVE'] }, nextExecutionAt: { lte: now } },
+      ],
+    };
   }
 
   /**
-   * Move a schedule to its next state, only if it is still in the state this run read. Returns
-   * false when another worker got there first, so the action is counted and audited once.
+   * Runs one schedule that this run has claimed (spec 083). The claim is one conditional write: of two workers
+   * one gets it, and a schedule that was replaced or cancelled a moment before is no longer due and is not
+   * claimed. While it is claimed nobody replaces or cancels it (they are told to try again in a minute). The
+   * publish itself happens outside any transaction, however long its hooks take, and the schedule's new state is
+   * written afterwards in a write of its own. A claim whose worker died is taken over after `CLAIM_MS`: the item
+   * is then published already, the publish finds nothing to do, and the schedule is finished.
    */
-  private async advanceSchedule(
-    schedule: Prisma.ContentScheduleGetPayload<object>,
-    data: Prisma.ContentScheduleUpdateManyMutationInput
-  ): Promise<boolean> {
-    const { count } = await prisma.contentSchedule.updateMany({
-      where: { id: schedule.id, status: schedule.status },
-      data,
+  private async runClaimed(id: string, now: Date): Promise<{ schedule: Row; result: Outcome | 'failed' | 'again' } | null> {
+    const claimedAt = new Date();
+    const { count } = await prisma.contentSchedule.updateMany({ where: { id, AND: [this.dueWhere(now), this.notRunning(now)] }, data: { claimedAt } });
+    if (count === 0) return null;
+    const schedule = await prisma.contentSchedule.findUnique({ where: { id } });
+    if (!schedule) return null;
+    try {
+      return { schedule, result: await this.processSchedule(schedule, now, prisma) };
+    } catch (error) {
+      const failure = this.lastingFailure(error);
+      if (failure) {
+        await this.markFailed(schedule, failure, error, now);
+        return { schedule, result: 'failed' };
+      }
+      // A reason that may pass (the database was away, a hook did not answer): again at the next look, so many times
+      const attempts = schedule.attempts + 1;
+      if (attempts >= MAX_ATTEMPTS) {
+        console.error(`Schedule ${id} failed ${attempts} times and is given up:`, error);
+        await this.markFailed(schedule, { reason: 'kept_failing', message: `It was tried ${attempts} times and could not be done.` }, error, now);
+        return { schedule, result: 'failed' };
+      }
+      console.error(`Schedule ${id} failed (try ${attempts} of ${MAX_ATTEMPTS}) and will be tried again:`, error);
+      await prisma.contentSchedule.updateMany({ where: { id, claimedAt: schedule.claimedAt }, data: { attempts, claimedAt: null } });
+      return { schedule, result: 'again' };
+    }
+  }
+
+  /** What a run was about to do when it stopped */
+  private stepOf(schedule: Row): 'publish' | 'unpublish' {
+    return schedule.status === 'ACTIVE' ? 'unpublish' : 'publish';
+  }
+
+  /**
+   * A reason that asking again would not change: the content is gone (deleted, or never in the schedule's
+   * organization); a gate said no (spec 067); the content does not fit its type (spec 079); a review is open
+   * (spec 051). A hook that could not be asked or did not answer said nothing: that may pass, like the database
+   * being away, and is tried again (so many times).
+   */
+  private lastingFailure(error: unknown): { reason: string; message: string; hook?: string } | null {
+    if (error instanceof ScheduledContentMissingError) return { reason: 'content_not_found', message: 'The item is no longer there.' };
+    // (Names of fields and of hooks, and what a hook said: never the content)
+    if (error instanceof HookRefusedError) return error.details?.unavailable === true ? null : { reason: 'hook_refused', message: error.message.slice(0, 300), hook: typeof error.details?.hook === 'string' ? error.details.hook : '' };
+    if (error instanceof ContentRefusedError) return { reason: 'content_invalid', message: error.message.slice(0, 300) };
+    if (error instanceof ApiError && error.code === 'REVIEW_OPEN') return { reason: 'review_open', message: 'The item was in review when its time came.' };
+    return null;
+  }
+
+  /** The schedule is over, and says why: on itself (for whoever looks at it) and in the audit log, once */
+  private async markFailed(schedule: Row, failure: { reason: string; message: string; hook?: string }, error: unknown, now: Date): Promise<void> {
+    const went = publishedBefore(error);
+    const kept: ScheduleFailure = { reason: failure.reason, message: failure.message, at: now.toISOString(), step: this.stepOf(schedule), ...(went.length > 0 && { published_locales: went }) };
+    await prisma.contentSchedule.updateMany({ where: { id: schedule.id, claimedAt: schedule.claimedAt }, data: { status: 'FAILED', nextExecutionAt: null, claimedAt: null, failure: kept as unknown as Prisma.InputJsonValue } });
+    const kind = schedule.contentType.toLowerCase();
+    recordAuditEvent({
+      organizationId: schedule.organizationId,
+      actorType: 'system',
+      actorLabel: 'scheduler',
+      action: 'content.schedule.failed',
+      outcome: 'failure',
+      resourceType: kind,
+      resourceId: schedule.contentId,
+      metadata: { scheduleId: schedule.id, scheduleType: schedule.scheduleType, reason: failure.reason, step: kept.step, ...(failure.reason !== 'content_not_found' && { message: failure.message.slice(0, 200) }), ...(failure.hook !== undefined && { hook: failure.hook }), ...(went.length > 0 && { published_locales: went }) },
     });
-    return count > 0;
+  }
+
+  /**
+   * A schedule that could not publish, whose item was published since (by hand, or by a later schedule), has been
+   * dealt with: it stops counting as failed. Looked at with every run; there are never many.
+   */
+  private async settleFailures(): Promise<void> {
+    const failed = await prisma.contentSchedule.findMany({ where: { status: 'FAILED' }, select: { id: true, organizationId: true, contentType: true, contentId: true, failure: true }, take: 500, orderBy: { updatedAt: 'desc' } });
+    for (const row of failed) {
+      const f = row.failure as { at?: unknown; step?: unknown } | null;
+      const at = typeof f?.at === 'string' ? new Date(f.at) : null;
+      if (!at || Number.isNaN(at.getTime()) || f?.step === 'unpublish') continue;
+      const where = { id: row.contentId, organizationId: row.organizationId, deletedAt: null, status: 'PUBLISHED' as const };
+      const since = { where: { isDraft: false, createdAt: { gt: at } }, select: { id: true }, take: 1 };
+      const item =
+        row.contentType === 'PAGE' ? await prisma.page.findFirst({ where, select: { versions: since } })
+        : row.contentType === 'POST' ? await prisma.post.findFirst({ where, select: { versions: since } })
+        : await prisma.collectionItem.findFirst({ where, select: { versions: since } });
+      if (item?.versions.length) await prisma.contentSchedule.updateMany({ where: { id: row.id, status: 'FAILED' }, data: { status: 'CANCELLED' } });
+    }
+  }
+
+  /** Moves a claimed schedule to its next state, and lets go of it. False when the claim was lost meanwhile. */
+  private async advanceSchedule(schedule: Row, data: Prisma.ContentScheduleUpdateManyMutationInput, _db?: unknown): Promise<boolean> {
+    const { count } = await prisma.contentSchedule.updateMany({ where: { id: schedule.id, claimedAt: schedule.claimedAt }, data: { ...data, claimedAt: null, attempts: 0 } });
+    if (count === 0) console.error(`Schedule ${schedule.id}: its run finished after another run had taken it over.`);
+    return true;
   }
 
   // Private methods
 
   private async processSchedule(
     schedule: Prisma.ContentScheduleGetPayload<object>,
-    now: Date
+    now: Date,
+    db: Db
   ): Promise<'published' | 'unpublished' | 'none'> {
     switch (schedule.scheduleType) {
       case 'ONE_TIME':
-        return this.processOneTimeSchedule(schedule, now);
+        return this.processOneTimeSchedule(schedule, now, db);
       case 'RECURRING':
-        return this.processRecurringSchedule(schedule, now);
+        return this.processRecurringSchedule(schedule, now, db);
       case 'EMBARGO':
-        return this.processEmbargoSchedule(schedule, now);
+        return this.processEmbargoSchedule(schedule, now, db);
       default:
         return 'none';
     }
@@ -448,7 +528,8 @@ export class SchedulingService {
 
   private async processOneTimeSchedule(
     schedule: Prisma.ContentScheduleGetPayload<object>,
-    now: Date
+    now: Date,
+    db: Db
   ): Promise<'published' | 'unpublished' | 'none'> {
     if (schedule.status === 'PENDING' && schedule.publishAt && schedule.publishAt <= now) {
       // Publish content
@@ -459,7 +540,7 @@ export class SchedulingService {
         lastExecutedAt: now,
         nextExecutionAt: schedule.unpublishAt,
         executionCount: { increment: 1 },
-      });
+      }, db);
 
       return advanced ? 'published' : 'none';
     }
@@ -473,7 +554,7 @@ export class SchedulingService {
         lastExecutedAt: now,
         nextExecutionAt: null,
         executionCount: { increment: 1 },
-      });
+      }, db);
 
       return advanced ? 'unpublished' : 'none';
     }
@@ -483,7 +564,8 @@ export class SchedulingService {
 
   private async processRecurringSchedule(
     schedule: Prisma.ContentScheduleGetPayload<object>,
-    now: Date
+    now: Date,
+    db: Db
   ): Promise<'published' | 'unpublished' | 'none'> {
     const isInWindow = this.isWithinRecurringWindow(schedule, now);
 
@@ -496,7 +578,7 @@ export class SchedulingService {
         lastExecutedAt: now,
         nextExecutionAt: this.calculateNextWindowEnd(schedule, now),
         executionCount: { increment: 1 },
-      });
+      }, db);
 
       return advanced ? 'published' : 'none';
     }
@@ -510,17 +592,23 @@ export class SchedulingService {
         lastExecutedAt: now,
         nextExecutionAt: this.calculateNextWindowStart(schedule, now),
         executionCount: { increment: 1 },
-      });
+      }, db);
 
       return advanced ? 'unpublished' : 'none';
     }
 
+    // Nothing to do just now (its window is not open, or still is). It is looked at again when that changes, not
+    // every minute for ever: at the next start or end of a window, and at the latest tomorrow.
+    const next = isInWindow ? this.calculateNextWindowEnd(schedule, now) : this.calculateNextWindowStart(schedule, now);
+    const tomorrow = new Date(now.getTime() + 24 * 60 * 60_000);
+    await this.advanceSchedule(schedule, { nextExecutionAt: next && next > now && next < tomorrow ? next : tomorrow }, db);
     return 'none';
   }
 
   private async processEmbargoSchedule(
     schedule: Prisma.ContentScheduleGetPayload<object>,
-    now: Date
+    now: Date,
+    db: Db
   ): Promise<'published' | 'unpublished' | 'none'> {
     if (schedule.status === 'PENDING' && schedule.publishAt && schedule.publishAt <= now) {
       // Release embargo: publish content
@@ -531,7 +619,7 @@ export class SchedulingService {
         lastExecutedAt: now,
         nextExecutionAt: null,
         executionCount: { increment: 1 },
-      });
+      }, db);
 
       return advanced ? 'published' : 'none';
     }
@@ -727,10 +815,10 @@ export class SchedulingService {
     organizationId: string,
     contentType: ContentType,
     contentId: string
-  ): Promise<void> {
+  ): Promise<boolean> {
     const where = this.contentWhere(organizationId, contentId);
-    const select = { id: true };
-    let owned: { id: string } | null = null;
+    const select = { id: true, status: true };
+    let owned: { id: string; status: string } | null = null;
 
     switch (contentType) {
       case 'PAGE':
@@ -747,102 +835,102 @@ export class SchedulingService {
     if (!owned) {
       throw ApiError.notFound(fromContentType(contentType), contentId);
     }
+    return owned.status === 'PUBLISHED';
   }
 
-  private async setContentStatus(
-    organizationId: string,
-    contentType: ContentType,
-    contentId: string,
-    data: { status: 'PUBLISHED'; publishedAt: Date } | { status: 'DRAFT' }
-  ): Promise<void> {
-    const where = this.contentWhere(organizationId, contentId);
-    let result: { count: number };
-
-    switch (contentType) {
-      case 'PAGE':
-        result = await prisma.page.updateMany({ where, data });
-        break;
-      case 'POST':
-        result = await prisma.post.updateMany({ where, data });
-        break;
-      case 'COLLECTION_ITEM':
-        result = await prisma.collectionItem.updateMany({ where, data });
-        break;
-      default:
-        result = { count: 0 };
-    }
-
-    if (result.count === 0) {
-      throw new ScheduledContentMissingError();
-    }
+  /**
+   * Spec 083: a schedule would publish an item past the people who are reviewing it (spec 051). The review is
+   * finished first; then the item is scheduled, or published by the review itself.
+   */
+  private async assertNoOpenReview(organizationId: string, contentType: ContentType, contentId: string): Promise<void> {
+    const open = await prisma.workflowInstance.findFirst({ where: { organizationId, contentType, contentId, status: 'IN_PROGRESS' }, select: { id: true } });
+    if (open) throw new ApiError({ status: 409, code: 'REVIEW_OPEN', message: 'This item is in review. Finish the review first: a schedule would publish it past the reviewers.' });
   }
 
+  /**
+   * Publish, as the editor's Publish does at that moment (spec 083): the newest saved version of every language
+   * goes on the site, through the content services, so with their checks (the content fits its type, in every
+   * language), the hooks before and after, a version, and the event for webhooks. Whoever has the item open is
+   * told. Who may read the item (spec 073) is not touched. An item that is on the site already, with nothing
+   * newer saved, stays as it is.
+   */
   private async publishContent(organizationId: string, contentType: ContentType, contentId: string): Promise<void> {
-    // Never published: there is no text for visitors yet, only drafts. Switching the item on would show nothing, so
-    // this is a Publish, with its own checks, hooks and events
-    if (await this.neverPublished(organizationId, contentType, contentId)) {
-      await publishById(organizationId, contentType, contentId);
-      return;
-    }
-    await assertItemFits(organizationId, contentType, contentId, 'delivered');
-    await beforeContentAction(HOOK_RESOURCE[contentType], 'publish', organizationId, { type: HOOK_RESOURCE[contentType], id: contentId });
-    await this.setContentStatus(organizationId, contentType, contentId, { status: 'PUBLISHED', publishedAt: new Date() });
-    void requestShareCards(organizationId);
+    // A review opened after the schedule was made (or a schedule that arrived by sync or a backup): the same rule
+    await this.assertNoOpenReview(organizationId, contentType, contentId);
+    const item = await this.asScheduler(() => publishById(organizationId, contentType, contentId));
+    await Promise.all(
+      item.locales.map(async (locale) => {
+        const facts = await versionFacts(item.kind, item.id, locale);
+        if (facts.version) announceSaved({ organizationId, kind: item.kind, id: item.id, locale, version: facts.version, saved_by: facts.version_saved_by });
+      })
+    );
   }
 
-  private async neverPublished(organizationId: string, contentType: ContentType, contentId: string): Promise<boolean> {
-    const where = { id: contentId, organizationId, deletedAt: null };
-    const select = { versions: { select: { isDraft: true } } };
-    const found =
-      contentType === 'PAGE' ? await prisma.page.findFirst({ where, select })
-      : contentType === 'POST' ? await prisma.post.findFirst({ where, select })
-      : await prisma.collectionItem.findFirst({ where, select });
-    return !!found && found.versions.length > 0 && found.versions.every((v) => v.isDraft);
-  }
-
+  /** Take off the site, as the editor's Unpublish does: the hooks, the row, and the event for webhooks */
   private async unpublishContent(organizationId: string, contentType: ContentType, contentId: string): Promise<void> {
-    await beforeContentAction(HOOK_RESOURCE[contentType], 'unpublish', organizationId, { type: HOOK_RESOURCE[contentType], id: contentId });
-    await this.setContentStatus(organizationId, contentType, contentId, { status: 'DRAFT' });
-    void requestShareCards(organizationId);
+    await this.asScheduler(() => unpublishById(organizationId, contentType, contentId));
   }
 
-  private async getContentTitle(
-    organizationId: string,
-    contentType: ContentType,
-    contentId: string
-  ): Promise<string> {
+  /** As the system (versions say "Loomwork" saved them). An item that is gone is a reason that lasts. */
+  private async asScheduler<T>(work: () => Promise<T>): Promise<T> {
+    try {
+      return await runWithHookActor(SYSTEM_ACTOR, work);
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) throw new ScheduledContentMissingError();
+      throw error;
+    }
+  }
+
+  /** An item's title, where it is and whether it is on the site: for the list. Small reads, inside the organization. */
+  private async describeContent(organizationId: string, contentType: ContentType, contentId: string): Promise<{ title: string; content: ScheduledContent | null } | null> {
     // Scoped by organization: a schedule row must never surface another tenant's title
     const where = { id: contentId, organizationId };
-    const include = { versions: { orderBy: { createdAt: 'desc' as const }, take: 1 } };
+    const newest = { orderBy: { createdAt: 'desc' as const }, take: 1 };
+    const status = (s: string) => (s === 'PUBLISHED' ? ('published' as const) : ('draft' as const));
 
     switch (contentType) {
       case 'PAGE': {
-        const page = await prisma.page.findFirst({ where, include });
-        return page?.versions[0]?.title || page?.slug || 'Untitled';
+        const page = await prisma.page.findFirst({ where, select: { slug: true, status: true, deletedAt: true, pageType: { select: { slug: true } }, versions: { ...newest, select: { title: true } } } });
+        if (!page) return null;
+        return { title: page.versions[0]?.title || page.slug || 'Untitled', content: page.deletedAt ? null : { status: status(page.status), slug: page.slug, page_type: page.pageType?.slug ?? '*' } };
       }
       case 'POST': {
-        const post = await prisma.post.findFirst({ where, include });
-        return post?.versions[0]?.title || post?.slug || 'Untitled';
+        const post = await prisma.post.findFirst({ where, select: { slug: true, status: true, deletedAt: true, versions: { ...newest, select: { title: true } } } });
+        if (!post) return null;
+        return { title: post.versions[0]?.title || post.slug || 'Untitled', content: post.deletedAt ? null : { status: status(post.status), slug: post.slug } };
       }
       case 'COLLECTION_ITEM': {
-        const item = await prisma.collectionItem.findFirst({ where, include });
-        if (!item) return 'Untitled';
-        const fields = item.versions[0]?.fields as Record<string, unknown> | null;
-        return (fields?.title as string) || (fields?.name as string) || `Item ${item.numericId}`;
+        const item = await prisma.collectionItem.findFirst({ where, select: { numericId: true, status: true, deletedAt: true, collection: { select: { key: true } }, versions: { ...newest, select: { fields: true } } } });
+        if (!item) return null;
+        const fields = (item.versions[0]?.fields ?? {}) as Record<string, unknown>;
+        const title = ['title', 'name', 'question', 'headline', 'label'].map((key) => fields[key]).find((v): v is string => typeof v === 'string' && v.trim().length > 0);
+        return { title: title ?? `Item ${item.numericId}`, content: item.deletedAt ? null : { status: status(item.status), collection: item.collection.key, item: item.numericId } };
       }
     }
   }
 
   private validateScheduleInput(scheduleType: ScheduleType, input: CreateScheduleInput): void {
     // An unknown zone would throw every time the schedule is evaluated
-    if (input.timezone && !isValidTimeZone(input.timezone)) {
+    if (input.timezone !== undefined && !isValidTimeZone(input.timezone)) {
       throw ApiError.badRequest('timezone must be an IANA time zone, for example Europe/London');
+    }
+    // Spec 083: a time that has passed would run at once, without anyone meaning it; and an end that is not
+    // after its start would take the item down as it goes up
+    const publishAt = input.publish_at ? Date.parse(input.publish_at) : null;
+    const unpublishAt = input.unpublish_at ? Date.parse(input.unpublish_at) : null;
+    const now = Date.now();
+    if (publishAt !== null && publishAt < now - PAST_GRACE_MS) throw ApiError.badRequest('publish_at is in the past. Choose a time that is still to come, or publish now.', { errors: { publish_at: ['in the past'] } });
+    if (unpublishAt !== null && unpublishAt < now - PAST_GRACE_MS) throw ApiError.badRequest('unpublish_at is in the past.', { errors: { unpublish_at: ['in the past'] } });
+    if (publishAt !== null && unpublishAt !== null && unpublishAt <= publishAt) throw ApiError.badRequest('unpublish_at must be after publish_at.', { errors: { unpublish_at: ['not after publish_at'] } });
+    for (const [name, at] of [['publish_at', publishAt], ['unpublish_at', unpublishAt]] as const) {
+      if (at !== null && at > now + MAX_AHEAD_MS) throw ApiError.badRequest(`${name} is more than ten years ahead.`, { errors: { [name]: ['too far ahead'] } });
     }
 
     switch (scheduleType) {
       case 'ONE_TIME':
-        if (!input.publish_at) {
-          throw ApiError.badRequest('publish_at is required for one_time schedule');
+        // (With only an unpublish_at it is a take-down, for an item that is on the site: checked with the item)
+        if (!input.publish_at && !input.unpublish_at) {
+          throw ApiError.badRequest('publish_at is required for one_time schedule (or unpublish_at alone, to take down an item that is on the site)');
         }
         break;
       case 'EMBARGO':
@@ -856,6 +944,9 @@ export class SchedulingService {
         }
         if (!input.recurring_rule.start_date) {
           throw ApiError.badRequest('start_date is required in recurring_rule');
+        }
+        if (!windowInOrder(input.window_start, input.window_end)) {
+          throw ApiError.badRequest('window_end must be later in the day than window_start: a window that runs past midnight never opens.', { errors: { window_end: ['not after window_start'] } });
         }
         break;
     }
@@ -877,12 +968,16 @@ export class SchedulingService {
       next_execution_at: schedule.nextExecutionAt?.toISOString() ?? null,
       last_executed_at: schedule.lastExecutedAt?.toISOString() ?? null,
       execution_count: schedule.executionCount,
+      created_by: savedByView(schedule.createdBy),
+      created_at: schedule.createdAt.toISOString(),
+      failure: this.failureOf(schedule),
     };
   }
 
   private toScheduleListItem(
     schedule: Prisma.ContentScheduleGetPayload<object>,
-    title: string
+    title: string,
+    content: ScheduledContent | null = null
   ): ScheduleListItem {
     return {
       id: schedule.id,
@@ -894,8 +989,28 @@ export class SchedulingService {
       unpublish_at: schedule.unpublishAt?.toISOString() ?? null,
       window_start: schedule.windowStart,
       window_end: schedule.windowEnd,
+      timezone: schedule.timezone,
       status: schedule.status.toLowerCase(),
       next_execution_at: schedule.nextExecutionAt?.toISOString() ?? null,
+      last_executed_at: schedule.lastExecutedAt?.toISOString() ?? null,
+      updated_at: schedule.updatedAt.toISOString(),
+      content,
+      created_by: savedByView(schedule.createdBy),
+      created_at: schedule.createdAt.toISOString(),
+      failure: this.failureOf(schedule),
+    };
+  }
+
+  /** Why a run could not be done, as it was kept; nothing for a schedule that did not fail */
+  private failureOf(schedule: Row): ScheduleFailure | null {
+    const f = schedule.failure as { reason?: unknown; message?: unknown; at?: unknown; step?: unknown; published_locales?: unknown } | null;
+    if (schedule.status !== 'FAILED' || !f || typeof f.reason !== 'string') return null;
+    return {
+      reason: f.reason,
+      message: typeof f.message === 'string' ? f.message : '',
+      at: typeof f.at === 'string' ? f.at : schedule.updatedAt.toISOString(),
+      ...((f.step === 'publish' || f.step === 'unpublish') && { step: f.step }),
+      ...(Array.isArray(f.published_locales) && { published_locales: f.published_locales.filter((l): l is string => typeof l === 'string').slice(0, 50) }),
     };
   }
 

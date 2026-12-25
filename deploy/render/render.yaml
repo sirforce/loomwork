@@ -49,10 +49,7 @@ envVarGroups:
         value: https://cms.example.com
       - key: CORS_ORIGINS
         value: https://cms.example.com
-      # EDIT: public delivery API URL (the gateway)
-      - key: PREVIEW_BASE_URL
-        value: https://api.example.com/preview
-      # EDIT: same host; provider webhook and Amazon Pay return URLs (commerce)
+      # EDIT: public delivery API URL (the gateway); provider webhook and Amazon Pay return URLs (commerce)
       - key: API_PUBLIC_URL
         value: https://api.example.com
 

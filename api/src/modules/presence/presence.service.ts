@@ -268,12 +268,19 @@ export const presenceService = new PresenceService();
 
 // An item's open editors are told when it is saved, by anyone, through any route that reports its saves
 const KIND: Record<VersionedKind, ContentType> = { page: 'PAGE', post: 'POST', collection_item: 'COLLECTION_ITEM' };
-onContentSaved((saved) => {
-  const key = presenceKey(saved.organizationId, KIND[saved.kind], saved.id);
-  void presenceStore()
-    .publish(key, { type: 'saved', version: saved.version, locale: saved.locale, saved_by: saved.saved_by })
-    .catch(() => undefined);
-});
+/**
+ * Registered when this module is loaded, which the API does through its routes. A process that saves content
+ * without them (the worker: scheduled publishing) calls it itself, or its saves reach nobody (spec 083).
+ */
+export function listenForContentSaves(): void {
+  onContentSaved((saved) => {
+    const key = presenceKey(saved.organizationId, KIND[saved.kind], saved.id);
+    void presenceStore()
+      .publish(key, { type: 'saved', version: saved.version, locale: saved.locale, saved_by: saved.saved_by })
+      .catch(() => undefined);
+  });
+}
+listenForContentSaves();
 
 /**
  * The same for the content model. The word comes from inside the transaction that writes the version, so it is

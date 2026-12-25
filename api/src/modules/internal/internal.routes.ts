@@ -21,6 +21,7 @@ import type { SiteSettings } from '../seo/seo.types.js';
 import { AUDIT_RETENTION_OPTIONS, retentionCutoff } from '../../shared/audit/retention.js';
 import { readRetention, retentionSchema, setRetention } from '../retention/retention.service.js';
 import '../../shared/audit/request-augment.js';
+import { previewService } from '../preview/preview.service.js';
 import { clearBackupKey, setBackupKey, setBackupPassword } from '../transfer/backup-key.service.js';
 
 function digest(value: string): Buffer {
@@ -323,4 +324,17 @@ export async function internalRoutes(fastify: FastifyInstance): Promise<void> {
       return { data: { retention: parsed.data.retention, cutoff: cutoff?.toISOString() ?? null, count } };
     }
   );
+
+  /**
+   * Spec 083: which environment a live team preview link (`login_required`) belongs to. The Admin UI's preview
+   * page asks before it shows anything, so that it can check the signed-in person's membership there. The token
+   * goes in the body; 404 for every other link, with nothing said about why.
+   */
+  fastify.post('/preview-links/locate/', { schema: { hide: true } }, async (request) => {
+    const body = z.object({ token: z.string().min(1).max(100) }).strict().safeParse(request.body);
+    if (!body.success) throw ApiError.badRequest('Invalid request body');
+    const environmentId = await previewService.environmentOfTeamLink(body.data.token);
+    if (!environmentId) throw ApiError.notFound('Preview link');
+    return { data: { environment_id: environmentId } };
+  });
 }

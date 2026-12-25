@@ -98,10 +98,213 @@ When implementing specifications:
 - [x] **080** - Form Endings with Content, and Endings on a Page
 - [x] **081** - File Uploads in Forms on Sites
 - [x] **082** - The Life of a Form Upload: Purge, Reconcile, Expire, Safer Downloads
+- [x] **083** - Version History, Scheduling and Preview Links in the Admin UI
 
 ---
 
 ## [Unreleased]
+
+### Spec 083, step 3: preview links in the Admin UI, and the page they open
+
+**Deploy note.** No migration. Deploy the **API and the Admin UI together**: the preview page calls two routes
+this release adds. To have links open the new page, **remove `PREVIEW_BASE_URL` from the API's settings** where it
+is set to the API's own `/preview` (earlier deployment templates set it so; the templates in `deploy/` no longer
+do), and make sure the API has `ADMIN_PUBLIC_URL` (the templates already set it). While `PREVIEW_BASE_URL` points
+at the API, links keep opening the API's JSON, the card says so, and a team link cannot be made in the Admin UI.
+Links made before keep working at the address they were given, and at the new one. No new setting. The Admin UI
+needs what it already needs for its content proxy: `CMS_API_URL`, `PROVISIONING_SECRET`, `BETTER_AUTH_SECRET`.
+
+**Changed for API users** (the TypeScript and .NET clients, the CLI and the MCP tools do not use preview links):
+
+- `preview_url` is `<ADMIN_PUBLIC_URL>/preview/<token>` when the API knows the Admin UI's address and
+  `PREVIEW_BASE_URL` is not set. The same token still answers at the API's `/preview/<token>`.
+- `GET /v2/preview/{id}/content/` needs the Editor role (was Viewer). A team link is opened with its address:
+  `POST /v2/preview/open/`.
+- A Viewer's reads of links have `preview_url: null` and `address_withheld: true`.
+- Making a link is refused (`400`) for a `version_number` or `locale` the item does not have, for a
+  `version_number` without `locale` when the item has several languages, and for a `password` on a
+  `login_required` link. Before, the first two made a link that answered `404`, and the password was stored and
+  never asked for.
+- The links of an item in the trash answer `404` (before, feedback could still be left on them).
+
+**Added**
+
+- **Preview links card** in the page, post and collection item editors: the item's links with who may open each,
+  what it shows, when it expires, how often it was opened and who made it; **Copy link** (with the address shown
+  selected when the browser does not allow copying), **Open**, **Views** (who opened it, when, and their response)
+  and **Delete**; three in the card, the rest and the expired ones in a dialog. **New preview link…**: anyone with
+  the link (with an optional password, shown only while typed), people on a list (off, with the reason, where the
+  environment cannot send email), or team members; expiry of 1, 7, 30 or 90 days; the newest draft or one
+  version; a title and a message; and a sentence that says what is handed out, to whom, until when, members-only
+  content included.
+- **The preview page**, `/preview/<token>` on the Admin UI: says it is a preview and not the site, names the item,
+  the version and the language, shows the sender's title and message and the fields as text, asks for the
+  password or the emailed code, and takes the reviewer's response. For a team link it asks to sign in, and shows
+  the draft to a member of the link's environment only. Light and dark, phone width, keyboard and screen reader.
+- API: `opens`, `locale` and `address_withheld` on a link; `meta.can_email` and `meta.most` on the list;
+  `model` and `preview.pinned` in what a link shows; `POST /preview/{token}/unlock/` (checks a password without
+  reading or counting a view); `POST /v2/preview/open/` and `POST /v2/preview/open/feedback/` (a member, with the
+  link's address in the body); an internal look-up for the Admin UI.
+- Audit: `preview.link.created` says what kind of link, whether it has a password and how many people are on its
+  list; `preview.link.opened` (a team member), `preview.password.checked`.
+
+**Security**
+
+- The preview page is the only page of the Admin UI that shows content without a session. Only its exact
+  addresses are open; it reads only the API's public preview routes, from the server; it uses no Admin session
+  except for a team link, after the API has said the link needs one. Every answer is `no-store`, `noindex`,
+  `no-referrer` and unframeable, under a content policy of its own (pictures only from this site and the
+  installation's media storage).
+- Stored content is shown as text: no markup, no links, and no picture from another host (so opening a preview
+  tells no third party who opened it).
+- A password or a code is never in an address. What a reviewer has shown is kept in a sealed cookie that scripts
+  cannot read, sent only to that link's address, for twelve hours at most.
+- The page's forms accept only JSON from the same origin.
+- A link's address is withheld from Viewers by the API. A sign-in for a team link does not carry the link in the
+  sign-in page's address.
+- Reviewers are rate limited each by their own address, which the Admin UI signs for the API.
+
+**After review**
+
+*Deploy note.* One migration, `20270114000000_preview_reviewers` (additive: `PreviewLink.fromName`,
+`PreviewView.viewerName`, `PreviewVerificationCode.visitor`, and the table `PreviewGuess`). The worker does not use
+these tables. On the **Admin UI** set `ADMIN_TRUSTED_PROXY_HOPS` to the number of proxies in front of it (see
+`deploy/README.md`): without it the preview page names no reviewer to the API, and all reviewers share one rate
+limit and lock.
+
+- **Security.** The reviewer's address is read as the entry of `X-Forwarded-For` that many proxies from the right,
+  never the leftmost (which the caller writes), and not at all when the setting is unset. Wrong passwords and
+  wrong codes are counted per reviewer, before they are compared, so guesses sent at once cannot share a turn: ten
+  in a row lock that reviewer for fifteen minutes and nobody else; a hundred wrong passwords from everyone lock
+  the link. Somebody else's wrong codes, or somebody else asking for a code, no longer use up a reviewer's tries
+  or end their code; an address is sent at most ten codes a day for a link, a link at most a hundred.
+  `verify-email` answers before it does any work. A trashed item's link sends and checks no codes. The preview
+  page's sign-in detour sets its cookie only for a link that needs a sign-in; a session without a token, or one
+  ended elsewhere, is not a session; a request body is cut off at 8 KB before it is read; pictures are shown only
+  from under the media storage's own address and folder. Reviewers' entries in the audit log are bounded per
+  link (200 in ten minutes).
+- **Changed for API users.** `verify-email` and `verify-code` answer `404` for an unknown link (as opening it
+  does). `verify-code` answers `429` to a reviewer who entered ten wrong codes in a row. A Viewer's reads have an
+  empty `allowed_emails` (with `people_count`) and views without who viewed or what they wrote
+  (`reviewers_hidden`). New: `from_name` when making a link, `preview.from` in what a link shows; `name` and
+  `response_id` on feedback, which answers `response_id`; `responses` on a link; `meta.opens` and
+  `meta.team_links` on the list. A pinned version of a collection item is shown under the title it had.
+- **The preview page.** After the link has let a reviewer in it says who it is from, by name; before that it says
+  nothing of the item or the sender. A response says how it is signed; an anonymous reviewer may give a name, and
+  can change their own response from the same browser. Where a link in the text leads is written out; pictures
+  are captioned or said not to be shown; rows and sections are lists; empty fields are named in one line; the
+  item's language is marked. The code gate has "I already have a code", takes a pasted code with whatever is
+  around it, and says what to do when no email comes. A lock says the time it ends. Each state has its own page
+  title. End states show a way on ("Try again", "Sign out and use another account").
+- **The card.** Rows show responses; **Views and responses** starts each row with what it is, and for a list shows
+  each person and whether they have opened the link. Untitled links are named by kind and day. A new 7-day link
+  says "Expires in 7 days". The made state says what to do next for each kind (nobody is emailed). **Generate**
+  makes a password. Copying and deleting inside the list of all links is confirmed there. Field errors go when
+  the field changes. Motion is reduced for people who ask their system for it.
+- The History tab's View shares the value rendering: there too, where a link leads is written out, scripts and
+  style sheets in rich text are left out, and headings keep their weight.
+
+**Not in this step:** a list of every link in an environment; changing or extending a link; a preview on the
+tenant's own site; the titles of referenced items on the preview page (a reference is "A linked page").
+
+### Spec 083, step 2: scheduling in the Admin UI
+
+**Deploy note.** Two migrations (`20270112000000_schedule_who_and_why`: two nullable columns on `ContentSchedule` and
+the state `FAILED`; `20270113000000_schedule_runs`: `claimedAt` and `attempts`). Deploy the **worker and the API
+together** with this release, and before anyone schedules with it: an older worker does not know the state `FAILED`
+and would end a run that cannot be done as `CANCELLED`, without a reason; an older API cannot read a schedule in
+the state `FAILED` at all (its database client does not know the value, and the read fails). A schedule can only
+fail once the new worker runs, so with both deployed in the same release neither happens.
+
+- **A Schedule card** in the page, post and collection-item editors: schedule an item for a date, a time and a time
+  zone, optionally with a time to take it down; a sentence says exactly what will happen before it is confirmed;
+  change and cancel; who scheduled it and for when; a "Scheduled" mark beside the status. When the time has come the
+  card says what happened by itself, including **why a schedule could not run and what to do next**.
+- **Content → Scheduled**: everything scheduled in the environment, soonest first, with a link to each editor,
+  filters, and a notice when schedules could not run.
+- **Changed: what a scheduled publish puts on the site.** It now does what Publish in the editor would do at that
+  moment: the newest saved version goes live, in every language. Before, an item that was already on the site was
+  only "switched on" again with the text published last, so scheduling saved changes did nothing. (The default for
+  the spec's question 2; one function and one sentence to change if the owner decides otherwise.)
+- **API: a run goes through the content services**, for every item: the checks (the content fits its type, in every
+  language; the publish hooks, before and after), a version saved by "Loomwork", the webhook event (also on
+  unpublish), and word to whoever has the item open. Before, a run on an item that had been published once wrote
+  the row directly, with none of these.
+- **API: a run holds its schedule.** Two workers run a schedule once; a schedule replaced or cancelled during its run
+  is not lost or marked done; a run that cannot be done ends as `failed` and keeps `failure` (`reason`, `message`,
+  `at`) on the schedule, where only the audit log knew before.
+- **API: schedules say who made them** (`created_by`, `created_at`; masked for the read-only demo visitor), and the
+  list says where each item is (`content`) and takes `status=upcoming`.
+- **API: refused now.** A publish time more than a minute in the past or ten years ahead; a take-down time that is
+  not after it; a time zone that is not an IANA zone (offsets used to pass); unknown fields; ids longer than 64
+  characters; a schedule for an item in review (409 `REVIEW_OPEN`); cancelling a schedule that has nothing left to
+  do (409 `NOT_SCHEDULED`). Times may carry an offset as well as `Z`. Making and cancelling need the Editor role.
+- **An item moved to the trash is no longer scheduled**, and is not scheduled again when it comes back.
+- **Fixed:** the Admin UI's content proxy read schedules with the read key, which the API refuses (every read was a
+  403); a failed schedule in a complete backup was restored as one that is waiting, and would have run at once.
+- **After two reviews (API):**
+  - No environment can hold up another's schedules: every due schedule is reached each minute, in turn by
+    environment, and a recurring schedule with nothing to do is looked at again at its next window instead of
+    every minute. A window that does not end later in the day than it starts is refused.
+  - A run claims its schedule in one write and publishes outside any transaction, so publish hooks may take as
+    long as they need without the run being repeated. Replacing or cancelling a schedule while it runs answers 409
+    `SCHEDULE_RUNNING`.
+  - A run that fails for a reason that may pass (the database, a hook that did not answer) is tried 30 times, about
+    half an hour, then ends as failed (`kept_failing`), recorded once. A hook that did not answer is no longer
+    taken for a refusal.
+  - A review opened after an item was scheduled stops the run (`review_open`).
+  - When a publish of several languages stops after some went live, sites are told of those, and the schedule
+    says which (`published_locales`). This also holds for a review's final approval and bulk publishing.
+  - A schedule may only take an item down (`unpublish_at` alone, for an item that is on the site).
+  - A schedule that could not run can be dismissed, and is settled by itself once its item was published since.
+  - Time zones are accepted under any name the time zone database has for them (`Asia/Kolkata`, `Europe/Kyiv`),
+    not only the one name this server's runtime lists.
+  - The worker tells whoever has an item open of a scheduled publish. (Its saves reached nobody: the listener was
+    registered by the API's routes only.)
+  - A restored or synced schedule is checked like one made through the routes; a restored schedule that is already
+    overdue does not run by itself (`arrived_late`).
+  - What a hook said when it refused a run is hidden from the read-only demo visitor.
+- **After two reviews (Admin UI):** the same sentence everywhere for what a schedule will publish; every time with
+  its zone and, where it differs, your own time; a warning when a schedule is overdue; "Schedule…" beside Publish;
+  the mark says when and leads to the card; marks on the Pages, Posts and collection lists; a reminder after
+  publishing by hand; a take-down on its own; failures with the time they were meant for, what to do, and Dismiss;
+  zones by city with their offset; the trash dialogs say what happens to a schedule; cancel from Content → Scheduled.
+- Known: feeds are cached in the API process for up to five minutes, and a scheduled take-down in the worker does
+  not clear that cache.
+- Recurring schedules and "embargo" stay API-only; the guide now says what they do and do not do.
+
+### Spec 083, step 1: version history in the Admin UI
+
+- **A History tab** in the page, post and collection-item editors, beside Content and SEO: every version with what
+  it is to the site (on the site, a draft, was on the site), who saved it and when, and the fields it changed by
+  their labels; one version read in full; any two compared side by side, with what only one has marked. Values are
+  shown in words (rich text by paragraph, files by name with a thumbnail, references, rows and sections with their
+  fields), never as JSON.
+- **Restore as a draft or publish.** A draft is the default and leaves the site as it is. Publishing says which
+  fields change against what is on the site, and outside Development needs a tick. The editor then shows the
+  restored content. Restore waits while the editor has unsaved changes or someone else holds the edit lock.
+  Viewers read and compare; Editors and above restore.
+- **API: a restore is a save like any other.** `base_version` in the body refuses it with `409 STALE_DRAFT` when a
+  newer version was saved; two restores at once no longer fail with a 500; it tells webhooks (`*.published` or
+  `*.draft`) and whoever has the item open; a restore that publishes supersedes the version that was live and no
+  longer resets the day of first publication (a post kept losing its date); it needs the Editor role when a person
+  is signed for; its new version lists the names of what changed, and the audit entry carries the version numbers
+  and those names.
+- **API: versions say more.** `saved_by`, `is_draft` and `live` on the list and on one version, `seo` on one
+  version, and `seo.<name>` changes in a comparison. Who saved a version is masked for the read-only demo visitor.
+- **Fixed:** the Admin UI's content proxy read versions with the read key, which the API refuses: every read of the
+  history through the Admin UI was a 403.
+- **After two reviews:** a restore that publishes is one transaction, checks the other languages of an item that
+  is not on the site yet, shows the publish gate the SEO fields and tells the after-publish hooks; version numbers,
+  languages and ids are bounded (a number too large was a 500). The History tab reads markup in one pass (hostile
+  text could hold the page for seconds), shows dates as dates and references by title, marks differences with −
+  and + and the words that changed, folds what is the same, says why Restore waits, and puts the keyboard where
+  the reader is after every panel, dialog and restore.
+- **Fixed:** the daily version clean-up could delete the version a site is shown. It kept versions marked
+  `PUBLISHED`, and a version that went live by a restore is marked `RESTORED`; after fifty newer drafts the site
+  would have fallen back to older text. The newest version that is not a draft is now always kept.
+- The spec (`specs/implemented/083-content-history-scheduling-previews.md`) also sets out the screens for scheduling (step 2)
+  and preview links (step 3), what their APIs need first, and the questions still open.
 
 ### Fixed after spec 082
 

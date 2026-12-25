@@ -74,7 +74,6 @@ locals {
     { name = "API_PORT", value = "3800" },
     { name = "REDIS_URL", value = local.redis_url },
     { name = "CORS_ORIGINS", value = local.admin_url },
-    { name = "PREVIEW_BASE_URL", value = "${local.api_url}/preview" },
     { name = "API_PUBLIC_URL", value = local.api_url },
     { name = "ADMIN_PUBLIC_URL", value = local.admin_url },
     # The ALB is one proxy hop: real client IPs for rate limits and audit logs

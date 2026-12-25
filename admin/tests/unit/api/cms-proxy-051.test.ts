@@ -67,6 +67,13 @@ const ROUTES: Array<{ method: Method; path: string[]; min: Role; body?: object }
   { method: 'GET', path: ['admin', 'content-notes', 'summary'], min: 'VIEWER' },
   { method: 'GET', path: ['admin', 'content-notes', 'mentionable'], min: 'VIEWER' },
   { method: 'POST', path: ['content', 'page', 'p1', 'workflow', 'cancel'], min: 'EDITOR', body: {} },
+  // Spec 083, step 2: schedules. Viewers read them; Editors make and cancel them
+  { method: 'GET', path: ['content', 'page', 'p1', 'schedule'], min: 'VIEWER' },
+  { method: 'POST', path: ['content', 'page', 'p1', 'schedule'], min: 'EDITOR', body: { schedule_type: 'one_time', publish_at: '2031-01-05T09:00:00Z' } },
+  { method: 'DELETE', path: ['content', 'page', 'p1', 'schedule'], min: 'EDITOR' },
+  { method: 'GET', path: ['content', 'post', 'p1', 'schedule'], min: 'VIEWER' },
+  { method: 'POST', path: ['content', 'collection_item', 'i1', 'schedule'], min: 'EDITOR', body: { schedule_type: 'one_time', publish_at: '2031-01-05T09:00:00Z' } },
+  { method: 'GET', path: ['schedules'], min: 'VIEWER' },
   { method: 'POST', path: ['bulk'], min: 'EDITOR', body: { operation: 'publish', content_type: 'page', content_ids: ['p1'] } },
   { method: 'GET', path: ['bulk'], min: 'VIEWER' },
   { method: 'GET', path: ['bulk', 'b1'], min: 'VIEWER' },
@@ -75,7 +82,10 @@ const ROUTES: Array<{ method: Method; path: string[]; min: Role; body?: object }
   { method: 'POST', path: ['content', 'page', 'p1', 'preview'], min: 'EDITOR', body: { access_type: 'public' } },
   { method: 'GET', path: ['content', 'page', 'p1', 'preview'], min: 'VIEWER' },
   { method: 'GET', path: ['preview', 'l1'], min: 'VIEWER' },
-  { method: 'GET', path: ['preview', 'l1', 'content'], min: 'VIEWER' },
+  // Spec 083: by id, without the link's password: Editors. A team link by its address: every member
+  { method: 'GET', path: ['preview', 'l1', 'content'], min: 'EDITOR' },
+  { method: 'POST', path: ['preview', 'open'], min: 'VIEWER', body: { token: 'x'.repeat(43) } },
+  { method: 'POST', path: ['preview', 'open', 'feedback'], min: 'VIEWER', body: { token: 'x'.repeat(43), feedback: 'approved' } },
   { method: 'DELETE', path: ['preview', 'l1'], min: 'EDITOR' },
   // Spec 067: hooks. A gate can refuse the environment's work and holds a signing secret: Admins only, reads included
   { method: 'GET', path: ['admin', 'hooks'], min: 'ADMIN' },
@@ -163,7 +173,7 @@ describe('CMS proxy: workflow, bulk operations and preview links', () => {
 
   it('covers every person in every environment on every route, with both outcomes', () => {
     const cases = ROUTES.length * PERSON_NAMES.length * ENV_NAMES.length;
-    expect(cases).toBe(37 * 8 * 3);
+    expect(cases).toBe(45 * 8 * 3);
     const allowed = ROUTES.flatMap((r) => PERSON_NAMES.flatMap((p) => ENV_NAMES.filter((e) => holds(effectiveRole(p, e), r.min)))).length;
     expect(allowed).toBeGreaterThan(100);
     expect(cases - allowed).toBeGreaterThan(100);
@@ -263,7 +273,9 @@ describe('CMS proxy: workflow, bulk operations and preview links', () => {
       for (const r of ROUTES) expect(cmsNeedsWriteKey(r.method, r.path, none)).toBe(true);
       expect(cmsNeedsWriteKey('GET', ['pages'], none)).toBe(false);
       expect(cmsNeedsWriteKey('GET', ['content', 'articles'], none)).toBe(false);
-      expect(cmsNeedsWriteKey('GET', ['content', 'page', 'p1', 'versions'], none)).toBe(false);
+      expect(cmsNeedsWriteKey('GET', ['content', 'articles', '3'], none)).toBe(false);
+      // (Spec 083 added an item's version history to these areas: the API never gave it to a read key)
+      expect(cmsNeedsWriteKey('GET', ['content', 'page', 'p1', 'versions'], none)).toBe(true);
     });
 
     it('the read-only demo visitor changes nothing and sees no preview links or hooks', () => {

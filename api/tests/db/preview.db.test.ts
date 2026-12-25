@@ -5,7 +5,7 @@
 import { describe, it, expect, beforeEach, afterAll, vi } from 'vitest';
 import { prisma } from '../../src/shared/database/client.js';
 import { buildApp } from '../../src/app.js';
-import { previewService, setPreviewMailer, signViewerPass, hashCode, CODE_ATTEMPTS, PASSWORD_FAILURES, MAX_VIEW_ROWS } from '../../src/modules/preview/preview.service.js';
+import { previewService, setPreviewMailer, signViewerPass, hashCode, visitorHash, CODE_ATTEMPTS, PASSWORD_FAILURES, LINK_PASSWORD_FAILURES, MAX_VIEW_ROWS } from '../../src/modules/preview/preview.service.js';
 import { AuditWriter, prismaAuditSink, setAuditWriter, getAuditWriter } from '../../src/shared/audit/writer.js';
 import { createAccessFixture, createPageType, type AccessFixture, type PersonName, type EnvName } from './fixtures.js';
 
@@ -22,8 +22,14 @@ describe('preview links (database)', () => {
   const call = (person: PersonName | 'key', method: 'GET' | 'POST' | 'DELETE', url: string, payload?: unknown, env: EnvName = 'aDev') =>
     app.inject({ method, url, headers: person === 'key' ? fx.bearer(fx.env[env].write) : fx.as(person, env)!, ...(payload !== undefined && { payload: payload as object }) });
   /** A reviewer with no account; each call from a fresh address so the per-address limits do not interfere */
-  const visit = (method: 'GET' | 'POST', url: string, opts: { payload?: object; headers?: Record<string, string> } = {}) =>
-    app.inject({ method, url, remoteAddress: `198.51.100.${(ip = (ip % 250) + 1)}`, ...(opts.headers && { headers: opts.headers }), ...(opts.payload && { payload: opts.payload }) });
+  const visit = async (method: 'GET' | 'POST', url: string, opts: { payload?: object; headers?: Record<string, string>; from?: string } = {}) => {
+    const res = await app.inject({ method, url, remoteAddress: opts.from ?? `198.51.100.${(ip = (ip % 250) + 1)}`, ...(opts.headers && { headers: opts.headers }), ...(opts.payload && { payload: opts.payload }) });
+    // (Spec 083: the answer to verify-email does not wait for the mail)
+    await previewService.settled();
+    return res;
+  };
+  /** The same, under a name a describe can still reach after it has its own `visit` */
+  const anyone = visit;
   const make = async (body: object, person: PersonName | 'key' = 'aEditor') => {
     const res = await call(person, 'POST', `/v2/content/page/${pageId}/preview/`, body);
     expect(res.statusCode).toBe(201);
@@ -65,7 +71,7 @@ describe('preview links (database)', () => {
     const detail = (await call('aViewer', 'GET', `/v2/preview/${link.id}/`)).json().data;
     expect(detail).toMatchObject({ view_count: 2 });
     expect(detail.views).toHaveLength(2);
-    expect(detail.views[0]).toEqual({ viewer_email: null, viewed_at: expect.any(String), feedback: null, feedback_comment: null });
+    expect(detail.views[0]).toEqual({ viewer_email: null, viewer_name: null, viewed_at: expect.any(String), feedback: null, feedback_comment: null });
     // Nothing about the reviewer's address is kept
     expect(JSON.stringify(await prisma.previewView.findMany())).not.toContain('198.51.100');
   });
@@ -113,6 +119,12 @@ describe('preview links (database)', () => {
 
   describe('links limited to an email list', () => {
     const list = ['reviewer@partner.test', 'legal@partner.test'];
+    // Spec 083: tries are counted against the reviewer who makes them, so each test is one reviewer at one
+    // address (the tests above and below come from a new address every time)
+    let reviewer = 0;
+    beforeEach(() => void (reviewer += 1));
+    // eslint-disable-next-line @typescript-eslint/no-shadow
+    const visit = (method: 'GET' | 'POST', url: string, opts: { payload?: object; headers?: Record<string, string> } = {}) => anyone(method, url, { ...opts, from: `198.51.101.${reviewer}` });
 
     it('opens only for an address on the list that proved it with a code', async () => {
       const link = await make({ access_type: 'email_allowlist', allowed_emails: ['Reviewer@Partner.test', 'legal@partner.test'] });
@@ -175,13 +187,13 @@ describe('preview links (database)', () => {
     it('gives five guesses per code, three codes per ten minutes, and the same answer to strangers', async () => {
       const link = await make({ access_type: 'email_allowlist', allowed_emails: list });
 
-      // Not on the list, or no such link: same status and body, no mail
+      // Not on the list: same status and body as for an address that is, no mail. No such link: 404, as opening it
+      // answers (spec 083)
       const stranger = await visit('POST', `${link.path}/verify-email/`, { payload: { email: 'mallory@elsewhere.test' } });
       const nowhere = await visit('POST', `/preview/${'z'.repeat(43)}/verify-email/`, { payload: { email: list[0] } });
       const listed = await visit('POST', `${link.path}/verify-email/`, { payload: { email: list[0] } });
-      expect([stranger.statusCode, nowhere.statusCode, listed.statusCode]).toEqual([202, 202, 202]);
+      expect([stranger.statusCode, nowhere.statusCode, listed.statusCode]).toEqual([202, 404, 202]);
       expect(stranger.json()).toEqual(listed.json());
-      expect(nowhere.json()).toEqual(listed.json());
       expect(mail.map((m) => m.to)).toEqual([list[0]]);
 
       const code = codeFrom(mail[0]!);
@@ -214,7 +226,9 @@ describe('preview links (database)', () => {
       const real = codeFrom(mail[0]!);
       const guesses = Array.from({ length: 30 }, (_, i) => String(100000 + i)).filter((g) => g !== real);
       const results = await Promise.all(guesses.map((code) => visit('POST', `${link.path}/verify-code/`, { payload: { email: list[0], code } })));
-      expect(results.every((r) => r.statusCode === 400)).toBe(true);
+      // (400: wrong; 429: this reviewer's turns, or the address's allowance, are used up)
+      expect(results.every((r) => r.statusCode === 400 || r.statusCode === 429)).toBe(true);
+      expect(results.filter((r) => r.statusCode === 400).length).toBeLessThanOrEqual(10);
       expect((await prisma.previewVerificationCode.findFirstOrThrow()).attempts).toBe(CODE_ATTEMPTS);
     });
 
@@ -229,13 +243,14 @@ describe('preview links (database)', () => {
         });
       });
       const started = Date.now();
-      await previewService.sendVerificationCode(link.token, list[0]!, { error: (...args) => void logged.push(args) });
-      // The mail is still "in flight": the answer did not wait for it
+      // As the route does it: the work is left to go on after the answer
+      previewService.afterAnswer(() => previewService.sendVerificationCode(link.token, list[0]!, { error: (...args) => void logged.push(args) }));
       expect(Date.now() - started).toBeLessThan(1000);
-      expect(mail).toHaveLength(1);
+      // The mail is still "in flight": the answer did not wait for it
+      await expect.poll(() => mail.length).toBe(1);
       expect(mail[0]!.subject).not.toMatch(/\d{6}/);
       release();
-      await new Promise((r) => setTimeout(r, 20));
+      await previewService.settled();
       expect(logged).toHaveLength(1);
       const text = JSON.stringify(logged);
       expect(text).toContain('Could not send a preview verification code');
@@ -259,31 +274,47 @@ describe('preview links (database)', () => {
         expect(mail).toHaveLength(round + 1);
         const real = codeFrom(mail[round]!);
         for (let i = 0; i < CODE_ATTEMPTS; i++) await guess(real === '000000' ? '111111' : '000000');
-        // Spread the codes out, as an attacker waiting out the ten-minute window would
+        // Spread the codes out, as an attacker waiting out the ten-minute window (and the quarter of an hour
+        // that ten wrong codes in a row cost) would
         await prisma.previewVerificationCode.updateMany({ data: { createdAt: new Date(Date.now() - (3 - round) * 3600_000) } });
+        await prisma.previewGuess.deleteMany();
       }
       // No more codes are sent, and nothing verifies for the rest of the day
       await visit('POST', `${link.path}/verify-email/`, { payload: { email: list[0] } });
       expect(mail).toHaveLength(3);
-      await prisma.previewVerificationCode.create({ data: { previewLinkId: link.id, email: list[0]!, codeHash: hashCode(link.id, list[0]!, '424242'), expiresAt: new Date(Date.now() + 60_000) } });
+      await prisma.previewVerificationCode.create({ data: { previewLinkId: link.id, email: list[0]!, visitor: visitorHash(`198.51.101.${reviewer}`), codeHash: hashCode(link.id, list[0]!, '424242'), expiresAt: new Date(Date.now() + 60_000) } });
       expect((await guess('424242')).statusCode).toBe(400);
-      // Another address on the list is not affected
-      await visit('POST', `${link.path}/verify-email/`, { payload: { email: list[1] } });
+      // Another address on the list is not affected; nor is another reviewer who has a code for the same address
+      await anyone('POST', `${link.path}/verify-email/`, { payload: { email: list[1] }, from: '198.51.102.1' });
       expect(mail.at(-1)!.to).toBe(list[1]);
-      expect((await visit('POST', `${link.path}/verify-code/`, { payload: { email: list[1], code: codeFrom(mail.at(-1)!) } })).statusCode).toBe(200);
+      expect((await anyone('POST', `${link.path}/verify-code/`, { payload: { email: list[1], code: codeFrom(mail.at(-1)!) }, from: '198.51.102.1' })).statusCode).toBe(200);
+      await anyone('POST', `${link.path}/verify-email/`, { payload: { email: list[0] }, from: '198.51.102.2' });
+      expect(mail.at(-1)!.to).toBe(list[0]);
+      expect((await anyone('POST', `${link.path}/verify-code/`, { payload: { email: list[0], code: codeFrom(mail.at(-1)!) }, from: '198.51.102.2' })).statusCode).toBe(200);
     });
   });
 
-  it('locks a link after ten wrong passwords in a row, whatever address they come from', async () => {
+  it('locks a reviewer after ten wrong passwords in a row, and the link after a hundred from anywhere', async () => {
     const link = await make({ access_type: 'public', password: 'correct horse battery' });
-    for (let i = 0; i < PASSWORD_FAILURES - 1; i++) expect((await visit('GET', link.path, { headers: { 'x-preview-password': `guess-${i}` } })).statusCode).toBe(401);
+    const one = '198.51.103.1';
+    const guess = (password: string, from = one) => visit('GET', link.path, { from, headers: { 'x-preview-password': password } });
+    for (let i = 0; i < 3; i++) expect((await guess(`guess-${i}`)).statusCode).toBe(401);
     // A right password in between clears the count
-    expect((await visit('GET', link.path, { headers: { 'x-preview-password': 'correct horse battery' } })).statusCode).toBe(200);
-    for (let i = 0; i < PASSWORD_FAILURES; i++) expect((await visit('GET', link.path, { headers: { 'x-preview-password': `guess-${i}` } })).statusCode).toBe(401);
+    expect((await guess('correct horse battery')).statusCode).toBe(200);
+    for (let i = 0; i < PASSWORD_FAILURES; i++) expect((await guess(`guess-${i}`)).statusCode).toBe(401);
 
-    const locked = await visit('GET', link.path, { headers: { 'x-preview-password': 'correct horse battery' } });
+    // Spec 083: locked for the reviewer who guessed…
+    const locked = await guess('correct horse battery');
     expect(locked.json()).toMatchObject({ status: 429, code: 'RATE_LIMITED' });
     expect(locked.json().details.retryAfter).toBeGreaterThan(800);
+    // …and for nobody else
+    expect((await guess('correct horse battery', '198.51.103.2')).statusCode).toBe(200);
+    expect((await visit('GET', link.path)).statusCode).toBe(401);
+
+    // Wrong passwords from many addresses lock the link itself, for everyone, whatever they send
+    await prisma.previewLink.update({ where: { id: link.id }, data: { passwordFailures: LINK_PASSWORD_FAILURES - 1 } });
+    expect((await guess('one more wrong guess', '198.51.103.3')).statusCode).toBe(401);
+    expect((await guess('correct horse battery', '198.51.103.4')).json()).toMatchObject({ status: 429, code: 'RATE_LIMITED' });
     expect((await visit('GET', link.path)).statusCode).toBe(429);
     expect((await visit('POST', `${link.path}/feedback/`, { headers: { 'x-preview-password': 'correct horse battery' }, payload: { feedback: 'approved' } })).statusCode).toBe(429);
 
@@ -302,6 +333,8 @@ describe('preview links (database)', () => {
     const codes: number[] = [];
     for (let i = 0; i < 22; i++) {
       await prisma.previewLink.update({ where: { id: link.id }, data: { passwordFailures: 0, passwordLockedUntil: null } });
+      // (and the reviewer's own count: this test is about the address's allowance)
+      await prisma.previewGuess.deleteMany();
       codes.push((await from({ 'x-preview-password': `guess-${i}` })).statusCode);
     }
     expect(codes.slice(0, 20).every((c) => c === 401)).toBe(true);
@@ -354,7 +387,9 @@ describe('preview links (database)', () => {
     // A key is not a login on the public route
     expect((await app.inject({ method: 'GET', url: link.path, headers: fx.as('aOwner', 'aDev')! })).statusCode).toBe(401);
 
-    const res = await call('aViewer', 'GET', `/v2/preview/${link.id}/content/`);
+    // Spec 083: with its address, as the Admin UI's preview page does for a member (reading by id is for Editors)
+    expect((await call('aViewer', 'GET', `/v2/preview/${link.id}/content/`)).statusCode).toBe(403);
+    const res = await call('aViewer', 'POST', '/v2/preview/open/', { token: link.token });
     expect(res.statusCode).toBe(200);
     expect(res.json().data.fields).toEqual({ headline: 'Secret launch' });
     const view = (await call('aEditor', 'GET', `/v2/preview/${link.id}/`)).json().data.views[0];
@@ -365,8 +400,13 @@ describe('preview links (database)', () => {
     await call('key', 'PATCH', '/v2/pages/landing-page/launch/', { status: 'draft', fields: { headline: 'Second draft' } });
     expect((await visit('GET', (await make({ access_type: 'public' })).path)).json().data).toMatchObject({ version_number: 2, fields: { headline: 'Second draft' } });
     expect((await visit('GET', (await make({ access_type: 'public', version_number: 1 })).path)).json().data).toMatchObject({ version_number: 1, fields: { headline: 'Secret launch' } });
-    expect((await visit('GET', (await make({ access_type: 'public', version_number: 9 })).path)).statusCode).toBe(404);
-    expect((await visit('GET', (await make({ access_type: 'public', locale: 'fr' })).path)).statusCode).toBe(404);
+    // Spec 083: a version or a language the item does not have is refused when the link is made, not when it is opened
+    expect((await call('aEditor', 'POST', `/v2/content/page/${pageId}/preview/`, { access_type: 'public', version_number: 9 })).statusCode).toBe(400);
+    expect((await call('aEditor', 'POST', `/v2/content/page/${pageId}/preview/`, { access_type: 'public', locale: 'fr' })).statusCode).toBe(400);
+    // A version that is gone since (history is trimmed) is a 404 when opened
+    const pinned = await make({ access_type: 'public', version_number: 1 });
+    await prisma.previewLink.update({ where: { id: pinned.id }, data: { versionNumber: 9 } });
+    expect((await visit('GET', pinned.path)).statusCode).toBe(404);
   });
 
   it('validates what a link can be, and caps how many an item has', async () => {
@@ -397,7 +437,11 @@ describe('preview links (database)', () => {
     const link = await make({ access_type: 'email_allowlist', allowed_emails: ['reviewer@partner.test'] });
     const from = (n: number) => app.inject({ method: 'POST', url: `${link.path}/verify-code/`, remoteAddress: '203.0.113.9', payload: { email: 'reviewer@partner.test', code: String(100000 + n) } });
     const codes: number[] = [];
-    for (let i = 0; i < 22; i++) codes.push((await from(i)).statusCode);
+    for (let i = 0; i < 22; i++) {
+      // (the reviewer's own count is cleared: this test is about the address's allowance)
+      await prisma.previewGuess.deleteMany();
+      codes.push((await from(i)).statusCode);
+    }
     expect(codes.slice(0, 20).every((c) => c === 400)).toBe(true);
     expect(codes.slice(20)).toEqual([429, 429]);
     const limited = await from(99);

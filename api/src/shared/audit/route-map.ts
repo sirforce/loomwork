@@ -75,6 +75,10 @@ export const AUDIT_ROUTES: Record<string, AuditRouteSpec> = {
   // Preview links (specs 016, 051). The public routes carry the link token in the path: never recorded.
   'POST /v2/content/:contentType/:contentId/preview/': r('preview.link.created', undefined, 'contentId', { resourceTypeParam: 'contentType' }),
   'DELETE /v2/preview/:previewId/': r('preview.link.deleted', 'preview_link', 'previewId'),
+  'POST /v2/preview/open/': r('preview.link.opened', 'preview_link'),
+  'POST /v2/preview/open/feedback/': r('preview.feedback.submitted', 'preview_link'),
+  'POST /v2/internal/preview-links/locate/': r('preview.link.located', 'preview_link', undefined, { skip: 'a look-up by the Admin UI: changes nothing' }),
+  'POST /preview/:token/unlock/': r('preview.password.checked', 'preview_link', undefined, { sensitivePath: true }),
   'POST /preview/:token/verify-email/': r('preview.code.requested', 'preview_link', undefined, { sensitivePath: true }),
   'POST /preview/:token/verify-code/': r('preview.code.checked', 'preview_link', undefined, { sensitivePath: true }),
   'POST /preview/:token/feedback/': r('preview.feedback.submitted', 'preview_link', undefined, { sensitivePath: true }),

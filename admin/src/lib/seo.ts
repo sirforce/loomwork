@@ -333,3 +333,26 @@ export function editorHref(item: NonNullable<AuditFinding['item']>): string | nu
   if (item.kind === 'collection_item' && item.type && item.id !== null) return `/content/collections/${item.type}/${item.id}`;
   return null;
 }
+
+/**
+ * The names of the SEO fields as the SEO tab shows them (`components/seo/seo-panel.tsx`), for screens that name
+ * a field without showing its control: the History tab (spec 083). A test keeps the two in step.
+ */
+export const SEO_FIELD_LABELS: Record<string, string> = {
+  title: 'SEO title',
+  description: 'Meta description',
+  focus_keyword: 'Focus keyword',
+  canonical_url: 'Canonical URL',
+  noindex: 'Hide from search engines (noindex)',
+  nofollow: "Don't follow links (nofollow)",
+  og_title: 'Share title',
+  og_description: 'Share description',
+  og_image: 'Sharing image',
+  og_image_alt: 'Image alt text',
+  twitter_card: 'X card',
+  answer: 'Answer summary',
+  faq: 'FAQ',
+  howto: 'How-to',
+  schema_type: 'Schema type',
+  json_ld_extra: 'Extra JSON-LD',
+};

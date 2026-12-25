@@ -67,7 +67,7 @@ describe('Scheduling tenant isolation (database)', () => {
     it("refuses a schedule for another organization's content", async () => {
       const victim = await pageWithTitle(orgA, 'home', 'Tenant A home', 'PUBLISHED');
 
-      const res = await schedule(writeB, 'page', victim.id, { schedule_type: 'one_time', publish_at: future(), unpublish_at: future() });
+      const res = await schedule(writeB, 'page', victim.id, { schedule_type: 'one_time', publish_at: future() });
 
       expect(res.status).toBe(404);
       expect(await prisma.contentSchedule.count()).toBe(0);
@@ -146,7 +146,7 @@ describe('Scheduling tenant isolation (database)', () => {
 
       expect(result).toMatchObject({ published: 0, failed: 1 });
       expect((await prisma.page.findUnique({ where: { id: victim.id } }))?.status).toBe('DRAFT');
-      expect((await prisma.contentSchedule.findUnique({ where: { id: bad.id } }))?.status).toBe('CANCELLED');
+      expect((await prisma.contentSchedule.findUnique({ where: { id: bad.id } }))?.status).toBe('FAILED');
     });
 
     it("does not unpublish another organization's content", async () => {
@@ -177,7 +177,7 @@ describe('Scheduling tenant isolation (database)', () => {
       expect(result).toMatchObject({ processed: 3, published: 2, failed: 1 });
       expect((await prisma.page.findUnique({ where: { id: first.id } }))?.status).toBe('PUBLISHED');
       expect((await prisma.page.findUnique({ where: { id: second.id } }))?.status).toBe('PUBLISHED');
-      expect((await prisma.contentSchedule.findUnique({ where: { id: missing.id } }))?.status).toBe('CANCELLED');
+      expect((await prisma.contentSchedule.findUnique({ where: { id: missing.id } }))?.status).toBe('FAILED');
 
       await getAuditWriter().flush();
       const failure = events.find((e) => e.action === 'content.schedule.failed');

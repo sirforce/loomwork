@@ -1,5 +1,6 @@
 'use client';
 
+import { ScheduledBadge, useScheduleMarks } from '@/components/content/editor-schedule';
 import { fetchAll, pageOf } from '@/lib/list-paging';
 import { useState, useEffect } from 'react';
 import { RestrictedBadge } from '@/components/content/access-card';
@@ -19,6 +20,8 @@ export default function CollectionItemsPage() {
   const params = useParams();
   const router = useRouter();
   const collectionKey = params.key as string;
+  // Spec 083: which items are scheduled, read once for the list
+  const scheduled = useScheduleMarks('collection_item');
 
   const [collection, setCollection] = useState<Collection | null>(null);
   const [items, setItems] = useState<CollectionItem[]>([]);
@@ -213,6 +216,7 @@ export default function CollectionItemsPage() {
                           <Badge variant="outline">{item.meta.id}</Badge>
                           <OpenBugsBadge count={bugs.get(`${collectionKey}/${item.meta.id}`)} />
                           <UnpublishedBadge waiting={item.meta.has_unpublished_changes} />
+                    <ScheduledBadge row={scheduled.get(`${collectionKey}/${item.meta.id}`)} />
                           <RestrictedBadge access={item.meta.access} />
                         </span>
                       </td>

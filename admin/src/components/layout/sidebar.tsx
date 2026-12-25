@@ -4,6 +4,7 @@ import { LoomworkLogo, LoomworkMark } from '@/components/brand/loomwork-logo';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
+  CalendarClock,
   LayoutDashboard,
   FileText,
   BookOpen,
@@ -76,6 +77,8 @@ export const navGroups: NavGroup[] = [
       { title: 'Media', href: '/content/media', icon: Image },
       { title: 'Docs', href: '/content/docs', icon: BookMarked },
       { title: 'Forms', href: '/content/forms', icon: ClipboardList },
+      // Spec 083: what is set to be published or taken down at a time
+      { title: 'Scheduled', href: '/content/scheduled', icon: CalendarClock },
     ],
   },
   {

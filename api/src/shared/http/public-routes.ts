@@ -33,6 +33,7 @@ export const PUBLIC_ROUTES: Record<string, string> = {
     'Payment providers call this without a key; the provider\'s signature over the raw body is verified in the handler; rate limited',
 
   'GET /preview/:token': preview,
+  'POST /preview/:token/unlock/': `${preview}. Says only whether the link opens; a wrong password counts towards the link's lock`,
   'POST /preview/:token/verify-email/': `${preview}. Answers the same whether or not the address may open the link`,
   'POST /preview/:token/verify-code/': `${preview}. Five attempts per code`,
   'POST /preview/:token/feedback/': `${preview}. Needs the same proof as opening the link`,

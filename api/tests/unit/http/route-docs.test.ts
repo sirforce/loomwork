@@ -13,6 +13,8 @@ const BODYLESS = [
   ...['page-types/:id', 'collections/:id', 'components/:key'].flatMap((of) => [`POST /v2/admin/${of}/versions/:number/preview/`, `POST /v2/admin/${of}/versions/:number/restore/`]),
   
   'POST /v2/bulk/:bulkId/cancel/',
+  // Spec 083: checking whether a preview link opens takes headers, no body
+  'POST /preview/:token/unlock/',
   'POST /v2/admin/hooks/gates/:gateId/rotate-secret/',
   'POST /v2/content/:contentType/:contentId/notes/:noteId/resolve/',
   'POST /v2/content/:contentType/:contentId/notes/:noteId/reopen/',
@@ -46,8 +48,8 @@ describe('typed shapes in the API reference', () => {
   };
   const body = (key: string) => operation(key).requestBody?.content?.['application/json']?.schema;
 
-  it('documents 132 operations, each of which is a real route', () => {
-    expect(documentedRoutes()).toHaveLength(132);
+  it('documents 135 operations, each of which is a real route', () => {
+    expect(documentedRoutes()).toHaveLength(135);
     for (const key of documentedRoutes()) expect(operation(key), key).toBeTruthy();
   });
 

@@ -21,6 +21,11 @@ function stub(extra: object = {}) {
       return Response.json({ status: 422, code: 'CONTENT_INVALID', message: 'Not published: Lead is required', details: { problems: [{ locale: 'en', path: 'lead', code: 'required', message: 'Lead is required' }, { locale: 'en', path: 'rows[0].label', code: 'required', message: 'Label is required' }] } }, { status: 422 });
     }
     const answers: Record<string, unknown> = {
+      // (The Schedule card, spec 083, finds the item's id; the item has no schedule: its read answers 404 below)
+      '/api/cms/admin/content-items/': { data: [{ id: 'item-1' }] },
+      // (The Preview links card, spec 083: the item has none)
+      '/api/cms/content/page/item-1/preview/': { data: [], meta: { count: 0, can_email: true, most: 50 } },
+      '/api/cms/content/collection_item/item-1/preview/': { data: [], meta: { count: 0, can_email: true, most: 50 } },
       '/api/cms/admin/page-types/': { data: [{ id: 'pt', slug: 'guide', name: 'Guide', schema }] },
       '/api/cms/admin/collections/': { data: [{ id: 'c', key: 'boxes', name: 'Boxes', schema }] },
       '/api/cms/pages/guide/press/': { data: { slug: 'press', name: 'Press', page_type: 'guide', status: 'draft', updated: '2026-12-18T00:00:00Z', published: null, fields: { headline: 'Old' }, ...extra } },

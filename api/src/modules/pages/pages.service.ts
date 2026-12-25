@@ -31,6 +31,7 @@ import { entryMarkdown } from '../seo/seo.service.js';
 import { parseSeoInput, redirectSlugChange, seoData } from '../seo/seo-write.js';
 import { sameAsLatest } from '../versions/same-as-latest.js';
 import { assertFresh, guarded, savedByNow, versionView } from '../versions/stale.js';
+import { cancelSchedulesOf } from '../scheduling/cancel.js';
 
 /** API status ('draft' | 'published') to the database enum. */
 function toDbStatus(status: 'draft' | 'published'): ContentStatus {
@@ -906,6 +907,8 @@ export class PagesService {
       where: { id: page.id },
       data: { deletedAt: getSoftDeleteTimestamp() },
     });
+    // Spec 083: an item in the trash is no longer scheduled
+    await cancelSchedulesOf(organizationId, 'PAGE', page.id);
     // Spec 075: the doc pages under a deleted doc page move up to where it was (whichever route deleted it)
     if (page.docVersionId) {
       await prisma.page.updateMany({ where: { organizationId, docVersionId: page.docVersionId, docParentId: page.id }, data: { docParentId: page.docParentId } });

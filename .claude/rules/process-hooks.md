@@ -21,7 +21,7 @@ refuse; nothing is written). Contract version 1; `website/src/content/docs/hooks
   (`hooks.gate.allowed|refused|failed`), never with the payload.
 - **Where they fire**: the three content services' `create`/`update`/`delete` wrap `createNow`/`updateNow`/
   `deleteNow` (`api/src/modules/content/hooks.ts`), so routes, bulk operations, workflow approval and duplicates
-  are covered; scheduled publishing calls the gate itself. Forms: `api/src/modules/forms/hooks.ts`. **A new way
+  are covered; scheduled publishing goes through them too (`publishById`, spec 083). Forms: `api/src/modules/forms/hooks.ts`. **A new way
   of writing content must go through the service methods, not Prisma, or it skips the hooks.** Imports and
   restores deliberately do.
 - **A changed input** is parsed strictly by the route's own schema (`*.schemas.ts`) and may not change `slug`,

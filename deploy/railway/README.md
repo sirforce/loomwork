@@ -59,7 +59,6 @@ JWT_SECRET=${{shared.JWT_SECRET}}
 PROVISIONING_SECRET=${{shared.PROVISIONING_SECRET}}
 COMMERCE_SECRET_KEY=${{shared.COMMERCE_SECRET_KEY}}
 CORS_ORIGINS=https://${{admin.RAILWAY_PUBLIC_DOMAIN}}
-PREVIEW_BASE_URL=https://${{gateway.RAILWAY_PUBLIC_DOMAIN}}/preview
 API_PUBLIC_URL=https://${{gateway.RAILWAY_PUBLIC_DOMAIN}}
 ADMIN_PUBLIC_URL=https://${{admin.RAILWAY_PUBLIC_DOMAIN}}
 TRUST_PROXY=2                 # Railway's edge + the gateway (3 with Cloudflare in front)

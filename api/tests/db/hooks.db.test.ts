@@ -328,10 +328,11 @@ describe('process hooks (database)', () => {
       expect(approved.json().data).toMatchObject({ status: 'approved', published: false });
       expect(approved.json().data.publish_error).toBeTruthy();
 
-      // A scheduled publish: cancelled, with the reason in the audit log
+      // A scheduled publish: ended, with the reason on the schedule and in the audit log
       const schedule = await prisma.contentSchedule.create({ data: { organizationId: fx.env.aDev.id, contentType: 'PAGE', contentId: three.id, scheduleType: 'ONE_TIME', publishAt: new Date(Date.now() - 60_000), nextExecutionAt: new Date(Date.now() - 60_000), timezone: 'UTC' } });
       await new SchedulingService().processPendingSchedules();
-      expect((await prisma.contentSchedule.findUniqueOrThrow({ where: { id: schedule.id } })).status).toBe('CANCELLED');
+      // (Spec 083: it ends as `FAILED` and keeps the reason on itself, for whoever looks at the item)
+      expect(await prisma.contentSchedule.findUniqueOrThrow({ where: { id: schedule.id } })).toMatchObject({ status: 'FAILED', failure: { reason: 'hook_refused', message: 'Not yet.' } });
       const failed = (await audit('content.schedule.failed')).at(-1)!;
       expect(failed.metadata).toMatchObject({ reason: 'hook_refused', hook: 'Approval service', message: 'Not yet.' });
 

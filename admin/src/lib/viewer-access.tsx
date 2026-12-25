@@ -75,3 +75,33 @@ export function canRegenerateShareCard(access: ViewerAccess): boolean {
   if (access.isSuperAdmin) return true;
   return access.role !== 'VIEWER';
 }
+
+/**
+ * Restoring a version of a page, post or collection item (spec 083): Editor or better, never the visitor; shown
+ * while the role loads. The content proxy and the API decide.
+ */
+export function canRestoreVersions(access: ViewerAccess): boolean {
+  if (access.isDemoVisitor) return false;
+  if (access.isSuperAdmin) return true;
+  return access.role !== 'VIEWER';
+}
+
+/**
+ * Scheduling a page, post or collection item, and cancelling its schedule (spec 083, step 2): Editor or better,
+ * never the visitor; shown while the role loads. The content proxy and the API decide.
+ */
+export function canScheduleContent(access: ViewerAccess): boolean {
+  if (access.isDemoVisitor) return false;
+  if (access.isSuperAdmin) return true;
+  return access.role !== 'VIEWER';
+}
+
+/**
+ * Making and deleting preview links, and seeing a link's address (spec 083, step 3): Editor or better, never the
+ * visitor; shown while the role loads. The content proxy and the API decide (the API withholds the address).
+ */
+export function canMakePreviewLinks(access: ViewerAccess): boolean {
+  if (access.isDemoVisitor) return false;
+  if (access.isSuperAdmin) return true;
+  return access.role !== 'VIEWER';
+}

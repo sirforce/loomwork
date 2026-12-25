@@ -48,6 +48,8 @@ interface Seed {
   /** A finished export operation */
   exported: string;
   preview: string;
+  /** The address (token) of a link for team members */
+  teamLink: string;
 }
 
 type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
@@ -135,7 +137,10 @@ const ROUTES: RouteCase[] = [
   { name: 'create preview link', method: 'POST', url: (s) => `/v2/content/page/${s.page}/preview/`, body: () => ({ access_type: 'public' }), min: 'EDITOR', ok: 201, scope: 'id' },
   { name: 'list preview links', method: 'GET', url: (s) => `/v2/content/page/${s.page}/preview/`, min: 'VIEWER', ok: 200, scope: 'id' },
   { name: 'get preview link', method: 'GET', url: (s) => `/v2/preview/${s.preview}/`, min: 'VIEWER', ok: 200, scope: 'id' },
-  { name: 'preview content for a member', method: 'GET', url: (s) => `/v2/preview/${s.preview}/content/`, min: 'VIEWER', ok: 200, scope: 'id' },
+  // Spec 083: reading a link's content by its id is for Editors; a member opens a team link with its address
+  { name: 'preview content by id', method: 'GET', url: (s) => `/v2/preview/${s.preview}/content/`, min: 'EDITOR', ok: 200, scope: 'id' },
+  { name: 'open a team preview link', method: 'POST', url: () => '/v2/preview/open/', body: (s) => ({ token: s.teamLink }), min: 'VIEWER', ok: 200, scope: 'id' },
+  { name: 'feedback on a team preview link', method: 'POST', url: () => '/v2/preview/open/feedback/', body: (s) => ({ token: s.teamLink, feedback: 'approved' }), min: 'VIEWER', ok: 201, scope: 'id' },
   { name: 'delete preview link', method: 'DELETE', url: (s) => `/v2/preview/${s.preview}/`, min: 'EDITOR', ok: 204, scope: 'id' },
 ];
 
@@ -172,6 +177,8 @@ describe('authorization matrix: workflow, bulk operations, preview links', () =>
     await post(`/v2/content/page/${inReview}/workflow/start/`, {}, by);
     const bulk = (await post('/v2/bulk/', { operation: 'unpublish', content_type: 'page', content_ids: [page] }, by)).data.id;
     const preview = (await post(`/v2/content/page/${page}/preview/`, { access_type: 'public' }, by)).data.id;
+    const team = (await post(`/v2/content/page/${page}/preview/`, { access_type: 'login_required' }, by)).data.id;
+    const teamLink = (await prisma.previewLink.findUniqueOrThrow({ where: { id: team } })).token;
     const exported = (await post('/v2/bulk/', { operation: 'export', content_type: 'page', content_ids: [page] })).data.id;
     await bulkService.run(exported);
     const model = { schema: { fields: [] }, organizationId: fx.env[env].id };
@@ -189,7 +196,7 @@ describe('authorization matrix: workflow, bulk operations, preview links', () =>
     // (the page type keeps the field that shows its component: that one has a retired field, and so cannot go)
     const parts = { key: 'parts', type: 'component_picker', components: [component] };
     await prisma.modelVersion.createMany({ data: [{ ...was, definition: { fields: [parts, ...was.definition.fields] }, pageTypeId: pageType }, { ...was, collectionId: collection }, { ...was, componentId: shown.id }] });
-    return { page, inReview, workflow, unused, bulk, exported, preview, pageType, collection, retiredPageField, retiredItemField, component, spareComponent, retiredBlockField };
+    return { page, inReview, workflow, unused, bulk, exported, preview, teamLink, pageType, collection, retiredPageField, retiredItemField, component, spareComponent, retiredBlockField };
   }
 
   beforeEach(async () => {
@@ -338,7 +345,7 @@ describe('authorization matrix: workflow, bulk operations, preview links', () =>
     }
   });
 
-  const patternOf = (r: RouteCase) => r.url({ page: ':contentId', inReview: ':contentId', workflow: ':workflowId', unused: ':workflowId', bulk: ':bulkId', exported: ':bulkId', preview: ':previewId', pageType: ':id', collection: ':id', retiredPageField: ':fieldId', retiredItemField: ':fieldId', component: ':key', spareComponent: ':key', retiredBlockField: ':fieldId' }).split('?')[0]!.replace('/page/', '/:contentType/').replace('/versions/1/', '/versions/:number/');
+  const patternOf = (r: RouteCase) => r.url({ page: ':contentId', inReview: ':contentId', workflow: ':workflowId', unused: ':workflowId', bulk: ':bulkId', exported: ':bulkId', preview: ':previewId', teamLink: 'x', pageType: ':id', collection: ':id', retiredPageField: ':fieldId', retiredItemField: ':fieldId', component: ':key', spareComponent: ':key', retiredBlockField: ':fieldId' }).split('?')[0]!.replace('/page/', '/:contentType/').replace('/versions/1/', '/versions/:number/');
 
   it('covers every route of the groups', () => {
     const tested = new Set(ROUTES.map((r) => `${r.method} ${patternOf(r)}`));
@@ -401,9 +408,10 @@ describe('the read-only demo visitor sees no one\'s address (spec 058 masking)',
       const masked = await get(url, demo);
       expect(masked.statusCode, url).toBe(200);
       for (const p of personal) expect(masked.body, `${url} shows ${p}`).not.toContain(p);
-      seen += (await get(url, fx.as('aViewer', 'aDev')!)).body;
+      // (An Editor: since spec 083 a Viewer is not shown who the reviewers of a preview link are either)
+      seen += (await get(url, editor)).body;
     }
-    // Members see them; the check above is not vacuous
+    // Members who may see them do; the check above is not vacuous
     for (const p of personal) expect(seen).toContain(p);
     expect((await get(`/v2/content/page/${page}/workflow/`, demo)).body).toContain('e•••@a•••.test');
 

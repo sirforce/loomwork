@@ -46,7 +46,7 @@ Loomwork 1.0 ships the content APIs, the content model editor, environments and 
 
 Still planned (the API works; Admin UI screens are not ready yet):
 
-- Admin UI screens for approval workflows, bulk operations, scheduling, version history of content and preview links. Their APIs work today: see [Workflow and scheduling](/docs/workflow-scheduling/) and [Preview mode](/docs/preview/).
+- Admin UI screens for approval workflows and bulk operations. (Version history, scheduling and preview links have theirs: the History tab, the Schedule card and the Preview links card of each editor, Content → Scheduled, and the preview page a link opens.) Their APIs work today: see [Workflow and scheduling](/docs/workflow-scheduling/).
 
 ## Get help
 

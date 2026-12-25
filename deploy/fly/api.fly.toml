@@ -19,7 +19,6 @@ primary_region = "iad"
   S3_REGION = "auto"
   # Set these to your values (see README)
   CORS_ORIGINS = "https://loomwork-admin.fly.dev"
-  PREVIEW_BASE_URL = "https://loomwork-gateway.fly.dev/preview"
   # Provider webhook and Amazon Pay return URLs (commerce); links in form emails
   API_PUBLIC_URL = "https://loomwork-gateway.fly.dev"
   ADMIN_PUBLIC_URL = "https://loomwork-admin.fly.dev"

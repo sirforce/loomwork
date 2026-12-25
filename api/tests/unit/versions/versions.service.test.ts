@@ -1,9 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { VersionsService } from '../../../src/modules/versions/versions.service.js';
 
+// The hooks a restore that publishes asks and tells (spec 067)
+const { gate, after } = vi.hoisted(() => ({ gate: vi.fn(async () => undefined), after: vi.fn() }));
+vi.mock('../../../src/modules/content/hooks.js', () => ({ gateContentChange: gate, afterContent: after }));
+
 // Mock prisma
 vi.mock('../../../src/shared/database/client.js', () => ({
   prisma: {
+    // A transaction runs on the same mock: what it writes is what the tests look at
+    $transaction: vi.fn(),
     pageVersion: {
       findMany: vi.fn(),
       findUnique: vi.fn(),
@@ -11,6 +17,7 @@ vi.mock('../../../src/shared/database/client.js', () => ({
       count: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
+      updateMany: vi.fn(),
     },
     postVersion: {
       findMany: vi.fn(),
@@ -19,6 +26,7 @@ vi.mock('../../../src/shared/database/client.js', () => ({
       count: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
+      updateMany: vi.fn(),
     },
     collectionItemVersion: {
       findMany: vi.fn(),
@@ -27,6 +35,7 @@ vi.mock('../../../src/shared/database/client.js', () => ({
       count: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
+      updateMany: vi.fn(),
     },
     page: {
       findFirst: vi.fn(),
@@ -52,7 +61,8 @@ describe('VersionsService', () => {
     vi.clearAllMocks();
     service = new VersionsService();
     // The content belongs to the caller's organization unless a test says otherwise
-    vi.mocked(prisma.page.findFirst).mockResolvedValue({ id: 'page-1' } as never);
+    vi.mocked(prisma.$transaction).mockImplementation((async (run: (tx: typeof prisma) => Promise<unknown>) => run(prisma)) as never);
+    vi.mocked(prisma.page.findFirst).mockResolvedValue({ id: 'page-1', status: 'PUBLISHED', pageType: null, versions: [] } as never);
     vi.mocked(prisma.post.findFirst).mockResolvedValue({ id: 'post-1' } as never);
     vi.mocked(prisma.collectionItem.findFirst).mockResolvedValue({ id: 'item-1' } as never);
   });
@@ -331,9 +341,8 @@ describe('VersionsService', () => {
         createdAt: new Date('2024-01-10'),
       } as never);
 
-      vi.mocked(prisma.pageVersion.findFirst).mockResolvedValue({
-        versionNumber: 3,
-      } as never);
+      // The newest version: read in the step that numbers the restored one (spec 083)
+      vi.mocked(prisma.pageVersion.findMany).mockResolvedValue([{ versionNumber: 3, title: 'Newer Title', fields: { content: 'Newer content' } }] as never);
 
       vi.mocked(prisma.pageVersion.create).mockResolvedValue({} as never);
 
@@ -355,9 +364,14 @@ describe('VersionsService', () => {
             versionNumber: 4,
             status: 'RESTORED',
             isDraft: true,
+            // The names of what the restore changes, against what was newest
+            changedFields: ['title', 'content'],
           }),
         })
       );
+      // A draft restore asks no gate and tells no announce hook: nothing public changes
+      expect(gate).not.toHaveBeenCalled();
+      expect(after).not.toHaveBeenCalled();
     });
 
     it('restores a page version as published and updates content status', async () => {
@@ -372,12 +386,12 @@ describe('VersionsService', () => {
         changeSummary: 'Initial',
         changedFields: ['content'],
         isDraft: false,
+        seo: { title: 'For search' },
         createdAt: new Date('2024-01-10'),
       } as never);
 
-      vi.mocked(prisma.pageVersion.findFirst).mockResolvedValue({
-        versionNumber: 2,
-      } as never);
+      // The newest version: read in the step that numbers the restored one (spec 083)
+      vi.mocked(prisma.pageVersion.findMany).mockResolvedValue([{ versionNumber: 2, title: 'Newer Title', fields: { content: 'Newer content' } }] as never);
 
       vi.mocked(prisma.pageVersion.create).mockResolvedValue({} as never);
       vi.mocked(prisma.page.updateMany).mockResolvedValue({ count: 1 } as never);
@@ -399,6 +413,14 @@ describe('VersionsService', () => {
           }),
         })
       );
+      // The day it was first published is filled in only when there is none
+      expect(prisma.page.updateMany).toHaveBeenCalledWith({ where: { id: 'page-1', organizationId: 'org-1', deletedAt: null, publishedAt: null }, data: { publishedAt: expect.any(Date) } });
+      // The publish gate saw what goes live, SEO fields included, and the announce hooks hear of the publish
+      expect(gate).toHaveBeenCalledWith('page', 'publish', 'org-1', { type: 'page', id: 'page-1' }, expect.objectContaining({ locale: 'en', status: 'published', restored_version: 1, fields: { content: 'Original content' }, seo: { title: 'For search' } }));
+      expect(after).toHaveBeenCalledWith('page', ['publish'], 'org-1', { type: 'page', id: 'page-1' });
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+      // What was live until now is superseded
+      expect(prisma.pageVersion.updateMany).toHaveBeenCalledWith({ where: { pageId: 'page-1', locale: 'en', status: 'PUBLISHED', versionNumber: { lt: 3 } }, data: { status: 'SUPERSEDED' } });
     });
 
     it('uses custom change summary when provided', async () => {
@@ -416,9 +438,8 @@ describe('VersionsService', () => {
         createdAt: new Date('2024-01-10'),
       } as never);
 
-      vi.mocked(prisma.pageVersion.findFirst).mockResolvedValue({
-        versionNumber: 2,
-      } as never);
+      // The newest version: read in the step that numbers the restored one (spec 083)
+      vi.mocked(prisma.pageVersion.findMany).mockResolvedValue([{ versionNumber: 2, title: 'Newer Title', fields: { content: 'Newer content' } }] as never);
 
       vi.mocked(prisma.pageVersion.create).mockResolvedValue({} as never);
 

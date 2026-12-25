@@ -760,6 +760,16 @@ model ContentSchedule {
   nextExecutionAt DateTime?
   executionCount  Int            @default(0)
 
+  /// Spec 083: a run has had this schedule since then. Nothing else runs, replaces or cancels it meanwhile; a
+  /// claim older than the run could take (the worker died) is taken over.
+  claimedAt DateTime?
+  /// Spec 083: runs in a row that failed for a reason that may pass (the database, a hook that did not answer)
+  attempts  Int       @default(0)
+  /// Spec 083: who made (or last replaced) the schedule: a stored actor; null before then
+  createdBy Json?
+  /// Spec 083: why the last run could not be done, `{ reason, message, at }`: names, never content. Null otherwise
+  failure   Json?
+
   // Metadata
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -790,6 +800,7 @@ enum ScheduleStatus {
   INACTIVE // Outside publish window (recurring)
   COMPLETED // One-time schedule finished
   CANCELLED // Manually cancelled
+  FAILED // Spec 083: its run could not be done (see `failure`); it is not tried again by itself
 }
 
 // =============================================================================
@@ -948,11 +959,14 @@ model PreviewLink {
   message   String? // Message shown to viewers
   /// Spec 051: who made the link (stored actor)
   createdBy Json
+  /// Spec 083: the display name of who made it, as the Admin UI gave it; shown to a reviewer after the gate
+  fromName  String?
   createdAt DateTime @default(now())
 
   // Relations
   organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   views        PreviewView[]
+  guesses      PreviewGuess[]
 
   @@index([token])
   @@index([organizationId])
@@ -972,6 +986,8 @@ model PreviewView {
   // Feedback
   feedback        PreviewFeedback?
   feedbackComment String?
+  /// Spec 083: a name an anonymous reviewer gave with their response. Not checked
+  viewerName      String?
 
   viewedAt DateTime @default(now())
 
@@ -990,10 +1006,30 @@ model PreviewVerificationCode {
   attempts      Int       @default(0)
   expiresAt     DateTime
   usedAt        DateTime?
+  /// Spec 083: a keyed hash of the address that asked for the code (never the address)
+  visitor       String?
   createdAt     DateTime  @default(now())
 
   @@index([previewLinkId, email])
   @@index([expiresAt])
+}
+
+/// Spec 083: wrong passwords and wrong codes, counted per link and per reviewer (a keyed hash of their address),
+/// so that one reviewer's wrong guesses lock that reviewer and nobody else
+model PreviewGuess {
+  id            String    @id @default(cuid())
+  previewLinkId String
+  visitor       String
+  /// `password` or `code`
+  kind          String
+  failures      Int       @default(0)
+  lockedUntil   DateTime?
+  updatedAt     DateTime  @default(now()) @updatedAt
+
+  previewLink PreviewLink @relation(fields: [previewLinkId], references: [id], onDelete: Cascade)
+
+  @@unique([previewLinkId, visitor, kind])
+  @@index([updatedAt])
 }
 
 enum PreviewAccessType {

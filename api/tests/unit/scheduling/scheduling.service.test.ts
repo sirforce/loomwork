@@ -1,9 +1,18 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { SchedulingService } from '../../../src/modules/scheduling/scheduling.service.js';
 
+// The content services a run publishes and unpublishes through (spec 083): tested with a database elsewhere
+const { publishById, unpublishById } = vi.hoisted(() => ({ publishById: vi.fn(), unpublishById: vi.fn() }));
+vi.mock('../../../src/modules/content/by-id.js', () => ({ publishById, unpublishById, publishedBefore: () => [] }));
+vi.mock('../../../src/modules/versions/stale.js', async (original) => ({ ...(await original<object>()), versionFacts: vi.fn(async () => ({ version: 0, version_saved_at: null, version_saved_by: null })), announceSaved: vi.fn() }));
+
 // Mock prisma
 vi.mock('../../../src/shared/database/client.js', () => ({
   prisma: {
+    // A transaction runs on the same mock; the row a run or a replacement holds is "found"
+    $transaction: vi.fn(),
+    $queryRaw: vi.fn(),
+    workflowInstance: { findFirst: vi.fn() },
     contentSchedule: {
       findUnique: vi.fn(),
       findMany: vi.fn(),
@@ -29,6 +38,7 @@ vi.mock('../../../src/shared/database/client.js', () => ({
 
 import { prisma } from '../../../src/shared/database/client.js';
 import * as auditWriter from '../../../src/shared/audit/writer.js';
+import { ApiError } from '../../../src/shared/errors/api-error.js';
 
 describe('SchedulingService', () => {
   let service: SchedulingService;
@@ -44,6 +54,16 @@ describe('SchedulingService', () => {
     vi.mocked(prisma.post.updateMany).mockResolvedValue({ count: 1 } as never);
     vi.mocked(prisma.collectionItem.updateMany).mockResolvedValue({ count: 1 } as never);
     vi.mocked(prisma.contentSchedule.updateMany).mockResolvedValue({ count: 1 } as never);
+    vi.mocked(prisma.$transaction).mockImplementation((async (run: (tx: typeof prisma) => Promise<unknown>) => run(prisma)) as never);
+    vi.mocked(prisma.$queryRaw).mockResolvedValue([{ id: 'held', status: 'PENDING' }] as never);
+    vi.mocked(prisma.workflowInstance.findFirst).mockResolvedValue(null);
+    publishById.mockResolvedValue({ kind: 'page', id: 'page-1', locales: [] });
+    unpublishById.mockResolvedValue({ kind: 'page', id: 'page-1', locales: [] });
+    // A run reads each schedule again once it holds it: the one the list named
+    vi.mocked(prisma.contentSchedule.findUnique).mockImplementation((async ({ where }: { where: { id?: string } }) => {
+      const listed = (await (prisma.contentSchedule.findMany as unknown as () => Promise<Array<{ id: string }> | undefined>)()) ?? [];
+      return listed.find((row) => row.id === where.id) ?? null;
+    }) as never);
   });
 
   describe('createOrUpdateSchedule', () => {
@@ -269,14 +289,19 @@ describe('SchedulingService', () => {
         status: 'PENDING',
       } as never);
 
-      vi.mocked(prisma.contentSchedule.update).mockResolvedValue({} as never);
-
       await service.deleteSchedule('org-1', 'PAGE', 'page-1');
 
-      expect(prisma.contentSchedule.update).toHaveBeenCalledWith({
-        where: { id: 'sched-1' },
-        data: { status: 'CANCELLED' },
+      // Only a schedule that still has something to do, and that no run has just now, is cancelled
+      expect(prisma.contentSchedule.updateMany).toHaveBeenCalledWith({
+        where: expect.objectContaining({ id: 'sched-1', status: { in: ['PENDING', 'ACTIVE', 'INACTIVE'] } }),
+        data: { status: 'CANCELLED', nextExecutionAt: null },
       });
+    });
+
+    it('says so when there is nothing left to cancel', async () => {
+      vi.mocked(prisma.contentSchedule.findUnique).mockResolvedValue({ id: 'sched-1', status: 'COMPLETED' } as never);
+      vi.mocked(prisma.contentSchedule.updateMany).mockResolvedValue({ count: 0 } as never);
+      await expect(service.deleteSchedule('org-1', 'PAGE', 'page-1')).rejects.toMatchObject({ status: 409, code: 'NOT_SCHEDULED', message: expect.stringContaining('already run') });
     });
 
     it('throws error when schedule not found', async () => {
@@ -420,14 +445,13 @@ describe('SchedulingService', () => {
         })
       );
       record.mockRestore();
-      expect(prisma.page.updateMany).toHaveBeenCalledWith({
-        where: { id: 'page-1', organizationId: 'org-1', deletedAt: null },
-        data: expect.objectContaining({ status: 'PUBLISHED' }),
-      });
-      // The schedule only advances from the state this run read
+      // Through the content services, as Publish in the editor
+      expect(publishById).toHaveBeenCalledWith('org-1', 'PAGE', 'page-1');
+      // The run claimed the schedule first, and lets go of it as it writes its new state
+      expect(prisma.contentSchedule.updateMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ id: 'sched-1' }), data: { claimedAt: expect.any(Date) } }));
       expect(prisma.contentSchedule.updateMany).toHaveBeenCalledWith({
-        where: { id: 'sched-1', status: 'PENDING' },
-        data: expect.objectContaining({ status: 'COMPLETED' }),
+        where: expect.objectContaining({ id: 'sched-1' }),
+        data: expect.objectContaining({ status: 'COMPLETED', claimedAt: null, attempts: 0 }),
       });
     });
 
@@ -451,10 +475,7 @@ describe('SchedulingService', () => {
       const result = await service.processPendingSchedules();
 
       expect(result.published).toBe(1);
-      expect(prisma.post.updateMany).toHaveBeenCalledWith({
-        where: { id: 'post-1', organizationId: 'org-1', deletedAt: null },
-        data: expect.objectContaining({ status: 'PUBLISHED' }),
-      });
+      expect(publishById).toHaveBeenCalledWith('org-1', 'POST', 'post-1');
     });
 
     it('processes one-time unpublish', async () => {
@@ -478,10 +499,7 @@ describe('SchedulingService', () => {
       const result = await service.processPendingSchedules();
 
       expect(result.unpublished).toBe(1);
-      expect(prisma.page.updateMany).toHaveBeenCalledWith({
-        where: { id: 'page-2', organizationId: 'org-1', deletedAt: null },
-        data: { status: 'DRAFT' },
-      });
+      expect(unpublishById).toHaveBeenCalledWith('org-1', 'PAGE', 'page-2');
     });
 
     const due = (id: string, contentId: string) => ({
@@ -494,21 +512,21 @@ describe('SchedulingService', () => {
       unpublishAt: null,
       status: 'PENDING',
       executionCount: 0,
+      attempts: 0,
+      claimedAt: null,
     });
 
-    it('cancels a schedule whose content is not in its organization and runs the next one', async () => {
+    it('ends a schedule whose content is not in its organization, says why, and runs the next one', async () => {
       vi.mocked(prisma.contentSchedule.findMany).mockResolvedValue([due('bad', 'gone'), due('good', 'page-1')] as never);
-      vi.mocked(prisma.page.updateMany)
-        .mockResolvedValueOnce({ count: 0 } as never)
-        .mockResolvedValueOnce({ count: 1 } as never);
+      publishById.mockRejectedValueOnce(ApiError.notFound('Content')).mockResolvedValueOnce({ kind: 'page', id: 'page-1', locales: [] });
 
       const record = vi.spyOn(auditWriter, 'recordAuditEvent');
       const result = await service.processPendingSchedules();
 
       expect(result).toEqual({ processed: 2, published: 1, unpublished: 0, failed: 1 });
       expect(prisma.contentSchedule.updateMany).toHaveBeenCalledWith({
-        where: { id: 'bad' },
-        data: { status: 'CANCELLED', nextExecutionAt: null },
+        where: expect.objectContaining({ id: 'bad' }),
+        data: { status: 'FAILED', nextExecutionAt: null, claimedAt: null, failure: { reason: 'content_not_found', message: 'The item is no longer there.', at: expect.any(String), step: 'publish' } },
       });
       expect(record).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -524,28 +542,30 @@ describe('SchedulingService', () => {
 
     it('keeps a schedule for the next run after an unexpected error, and still runs the others', async () => {
       vi.mocked(prisma.contentSchedule.findMany).mockResolvedValue([due('flaky', 'page-9'), due('good', 'page-1')] as never);
-      vi.mocked(prisma.page.updateMany)
-        .mockRejectedValueOnce(new Error('connection reset'))
-        .mockResolvedValueOnce({ count: 1 } as never);
+      publishById.mockRejectedValueOnce(new Error('connection reset')).mockResolvedValueOnce({ kind: 'page', id: 'page-1', locales: [] });
       const log = vi.spyOn(console, 'error').mockImplementation(() => {});
 
       const result = await service.processPendingSchedules();
 
       expect(result).toEqual({ processed: 2, published: 1, unpublished: 0, failed: 1 });
       expect(prisma.contentSchedule.updateMany).not.toHaveBeenCalledWith(
-        expect.objectContaining({ data: expect.objectContaining({ status: 'CANCELLED' }) })
+        expect.objectContaining({ data: expect.objectContaining({ status: 'FAILED' }) })
       );
+      // It is let go, with one try counted
+      expect(prisma.contentSchedule.updateMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ id: 'flaky' }), data: { attempts: 1, claimedAt: null } }));
       log.mockRestore();
     });
 
-    it('does not count or audit a schedule another worker already advanced', async () => {
+    it('does not run, count or audit a schedule another worker holds', async () => {
       vi.mocked(prisma.contentSchedule.findMany).mockResolvedValue([due('raced', 'page-1')] as never);
+      // (The claim is one conditional write: it changes no row when another run has the schedule)
       vi.mocked(prisma.contentSchedule.updateMany).mockResolvedValue({ count: 0 } as never);
 
       const record = vi.spyOn(auditWriter, 'recordAuditEvent');
       const result = await service.processPendingSchedules();
 
-      expect(result).toMatchObject({ processed: 1, published: 0 });
+      expect(result).toMatchObject({ processed: 0, published: 0 });
+      expect(publishById).not.toHaveBeenCalled();
       expect(record).not.toHaveBeenCalled();
       record.mockRestore();
     });
@@ -575,6 +595,11 @@ describe('SchedulingService', () => {
           windowEnd: null,
           status: 'PENDING',
           nextExecutionAt: new Date('2024-02-01'),
+          timezone: 'UTC',
+          createdAt: new Date('2024-01-01'),
+          updatedAt: new Date('2024-01-01'),
+          createdBy: { type: 'admin_user', id: 'u1', email: 'ada@example.com' },
+          failure: null,
         },
       ] as never);
 
@@ -593,6 +618,7 @@ describe('SchedulingService', () => {
 
       expect(schedules).toHaveLength(1);
       expect(schedules[0].content_title).toBe('Homepage');
+      expect(schedules[0].created_by).toEqual({ type: 'person', name: 'ada@example.com' });
       expect(total).toBe(1);
       // Titles are looked up inside the caller's organization only
       expect(prisma.page.findFirst).toHaveBeenCalledWith(

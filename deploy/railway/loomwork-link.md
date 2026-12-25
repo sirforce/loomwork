@@ -376,6 +376,9 @@ do.
   `1`, the audit log recorded a Railway proxy address for every caller. Site servers send
   `X-Loomwork-Visitor-IP` from the `X-Forwarded-For` entry that many hops from the right. Leave `LOOMWORK_TRUST_CF_CONNECTING_IP` unset (the demo hosts are
   not behind Cloudflare). Check after launch that the audit log shows visitors' addresses, not Railway's.
+  For the Admin UI's preview page (spec 083) set `ADMIN_TRUSTED_PROXY_HOPS` on `admin` the same way: `2` (Railway's
+  edge and its gateway), `3` if cms.loomwork.link is proxied by Cloudflare. **Not set yet**: until it is, reviewers of
+  preview links share one rate limit, which is safe but can turn one reviewer's wrong passwords into a wait for all.
 
 ## 7. Checks
 
@@ -472,7 +475,7 @@ reference variables.
 | `MCP_ENABLED` | `true` (MCP at api.loomwork.link/mcp; read tools for read keys) | |
 | `API_PUBLIC_URL` | `https://api.loomwork.link` | |
 | `ADMIN_PUBLIC_URL` | `https://cms.loomwork.link` | |
-| `PREVIEW_BASE_URL` | `https://api.loomwork.link/preview` | |
+| `PREVIEW_BASE_URL` | `https://api.loomwork.link/preview` | **remove** when spec 083 step 3 is deployed: preview links then open on `https://cms.loomwork.link/preview/<token>` (the Admin UI's preview page); while it is set they open the API's JSON |
 | `CORS_ORIGINS` | `https://cms.loomwork.link` | |
 | `TRUST_PROXY` | `2` (Railway's edge and gateway; api is DNS-only, not behind Cloudflare) | |
 | `LEGACY_ADMIN_AUTH` | `false` | |

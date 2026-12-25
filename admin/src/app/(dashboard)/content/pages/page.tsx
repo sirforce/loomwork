@@ -1,5 +1,6 @@
 'use client';
 
+import { ScheduledBadge, useScheduleMarks } from '@/components/content/editor-schedule';
 import { useState, useEffect } from 'react';
 import { RestrictedBadge } from '@/components/content/access-card';
 import { UnpublishedBadge } from '@/components/content/unpublished-changes';
@@ -24,6 +25,8 @@ import { fetchAll, pageOf } from '@/lib/list-paging';
 import { CreatePageDialog } from '@/components/content/create-page-dialog';
 
 export default function PagesListPage() {
+  // Spec 083: which pages are scheduled, read once for the list
+  const scheduled = useScheduleMarks('page');
   const router = useRouter();
   const [pages, setPages] = useState<Page[]>([]);
   const bugs = useOpenBugs('page');
@@ -220,6 +223,7 @@ export default function PagesListPage() {
                   <div className="flex items-center gap-2">
                     <OpenBugsBadge count={bugs.get(`${page.page_type || '*'}/${page.slug}`)} />
                     <UnpublishedBadge waiting={page.has_unpublished_changes} />
+                    <ScheduledBadge row={scheduled.get(`${page.page_type || '*'}/${page.slug}`)} />
                     <RestrictedBadge access={page.access} />
                     <Badge
                       variant={page.status === 'published' ? 'default' : 'secondary'}

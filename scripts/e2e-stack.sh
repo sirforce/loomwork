@@ -28,6 +28,9 @@ export ADMIN_SIGNUP=${ADMIN_SIGNUP:-invite}
 # The tests sign in many times from one address within minutes: no sign-in rate limits on this stack
 # (the switch counts only with ALLOW_INSECURE_DEFAULT_SECRETS=true, which a real deployment never sets).
 export AUTH_RATE_LIMITS=${AUTH_RATE_LIMITS:-off}
+# The preview page reads a reviewer's address as one proxy would have given it: the browser tests give each of
+# their reviewers an address of their own (X-Forwarded-For), so that each has their own rate limit and lock
+export ADMIN_TRUSTED_PROXY_HOPS=${ADMIN_TRUSTED_PROXY_HOPS:-1}
 
 # A mail catcher beside the stack: the API hands its email to it instead of to a mail service, and the tests read
 # what a person would have received (review requests and their action links). Nothing leaves this machine.
