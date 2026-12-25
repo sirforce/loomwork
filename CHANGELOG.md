@@ -320,6 +320,15 @@ fail once the new worker runs, so with both deployed in the same release neither
 - Astro starter: a dependency of its dependencies, `domutils`, is pinned to the patched 4.1 (a high advisory in
   earlier versions). A site made from the starter carries the pin.
 
+### Website content, 25 December
+
+- **www (`samples/loomwork-site`):** three videos join the `videos` collection and the tour (version history,
+  scheduling a publish, preview links; thirteen in all), with seven screenshots in the media. The home page shows the
+  version history video, the publishing feature describes the three screens and carries it, the roadmap marks
+  spec 083 as done and keeps approval workflows and bulk operations as open, and a post, "Version history, scheduling
+  and preview links in the Admin", describes them with what is not there yet. The set's media budget in the sample
+  tests is 32 MB (the other sets stay at 25 MB), because it carries the product videos.
+
 ### Website content, 24 December
 
 - **www (`samples/loomwork-site`):** two videos join the `videos` collection and the tour (the content model in the

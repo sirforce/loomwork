@@ -184,8 +184,10 @@ for (const slug of sets) {
       assert.deepEqual(problems, []);
     });
 
-    test('media stays under 25 MB', () => {
-      assert.ok(mediaBytes(slug) < 25 * 1024 * 1024, `${(mediaBytes(slug) / 1048576).toFixed(1)} MB`);
+    // loomwork-site also carries the product videos of the tour (thirteen web cuts): it gets 32 MB
+    const budgetMb = slug === 'loomwork-site' ? 32 : 25;
+    test(`media stays under ${budgetMb} MB`, () => {
+      assert.ok(mediaBytes(slug) < budgetMb * 1024 * 1024, `${(mediaBytes(slug) / 1048576).toFixed(1)} MB`);
     });
 
     test('every post and collection item has its own lead image (samples/MEDIA-AUDIT.md)', () => {

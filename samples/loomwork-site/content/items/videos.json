@@ -228,5 +228,74 @@
       "og_image_alt": "Still from the video “Forms that take files, and end with something useful”, with its on-screen caption",
       "schema_type": "WebPageElement"
     }
+  },
+  {
+    "id": "version-history",
+    "fields": {
+      "title": "Version history: compare and restore",
+      "slug": "version-history",
+      "video": "media:video-version-history.mp4",
+      "poster": "media:video-version-history-poster.jpg",
+      "poster_alt": "Still from the video “Version history: compare and restore”, with its on-screen caption",
+      "caption": "A History tab in every editor: each version with who saved it, any two compared in words, and a restore as a draft or published.",
+      "description": "The History tab of a brew guide of the Ember & Oak sample site: three versions with what each is to the site, who saved it and which fields it changed; one version read in full; the first compared with the newest, with the changed words marked; the restore dialog with its two choices, a draft or publishing with a tick for Production; then the first version restored as a draft, and the restore in the history. Recorded on a local install with the sample content.",
+      "duration": 62,
+      "upload_date": "2026-12-25",
+      "transcript": "A page in the editor: its History tab is beside Content and SEO\nEvery version: what it is to the site, who saved it and when, and the fields it changed\nRead one version in full: values in words, never as JSON\nCompare any two: the older on the left, what differs marked with − and +\nRestore a version: as a draft by default, and the site stays as it is\nOr restore and publish: outside Development that takes a tick\nRestored: the content is a new draft in the editor; nothing was deleted\nThe restore is in the history too: so it can itself be undone",
+      "sort_order": 26
+    },
+    "seo": {
+      "title": "Version history: compare and restore | Loomwork",
+      "description": "A History tab in every editor: each version with who saved it, any two compared in words, and a restore as a draft or published.",
+      "og_image": "media:video-version-history-poster.jpg",
+      "og_image_alt": "Still from the video “Version history: compare and restore”, with its on-screen caption",
+      "schema_type": "WebPageElement"
+    }
+  },
+  {
+    "id": "schedule-publish",
+    "fields": {
+      "title": "Schedule a publish",
+      "slug": "schedule-publish",
+      "video": "media:video-schedule-publish.mp4",
+      "poster": "media:video-schedule-publish-poster.jpg",
+      "poster_alt": "Still from the video “Schedule a publish”, with its on-screen caption",
+      "caption": "A date, a time and a time zone from the editor, a sentence that says what will happen, and one list of everything scheduled.",
+      "description": "A brew guide of the Ember & Oak sample site with saved changes that are not on the site: Schedule beside Publish, the dialog with a date, a time, a time zone and the sentence that says what will happen; the Schedule card; Content, Scheduled; then the card after the job worker ran the schedule, and the scheduled publish as a version in the history, saved by Loomwork. The page was scheduled about two minutes ahead and the worker published it; the wait is cut out of the recording. Recorded on a local install with the sample content.",
+      "duration": 57,
+      "upload_date": "2026-12-25",
+      "transcript": "A page that is on the site: with saved changes that are not on it yet\nSchedule…: beside Publish in every page, post and collection item editor\nA date, a time and a time zone: yours is chosen, and every zone is listed by city\nBefore you confirm: a sentence says exactly what will happen, and how far off it is\nScheduled: the card says when, in which zone, and who scheduled it\nContent → Scheduled: everything scheduled in the environment, soonest first\nAt its time (the wait is cut here): the job worker published it, and the card says so by itself\nIn the history: the scheduled publish is a version like any other, saved by Loomwork",
+      "sort_order": 27
+    },
+    "seo": {
+      "title": "Schedule a publish | Loomwork",
+      "description": "A date, a time and a time zone from the editor, a sentence that says what will happen, and one list of everything scheduled.",
+      "og_image": "media:video-schedule-publish-poster.jpg",
+      "og_image_alt": "Still from the video “Schedule a publish”, with its on-screen caption",
+      "schema_type": "WebPageElement"
+    }
+  },
+  {
+    "id": "preview-links",
+    "fields": {
+      "title": "Preview links for reviewers",
+      "slug": "preview-links",
+      "video": "media:video-preview-links.mp4",
+      "poster": "media:video-preview-links-poster.jpg",
+      "poster_alt": "Still from the video “Preview links for reviewers”, with its on-screen caption",
+      "caption": "Show a draft to someone without an account: a link from the editor, a plain preview page, and their response beside the content.",
+      "description": "The Preview links card of a brew guide of the Ember & Oak sample site: a link for anyone who has it, with a title and a message for the reviewer, and a second one with a password; the preview page a reviewer opens, which says it is a preview and shows the draft's fields as plain text; a response that asks for changes; the password asked for on the second link; and the response under Views and responses in the editor. The links were made for the recording on a local install and deleted afterwards; their addresses are blurred, and the reviewer is made up.",
+      "duration": 93,
+      "upload_date": "2026-12-25",
+      "transcript": "Preview links: a card in every editor, to show a draft to someone without an account\nWho may open it: anyone with the link, people on a list by emailed code, or your team\nA title and a message for the reviewer: and the link expires by itself\nOne sentence says what you hand out, to whom, and until when\nThe link is made: you send it yourself, nobody is emailed (its address is blurred here)\nA second link, with a password: shown only while it is typed, and never again\nWhat the reviewer opens: a page that says it is a preview of a draft, not the site\nThe draft, field by field as plain text: it is not the design of the site\nThe reviewer answers: looks good, needs changes, or just a comment\nWith a password: the page asks first, and says nothing about the draft until it is right\nBack in the editor: each link says how often it was opened, and what came back\nViews and responses: when it was opened, the verdict and the comment",
+      "sort_order": 28
+    },
+    "seo": {
+      "title": "Preview links for reviewers | Loomwork",
+      "description": "Show a draft to someone without an account: a link from the editor, a plain preview page, and their response beside the content.",
+      "og_image": "media:video-preview-links-poster.jpg",
+      "og_image_alt": "Still from the video “Preview links for reviewers”, with its on-screen caption",
+      "schema_type": "WebPageElement"
+    }
   }
 ]

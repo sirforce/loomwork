@@ -3,7 +3,7 @@
  * The website's copies of the marketing videos (www.loomwork.link serves them as CMS media from the loomwork-site
  * sample set): the 16:9 cut of each video re-encoded for the web, and its poster.
  *
- *   pnpm marketing:web-cuts            all ten
+ *   pnpm marketing:web-cuts            all thirteen
  *   pnpm marketing:web-cuts 03 08      some of them
  *
  * Video: 1280×720 H.264 High, CRF 27, no audio track (the cuts are silent), +faststart, each within the samples'
@@ -34,6 +34,9 @@ export const WEB_CUTS = [
   { dir: '08-overview-reel', topic: 'overview-reel', title: 'One CMS behind seven very different sites', alt: 'Screen recording: highlights of the Loomwork Admin UI and seven demo sites, from page editing to forms, shopping, theming, media and the audit log (silent, captioned)' },
   { dir: '09-content-model', topic: 'content-model', title: 'Shape your content model without losing content', alt: 'Screen recording: the content model in the Loomwork Admin UI: adding a field, removing one that pages use, the review of the save, putting it back, and history compared and restored (silent, captioned)' },
   { dir: '10-form-endings-uploads', topic: 'form-endings-uploads', title: 'Forms that take files, and end with something useful', alt: 'Screen recording: a form with a file field and an ending that uses the visitor’s answers, a PDF uploaded on a site, and the entry with its file in the Loomwork inbox (silent, captioned)' },
+  { dir: '11-version-history', topic: 'version-history', title: 'Version history: compare and restore', alt: 'Screen recording: the History tab of a page in the Loomwork Admin UI: the list of versions, one read in full, two compared in words, and a version restored as a draft (silent, captioned)' },
+  { dir: '12-schedule-publish', topic: 'schedule-publish', title: 'Schedule a publish', alt: 'Screen recording: scheduling a page in the Loomwork Admin UI with a date, a time and a time zone, the list of everything scheduled, and the schedule after the job worker ran it (silent, captioned)' },
+  { dir: '13-preview-links', topic: 'preview-links', title: 'Preview links for reviewers', alt: 'Screen recording: making preview links in the Loomwork Admin UI, the preview page a reviewer opens with the draft as text, a response sent, and the response shown in the editor (silent, captioned)' },
 ];
 
 const probe = (file) => {

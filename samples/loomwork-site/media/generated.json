@@ -578,5 +578,104 @@
     "kind": "screenshot",
     "alt": "Loomwork Admin UI: a form entry in the inbox with an uploaded PDF and a Download button (made-up data)",
     "source": "marketing/screenshots (recorded with the marketing video scripts on the local showcase, fictional sample data)"
+  },
+  {
+    "file": "video-version-history.mp4",
+    "kind": "video",
+    "title": "Version history: compare and restore",
+    "alt": "Screen recording: the History tab of a page in the Loomwork Admin UI: the list of versions, one read in full, two compared in words, and a version restored as a draft (silent, captioned)",
+    "duration": 62,
+    "width": 1280,
+    "height": 720,
+    "source": "marketing/videos (pnpm marketing:videos), web cut by pnpm marketing:web-cuts"
+  },
+  {
+    "file": "video-version-history-poster.jpg",
+    "kind": "video-poster",
+    "title": "Version history: compare and restore",
+    "alt": "Still from the video “Version history: compare and restore”, with its on-screen caption",
+    "width": 1280,
+    "height": 720,
+    "source": "marketing/videos (pnpm marketing:videos), web cut by pnpm marketing:web-cuts"
+  },
+  {
+    "file": "video-schedule-publish.mp4",
+    "kind": "video",
+    "title": "Schedule a publish",
+    "alt": "Screen recording: scheduling a page in the Loomwork Admin UI with a date, a time and a time zone, the list of everything scheduled, and the schedule after the job worker ran it (silent, captioned)",
+    "duration": 57,
+    "width": 1280,
+    "height": 720,
+    "source": "marketing/videos (pnpm marketing:videos), web cut by pnpm marketing:web-cuts"
+  },
+  {
+    "file": "video-schedule-publish-poster.jpg",
+    "kind": "video-poster",
+    "title": "Schedule a publish",
+    "alt": "Still from the video “Schedule a publish”, with its on-screen caption",
+    "width": 1280,
+    "height": 720,
+    "source": "marketing/videos (pnpm marketing:videos), web cut by pnpm marketing:web-cuts"
+  },
+  {
+    "file": "video-preview-links.mp4",
+    "kind": "video",
+    "title": "Preview links for reviewers",
+    "alt": "Screen recording: making preview links in the Loomwork Admin UI, the preview page a reviewer opens with the draft as text, a response sent, and the response shown in the editor (silent, captioned)",
+    "duration": 93,
+    "width": 1280,
+    "height": 720,
+    "source": "marketing/videos (pnpm marketing:videos), web cut by pnpm marketing:web-cuts"
+  },
+  {
+    "file": "video-preview-links-poster.jpg",
+    "kind": "video-poster",
+    "title": "Preview links for reviewers",
+    "alt": "Still from the video “Preview links for reviewers”, with its on-screen caption",
+    "width": 1280,
+    "height": 720,
+    "source": "marketing/videos (pnpm marketing:videos), web cut by pnpm marketing:web-cuts"
+  },
+  {
+    "file": "admin-history-compare.jpg",
+    "kind": "screenshot",
+    "alt": "Loomwork Admin UI: the History tab of a page, two versions compared side by side with the changed words marked",
+    "source": "marketing/screenshots (recorded with the marketing video scripts on the local showcase, fictional sample data)"
+  },
+  {
+    "file": "admin-history-restore.jpg",
+    "kind": "screenshot",
+    "alt": "Loomwork Admin UI: the dialog for restoring a version, as a draft or published, with the fields that change",
+    "source": "marketing/screenshots (recorded with the marketing video scripts on the local showcase, fictional sample data)"
+  },
+  {
+    "file": "admin-schedule-dialog.jpg",
+    "kind": "screenshot",
+    "alt": "Loomwork Admin UI: the dialog for scheduling a page, with a date, a time, a time zone and a sentence that says what will happen",
+    "source": "marketing/screenshots (recorded with the marketing video scripts on the local showcase, fictional sample data)"
+  },
+  {
+    "file": "admin-scheduled-list.jpg",
+    "kind": "screenshot",
+    "alt": "Loomwork Admin UI: Content, Scheduled, with one page set to be published",
+    "source": "marketing/screenshots (recorded with the marketing video scripts on the local showcase, fictional sample data)"
+  },
+  {
+    "file": "admin-preview-link-new.jpg",
+    "kind": "screenshot",
+    "alt": "Loomwork Admin UI: the dialog for a new preview link, with a title and message for the reviewer and a sentence that says what is handed out",
+    "source": "marketing/screenshots (recorded with the marketing video scripts on the local showcase, fictional sample data)"
+  },
+  {
+    "file": "admin-preview-page.jpg",
+    "kind": "screenshot",
+    "alt": "The Loomwork preview page: a banner that says it is a preview of a draft, the sender's message, and the first fields of the item as text",
+    "source": "marketing/screenshots (recorded with the marketing video scripts on the local showcase, fictional sample data)"
+  },
+  {
+    "file": "admin-preview-responses.jpg",
+    "kind": "screenshot",
+    "alt": "Loomwork Admin UI: Views and responses of a preview link, with one response that asks for changes (made-up data)",
+    "source": "marketing/screenshots (recorded with the marketing video scripts on the local showcase, fictional sample data)"
   }
 ]

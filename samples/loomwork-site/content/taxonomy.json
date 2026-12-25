@@ -12,6 +12,7 @@
     { "slug": "sample-content", "name": "Sample content" },
     { "slug": "dogfooding", "name": "Dogfooding" },
     { "slug": "content-modeling", "name": "Content modeling" },
-    { "slug": "forms", "name": "Forms" }
+    { "slug": "forms", "name": "Forms" },
+    { "slug": "publishing", "name": "Publishing" }
   ]
 }

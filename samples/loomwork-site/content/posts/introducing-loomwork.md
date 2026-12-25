@@ -74,7 +74,7 @@ The [quick start](/docs/quick-start/) has the details, including how to run the 
 
 We'd rather tell you what isn't finished than have you find out:
 
-- **Admin UI screens** for approval pipelines, content scheduling, content version history, preview links and bulk operations. All of these work through the API today; the screens come next.
+- **Admin UI screens** for approval pipelines and bulk operations. Both work through the API today; the screens come next.
 - **A breached-password check.** Passwords must be at least 12 characters, but they aren't yet checked against lists of leaked passwords.
 - **Prebuilt container images.** For now you build the images from the repository, which is what the deployment templates do.
 
@@ -85,6 +85,7 @@ Some of what this list held when the post first went out has shipped since:
 - **Deployment templates** for a single Docker host, Azure, AWS, Google Cloud and platform hosts. Start with the [deployment overview](/docs/deploying/).
 - **The Content model screen**, for editing page types, collections and components in the Admin UI.
 - **Published packages**: the clients, the CLI and the MCP server on npm, and the .NET client on NuGet.
+- **Version history, scheduling and preview links** in the Admin UI: a History tab, a Schedule card and a Preview links card in the page, post and collection item editors. [What they do](/blog/history-scheduling-preview-links/).
 
 ## Get involved
 

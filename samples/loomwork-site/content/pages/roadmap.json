@@ -24,10 +24,16 @@
               "spec": "054"
             },
             {
-              "title": "Workflow, bulk and preview screens",
+              "title": "Approval workflows and bulk operations in the Admin UI",
               "stage": "later",
-              "summary": "Admin UI screens for approval workflows, bulk operations and shareable preview links, which the API already has.",
+              "summary": "Admin UI screens for approval workflows and bulk operations, which the API already has.",
               "spec": "051"
+            },
+            {
+              "title": "Version history, scheduling and preview links in the Admin UI",
+              "stage": "done",
+              "summary": "A History tab with compare and restore, a Schedule card with a list of everything scheduled, and preview links with a preview page for reviewers, in the page, post and collection item editors.",
+              "spec": "083"
             },
             {
               "title": "The content model in the Admin UI",

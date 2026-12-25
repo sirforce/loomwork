@@ -248,22 +248,23 @@
   {
     "id": "publishing",
     "fields": {
-      "name": "Versions, scheduling, previews and webhooks",
+      "name": "Versions, scheduling, preview links and webhooks",
       "slug": "publishing",
       "status": "Partly available",
-      "summary": "Control what goes live, and when, and tell your sites when it changes.",
-      "points": "Version history with compare and restore (API)\nScheduled publishing with IANA time zones (API)\nDrafts on your own site with preview=1\nSigned webhooks with retries and delivery history\nIn development: preview links, approval workflows and Admin UI screens for these",
+      "summary": "See what an item said before and put it back, publish at a time you choose, show a draft to someone without an account, and tell your sites when content changes.",
+      "points": "A History tab in every page, post and collection item editor: each version with who saved it, when, and the fields it changed\nCompare any two versions in words, and restore one as a draft or straight to the site; nothing is deleted\nSchedule a publish, and a take-down if you want one, for a date, a time and a time zone; Content, Scheduled lists what is to come\nPreview links show one draft to people without an account: anyone with the link (a password is optional), people on a list by an emailed code, or team members\nA plain preview page that says it is not the site, and takes the reviewer's response: looks good, needs changes or a comment\nDrafts on your own site with preview=1\nSigned webhooks with retries and delivery history\nIn development: Admin UI screens for approval workflows and bulk operations, which work through the API; recurring schedules are API-only and not finished",
       "image": "media:admin-page-editor-light.jpg",
       "image_dark": "media:admin-page-editor-dark.jpg",
       "image_alt": "Loomwork Admin UI: editing a page built from sections",
+      "video": "@videos/version-history",
       "doc_url": "/docs/workflow-scheduling/",
       "doc_label": "Workflow and scheduling",
       "highlight": false,
       "sort_order": 100
     },
     "seo": {
-      "title": "Versions, scheduling, previews and webhooks | Loomwork",
-      "description": "Control what goes live, and when, and tell your sites when it changes.",
+      "title": "Versions, scheduling and preview links | Loomwork",
+      "description": "A History tab with compare and restore, scheduled publishing with time zones, preview links for reviewers without an account, and signed webhooks.",
       "og_image": "media:admin-page-editor-light.jpg",
       "og_image_alt": "Loomwork Admin UI: editing a page built from sections",
       "schema_type": "WebPageElement"
