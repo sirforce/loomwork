@@ -2238,7 +2238,10 @@ lw-form {
   /* layers lag behind the page by depth while the hero scrolls away */
   @supports (animation-timeline: scroll()) {
     .lw-hero__layer {
-      animation: lw-parallax linear both;
+      /* longhands: a minifier folds animation-timeline into the shorthand, which browsers then drop */
+      animation-name: lw-parallax;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
       animation-timeline: scroll(root block);
       animation-range: 0 100vh;
     }
@@ -2250,7 +2253,10 @@ lw-form {
     }
 
     .lw-hero__copy {
-      animation: lw-copy-out linear both;
+      /* longhands: a minifier folds animation-timeline into the shorthand, which browsers then drop */
+      animation-name: lw-copy-out;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
       animation-timeline: scroll(root block);
       animation-range: 10vh 70vh;
     }
@@ -2439,7 +2445,10 @@ lw-form {
     .lw-exploded__stage {
       position: sticky;
       top: calc(var(--lw-sticky-top) + 6vh);
-      animation: lw-progress linear both;
+      /* longhands: a minifier folds animation-timeline into the shorthand, which browsers then drop */
+      animation-name: lw-progress;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
       animation-timeline: --lw-exploded;
       animation-range: contain 10% contain 80%;
     }

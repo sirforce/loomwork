@@ -69,8 +69,11 @@ function curve(p0, p1, p2, n = 8) {
 /** A bent tube along points (drawn as one stroke, so joints don't show). Returned as a list for spreading. */
 const chain = (part, pts, r, color, hi, extra = {}) => [{ kind: 'path', part, points: pts, r, color, hi, ...extra }];
 
-/** A wheel: tyre, rim, six-spoke cast hub, brake rotor. */
-function wheel(part, [cx, cy]) {
+/**
+ * A wheel: tyre, rim, six-spoke cast hub, brake rotor, and the axle through the hub. The axle runs from the rotor
+ * (z < 0) to `near` on the drive side, so parts at different depths read as sharing one axis when the bike is turned.
+ */
+function wheel(part, [cx, cy], near = 58) {
   const g = GEOMETRY.wheelRadius;
   const items = [
     disc(part, [cx, cy], -55, 92, { stroke: C.metal, width: 9 }),
@@ -87,7 +90,9 @@ function wheel(part, [cx, cy]) {
     items.push(tube(part, P(...inner), P(...outer), 13, C.rim, C.rimHi));
   }
   items.push(disc(part, [cx, cy], 0, 48, { fill: C.dark, stroke: C.darkHi, width: 6 }));
-  items.push(disc(part, [cx, cy], 1, 18, { fill: C.metal }));
+  items.push(tube(part, P(cx, cy, -60), P(cx, cy, near), 19, C.dark, C.darkHi));
+  items.push(disc(part, [cx, cy], -61, 15, { fill: C.metal }));
+  items.push(disc(part, [cx, cy], near + 1, 15, { fill: C.metal }));
   // brake caliper
   items.push(tube(part, P(cx - 60, cy + 70, -62), P(cx - 20, cy + 95, -62), 16, C.dark, C.darkHi));
   return items;
@@ -104,7 +109,7 @@ export function bikeModel(colour = COLOURWAYS.graphite) {
   const m = [];
 
   // Wheels
-  m.push(...wheel('wheel-rear', [ax, ay]));
+  m.push(...wheel('wheel-rear', [ax, ay], 70)); // past the belt sprocket (z 64)
   m.push(...wheel('wheel-front', [fx, fy]));
 
   // Frame: one continuous arc from the head tube over the seat cluster into the seat stays.

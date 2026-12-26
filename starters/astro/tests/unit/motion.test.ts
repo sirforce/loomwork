@@ -321,6 +321,15 @@ describe('stylesheet: motion only when motion is welcome', () => {
     for (const c of sticky) expect(motionOk(c), c.join(' > ')).toBe(true);
   });
 
+  it('a rule with a scroll timeline sets the animation with longhands (a minifier folds the timeline into the shorthand, which browsers drop)', () => {
+    const rules = css.match(/\{[^{}]*animation-timeline:[^{}]*\}/g) ?? [];
+    expect(rules.length).toBeGreaterThanOrEqual(3);
+    for (const rule of rules) {
+      expect(rule, rule).not.toMatch(/[{;\s]animation:/);
+      expect(rule, rule).toMatch(/animation-name:\s*lw-/);
+    }
+  });
+
   it('turns on cross-document view transitions, also only when motion is welcome', () => {
     const found = contexts(/navigation:\s*auto/);
     expect(found).toHaveLength(1);

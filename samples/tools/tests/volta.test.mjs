@@ -9,7 +9,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { buildPack, listSets, SAMPLES_DIR } from '../lib/pack.mjs';
 import { imageSize, mimeFor } from '../lib/media.mjs';
-import { bikeModel, bikeSvg, camera, COLOURWAYS, EXPLODE, explodePercent, PARTS, partAnchor, rng, spinAngles } from '../lib/volta-bike.mjs';
+import { bikeModel, bikeSvg, camera, COLOURWAYS, EXPLODE, explodePercent, GEOMETRY, PARTS, partAnchor, rng, spinAngles } from '../lib/volta-bike.mjs';
 import { COLOUR_ORDER, EXPLODE_CAMERA, SPIN_FRAMES, spinFile } from '../sets/volta.mjs';
 
 const media = path.join(SAMPLES_DIR, 'volta', 'media');
@@ -23,6 +23,23 @@ describe('the bike model', () => {
     const model = bikeModel();
     for (const e of model) assert.ok(PARTS.includes(e.part), e.part);
     for (const p of PARTS) assert.ok(model.some((e) => e.part === p), `no ${p}`);
+  });
+
+  test('each wheel has an axle through its hub, so the rotor and the rear sprocket read as sharing one axis from any angle', () => {
+    const model = bikeModel();
+    const sprocket = model.find((e) => e.part === 'drivetrain' && e.kind === 'disc' && e.c[0] === GEOMETRY.rearAxle[0] && e.c[1] === GEOMETRY.rearAxle[1] && !e.fill);
+    assert.ok(sprocket, 'rear sprocket');
+    for (const [part, [x, y]] of [['wheel-rear', GEOMETRY.rearAxle], ['wheel-front', GEOMETRY.frontAxle]]) {
+      const onAxis = (p) => p[0] === x && p[1] === y;
+      const axle = model.find((e) => e.part === part && e.kind === 'tube' && onAxis(e.a) && onAxis(e.b));
+      assert.ok(axle, `${part} axle`);
+      const [near, far] = [Math.max(axle.a[2], axle.b[2]), Math.min(axle.a[2], axle.b[2])];
+      assert.ok(far <= -55, `${part} axle reaches the rotor`);
+      if (part === 'wheel-rear') assert.ok(near >= sprocket.z, 'the rear axle reaches the sprocket');
+      // an end cap on the near side, in front of everything else on the axis
+      const cap = model.find((e) => e.part === part && e.kind === 'disc' && e.fill && e.c[0] === x && e.c[1] === y && e.z >= near);
+      assert.ok(cap, `${part} axle cap`);
+    }
   });
 
   test('spin angles are evenly spaced, start side-on and never repeat 360', () => {
